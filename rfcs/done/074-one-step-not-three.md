@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented (main: fde8a80, 506f59a, 04c029b, 009e53b, 54b50e7), with Amendment A1 |
+| Status | Implemented (main: fde8a80, 506f59a, 04c029b, 009e53b, 54b50e7), with Amendment A1. Amendment A2 proposed |
 | Priority | High - the most common wish, "bring everything up to date", takes three steps |
 | Effort | Medium - two entry points, one summary line, one row action, and where one bar is drawn |
 | Target | 0.36.0 |
@@ -197,3 +197,46 @@ that are both ticked and shown.
   - Japanese: 「選択中で非表示: 2 件（対象外）」
 
   The line appears only while that number is above zero.
+
+## Amendment A2 (proposed, 2026-11-29): the plan says which projects have updates
+
+Found in 0.36.0's release review (Review 326), and scoped for 0.37.0 (Review 327 §3).
+
+**The problem.** The plan decides "Get latest" from whether a project *can* get the latest
+(`would_pull`: a clean work area, a shared source, nothing needing a choice), not from whether it
+*has* updates. So in the demo, with one project behind, the plan says:
+
+> Get latest: 4 · Only check for updates: 1 · Skip: 1
+
+Three of the four have no updates known. Nothing in the line is false: the run checks each project
+first, and gets anything new. But "4" reads as "four projects will change". 0.36.0's headline now
+sends every user to this plan.
+
+### D7. Projects with updates, and projects with none known, are shown and counted apart
+
+- **The run does not change.** Every project the plan marks "Get latest" today is still checked,
+  and gets anything new.
+- **Only what the plan says changes:**
+  - a project with updates known (`behind > 0` at the last check) keeps "Get latest";
+  - a project with none known reads **"Check, then get anything new"**;
+  - the summary line counts the two apart, e.g. "Get latest: 1 · Check, then get anything new: 3 ·
+    Only check for updates: 1 · Skip: 1".
+- **"Start getting latest" stays available** when only the second kind remains. It still does
+  something: it checks, and gets anything new.
+- "Get latest anyway", the user's own choice for a project with unsaved work, is unchanged.
+- The row's "Get latest safely" button keeps its condition (D3): it already requires
+  "Updates available".
+- One function decides which of the two a project is. The summary, the rows and their tests all
+  use it.
+
+**The text, for the owner** (the wording is the owner's):
+
+| | English | Japanese |
+|---|---|---|
+| A project with none known | Check, then get anything new | 確認して、新しいものがあれば取得 |
+
+**The other way, not recommended:** keep the rows, and add a note to the count ("Get latest: 4,
+updates known for 1"). It keeps the misleading number first, and asks the reader to subtract.
+
+**The guide:** `docs/src/guide/get_latest_safely.md` describes the plan's line, and changes with
+this amendment.
