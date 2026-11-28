@@ -24,8 +24,10 @@ Press **Ctrl+R** / **⌘R** or click **Refresh** on the Dashboard to load the cu
 
 ## 5. Explore
 
-- **Dashboard** — card-grid overview of all repositories, grouped by how much attention they need.
-- **Get latest safely** — select projects on the Dashboard, then click **Check for updates** or **Get latest safely** on the selection bar.
+- **Dashboard** — every repository as a row, grouped by how much attention it needs.
+- **Get latest safely** — click **Get latest safely** on the Dashboard's toolbar (shown when a
+  project has updates available) or in the **Command palette**, with nothing selected, to cover
+  every project. Select a few projects first to limit it to those.
 - **Change work area** — switch branch or change-set across repositories (`Ctrl+K` or the **Change work area** button).
 - **Save release point** — create release tags/bookmarks atomically (`Ctrl+T` or the **Save release point** button).
 - **History** — browse and copy operation logs, with each one shown in your own time zone.
