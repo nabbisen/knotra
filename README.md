@@ -65,7 +65,7 @@ cargo build --release -p knotra
 ## Features / Design Notes
 
 - **Dashboard**: every registered project as a row — auto-grouped by how much attention they need (Needs help / In progress / All set).
-- **Get latest safely**: one click, from the Dashboard's toolbar or the Command palette, covers every project with updates — no selection needed. A plan shows what will happen, with a dirty-repo guard, before anything changes. Select a few projects instead to limit it to those.
+- **Get latest safely**: one click, from the Dashboard's toolbar or the Command palette, opens a plan for every project — no selection needed. The plan shows what will happen, with a dirty-repo guard, before anything changes. Select a few projects instead to limit it to those.
 - **Change work area**: switch branch / change-set across projects from a single modal (`Ctrl+K` or the selection bar).
 - **Save release point**: transactional cross-repo tag/bookmark creation with automatic rollback — opens as a modal from the selection bar (`Ctrl+T`).
 - **History**: searchable operation log, times shown in your own time zone, with copy-paste-friendly command output.

@@ -19,6 +19,8 @@ many will only check for updates, and how many are skipped. Dirty repos default 
 repos are always excluded. Projects run sequentially, to avoid stacked conflict states. Recovery
 hints are shown inline when stash-pop fails.
 
-**Check for updates** — select projects and click **Check for updates** on the selection bar. A
-concurrent, read-only check with a configurable parallelism cap; results stream in per
-repository. Retry failed repositories individually. Nothing on disk changes.
+**Check for updates** — select projects and click **Check for updates** on the selection bar to
+check just those, or click **Check all projects for updates** in the **Command palette** with
+nothing selected to check every project. A concurrent, read-only check with a configurable
+parallelism cap; results stream in per repository. Retry failed repositories individually.
+Nothing on disk changes.

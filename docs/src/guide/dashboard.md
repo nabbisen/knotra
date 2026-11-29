@@ -28,7 +28,7 @@ Click status chips to filter rows. Use the search box to filter by project name.
 
 ## Selecting projects
 
-Click **Select** in the toolbar, or a row's own checkbox, to choose a subset of projects for
+Click **Select** in the toolbar, then tick each project, to choose a subset of projects for
 **Check for updates**, **Get latest safely**, **Save release point**, or **Change work area**. The
 selection bar at the bottom of the Dashboard shows how many are selected and offers those actions.
 
