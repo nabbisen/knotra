@@ -13,8 +13,9 @@ changes: Plan → Confirm → Execute → Result.
 - Select a few projects (see [Dashboard](dashboard.md#selecting-projects)) and click
   **Get latest safely** on the selection bar to cover just those.
 
-The plan counts what will happen before you start: how many projects will get the latest, how
-many will only check for updates, and how many are skipped. Dirty repos default to
+The plan counts what will happen before you start: how many have updates known and will get the
+latest, how many have none known yet and will check first, then get anything new, how many will
+only check for updates, and how many are skipped. Dirty repos default to
 **Only check for updates**; choose **Get anyway** to stash → pull → pop instead. Conflicted
 repos are always excluded. Projects run sequentially, to avoid stacked conflict states. Recovery
 hints are shown inline when stash-pop fails.

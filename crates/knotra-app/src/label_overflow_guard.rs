@@ -713,11 +713,17 @@ mod tests {
         for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
             let mut state = AppState::new(AppConfig::default());
             state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            // RFC-074 Amendment A2 D7: "a" has updates known (checked via
+            // `updates_known`, just below) and reads "Get latest"; "d" has
+            // none known yet and reads "Check, then get anything new" —
+            // the new segment this amendment adds, checked for wrapping
+            // here exactly like the other three.
+            let known_project_id = ProjectId::new();
             let plan = SmartPullPlan {
                 id: OperationId::new(),
                 entries: vec![
                     SmartPullPlanEntry {
-                        project_id: ProjectId::new(),
+                        project_id: known_project_id.clone(),
                         project_name: "a".to_owned(),
                         is_dirty: false,
                         has_conflict: false,
@@ -740,13 +746,22 @@ mod tests {
                         skip_reason: Some(SmartPullSkipReason::Deselected),
                         disposition: SmartPullDisposition::Excluded,
                     },
+                    SmartPullPlanEntry {
+                        project_id: ProjectId::new(),
+                        project_name: "d".to_owned(),
+                        is_dirty: false,
+                        has_conflict: false,
+                        skip_reason: None,
+                        disposition: SmartPullDisposition::Pull,
+                    },
                 ],
             };
+            state.sync.updates_known.insert(known_project_id);
             let segments = crate::view::overlays::plan_summary_segments(&state, &plan);
             assert_eq!(
                 segments.len(),
-                3,
-                "sanity: all three dispositions must appear"
+                4,
+                "sanity: all four segments (Amendment A2 D7's new one included) must appear"
             );
             state.sync.phase = SyncPhase::AwaitingConfirm(plan);
 

@@ -188,6 +188,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                     entry.is_dirty,
                     entry.has_conflict,
                     entry.skip_reason.as_ref().map(|reason| reason.i18n_key()),
+                    state.sync.has_updates_known(&entry.project_id),
                 );
 
                 // Disposition override buttons for dirty (non-conflicted) projects
@@ -725,8 +726,16 @@ fn pick_disposition_btn<'a>(
 /// Each disposition's own name and count, as `"<name>: <n>"`, in order,
 /// with a zero count left out — the text content of [`plan_summary_line`]
 /// before it is split into one chip per segment. Built from `plan.entries`
-/// through the plan's own count methods — the same source the rows
-/// themselves iterate — so it can never disagree with them.
+/// — the same source the rows themselves iterate — so it can never
+/// disagree with them.
+///
+/// RFC-074 Amendment A2 D7: the "Get latest" count is no longer
+/// `plan.pull_count()` alone — that also counts a `Pull` entry with no
+/// updates known yet, which now reads "Check, then get anything new" and
+/// is counted there instead. `StashAndPull` ("Get latest anyway", the
+/// user's own choice) stays in "Get latest" regardless of updates known,
+/// unchanged from before this amendment. The four counts partition
+/// `plan.entries` exactly, so they always sum to the number of rows.
 ///
 /// RFC-074 Stage 3 §0 (Review 317 F1): the skipped count's own name is
 /// `plain.get_latest.action_skip` ("Skip"), the same word the row's own
@@ -740,8 +749,30 @@ fn pick_disposition_btn<'a>(
 /// both are 「スキップ」 in Japanese, which is why stage 1's own Japanese
 /// capture did not show it).
 pub(crate) fn plan_summary_segments(state: &AppState, plan: &SmartPullPlan) -> Vec<String> {
+    let get_latest_count = plan
+        .entries
+        .iter()
+        .filter(|e| {
+            e.disposition == SmartPullDisposition::StashAndPull
+                || (e.disposition == SmartPullDisposition::Pull
+                    && state.sync.has_updates_known(&e.project_id))
+        })
+        .count();
+    let check_then_get_count = plan
+        .entries
+        .iter()
+        .filter(|e| {
+            e.disposition == SmartPullDisposition::Pull
+                && !state.sync.has_updates_known(&e.project_id)
+        })
+        .count();
+
     let counts = [
-        (state.t("plain.get_latest.action_get"), plan.pull_count()),
+        (state.t("plain.get_latest.action_get"), get_latest_count),
+        (
+            state.t("plain.get_latest.action_check_then_get"),
+            check_then_get_count,
+        ),
         (
             state.t("plain.get_latest.action_check"),
             plan.fetch_only_count(),
@@ -809,15 +840,28 @@ fn plan_summary_line<'a>(
 }
 
 /// Map a `SmartPullDisposition` to plain-language action label + contextual note.
+///
+/// RFC-074 Amendment A2 D7: a `Pull` entry reads "Get latest" when updates
+/// are known (`has_updates_known`), or "Check, then get anything new" when
+/// none are known yet — the run is identical either way, only the words
+/// change.
 fn disposition_plain(
     state: &AppState,
     d: SmartPullDisposition,
     is_dirty: bool,
     has_conflict: bool,
     skip_reason_key: Option<&'static str>,
+    has_updates_known: bool,
 ) -> (&'static str, &'static str) {
     match d {
-        SmartPullDisposition::Pull => (state.t("plain.get_latest.action_get"), ""),
+        SmartPullDisposition::Pull => {
+            let label = if has_updates_known {
+                state.t("plain.get_latest.action_get")
+            } else {
+                state.t("plain.get_latest.action_check_then_get")
+            };
+            (label, "")
+        }
         SmartPullDisposition::FetchOnly => (
             state.t("plain.get_latest.action_check"),
             if is_dirty {
@@ -873,45 +917,80 @@ mod tests {
         }
     }
 
+    /// RFC-074 Amendment A2 D7: marks `entry`'s project as having updates
+    /// known, matching what `SyncCenterState::build_plan` would have
+    /// recorded for it at plan time.
+    fn mark_updates_known(state: &mut AppState, entry: &SmartPullPlanEntry) {
+        state.sync.updates_known.insert(entry.project_id.clone());
+    }
+
     /// Handoff §1/§3 row 1: "the counts always equal the rows", built from
-    /// one mix across both languages.
+    /// one mix across both languages — now covering all four segments
+    /// (Amendment A2 D7 adds "Check, then get anything new" to the three
+    /// this test originally covered).
     #[test]
     fn plan_summary_segments_counts_match_the_rows_in_both_languages() {
+        let get_latest = entry(SmartPullDisposition::Pull);
+        let check_then_get = entry(SmartPullDisposition::Pull);
         let mixed = plan(vec![
-            entry(SmartPullDisposition::Pull),
+            get_latest.clone(),
             entry(SmartPullDisposition::StashAndPull),
+            check_then_get.clone(),
             entry(SmartPullDisposition::FetchOnly),
             entry(SmartPullDisposition::Excluded),
             entry(SmartPullDisposition::Excluded),
         ]);
 
-        let en = AppState::new(AppConfig::default());
+        let mut en = AppState::new(AppConfig::default());
+        mark_updates_known(&mut en, &get_latest);
         assert_eq!(
             plan_summary_segments(&en, &mixed),
-            vec!["Get latest: 2", "Only check for updates: 1", "Skip: 2"]
+            vec![
+                "Get latest: 2",
+                "Check, then get anything new: 1",
+                "Only check for updates: 1",
+                "Skip: 2"
+            ]
         );
 
         let mut ja = AppState::new(AppConfig::default());
         ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+        mark_updates_known(&mut ja, &get_latest);
         assert_eq!(
             plan_summary_segments(&ja, &mixed),
-            vec!["最新を取得: 2", "更新の確認のみ: 1", "スキップ: 2"]
+            vec![
+                "最新を取得: 2",
+                "確認して、新しいものがあれば取得: 1",
+                "更新の確認のみ: 1",
+                "スキップ: 2"
+            ]
         );
     }
 
     /// Handoff §3 row 2: a count of zero is left out entirely, not shown
-    /// as "Only check for updates: 0".
+    /// as "Only check for updates: 0" — checked for each of the four
+    /// segments in turn, including the two new ones Amendment A2 D7 adds.
     #[test]
     fn plan_summary_segments_leave_zero_counts_out() {
-        let state = AppState::new(AppConfig::default());
+        let e1 = entry(SmartPullDisposition::Pull);
+        let e2 = entry(SmartPullDisposition::Pull);
+        let only_get_latest = plan(vec![e1.clone(), e2.clone()]);
+        let mut known = AppState::new(AppConfig::default());
+        mark_updates_known(&mut known, &e1);
+        mark_updates_known(&mut known, &e2);
+        assert_eq!(
+            plan_summary_segments(&known, &only_get_latest),
+            vec!["Get latest: 2"]
+        );
 
-        let only_get_latest = plan(vec![
+        let unknown_state = AppState::new(AppConfig::default());
+        let only_check_then_get = plan(vec![
             entry(SmartPullDisposition::Pull),
             entry(SmartPullDisposition::Pull),
         ]);
         assert_eq!(
-            plan_summary_segments(&state, &only_get_latest),
-            vec!["Get latest: 2"]
+            plan_summary_segments(&unknown_state, &only_check_then_get),
+            vec!["Check, then get anything new: 2"]
         );
 
         let only_skipped = plan(vec![
@@ -920,7 +999,7 @@ mod tests {
             entry(SmartPullDisposition::Excluded),
         ]);
         assert_eq!(
-            plan_summary_segments(&state, &only_skipped),
+            plan_summary_segments(&unknown_state, &only_skipped),
             vec!["Skip: 3"]
         );
     }
@@ -950,11 +1029,10 @@ mod tests {
     /// `the_plan_summary_lines_segments_never_wrap_or_clamp`.
     #[test]
     fn plan_summary_line_renders_one_chip_per_segment() {
-        let state = AppState::new(AppConfig::default());
-        let p = plan(vec![
-            entry(SmartPullDisposition::Pull),
-            entry(SmartPullDisposition::FetchOnly),
-        ]);
+        let mut state = AppState::new(AppConfig::default());
+        let get_latest = entry(SmartPullDisposition::Pull);
+        mark_updates_known(&mut state, &get_latest);
+        let p = plan(vec![get_latest, entry(SmartPullDisposition::FetchOnly)]);
         let tokens = &state.theme.tokens;
         let mut ui = crate::headless::simulator(
             plan_summary_line(&state, tokens, &p),
@@ -1002,5 +1080,39 @@ mod tests {
                  must not appear here"
             );
         }
+    }
+
+    /// RFC-074 Amendment A2 D7: "Start getting latest" stays available
+    /// when only "Check, then get anything new" rows remain — these are
+    /// still `Pull` disposition under the hood (the availability check,
+    /// `pull_modal`'s own `has_work`, tests `!= Excluded`, which a `Pull`
+    /// entry always satisfies regardless of whether its updates are
+    /// known), so a plan of only such rows is not "nothing would change"
+    /// and must not show the all-skipped reason.
+    #[test]
+    fn start_getting_latest_is_available_when_only_check_then_get_rows_remain() {
+        let mut state = AppState::new(AppConfig::default());
+        state.sync.phase = crate::state::sync::SyncPhase::AwaitingConfirm(plan(vec![
+            entry(SmartPullDisposition::Pull),
+            entry(SmartPullDisposition::Pull),
+        ]));
+
+        let start_label = state.t("plain.get_latest.start").to_owned();
+        let mut ui = crate::headless::simulator(
+            pull_modal(&state),
+            iced_test::core::Size::new(900.0, 700.0),
+        );
+        assert!(
+            ui.find(state.t("plain.get_latest.all_skipped")).is_err(),
+            "a plan of only 'Check, then get anything new' rows is not \"nothing would change\""
+        );
+        ui.click(start_label.as_str())
+            .unwrap_or_else(|e| panic!("\"Start getting latest\" must be clickable: {e}"));
+        let messages: Vec<Message> = ui.into_messages().collect();
+        assert_eq!(messages.len(), 1, "clicking it must still start the run");
+        assert!(matches!(
+            messages[0],
+            Message::Sync(SyncMessage::ExecuteRequested)
+        ));
     }
 }

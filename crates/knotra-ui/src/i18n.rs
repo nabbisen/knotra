@@ -319,6 +319,10 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert("plain.get_latest.working", "Getting latest…");
     m.insert("plain.get_latest.action_get", "Get latest");
+    m.insert(
+        "plain.get_latest.action_check_then_get",
+        "Check, then get anything new",
+    );
     m.insert("plain.get_latest.action_check", "Only check for updates");
     m.insert("plain.get_latest.action_get_anyway", "Get latest anyway");
     m.insert("plain.get_latest.action_skip", "Skip");
@@ -1140,6 +1144,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert("plain.get_latest.working", "最新を取得中…");
     m.insert("plain.get_latest.action_get", "最新を取得");
+    m.insert(
+        "plain.get_latest.action_check_then_get",
+        "確認して、新しいものがあれば取得",
+    );
     m.insert("plain.get_latest.action_check", "更新の確認のみ");
     m.insert("plain.get_latest.action_get_anyway", "そのまま最新を取得");
     m.insert("plain.get_latest.action_skip", "スキップ");
@@ -1820,6 +1828,13 @@ mod tests {
     /// deliberately does not catch, same as "Checking…" elsewhere), so the
     /// exemption list these once needed is gone with them, not merely
     /// emptied.
+    ///
+    /// RFC-074 Amendment A2 D7 adds a fourth allowed phrase,
+    /// `"then get anything new"`: `plain.get_latest.action_check_then_get`
+    /// ("Check, then get anything new") is still D16's one meaning — a
+    /// `Pull` entry is checked for updates first, and gets anything new
+    /// the check finds — just worded by the owner as its own two-clause
+    /// sentence rather than wrapping "for updates".
     #[test]
     fn check_means_only_checking_for_updates() {
         let en = en_strings();
@@ -1832,7 +1847,9 @@ mod tests {
             if !has_check_word {
                 continue;
             }
-            let in_allowed_context = lower.contains("for updates") || lower.contains("ready check");
+            let in_allowed_context = lower.contains("for updates")
+                || lower.contains("ready check")
+                || lower.contains("then get anything new");
             if !in_allowed_context {
                 violations.push(format!("{key} = {value:?}"));
             }

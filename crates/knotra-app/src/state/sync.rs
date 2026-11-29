@@ -114,12 +114,29 @@ pub struct SyncCenterState {
     pub retry_preparation: Option<SmartPullRetryPreparation>,
     pub retry_exclusions: Vec<RetryExclusion>,
     next_retry_preparation_id: u64,
+    /// RFC-074 Amendment A2 D7: which projects' last-built plan showed
+    /// `remote.behind > 0`. Filled by [`Self::build_plan`] and frozen at
+    /// that moment — a background refresh while the plan is awaiting
+    /// confirmation must not make a row's words, or the summary line's
+    /// count, change out from under the user, or disagree with each
+    /// other. `knotra-vcs`'s own `SmartPullPlanEntry` cannot carry this
+    /// (it is a published struct; a new public field would break its
+    /// users' struct literals), so it lives here instead.
+    pub updates_known: std::collections::HashSet<ProjectId>,
 }
 
 impl SyncCenterState {
     pub fn next_retry_preparation_id(&mut self) -> RetryPreparationId {
         self.next_retry_preparation_id = self.next_retry_preparation_id.wrapping_add(1).max(1);
         RetryPreparationId(self.next_retry_preparation_id)
+    }
+
+    /// RFC-074 Amendment A2 D7 — the one function the rows, the summary
+    /// line, and every test use to tell a `Pull` entry with updates known
+    /// ("Get latest") apart from one with none known yet ("Check, then
+    /// get anything new").
+    pub fn has_updates_known(&self, id: &ProjectId) -> bool {
+        self.updates_known.contains(id)
     }
 
     pub fn set_selection(
@@ -148,7 +165,7 @@ impl SyncCenterState {
 
     /// Build a Smart Pull plan from the current workspace status + user selections.
     pub fn build_plan(
-        &self,
+        &mut self,
         projects: &[knotra_vcs::Project],
         workspace_status: Option<&WorkspaceStatus>,
     ) -> SmartPullPlan {
@@ -157,6 +174,19 @@ impl SyncCenterState {
         let statuses = workspace_status
             .map(|ws| ws.projects.as_slice())
             .unwrap_or(&[]);
+
+        // RFC-074 Amendment A2 D7: taken now, frozen for this plan — see
+        // `updates_known`'s own doc comment for why this must happen here
+        // rather than being read live later.
+        self.updates_known.clear();
+        for p in projects {
+            if statuses
+                .iter()
+                .any(|s| s.project_id == p.id && s.is_behind())
+            {
+                self.updates_known.insert(p.id.clone());
+            }
+        }
 
         let entries: Vec<SmartPullPlanEntry> = projects
             .iter()

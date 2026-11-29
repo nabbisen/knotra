@@ -142,6 +142,35 @@ fn make_project_status_with_kind(
     }
 }
 
+/// RFC-074 Amendment A2 D7's own fixtures need more control than
+/// `make_project_status` gives: a specific `behind` count, a dirty work
+/// area, or a conflict, each independently of the others.
+fn make_project_status_detailed(
+    project_id: ProjectId,
+    upstream: Option<&str>,
+    behind: u32,
+    uncommitted: u32,
+    conflict: bool,
+) -> knotra_vcs::ProjectStatus {
+    knotra_vcs::ProjectStatus {
+        remote: RemoteStatus {
+            upstream: upstream.map(str::to_owned),
+            behind,
+            ..RemoteStatus::default()
+        },
+        working_tree: WorkingTreeStatus {
+            uncommitted_count: uncommitted,
+            untracked_count: 0,
+        },
+        conflict: ConflictStatus {
+            has_conflict: conflict,
+            conflict_count: None,
+            detection_unavailable: false,
+        },
+        ..make_project_status(project_id, None)
+    }
+}
+
 fn make_changelog_draft(project: &Project, entries: Vec<CommitEntry>) -> ChangelogDraft {
     ChangelogDraft {
         release_name: "v1.2.0".to_owned(),
@@ -2542,9 +2571,14 @@ fn row_pull_requested_opens_a_plan_for_that_one_project_only() {
         }],
         0,
     );
+    // RFC-074 Amendment A2 D7: `target` has updates known (`behind` > 0),
+    // so its row and the summary read "Get latest" rather than "Check,
+    // then get anything new".
+    let target_status =
+        make_project_status_detailed(target.id.clone(), Some("origin/main"), 1, 0, false);
     state.workspace_status = Some(WorkspaceStatus {
         projects: vec![
-            make_project_status(target.id.clone(), Some("origin/main")),
+            target_status,
             make_project_status(other.id.clone(), Some("origin/main")),
         ],
         last_refresh: Some(Timestamp::now()),
@@ -2572,6 +2606,161 @@ fn row_pull_requested_opens_a_plan_for_that_one_project_only() {
 
     let segments = crate::view::overlays::plan_summary_segments(&state, plan);
     assert_eq!(segments, vec!["Get latest: 1"]);
+}
+
+/// RFC-074 Amendment A2 D7's own demo mix, through the real message
+/// path: one project behind, three clean with upstream and none behind,
+/// one dirty, one conflicted — in both languages.
+#[test]
+fn smart_pull_plan_counts_updates_known_apart_in_both_languages() {
+    let cases = [
+        (
+            knotra_ui::i18n::Locale::En,
+            vec![
+                "Get latest: 1",
+                "Check, then get anything new: 3",
+                "Only check for updates: 1",
+                "Skip: 1",
+            ],
+        ),
+        (
+            knotra_ui::i18n::Locale::Ja,
+            vec![
+                "最新を取得: 1",
+                "確認して、新しいものがあれば取得: 3",
+                "更新の確認のみ: 1",
+                "スキップ: 1",
+            ],
+        ),
+    ];
+
+    for (locale, expected) in cases {
+        let mut state = make_state();
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+
+        let behind = make_project("behind");
+        let clean_a = make_project("clean-a");
+        let clean_b = make_project("clean-b");
+        let clean_c = make_project("clean-c");
+        let dirty = make_project("dirty");
+        let conflicted = make_project("conflicted");
+        install_workspaces(
+            &mut state,
+            vec![Workspace {
+                projects: vec![
+                    behind.clone(),
+                    clean_a.clone(),
+                    clean_b.clone(),
+                    clean_c.clone(),
+                    dirty.clone(),
+                    conflicted.clone(),
+                ],
+                ..Workspace::new("Main")
+            }],
+            0,
+        );
+        state.workspace_status = Some(WorkspaceStatus {
+            projects: vec![
+                make_project_status_detailed(behind.id.clone(), Some("origin/main"), 1, 0, false),
+                make_project_status_detailed(clean_a.id.clone(), Some("origin/main"), 0, 0, false),
+                make_project_status_detailed(clean_b.id.clone(), Some("origin/main"), 0, 0, false),
+                make_project_status_detailed(clean_c.id.clone(), Some("origin/main"), 0, 0, false),
+                make_project_status_detailed(dirty.id.clone(), Some("origin/main"), 0, 2, false),
+                make_project_status_detailed(
+                    conflicted.id.clone(),
+                    Some("origin/main"),
+                    0,
+                    0,
+                    true,
+                ),
+            ],
+            last_refresh: Some(Timestamp::now()),
+        });
+
+        dispatch(&mut state, Message::Sync(SyncMessage::BulkPullRequested));
+        dispatch(
+            &mut state,
+            Message::Sync(SyncMessage::SmartPullPlanRequested),
+        );
+
+        let SyncPhase::AwaitingConfirm(plan) = &state.sync.phase else {
+            panic!("locale {locale:?}: expected a reviewed plan");
+        };
+        assert_eq!(plan.entries.len(), 6, "locale {locale:?}");
+
+        let segments = crate::view::overlays::plan_summary_segments(&state, plan);
+        assert_eq!(segments, expected, "locale {locale:?}");
+    }
+}
+
+/// RFC-074 Amendment A2 D7: a background refresh that arrives while a
+/// plan is awaiting confirmation must not change that plan's rows or its
+/// summary line — `updates_known` was frozen when the plan was built,
+/// and only building a new plan can change it.
+#[test]
+fn smart_pull_plan_summary_unchanged_by_a_background_refresh_during_planning() {
+    let mut state = make_state();
+    let p = make_project("svc");
+    install_workspaces(
+        &mut state,
+        vec![Workspace {
+            projects: vec![p.clone()],
+            ..Workspace::new("Main")
+        }],
+        0,
+    );
+    state.workspace_status = Some(WorkspaceStatus {
+        projects: vec![make_project_status_detailed(
+            p.id.clone(),
+            Some("origin/main"),
+            0,
+            0,
+            false,
+        )],
+        last_refresh: Some(Timestamp::now()),
+    });
+
+    dispatch(&mut state, Message::Sync(SyncMessage::BulkPullRequested));
+    dispatch(
+        &mut state,
+        Message::Sync(SyncMessage::SmartPullPlanRequested),
+    );
+
+    let segments_before = {
+        let SyncPhase::AwaitingConfirm(plan) = &state.sync.phase else {
+            panic!("expected a reviewed plan");
+        };
+        crate::view::overlays::plan_summary_segments(&state, plan)
+    };
+    assert_eq!(segments_before, vec!["Check, then get anything new: 1"]);
+
+    // The background refresh reports updates for the same project now —
+    // the plan already shown must read exactly as it did before.
+    dispatch(
+        &mut state,
+        Message::Background(BackgroundMessage::WorkspaceStatusRefreshed(
+            WorkspaceStatus {
+                projects: vec![make_project_status_detailed(
+                    p.id.clone(),
+                    Some("origin/main"),
+                    3,
+                    0,
+                    false,
+                )],
+                last_refresh: Some(Timestamp::now()),
+            },
+        )),
+    );
+
+    let SyncPhase::AwaitingConfirm(plan_after) = &state.sync.phase else {
+        panic!("expected the plan to remain awaiting confirmation");
+    };
+    assert_eq!(plan_after.entries.len(), 1);
+    let segments_after = crate::view::overlays::plan_summary_segments(&state, plan_after);
+    assert_eq!(
+        segments_after, segments_before,
+        "the frozen plan's own text must not change under the user"
+    );
 }
 
 #[test]

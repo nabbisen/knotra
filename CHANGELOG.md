@@ -9,6 +9,12 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed — Get latest safely's plan says which projects have updates
+
+The plan now shows projects with updates known apart from those with none known yet. Those with
+none known read "Check, then get anything new": they are checked first, and get anything new. The
+count above the list counts them apart, so it no longer suggests that every project will change.
+
 ## [0.36.0] — 2026-11-28
 
 **Get latest safely now takes one step, without choosing projects first.**
