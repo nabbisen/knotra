@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented (main: fde8a80, 506f59a, 04c029b, 009e53b, 54b50e7), with Amendment A1. Amendment A2 accepted 2026-11-29, not yet implemented |
+| Status | Implemented (main: fde8a80, 506f59a, 04c029b, 009e53b, 54b50e7, 1bfcc28), with Amendments A1 and A2 |
 | Priority | High - the most common wish, "bring everything up to date", takes three steps |
 | Effort | Medium - two entry points, one summary line, one row action, and where one bar is drawn |
 | Target | 0.36.0 |
