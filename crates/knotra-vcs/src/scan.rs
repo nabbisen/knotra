@@ -449,18 +449,21 @@ mod tests {
         );
     }
 
-    /// Created with `cmd /C mklink /J` (a `std::process::Command`, no
-    /// runtime dependency) rather than `std::os::windows::fs::symlink_dir`:
-    /// a junction, unlike a true Windows symlink, needs no elevated
-    /// privilege or Developer Mode to create, which is what makes it the
-    /// thing a real user's folder tree can contain unprompted.
+    /// Created with `cmd /C mklink /J` (through `crate::process::
+    /// host_command`, Review 332 §1's fix — the one sanctioned direct
+    /// `Command::new`, so this stays outside the Windows-only code the
+    /// disallowed-methods guard could not see — no runtime dependency)
+    /// rather than `std::os::windows::fs::symlink_dir`: a junction,
+    /// unlike a true Windows symlink, needs no elevated privilege or
+    /// Developer Mode to create, which is what makes it the thing a real
+    /// user's folder tree can contain unprompted.
     #[test]
     #[cfg(windows)]
     fn a_junction_to_a_project_is_never_followed() {
         let tmp = tempdir();
         let root = tmp.path();
         make_git_dir(&root.join("real-project"));
-        let status = std::process::Command::new("cmd")
+        let status = crate::process::host_command("cmd", None)
             .args([
                 "/C",
                 "mklink",
