@@ -3,6 +3,7 @@
 pub mod error;
 pub mod model;
 pub mod process;
+pub mod scan;
 pub mod vcs;
 pub mod watcher;
 

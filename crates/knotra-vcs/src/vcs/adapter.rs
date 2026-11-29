@@ -16,13 +16,7 @@ use super::{git, jj};
 // ---------------------------------------------------------------------------
 
 pub async fn detect_vcs_kind(path: &Path) -> Option<VcsKind> {
-    if path.join(".jj").is_dir() {
-        return Some(VcsKind::Jujutsu);
-    }
-    if path.join(".git").exists() {
-        return Some(VcsKind::Git);
-    }
-    None
+    crate::scan::project_kind_at(path)
 }
 
 // ---------------------------------------------------------------------------
@@ -674,8 +668,7 @@ impl VcsAdapter {
 
     /// Check whether the repository path still exists on disk.
     pub fn repo_exists(project: &Project) -> bool {
-        let p = std::path::Path::new(&project.path);
-        p.join(".git").exists() || p.join(".jj").is_dir()
+        crate::scan::project_kind_at(std::path::Path::new(&project.path)).is_some()
     }
 }
 
