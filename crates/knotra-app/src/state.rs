@@ -1,5 +1,6 @@
 //! Application state — single source of truth.
 
+pub mod add_project_search;
 pub mod changelog;
 pub mod conflict_ops;
 pub mod context;
@@ -103,14 +104,17 @@ impl FilterState {
 // Dialog states
 // ---------------------------------------------------------------------------
 
-/// Which step of the 2-step Add Project flow is active.
+/// Which step of the Add Project flow is active.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum AddProjectStep {
-    /// Step 1: choose a project folder.
+    /// Step 1: choose a folder.
     #[default]
     ChooseFolder,
-    /// Step 2: give it a display name.
+    /// The folder is a project: give it a display name.
     NameProject,
+    /// RFC-076 D1/D2/D3: the folder is not a project — searching inside
+    /// it, then its list.
+    Search(add_project_search::SearchState),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -119,6 +123,15 @@ pub struct AddProjectDialog {
     pub name: String,
     pub path: String,
     pub error: Option<String>,
+    /// RFC-076 D4: set when `NameProject`'s own folder already matches a
+    /// project in the workspace (`knotra_vcs::scan::same_folder`) — the
+    /// name step then shows "This folder is already in this workspace."
+    /// and offers no "Add project".
+    pub already_in_workspace: bool,
+    /// The next search's generation tag (RFC-076 stage 2 §2) — kept on
+    /// the dialog itself, not reset per search, so two searches in the
+    /// same dialog session never share a tag.
+    pub next_search_generation: u64,
 }
 
 #[derive(Debug, Clone)]

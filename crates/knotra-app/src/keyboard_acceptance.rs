@@ -2454,10 +2454,22 @@ mod stage3_tab_and_confinement {
     /// Step 2, reached via the real `AddProjectNextStep` message once a
     /// path is typed: Close, the name field, Back ("Add" is disabled with
     /// an empty name).
+    ///
+    /// RFC-076 stage 2 D1: `AddProjectNextStep` now checks whether the
+    /// typed path is a project (`knotra_vcs::scan::project_kind_at`)
+    /// before advancing — a path with no `.git`/`.jj` goes to the search
+    /// instead (its own test, elsewhere). This fixture used `/tmp`
+    /// (a real but non-project folder) before that change, which this
+    /// test's own update would now route to the search; a real project
+    /// folder, built under `tempfile::tempdir()`, keeps this test
+    /// exercising Step 2 as it always has.
     #[test]
     fn add_project_step2_tab_sequence_wraps() {
         let mut state = base_state();
         let mut rig = Rig::new(SIZE);
+
+        let project_dir = tempfile::tempdir().expect("tempdir");
+        std::fs::create_dir(project_dir.path().join(".git")).expect("create .git marker");
 
         drive(
             &mut rig,
@@ -2467,7 +2479,9 @@ mod stage3_tab_and_confinement {
         drive(
             &mut rig,
             &mut state,
-            Message::Workspace(WorkspaceMessage::AddProjectPathChanged("/tmp".to_owned())),
+            Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+                project_dir.path().display().to_string(),
+            )),
         );
         drive(
             &mut rig,

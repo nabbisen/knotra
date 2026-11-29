@@ -393,6 +393,28 @@ pub mod add_project {
     pub fn name() -> Id {
         Id::new("add-project-name")
     }
+    /// RFC-076 stage 2 §6: the search's own "Stop".
+    pub fn stop() -> Id {
+        Id::new("add_project.search.stop")
+    }
+    /// RFC-076 stage 2 §6: the search's own "All" tick.
+    pub fn all() -> Id {
+        Id::new("add_project.search.all")
+    }
+    /// RFC-076 stage 2 §6: "Add projects (n)" — distinct from the single
+    /// add's own [`add`], since the two never coexist on screen but each
+    /// still deserves its own id.
+    pub fn search_add() -> Id {
+        Id::new("add_project.search.add")
+    }
+    /// RFC-076 stage 2 §6: one found project's own tick, built from its
+    /// path relative to the chosen folder.
+    pub fn search_tick(relative_path: &std::path::Path) -> Id {
+        Id::from(format!(
+            "add_project.search.tick.{}",
+            relative_path.display()
+        ))
+    }
 }
 
 /// Create and Rename share one dialog shape; Delete is its own.

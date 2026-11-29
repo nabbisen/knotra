@@ -623,6 +623,50 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "Enter a project name to continue.",
     );
     m.insert("plain.add_project.picker_title", "Select project folder");
+    // RFC-076 stage 2 — the search, for a chosen folder that is not a
+    // project itself. Each `{n}` is replaced with the real count,
+    // formatted with a thousands separator where it is large (the
+    // search's own folder limit); never typed into the catalog itself.
+    m.insert(
+        "plain.add_project.search.not_a_project",
+        "This folder is not a project. Looking inside it…",
+    );
+    m.insert("plain.add_project.search.progress", "Projects found: {n}");
+    m.insert("plain.add_project.search.stop", "Stop");
+    m.insert("plain.add_project.search.title", "Projects in this folder");
+    m.insert(
+        "plain.add_project.search.reassurance",
+        "knotra only records where these folders are. Nothing inside them changes.",
+    );
+    m.insert("plain.add_project.search.add", "Add projects ({n})");
+    m.insert("plain.add_project.search.already_added", "Already added");
+    // English singular: "Couldn't read: 1 folder", but "2 folders" — the
+    // only one of these texts whose noun follows the number.
+    m.insert(
+        "plain.add_project.search.unreadable_singular",
+        "Couldn't read: {n} folder",
+    );
+    m.insert(
+        "plain.add_project.search.unreadable_plural",
+        "Couldn't read: {n} folders",
+    );
+    m.insert(
+        "plain.add_project.search.stopped_user",
+        "Stopped. Showing what was found so far.",
+    );
+    m.insert(
+        "plain.add_project.search.stopped_limit",
+        "Stopped after {n} folders. Choose a smaller folder to search all of it.",
+    );
+    m.insert(
+        "plain.add_project.search.nothing_found",
+        "No projects found in this folder.",
+    );
+    m.insert("plain.add_project.search.all", "All");
+    m.insert(
+        "plain.add_project.name.already_in_workspace",
+        "This folder is already in this workspace.",
+    );
     m.insert("plain.empty.welcome_title", "Welcome to knotra");
     m.insert(
         "plain.empty.welcome_body",
@@ -1477,6 +1521,53 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "plain.add_project.picker_title",
         "プロジェクトフォルダーを選択",
+    );
+    m.insert(
+        "plain.add_project.search.not_a_project",
+        "このフォルダーはプロジェクトではありません。中を探しています…",
+    );
+    m.insert(
+        "plain.add_project.search.progress",
+        "見つかったプロジェクト: {n} 件",
+    );
+    m.insert("plain.add_project.search.stop", "中止");
+    m.insert(
+        "plain.add_project.search.title",
+        "このフォルダー内のプロジェクト",
+    );
+    m.insert(
+        "plain.add_project.search.reassurance",
+        "knotra はフォルダーの場所を記録するだけです。フォルダーの中身は変わりません。",
+    );
+    m.insert(
+        "plain.add_project.search.add",
+        "プロジェクトを追加（{n} 件）",
+    );
+    m.insert("plain.add_project.search.already_added", "追加済み");
+    m.insert(
+        "plain.add_project.search.unreadable_singular",
+        "読み取れなかったフォルダー: {n} 件",
+    );
+    m.insert(
+        "plain.add_project.search.unreadable_plural",
+        "読み取れなかったフォルダー: {n} 件",
+    );
+    m.insert(
+        "plain.add_project.search.stopped_user",
+        "中止しました。それまでに見つかったものを表示しています。",
+    );
+    m.insert(
+        "plain.add_project.search.stopped_limit",
+        "{n} フォルダーで検索を止めました。すべてを探すには、より小さいフォルダーを選んでください。",
+    );
+    m.insert(
+        "plain.add_project.search.nothing_found",
+        "このフォルダーにプロジェクトは見つかりませんでした。",
+    );
+    m.insert("plain.add_project.search.all", "すべて");
+    m.insert(
+        "plain.add_project.name.already_in_workspace",
+        "このフォルダーはすでにこのワークスペースにあります。",
     );
     m.insert("plain.empty.welcome_title", "knotra へようこそ");
     m.insert("plain.empty.welcome_body",    "最初のプロジェクトフォルダーを追加してください。knotra が確認し、対応が必要なものをお伝えします。");

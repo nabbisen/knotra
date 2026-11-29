@@ -1,10 +1,14 @@
-//! RFC-0021 Phase 5 — Guided 2-step "Add project folder" dialog.
+//! RFC-0021 Phase 5 — Guided "Add project folder" dialog; RFC-076 stage 2
+//! adds a third outcome.
 //!
 //! Step 1: Choose the folder that contains your project.
-//! Step 2: Give it a display name.
+//! - If it is a project, Step 2: give it a display name.
+//! - If it is not, the search: look inside it, show what was found, add
+//!   what is ticked.
 //!
-//! The Browse button auto-advances to Step 2 when a folder is selected.
-//! A typed path also advances on "Next" after validation.
+//! The Browse button advances automatically once a folder is chosen (to
+//! Step 2, or to the search); a typed path does the same on "Next" after
+//! validation.
 
 use iced::{
     Alignment, Element, Length,
@@ -12,25 +16,62 @@ use iced::{
 };
 
 use knotra_ui::widget::{
-    ghost_control, guided_field_focused,
+    checkbox_control, ghost_control, guided_field_focused,
     overlay::{OverlayWidth, surface},
-    reasoned_control_maybe, style,
+    reasoned_control_maybe, strong, style,
 };
 
 use crate::{
     message::{Message, WorkspaceMessage},
-    state::{AddProjectStep, AppState},
+    state::{
+        AddProjectStep, AppState,
+        add_project_search::{SearchPhase, SearchStopReason},
+    },
 };
 
-/// RFC-075 stage 3 §3: Add project's own entry per step — the folder
-/// field for step 1, the name field for step 2. `None` while no dialog is
-/// open.
+/// RFC-075 stage 3 §3: Add project's own entry per step. `None` while no
+/// dialog is open.
+///
+/// RFC-076 stage 2 §6: while searching, entry goes to "Stop"; once its
+/// list is shown, to "All" (its first control) — or, when nothing at all
+/// was found, to "Back", since neither "All" nor any tick exists then.
 pub fn entry_id(state: &AppState) -> Option<iced::widget::Id> {
     let dialog = state.add_project_dialog.as_ref()?;
-    Some(match dialog.step {
+    Some(match &dialog.step {
         AddProjectStep::ChooseFolder => crate::view::ids::add_project::path(),
         AddProjectStep::NameProject => crate::view::ids::add_project::name(),
+        AddProjectStep::Search(search) => match &search.phase {
+            SearchPhase::Running { .. } => crate::view::ids::add_project::stop(),
+            SearchPhase::Done(outcome) if outcome.is_empty() => {
+                crate::view::ids::add_project::back()
+            }
+            SearchPhase::Done(_) => crate::view::ids::add_project::all(),
+        },
     })
+}
+
+/// RFC-076 stage 2 §7: "Numbers are composed, never part of a key" — the
+/// catalog holds the full sentence per locale, with one literal `{n}`
+/// token it is never otherwise used for English or Japanese punctuation);
+/// this substitutes the real, formatted count in.
+pub(crate) fn compose_count(template: &str, n: u64) -> String {
+    template.replacen("{n}", &group_thousands(n), 1)
+}
+
+/// Groups `n`'s digits with commas every three digits from the right —
+/// "100000" -> "100,000". The same grouping in both of knotra's
+/// languages (large digit-written numbers are grouped by thousands the
+/// same way in Japanese), so this needs no per-locale form.
+fn group_thousands(n: u64) -> String {
+    let digits = n.to_string();
+    let mut grouped = String::new();
+    for (i, c) in digits.chars().rev().enumerate() {
+        if i > 0 && i % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(c);
+    }
+    grouped.chars().rev().collect()
 }
 
 /// Task 098 Amendment A2: content now goes through `surface()`, so this
@@ -47,18 +88,22 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     let dialog = state.add_project_dialog.as_ref()?;
     let tokens = &state.theme.tokens;
 
-    let step_label = match dialog.step {
-        AddProjectStep::ChooseFolder => state.t("plain.add_project.step1_of2"),
-        AddProjectStep::NameProject => state.t("plain.add_project.step2_of2"),
-    };
     // RFC-071 Amendment A3 D14: kept `body_small` — a wizard-progress
     // indicator ("Step 1 of 2"), ambient orientation rather than content
-    // read to act.
-    let step_label_line = text(step_label)
-        .size(snora::design::style::text::body_small_size(tokens))
-        .line_height(snora::design::style::text::body_small_line_height(tokens));
+    // read to act. RFC-076 stage 2: the search has no step counter of its
+    // own (not one of the RFC's accepted texts), so this is `None` there.
+    let step_label: Option<&str> = match &dialog.step {
+        AddProjectStep::ChooseFolder => Some(state.t("plain.add_project.step1_of2")),
+        AddProjectStep::NameProject => Some(state.t("plain.add_project.step2_of2")),
+        AddProjectStep::Search(_) => None,
+    };
+    let step_label_line = step_label.map(|label| {
+        text(label)
+            .size(snora::design::style::text::body_small_size(tokens))
+            .line_height(snora::design::style::text::body_small_line_height(tokens))
+    });
 
-    let (body, footer): (Element<'_, Message>, Element<'_, Message>) = match dialog.step {
+    let (body, footer): (Element<'_, Message>, Element<'_, Message>) = match &dialog.step {
         // ------------------------------------------------------------------
         // Step 1 — Choose the folder
         // ------------------------------------------------------------------
@@ -109,7 +154,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
 
             (
                 column![
-                    step_label_line,
+                    step_label_line.expect("ChooseFolder always has a step label"),
                     text(state.t("plain.add_project.step1_instruction"))
                         .size(snora::design::style::text::body_size(tokens))
                         .line_height(snora::design::style::text::body_line_height(tokens)),
@@ -141,56 +186,323 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             )
             .padding([10, 14]);
 
-            let name_field = guided_field_focused(
-                tokens,
-                state.t("plain.add_project.name_label"),
-                state.t("dialog.add_project.name_hint"),
-                &dialog.name,
-                |s| Message::Workspace(WorkspaceMessage::AddProjectNameChanged(s)),
-                dialog.error.as_deref(),
-                crate::view::ids::add_project::name(),
-            );
+            let step_label_line = step_label_line.expect("NameProject always has a step label");
+            let step_instruction = text(state.t("plain.add_project.step2_instruction"))
+                .size(snora::design::style::text::body_size(tokens))
+                .line_height(snora::design::style::text::body_line_height(tokens));
 
-            let add_reason: Option<&str> = if dialog.name.trim().is_empty() {
-                Some(state.t("plain.add_project.reason_no_name"))
-            } else {
-                None
-            };
-            let add = reasoned_control_maybe(
-                tokens,
-                state.t("plain.add_project.add"),
-                (!dialog.name.trim().is_empty())
-                    .then_some(Message::Workspace(WorkspaceMessage::AddProjectConfirmed)),
-                add_reason,
-                style::primary,
-                crate::view::ids::add_project::add(),
-            );
-
-            let footer = row![
-                add,
-                Space::new().width(Length::Fill),
-                ghost_control(
-                    tokens,
-                    state.t("plain.add_project.back"),
-                    Message::Workspace(WorkspaceMessage::AddProjectBack),
-                    crate::view::ids::add_project::back(),
-                ),
-            ]
-            .align_y(Alignment::Center);
-
-            (
-                column![
-                    step_label_line,
-                    text(state.t("plain.add_project.step2_instruction"))
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens)),
-                    folder_display,
-                    name_field,
+            // RFC-076 D4: a folder already in the workspace offers no
+            // "Add project" at all — the name field never even appears,
+            // since there is nothing left to name.
+            if dialog.already_in_workspace {
+                let footer = row![
+                    Space::new().width(Length::Fill),
+                    ghost_control(
+                        tokens,
+                        state.t("plain.add_project.back"),
+                        Message::Workspace(WorkspaceMessage::AddProjectBack),
+                        crate::view::ids::add_project::back(),
+                    ),
                 ]
-                .spacing(14)
-                .into(),
-                footer.into(),
-            )
+                .align_y(Alignment::Center);
+
+                (
+                    column![
+                        step_label_line,
+                        step_instruction,
+                        folder_display,
+                        text(state.t("plain.add_project.name.already_in_workspace"))
+                            .size(snora::design::style::text::body_size(tokens))
+                            .line_height(snora::design::style::text::body_line_height(tokens)),
+                    ]
+                    .spacing(14)
+                    .into(),
+                    footer.into(),
+                )
+            } else {
+                let name_field = guided_field_focused(
+                    tokens,
+                    state.t("plain.add_project.name_label"),
+                    state.t("dialog.add_project.name_hint"),
+                    &dialog.name,
+                    |s| Message::Workspace(WorkspaceMessage::AddProjectNameChanged(s)),
+                    dialog.error.as_deref(),
+                    crate::view::ids::add_project::name(),
+                );
+
+                let add_reason: Option<&str> = if dialog.name.trim().is_empty() {
+                    Some(state.t("plain.add_project.reason_no_name"))
+                } else {
+                    None
+                };
+                let add = reasoned_control_maybe(
+                    tokens,
+                    state.t("plain.add_project.add"),
+                    (!dialog.name.trim().is_empty())
+                        .then_some(Message::Workspace(WorkspaceMessage::AddProjectConfirmed)),
+                    add_reason,
+                    style::primary,
+                    crate::view::ids::add_project::add(),
+                );
+
+                let footer = row![
+                    add,
+                    Space::new().width(Length::Fill),
+                    ghost_control(
+                        tokens,
+                        state.t("plain.add_project.back"),
+                        Message::Workspace(WorkspaceMessage::AddProjectBack),
+                        crate::view::ids::add_project::back(),
+                    ),
+                ]
+                .align_y(Alignment::Center);
+
+                (
+                    column![
+                        step_label_line,
+                        step_instruction,
+                        folder_display,
+                        name_field
+                    ]
+                    .spacing(14)
+                    .into(),
+                    footer.into(),
+                )
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // RFC-076 stage 2 — the folder is not a project: search it
+        // ------------------------------------------------------------------
+        AddProjectStep::Search(search) => {
+            let title_line = strong(
+                text(state.t("plain.add_project.search.title"))
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens)),
+            );
+            let cancel_btn = ghost_control(
+                tokens,
+                state.t("action.cancel"),
+                Message::Workspace(WorkspaceMessage::AddProjectCancelled),
+                crate::view::ids::add_project::cancel(),
+            );
+
+            match &search.phase {
+                SearchPhase::Running { found_so_far } => {
+                    let progress = compose_count(
+                        state.t("plain.add_project.search.progress"),
+                        *found_so_far as u64,
+                    );
+                    let stop_btn = ghost_control(
+                        tokens,
+                        state.t("plain.add_project.search.stop"),
+                        Message::Workspace(WorkspaceMessage::AddProjectSearchStopRequested),
+                        crate::view::ids::add_project::stop(),
+                    );
+
+                    let footer = row![Space::new().width(Length::Fill), cancel_btn]
+                        .align_y(Alignment::Center);
+
+                    (
+                        column![
+                            title_line,
+                            text(state.t("plain.add_project.search.not_a_project"))
+                                .size(snora::design::style::text::body_size(tokens))
+                                .line_height(snora::design::style::text::body_line_height(tokens)),
+                            text(progress)
+                                .size(snora::design::style::text::body_size(tokens))
+                                .line_height(snora::design::style::text::body_line_height(tokens)),
+                            stop_btn,
+                        ]
+                        .spacing(14)
+                        .into(),
+                        footer.into(),
+                    )
+                }
+
+                SearchPhase::Done(outcome) if outcome.is_empty() => {
+                    let back_btn = ghost_control(
+                        tokens,
+                        state.t("plain.add_project.back"),
+                        Message::Workspace(WorkspaceMessage::AddProjectSearchBack),
+                        crate::view::ids::add_project::back(),
+                    );
+                    let footer = row![back_btn, Space::new().width(Length::Fill), cancel_btn]
+                        .align_y(Alignment::Center);
+
+                    (
+                        column![
+                            title_line,
+                            text(state.t("plain.add_project.search.nothing_found"))
+                                .size(snora::design::style::text::body_size(tokens))
+                                .line_height(snora::design::style::text::body_line_height(tokens)),
+                        ]
+                        .spacing(14)
+                        .into(),
+                        footer.into(),
+                    )
+                }
+
+                SearchPhase::Done(outcome) => {
+                    let reassurance = text(state.t("plain.add_project.search.reassurance"))
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens));
+
+                    let all_checkbox = checkbox_control(
+                        tokens,
+                        state.t("plain.add_project.search.all"),
+                        outcome.all_ticked(),
+                        |_checked| Message::Workspace(WorkspaceMessage::AddProjectSearchAllToggled),
+                        crate::view::ids::add_project::all(),
+                    );
+
+                    let mut rows_col = column![].spacing(10);
+                    for found_row in &outcome.found {
+                        let relative_path = found_row.relative_path.clone();
+                        rows_col = rows_col.push(
+                            row![
+                                container(checkbox_control(
+                                    tokens,
+                                    &found_row.name,
+                                    found_row.ticked,
+                                    move |_checked| Message::Workspace(
+                                        WorkspaceMessage::AddProjectSearchTickToggled(
+                                            relative_path.clone()
+                                        )
+                                    ),
+                                    crate::view::ids::add_project::search_tick(
+                                        &found_row.relative_path
+                                    ),
+                                ))
+                                .width(Length::FillPortion(3)),
+                                text(found_row.relative_path.display().to_string())
+                                    .size(snora::design::style::text::body_size(tokens))
+                                    .line_height(snora::design::style::text::body_line_height(
+                                        tokens
+                                    ))
+                                    .width(Length::FillPortion(3)),
+                                text(found_row.kind.to_string())
+                                    .size(snora::design::style::text::body_size(tokens))
+                                    .line_height(snora::design::style::text::body_line_height(
+                                        tokens
+                                    ))
+                                    .width(Length::FillPortion(1)),
+                            ]
+                            .spacing(8)
+                            .align_y(Alignment::Center),
+                        );
+                    }
+                    for added_row in &outcome.already_added {
+                        rows_col = rows_col.push(
+                            row![
+                                text(&added_row.name)
+                                    .size(snora::design::style::text::body_size(tokens))
+                                    .line_height(snora::design::style::text::body_line_height(
+                                        tokens
+                                    ))
+                                    .width(Length::FillPortion(3)),
+                                text(added_row.relative_path.display().to_string())
+                                    .size(snora::design::style::text::body_size(tokens))
+                                    .line_height(snora::design::style::text::body_line_height(
+                                        tokens
+                                    ))
+                                    .width(Length::FillPortion(3)),
+                                text(added_row.kind.to_string())
+                                    .size(snora::design::style::text::body_size(tokens))
+                                    .line_height(snora::design::style::text::body_line_height(
+                                        tokens
+                                    ))
+                                    .width(Length::FillPortion(1)),
+                                text(state.t("plain.add_project.search.already_added"))
+                                    .size(snora::design::style::text::body_size(tokens))
+                                    .line_height(snora::design::style::text::body_line_height(
+                                        tokens
+                                    )),
+                            ]
+                            .spacing(8)
+                            .align_y(Alignment::Center),
+                        );
+                    }
+
+                    let mut extra_lines = column![].spacing(6);
+                    if !outcome.unreadable.is_empty() {
+                        let n = outcome.unreadable.len() as u64;
+                        let template = if n == 1 {
+                            state.t("plain.add_project.search.unreadable_singular")
+                        } else {
+                            state.t("plain.add_project.search.unreadable_plural")
+                        };
+                        extra_lines = extra_lines.push(
+                            text(compose_count(template, n))
+                                .size(snora::design::style::text::body_size(tokens))
+                                .line_height(snora::design::style::text::body_line_height(tokens)),
+                        );
+                        for unreadable_path in &outcome.unreadable {
+                            extra_lines = extra_lines.push(
+                                text(unreadable_path.display().to_string())
+                                    .size(snora::design::style::text::body_size(tokens))
+                                    .line_height(snora::design::style::text::body_line_height(
+                                        tokens,
+                                    )),
+                            );
+                        }
+                    }
+                    if let Some(reason) = outcome.stopped {
+                        let line = match reason {
+                            SearchStopReason::User => {
+                                state.t("plain.add_project.search.stopped_user").to_owned()
+                            }
+                            SearchStopReason::Limit => compose_count(
+                                state.t("plain.add_project.search.stopped_limit"),
+                                knotra_vcs::scan::ScanLimits::default().max_folders,
+                            ),
+                        };
+                        extra_lines = extra_lines.push(
+                            text(line)
+                                .size(snora::design::style::text::body_size(tokens))
+                                .line_height(snora::design::style::text::body_line_height(tokens)),
+                        );
+                    }
+
+                    let ticked = outcome.ticked_count();
+                    let add_reason: Option<&str> =
+                        (ticked == 0).then(|| state.t("plain.disabled.choose_one"));
+                    let add_label =
+                        compose_count(state.t("plain.add_project.search.add"), ticked as u64);
+                    let add_btn = reasoned_control_maybe(
+                        tokens,
+                        add_label,
+                        (ticked > 0).then_some(Message::Workspace(
+                            WorkspaceMessage::AddProjectSearchConfirmed,
+                        )),
+                        add_reason,
+                        style::primary,
+                        crate::view::ids::add_project::search_add(),
+                    );
+                    let back_btn = ghost_control(
+                        tokens,
+                        state.t("plain.add_project.back"),
+                        Message::Workspace(WorkspaceMessage::AddProjectSearchBack),
+                        crate::view::ids::add_project::back(),
+                    );
+
+                    let footer = row![
+                        add_btn,
+                        Space::new().width(Length::Fill),
+                        back_btn,
+                        cancel_btn,
+                    ]
+                    .spacing(8)
+                    .align_y(Alignment::Center);
+
+                    (
+                        column![title_line, reassurance, all_checkbox, rows_col, extra_lines]
+                            .spacing(14)
+                            .into(),
+                        footer.into(),
+                    )
+                }
+            }
         }
     };
 
@@ -206,4 +518,99 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
         ),
         &[],
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppConfig;
+
+    /// RFC-076 stage 2 §7: numbers are composed, never typed into the
+    /// catalog — checked for 1, 2 and 12, in both languages, as Task 130
+    /// did for RFC-074's own composed counts.
+    #[test]
+    fn composed_counts_are_exact_for_one_two_and_twelve_in_both_languages() {
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        let cases: &[(u64, &str, &str)] = &[
+            (1, "Projects found: 1", "見つかったプロジェクト: 1 件"),
+            (2, "Projects found: 2", "見つかったプロジェクト: 2 件"),
+            (12, "Projects found: 12", "見つかったプロジェクト: 12 件"),
+        ];
+        for &(n, expected_en, expected_ja) in cases {
+            assert_eq!(
+                compose_count(en.t("plain.add_project.search.progress"), n),
+                expected_en
+            );
+            assert_eq!(
+                compose_count(ja.t("plain.add_project.search.progress"), n),
+                expected_ja
+            );
+        }
+
+        let add_cases: &[(u64, &str, &str)] = &[
+            (1, "Add projects (1)", "プロジェクトを追加（1 件）"),
+            (2, "Add projects (2)", "プロジェクトを追加（2 件）"),
+            (12, "Add projects (12)", "プロジェクトを追加（12 件）"),
+        ];
+        for &(n, expected_en, expected_ja) in add_cases {
+            assert_eq!(
+                compose_count(en.t("plain.add_project.search.add"), n),
+                expected_en
+            );
+            assert_eq!(
+                compose_count(ja.t("plain.add_project.search.add"), n),
+                expected_ja
+            );
+        }
+
+        // English singular: "1 folder", but "2 folders"/"12 folders".
+        // Japanese has one form, both keys read the same either way.
+        assert_eq!(
+            compose_count(en.t("plain.add_project.search.unreadable_singular"), 1),
+            "Couldn't read: 1 folder"
+        );
+        assert_eq!(
+            compose_count(en.t("plain.add_project.search.unreadable_plural"), 2),
+            "Couldn't read: 2 folders"
+        );
+        assert_eq!(
+            compose_count(en.t("plain.add_project.search.unreadable_plural"), 12),
+            "Couldn't read: 12 folders"
+        );
+        assert_eq!(
+            compose_count(ja.t("plain.add_project.search.unreadable_singular"), 1),
+            "読み取れなかったフォルダー: 1 件"
+        );
+        assert_eq!(
+            compose_count(ja.t("plain.add_project.search.unreadable_plural"), 2),
+            "読み取れなかったフォルダー: 2 件"
+        );
+
+        // The folder-limit line's own number: `ScanLimits::default()`'s
+        // real value, grouped with a thousands separator — never typed
+        // into the catalog.
+        assert_eq!(
+            compose_count(en.t("plain.add_project.search.stopped_limit"), 100_000),
+            "Stopped after 100,000 folders. Choose a smaller folder to search all of it."
+        );
+        assert_eq!(
+            compose_count(ja.t("plain.add_project.search.stopped_limit"), 100_000),
+            "100,000 フォルダーで検索を止めました。すべてを探すには、より小さいフォルダーを選んでください。"
+        );
+    }
+
+    #[test]
+    fn group_thousands_matches_the_scan_limits_own_folder_count() {
+        assert_eq!(group_thousands(0), "0");
+        assert_eq!(group_thousands(12), "12");
+        assert_eq!(group_thousands(999), "999");
+        assert_eq!(group_thousands(1_000), "1,000");
+        assert_eq!(
+            group_thousands(knotra_vcs::scan::ScanLimits::default().max_folders),
+            "100,000"
+        );
+    }
 }

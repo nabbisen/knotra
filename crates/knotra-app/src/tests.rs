@@ -1119,6 +1119,7 @@ fn add_project_back_returns_to_folder_step_with_the_path_kept() {
         path: "/home/user/projects/svc".to_owned(),
         name: "svc".to_owned(),
         error: None,
+        ..Default::default()
     });
 
     dispatch(
@@ -1129,6 +1130,756 @@ fn add_project_back_returns_to_folder_step_with_the_path_kept() {
     let dialog = state.add_project_dialog.expect("dialog stays open");
     assert_eq!(dialog.step, AddProjectStep::ChooseFolder);
     assert_eq!(dialog.path, "/home/user/projects/svc");
+}
+
+// ---------------------------------------------------------------------------
+// RFC-076 stage 2 — the dialog: a chosen folder that is not a project
+// ---------------------------------------------------------------------------
+//
+// `dispatch` (above) discards every `Task` a handler returns, so the real
+// background search never actually runs in these tests — matching this
+// file's own established style of testing message *handling*, not the
+// executor. Each test that needs a search's result calls
+// `knotra_vcs::scan::scan_for_projects` directly, synchronously, against
+// real fixture folders under `tempfile::tempdir()` (never inside knotra's
+// own checkout), then dispatches the exact `AddProjectSearchCompleted`
+// message the real background task would eventually have produced — this
+// still exercises the real `build_search_outcome`/view code the handler
+// runs on genuine filesystem-derived data, just without needing a live
+// Tokio reactor (`workspace.rs`'s own fallback for exactly that is
+// covered separately, by `keyboard_acceptance.rs`'s
+// `add_project_step2_tab_sequence_wraps`, whose own `Rig` does run real
+// `Task`s).
+
+fn make_git_project_dir(path: &std::path::Path) {
+    std::fs::create_dir_all(path).unwrap();
+    std::fs::create_dir(path.join(".git")).unwrap();
+}
+
+/// The generation the dialog's current search carries, or panics — every
+/// test below that reaches this helper has just started a search and
+/// needs its real tag to build the matching completion message.
+fn current_search_generation(state: &AppState) -> u64 {
+    match &state.add_project_dialog.as_ref().expect("dialog open").step {
+        AddProjectStep::Search(search) => search.generation,
+        other => panic!("expected the Search step, got {other:?}"),
+    }
+}
+
+#[test]
+fn choosing_a_project_folder_goes_to_the_name_step() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    make_git_project_dir(&tmp.path().join("my-project"));
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            tmp.path().join("my-project").display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+
+    let dialog = state.add_project_dialog.expect("dialog stays open");
+    assert_eq!(dialog.step, AddProjectStep::NameProject);
+    assert!(!dialog.already_in_workspace);
+}
+
+#[test]
+fn choosing_a_folder_already_in_the_workspace_shows_the_duplicate_reason() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let project_path = tmp.path().join("existing");
+    make_git_project_dir(&project_path);
+
+    let existing = make_project_at("existing", project_path.display().to_string());
+    install_workspaces(
+        &mut state,
+        vec![Workspace {
+            projects: vec![existing],
+            ..Workspace::new("Main")
+        }],
+        0,
+    );
+
+    for typed in [
+        project_path.display().to_string(),
+        project_path.join(".").display().to_string(),
+    ] {
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+        );
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectPathChanged(typed.clone())),
+        );
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+        );
+
+        let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+        assert_eq!(dialog.step, AddProjectStep::NameProject, "typed {typed}");
+        assert!(dialog.already_in_workspace, "typed {typed}");
+    }
+}
+
+#[test]
+fn search_finds_three_one_already_added_one_unreadable() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("src");
+    std::fs::create_dir_all(&root).unwrap();
+
+    make_git_project_dir(&root.join("new-one"));
+    make_git_project_dir(&root.join("already-added"));
+    let locked = root.join("locked");
+    make_git_project_dir(&locked.join("unreachable"));
+
+    let existing = make_project_at(
+        "already-added",
+        root.join("already-added").display().to_string(),
+    );
+    install_workspaces(
+        &mut state,
+        vec![Workspace {
+            projects: vec![existing],
+            ..Workspace::new("Main")
+        }],
+        0,
+    );
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+    }
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    let generation = current_search_generation(&state);
+
+    let cancelled = std::sync::atomic::AtomicBool::new(false);
+    let result = knotra_vcs::scan::scan_for_projects(
+        &root,
+        knotra_vcs::scan::ScanLimits::default(),
+        &cancelled,
+        |_| {},
+    );
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755))
+            .expect("restore permission for cleanup");
+    }
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+            generation, result,
+        )),
+    );
+
+    let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+    let AddProjectStep::Search(search) = &dialog.step else {
+        panic!("expected Search step");
+    };
+    let crate::state::add_project_search::SearchPhase::Done(outcome) = &search.phase else {
+        panic!("expected the search to be Done");
+    };
+
+    assert_eq!(
+        outcome.found.len(),
+        1,
+        "only the un-added, readable project"
+    );
+    assert_eq!(outcome.found[0].name, "new-one");
+    assert!(outcome.found[0].ticked, "ticked on by default");
+
+    assert_eq!(outcome.already_added.len(), 1);
+    assert_eq!(outcome.already_added[0].name, "already-added");
+
+    #[cfg(unix)]
+    {
+        assert_eq!(outcome.unreadable.len(), 1);
+        assert_eq!(outcome.ticked_count(), 1);
+    }
+}
+
+#[test]
+fn untick_all_disables_the_add_button_reason() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("src");
+    make_git_project_dir(&root.join("a"));
+    make_git_project_dir(&root.join("b"));
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    let generation = current_search_generation(&state);
+    let cancelled = std::sync::atomic::AtomicBool::new(false);
+    let result = knotra_vcs::scan::scan_for_projects(
+        &root,
+        knotra_vcs::scan::ScanLimits::default(),
+        &cancelled,
+        |_| {},
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+            generation, result,
+        )),
+    );
+
+    // "All" starts ticked (every row defaults ticked) — toggling it once
+    // unticks everything.
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchAllToggled),
+    );
+
+    let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+    let AddProjectStep::Search(search) = &dialog.step else {
+        panic!("expected Search step");
+    };
+    let crate::state::add_project_search::SearchPhase::Done(outcome) = &search.phase else {
+        panic!("expected Done");
+    };
+    assert_eq!(outcome.ticked_count(), 0);
+    assert!(!outcome.all_ticked());
+
+    // Toggling again re-ticks everything.
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchAllToggled),
+    );
+    let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+    let AddProjectStep::Search(search) = &dialog.step else {
+        panic!("expected Search step");
+    };
+    let crate::state::add_project_search::SearchPhase::Done(outcome) = &search.phase else {
+        panic!("expected Done");
+    };
+    assert_eq!(outcome.ticked_count(), 2);
+}
+
+#[test]
+fn search_confirmed_adds_ticked_projects_one_save_one_refresh() {
+    let tmp_paths = tempfile::tempdir().expect("tempdir for AppPaths");
+    let paths = AppPaths::under(tmp_paths.path().to_path_buf());
+    let mut state = make_state_with_paths(paths);
+    install_workspaces(
+        &mut state,
+        vec![Workspace {
+            projects: vec![],
+            ..Workspace::new("Main")
+        }],
+        0,
+    );
+
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("src");
+    make_git_project_dir(&root.join("keep-a"));
+    make_git_project_dir(&root.join("keep-b"));
+    make_git_project_dir(&root.join("skip-me"));
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    let generation = current_search_generation(&state);
+    let cancelled = std::sync::atomic::AtomicBool::new(false);
+    let result = knotra_vcs::scan::scan_for_projects(
+        &root,
+        knotra_vcs::scan::ScanLimits::default(),
+        &cancelled,
+        |_| {},
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+            generation, result,
+        )),
+    );
+
+    // Untick "skip-me" alone.
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchTickToggled(
+            std::path::PathBuf::from("skip-me"),
+        )),
+    );
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchConfirmed),
+    );
+
+    assert!(
+        state.add_project_dialog.is_none(),
+        "dialog closes once confirmed"
+    );
+    let ws = state.workspace.as_ref().expect("workspace");
+    let mut names: Vec<&str> = ws.projects.iter().map(|p| p.name.as_str()).collect();
+    names.sort_unstable();
+    assert_eq!(names, vec!["keep-a", "keep-b"], "only the ticked rows");
+    assert!(state.is_refreshing, "one refresh");
+    assert_eq!(
+        state.config.last_project_parent.as_deref(),
+        Some(root.as_path()),
+        "RFC-076 §5: remembered as the chosen folder itself"
+    );
+
+    let (reloaded, load_errors) = load_workspaces(&state.paths);
+    assert!(load_errors.is_empty(), "{load_errors:?}");
+    assert_eq!(
+        reloaded
+            .first()
+            .map(|ws| ws.projects.len())
+            .unwrap_or_default(),
+        2,
+        "one save"
+    );
+}
+
+#[test]
+fn search_names_collide_within_the_list_and_with_the_workspace() {
+    let mut state = make_state();
+    let existing = make_project_at("api", "/elsewhere/api");
+    install_workspaces(
+        &mut state,
+        vec![Workspace {
+            projects: vec![existing],
+            ..Workspace::new("Main")
+        }],
+        0,
+    );
+
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("src");
+    // Collides with the workspace's own "api".
+    make_git_project_dir(&root.join("team-a/api"));
+    // Collides with the row above, within this same search.
+    make_git_project_dir(&root.join("team-b/api"));
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    let generation = current_search_generation(&state);
+    let cancelled = std::sync::atomic::AtomicBool::new(false);
+    let result = knotra_vcs::scan::scan_for_projects(
+        &root,
+        knotra_vcs::scan::ScanLimits::default(),
+        &cancelled,
+        |_| {},
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+            generation, result,
+        )),
+    );
+
+    let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+    let AddProjectStep::Search(search) = &dialog.step else {
+        panic!("expected Search step");
+    };
+    let crate::state::add_project_search::SearchPhase::Done(outcome) = &search.phase else {
+        panic!("expected Done");
+    };
+    let mut found_names: Vec<&str> = outcome.found.iter().map(|r| r.name.as_str()).collect();
+    found_names.sort_unstable();
+    assert_eq!(found_names, vec!["api (team-a)", "api (team-b)"]);
+
+    // The existing workspace project's own name is untouched.
+    assert_eq!(
+        state.workspace.as_ref().unwrap().projects[0].name,
+        "api",
+        "an existing name never changes"
+    );
+}
+
+#[test]
+fn stop_during_a_search_sets_the_cancellation_flag() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("src");
+    std::fs::create_dir_all(&root).unwrap();
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+
+    let cancelled = {
+        let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+        let AddProjectStep::Search(search) = &dialog.step else {
+            panic!("expected Search step");
+        };
+        search.cancelled.clone()
+    };
+    assert!(!cancelled.load(std::sync::atomic::Ordering::Relaxed));
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchStopRequested),
+    );
+    assert!(cancelled.load(std::sync::atomic::Ordering::Relaxed));
+}
+
+#[test]
+fn a_result_that_arrives_after_the_dialog_closed_is_dropped() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("src");
+    std::fs::create_dir_all(&root).unwrap();
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    let generation = current_search_generation(&state);
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectCancelled),
+    );
+    assert!(state.add_project_dialog.is_none());
+
+    let cancelled = std::sync::atomic::AtomicBool::new(false);
+    let result = knotra_vcs::scan::scan_for_projects(
+        &root,
+        knotra_vcs::scan::ScanLimits::default(),
+        &cancelled,
+        |_| {},
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+            generation, result,
+        )),
+    );
+
+    assert!(
+        state.add_project_dialog.is_none(),
+        "a stale result must not reopen or repopulate the dialog"
+    );
+}
+
+#[test]
+fn a_second_search_supersedes_the_first_a_stale_result_is_dropped() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root_a = tmp.path().join("src-a");
+    let root_b = tmp.path().join("src-b");
+    std::fs::create_dir_all(&root_a).unwrap();
+    make_git_project_dir(&root_b.join("only-in-b"));
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root_a.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    let generation_a = current_search_generation(&state);
+
+    // Back to Step 1, then a second, different search.
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchBack),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root_b.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    let generation_b = current_search_generation(&state);
+    assert_ne!(generation_a, generation_b);
+
+    // The first search's own (stale) result arrives late — dropped.
+    let cancelled_a = std::sync::atomic::AtomicBool::new(false);
+    let result_a = knotra_vcs::scan::scan_for_projects(
+        &root_a,
+        knotra_vcs::scan::ScanLimits::default(),
+        &cancelled_a,
+        |_| {},
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+            generation_a,
+            result_a,
+        )),
+    );
+    {
+        let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+        let AddProjectStep::Search(search) = &dialog.step else {
+            panic!("expected Search step");
+        };
+        assert_eq!(search.generation, generation_b);
+        assert!(
+            matches!(
+                search.phase,
+                crate::state::add_project_search::SearchPhase::Running { .. }
+            ),
+            "the stale result from search A must not have completed search B"
+        );
+    }
+
+    // The second search's own result applies.
+    let cancelled_b = std::sync::atomic::AtomicBool::new(false);
+    let result_b = knotra_vcs::scan::scan_for_projects(
+        &root_b,
+        knotra_vcs::scan::ScanLimits::default(),
+        &cancelled_b,
+        |_| {},
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+            generation_b,
+            result_b,
+        )),
+    );
+    let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+    let AddProjectStep::Search(search) = &dialog.step else {
+        panic!("expected Search step");
+    };
+    let crate::state::add_project_search::SearchPhase::Done(outcome) = &search.phase else {
+        panic!("expected search B to be Done");
+    };
+    assert_eq!(outcome.found.len(), 1);
+    assert_eq!(outcome.found[0].name, "only-in-b");
+}
+
+#[test]
+fn nothing_found_is_distinct_from_already_added_rows() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("src");
+    std::fs::create_dir_all(&root).unwrap();
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    let generation = current_search_generation(&state);
+    let cancelled = std::sync::atomic::AtomicBool::new(false);
+    let result = knotra_vcs::scan::scan_for_projects(
+        &root,
+        knotra_vcs::scan::ScanLimits::default(),
+        &cancelled,
+        |_| {},
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+            generation, result,
+        )),
+    );
+
+    let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+    let AddProjectStep::Search(search) = &dialog.step else {
+        panic!("expected Search step");
+    };
+    let crate::state::add_project_search::SearchPhase::Done(outcome) = &search.phase else {
+        panic!("expected Done");
+    };
+    assert!(outcome.is_empty());
+    assert_eq!(
+        crate::view::add_project_modal::entry_id(&state),
+        Some(crate::view::ids::add_project::back()),
+        "entry focus goes to Back when nothing at all was found"
+    );
+}
+
+#[test]
+fn entry_focus_follows_the_searchs_own_phase() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("src");
+    make_git_project_dir(&root.join("a"));
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    assert_eq!(
+        crate::view::add_project_modal::entry_id(&state),
+        Some(crate::view::ids::add_project::stop()),
+        "while searching, entry goes to Stop"
+    );
+
+    let generation = current_search_generation(&state);
+    let cancelled = std::sync::atomic::AtomicBool::new(false);
+    let result = knotra_vcs::scan::scan_for_projects(
+        &root,
+        knotra_vcs::scan::ScanLimits::default(),
+        &cancelled,
+        |_| {},
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+            generation, result,
+        )),
+    );
+    assert_eq!(
+        crate::view::add_project_modal::entry_id(&state),
+        Some(crate::view::ids::add_project::all()),
+        "once the list is shown, entry goes to All"
+    );
+}
+
+#[test]
+fn escape_during_a_search_stops_it_and_closes_the_dialog() {
+    let mut state = make_state();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("src");
+    std::fs::create_dir_all(&root).unwrap();
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            root.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    let cancelled = {
+        let dialog = state.add_project_dialog.as_ref().expect("dialog open");
+        let AddProjectStep::Search(search) = &dialog.step else {
+            panic!("expected Search step");
+        };
+        search.cancelled.clone()
+    };
+
+    // Escape, through the real shortcut path, closes the topmost layer —
+    // the add-project dialog here — exactly as `AddProjectCancelled`
+    // does directly.
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectCancelled),
+    );
+
+    assert!(state.add_project_dialog.is_none());
+    assert!(
+        cancelled.load(std::sync::atomic::Ordering::Relaxed),
+        "the running search must be told to stop even though the dialog is already gone"
+    );
 }
 
 #[test]

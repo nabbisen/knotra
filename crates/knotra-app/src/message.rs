@@ -76,6 +76,26 @@ pub enum WorkspaceMessage {
     BrowsePathRequested,
     /// Native folder dialog returned (None = cancelled).
     BrowsePathSelected(Option<String>),
+    /// RFC-076 stage 2 §2: a progress tick from the search running for
+    /// `generation`, with how many projects it has found so far.
+    AddProjectSearchProgress(u64, usize),
+    /// RFC-076 stage 2 §2: the search for `generation` finished (or
+    /// stopped). Applied only if `generation` still matches the dialog's
+    /// current search and the dialog is still open — otherwise dropped
+    /// (a stale result, from a closed dialog or a since-superseded
+    /// search).
+    AddProjectSearchCompleted(u64, knotra_vcs::scan::ScanResult),
+    /// "Stop" during a search.
+    AddProjectSearchStopRequested,
+    /// A found row's own tick, by its path relative to the chosen folder.
+    AddProjectSearchTickToggled(std::path::PathBuf),
+    /// "All": ticks every found row if any is unticked, else unticks all.
+    AddProjectSearchAllToggled,
+    /// "Add projects (n)": adds every ticked row.
+    AddProjectSearchConfirmed,
+    /// "Back" from the search's list (or its "nothing found" line) to
+    /// Step 1.
+    AddProjectSearchBack,
     RemoveProjectRequested(ProjectId),
     RemoveProjectConfirmed(ProjectId),
     RemoveProjectCancelled,
