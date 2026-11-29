@@ -1309,22 +1309,36 @@ fn search_finds_three_one_already_added_one_unreadable() {
         panic!("expected the search to be Done");
     };
 
-    assert_eq!(
-        outcome.found.len(),
-        1,
-        "only the un-added, readable project"
-    );
-    assert_eq!(outcome.found[0].name, "new-one");
-    assert!(outcome.found[0].ticked, "ticked on by default");
-
-    assert_eq!(outcome.already_added.len(), 1);
-    assert_eq!(outcome.already_added[0].name, "already-added");
-
+    // Unix permissions make `locked` genuinely unreadable, so the project
+    // inside it is never found; elsewhere (no portable permission knob in
+    // this test) `locked` reads normally and that project is found too —
+    // the search itself behaves identically either way, only this one
+    // fixture's own lock does not apply.
     #[cfg(unix)]
     {
+        assert_eq!(
+            outcome.found.len(),
+            1,
+            "only the un-added, readable project"
+        );
+        assert_eq!(outcome.found[0].name, "new-one");
         assert_eq!(outcome.unreadable.len(), 1);
         assert_eq!(outcome.ticked_count(), 1);
     }
+    #[cfg(not(unix))]
+    {
+        let mut names: Vec<&str> = outcome.found.iter().map(|r| r.name.as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(names, vec!["new-one", "unreachable"]);
+        assert!(outcome.unreadable.is_empty());
+    }
+    assert!(
+        outcome.found.iter().all(|r| r.ticked),
+        "ticked on by default"
+    );
+
+    assert_eq!(outcome.already_added.len(), 1);
+    assert_eq!(outcome.already_added[0].name, "already-added");
 }
 
 #[test]
