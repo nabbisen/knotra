@@ -165,8 +165,19 @@ pub fn surface<'a, Message: Clone + 'a>(
         );
     }
 
-    let bounded_body =
-        container(scrollable(body).height(Length::Shrink)).max_height(BODY_MAX_HEIGHT);
+    // RFC-076 stage 2: `scrollable`'s own default width is `Length::
+    // Shrink` (`iced_widget::scrollable`) — found directly, not assumed,
+    // chasing a real GUI capture of `add_project_modal`'s own search list
+    // rendering past this dialog's right edge. `.height(Shrink)` is
+    // already set explicitly, deliberately overriding only that one
+    // axis; width was never addressed, because no dialog's own content
+    // before this one was ever wide enough inside to expose the default
+    // doing something different from `Fill` — a `FillPortion`-sized row
+    // inside the body is exactly what exposes it, since `Shrink` reports
+    // the content's own unconstrained preferred width rather than the
+    // real width this dialog actually resolved to.
+    let bounded_body = container(scrollable(body).height(Length::Shrink).width(Length::Fill))
+        .max_height(BODY_MAX_HEIGHT);
 
     let content = column![header, bounded_body, footer.into()].spacing(16);
 

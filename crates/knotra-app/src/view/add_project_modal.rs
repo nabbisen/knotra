@@ -356,6 +356,18 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         crate::view::ids::add_project::all(),
                     );
 
+                    // RFC-076 stage 2, caught by a real GUI capture: the
+                    // first version gave kind and "Already added" each
+                    // their own column, and "Already added" itself
+                    // rendered past the dialog's own right edge once a
+                    // real row needed the list to scroll. Each row is
+                    // three columns (name, folder, a trailing cell) with
+                    // an explicit `width(Fill)` on the row itself — a
+                    // `FillPortion` child divides whatever width the row
+                    // actually claims, and without this, the row's own
+                    // measured width did not match the dialog's real,
+                    // narrower content box, so the shares it computed were
+                    // too wide regardless of their ratio.
                     let mut rows_col = column![].spacing(10);
                     for found_row in &outcome.found {
                         let relative_path = found_row.relative_path.clone();
@@ -374,25 +386,37 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                                         &found_row.relative_path
                                     ),
                                 ))
-                                .width(Length::FillPortion(3)),
+                                .width(Length::FillPortion(2)),
                                 text(found_row.relative_path.display().to_string())
                                     .size(snora::design::style::text::body_size(tokens))
                                     .line_height(snora::design::style::text::body_line_height(
                                         tokens
                                     ))
-                                    .width(Length::FillPortion(3)),
+                                    .width(Length::FillPortion(2)),
                                 text(found_row.kind.to_string())
                                     .size(snora::design::style::text::body_size(tokens))
                                     .line_height(snora::design::style::text::body_line_height(
                                         tokens
                                     ))
-                                    .width(Length::FillPortion(1)),
+                                    .width(Length::FillPortion(3)),
                             ]
                             .spacing(8)
+                            .width(Length::Fill)
                             .align_y(Alignment::Center),
                         );
                     }
                     for added_row in &outcome.already_added {
+                        // D3 names kind for a *found* row (D3's own first
+                        // bullet); the "already added" bullet asks only
+                        // for the name and the "Already added" mark — no
+                        // kind, which the user cannot act on for a
+                        // project already registered anyway. Dropping it
+                        // also keeps this trailing cell's own text short
+                        // enough to fit the dialog's narrowest real width
+                        // (`OverlayWidth::Large`'s own 640px floor) —
+                        // "<kind> · Already added" (tried first) did not,
+                        // confirmed by this guard's own
+                        // `add_project_search_controls_never_wrap_or_clamp`.
                         rows_col = rows_col.push(
                             row![
                                 text(&added_row.name)
@@ -400,26 +424,22 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                                     .line_height(snora::design::style::text::body_line_height(
                                         tokens
                                     ))
-                                    .width(Length::FillPortion(3)),
+                                    .width(Length::FillPortion(2)),
                                 text(added_row.relative_path.display().to_string())
                                     .size(snora::design::style::text::body_size(tokens))
                                     .line_height(snora::design::style::text::body_line_height(
                                         tokens
                                     ))
-                                    .width(Length::FillPortion(3)),
-                                text(added_row.kind.to_string())
-                                    .size(snora::design::style::text::body_size(tokens))
-                                    .line_height(snora::design::style::text::body_line_height(
-                                        tokens
-                                    ))
-                                    .width(Length::FillPortion(1)),
+                                    .width(Length::FillPortion(2)),
                                 text(state.t("plain.add_project.search.already_added"))
                                     .size(snora::design::style::text::body_size(tokens))
                                     .line_height(snora::design::style::text::body_line_height(
                                         tokens
-                                    )),
+                                    ))
+                                    .width(Length::FillPortion(3)),
                             ]
                             .spacing(8)
+                            .width(Length::Fill)
                             .align_y(Alignment::Center),
                         );
                     }
@@ -506,10 +526,22 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
         }
     };
 
+    // RFC-076 stage 2: the search's own list is a real multi-column list
+    // (name, folder, kind, and "Already added"), the same shape
+    // `smart_pull.rs`/`freezer.rs`/`conflict.rs` already give
+    // `OverlayWidth::Large` rather than `Standard` — found the hard way,
+    // by a real GUI capture, when `Standard`'s own 600px ceiling left no
+    // real room for four columns and "Already added" rendered past the
+    // dialog's own right edge. Step 1 and 2 keep `Standard`, unchanged.
+    let overlay_width = match &dialog.step {
+        AddProjectStep::ChooseFolder | AddProjectStep::NameProject => OverlayWidth::Standard,
+        AddProjectStep::Search(_) => OverlayWidth::Large,
+    };
+
     Some(knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            OverlayWidth::Standard.resolve(state.window_width),
+            overlay_width.resolve(state.window_width),
             state.t("plain.add_project.title"),
             Some(Message::Workspace(WorkspaceMessage::AddProjectCancelled)),
             crate::view::ids::add_project::close(),

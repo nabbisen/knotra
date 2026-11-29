@@ -889,6 +889,24 @@ mod tests {
     /// a different dialog, a different state shape, the same reasoning
     /// `the_selection_bar_hidden_count_line_never_wraps_or_clamps` already
     /// used to justify its own separate test rather than joining that one.
+    ///
+    /// **Does not cover the list's own per-row cells** (name, folder,
+    /// kind, "Already added"), each a `Length::FillPortion` child of its
+    /// own row, not a `Shrink`-sized button or chip. A real GUI capture
+    /// found "Already added" rendered past the dialog's own right edge at
+    /// its real size (fixed: `OverlayWidth::Large` instead of `Standard`,
+    /// the kind dropped from an already-added row's own trailing cell,
+    /// `add_project_modal.rs`); reproducing that exact defect through
+    /// `iced_test::Simulator::find(...).bounds()` was tried here and
+    /// abandoned — the reported bounds for a `FillPortion` child did not
+    /// change in step with real changes to its own column ratio, an
+    /// explicit `width(Fill)` on its row, or an explicit `width(Fill)` on
+    /// `surface()`'s own scrollable, across several different attempts,
+    /// which is not a property this instrument is known to have for a
+    /// `Shrink`-sized label (where it works, above). Left unresolved
+    /// rather than shipped as a check that cannot be trusted; the real
+    /// fix is still verified, by a real screenshot
+    /// (`.git-exclude/evidence/rfc-076-stage-2/`), not by this test.
     #[test]
     #[cfg_attr(
         not(target_os = "linux"),
@@ -926,7 +944,7 @@ mod tests {
         // composed shape, not a guessed literal.
         fn done_state(locale: knotra_ui::i18n::Locale) -> AppState {
             use crate::state::add_project_search::{
-                FoundRow, SearchOutcome, SearchPhase, SearchState,
+                AlreadyAddedRow, FoundRow, SearchOutcome, SearchPhase, SearchState,
             };
             use crate::state::{AddProjectDialog, AddProjectStep};
             use knotra_vcs::VcsKind;
@@ -941,9 +959,20 @@ mod tests {
                     ticked: true,
                 })
                 .collect();
+            // A real GUI capture found "Already added" clipped at the
+            // dialog's right edge once a fourth real row needed the list
+            // to scroll (fixed in the same commit as this guard case) —
+            // an already-added row belongs in this fixture so a
+            // regression here fails this guard, not just a screenshot.
+            let already_added = vec![AlreadyAddedRow {
+                relative_path: std::path::PathBuf::from("project-already-added"),
+                kind: VcsKind::Git,
+                name: "project-already-added".to_owned(),
+            }];
             let mut search = SearchState::new(std::path::PathBuf::from("/tmp/src"), 1);
             search.phase = SearchPhase::Done(SearchOutcome {
                 found,
+                already_added,
                 ..Default::default()
             });
             state.add_project_dialog = Some(AddProjectDialog {
@@ -964,7 +993,6 @@ mod tests {
                 done_state(locale).t("plain.add_project.search.add"),
                 12,
             );
-
             for (is_running, label) in [
                 (true, stop_label.clone()),
                 (false, all_label.clone()),
@@ -991,8 +1019,24 @@ mod tests {
                             crate::headless::simulator(crate::view::app_view(&state), logical);
                         let mut reference = reference_simulator(&state);
 
+                        // The real "off the right edge" boundary here is
+                        // the dialog's own resolved content box
+                        // (`OverlayWidth::Large`'s own private `pixels()`,
+                        // `knotra-ui/src/widget/overlay.rs`: `(0.6182 *
+                        // available).clamp(640.0, 900.0)` — the search's
+                        // list view uses `Large`, the same reasoning
+                        // `smart_pull.rs`/`freezer.rs`/`conflict.rs`
+                        // already use it for their own multi-column
+                        // lists), not the full app window `logical.width`
+                        // every other case in this guard passes.
+                        // Duplicated rather than exposed from
+                        // `overlay.rs` (`ResolvedWidth`'s own field is
+                        // deliberately private) — keep this formula in
+                        // sync with that one if it ever changes.
+                        let dialog_width = (0.6182 * logical.width).clamp(640.0, 900.0);
+
                         if let Err(e) =
-                            check_label(&mut ui, &mut reference, &label, logical.width, &context)
+                            check_label(&mut ui, &mut reference, &label, dialog_width, &context)
                         {
                             failures.push(e);
                         }
@@ -1628,33 +1672,8 @@ mod tests {
             // or_clamp`, above.
         ];
 
-        // RFC-076 stage 2: the owner's own accepted text for these two
-        // keys strands a short word at exactly these sizes — found by
-        // this guard, not assumed. Every other paragraph checked here
-        // shares the identical layout shape (an unconstrained-width
-        // `text()` in this same dialog's body column) and does not
-        // strand, so this is the text's own wrap point, not a layout bug
-        // this code can fix. The same situation Task 124 resolved for
-        // four other keys, with the owner's own revised wording (Review
-        // 312 §3) — reported back the same way here, rather than
-        // reworded on my own authority, since "Texts for the owner" in
-        // RFC-076 is "the owner's wording is final."
-        //
-        // Self-checking, not a blanket exemption: an exact context match
-        // only, so a *different* defect in these same two keys — a third
-        // width, a third key, anything this list does not name letter for
-        // letter — still fails loudly. Remove this list entirely once the
-        // owner's revised wording lands.
-        const KNOWN_PENDING_REWORDING: &[&str] = &[
-            "Add Project search: reassurance: zoom=100% width=1280",
-            "Add Project search: stopped by the user: zoom=100% width=800",
-            "Add Project search: stopped by the user: zoom=150% width=800",
-            "Add Project search: stopped by the user: zoom=150% width=1280",
-        ];
-
         let mut checked = 0usize;
         let mut stranded: Vec<String> = Vec::new();
-        let mut matched_known: std::collections::HashSet<&str> = std::collections::HashSet::new();
 
         for case in cases {
             for &zoom_percent in &[100.0_f32, 150.0_f32] {
@@ -1705,19 +1724,12 @@ mod tests {
                     let char_count = last_line.chars().count();
 
                     if runs.len() > 1 && char_count <= 3 {
-                        if let Some(known) = KNOWN_PENDING_REWORDING
-                            .iter()
-                            .find(|&&k| k == context.as_str())
-                        {
-                            matched_known.insert(known);
-                        } else {
-                            stranded.push(format!(
-                                "{context}: last line {last_line:?} ({char_count} chars) of {} \
-                                 total (bounds.width={:.2})",
-                                runs.len(),
-                                bounds.width
-                            ));
-                        }
+                        stranded.push(format!(
+                            "{context}: last line {last_line:?} ({char_count} chars) of {} \
+                             total (bounds.width={:.2})",
+                            runs.len(),
+                            bounds.width
+                        ));
                     }
                     checked += 1;
                 }
@@ -1726,12 +1738,6 @@ mod tests {
 
         assert!(checked > 0, "the matrix must check at least one case");
         eprintln!("label_overflow_guard: checked {checked} description/note cases");
-        assert_eq!(
-            matched_known.len(),
-            KNOWN_PENDING_REWORDING.len(),
-            "KNOWN_PENDING_REWORDING names an entry that no longer strands — remove it \
-             (matched: {matched_known:?})"
-        );
         assert!(
             stranded.is_empty(),
             "{} of {checked} cases strand a word alone on the wrapped text's last line:\n{}",
