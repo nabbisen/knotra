@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Priority | High - adding twenty projects takes twenty trips through the same dialog (issue #4) |
 | Effort | Medium - one search function with its limits, one list in the existing dialog, one undo |
 | Target | 0.37.0 |
@@ -201,7 +201,7 @@ Each stage has its own handoff and review.
 - Renaming projects.
 - Removing several projects at once.
 
-## Owner inputs
+## Decided
 
-1. Accept the design.
-2. The texts above, or your own.
+**Accepted by the owner, 2026-11-29,** as written, with every text in "Texts for the owner" as
+proposed.

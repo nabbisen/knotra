@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented (main: fde8a80, 506f59a, 04c029b, 009e53b, 54b50e7), with Amendment A1. Amendment A2 proposed |
+| Status | Implemented (main: fde8a80, 506f59a, 04c029b, 009e53b, 54b50e7), with Amendment A1. Amendment A2 accepted 2026-11-29, not yet implemented |
 | Priority | High - the most common wish, "bring everything up to date", takes three steps |
 | Effort | Medium - two entry points, one summary line, one row action, and where one bar is drawn |
 | Target | 0.36.0 |
@@ -198,7 +198,7 @@ that are both ticked and shown.
 
   The line appears only while that number is above zero.
 
-## Amendment A2 (proposed, 2026-11-29): the plan says which projects have updates
+## Amendment A2 (accepted, 2026-11-29): the plan says which projects have updates
 
 Found in 0.36.0's release review (Review 326), and scoped for 0.37.0 (Review 327 §3).
 
@@ -240,3 +240,6 @@ updates known for 1"). It keeps the misleading number first, and asks the reader
 
 **The guide:** `docs/src/guide/get_latest_safely.md` describes the plan's line, and changes with
 this amendment.
+
+**Accepted by the owner, 2026-11-29,** as written, with its text: "Check, then get anything new" /
+「確認して、新しいものがあれば取得」.
