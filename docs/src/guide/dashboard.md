@@ -2,6 +2,27 @@
 
 The Dashboard is knotra's home screen — every registered repository as a row.
 
+## Adding projects
+
+**Add project folder** — in the empty-state screen or the Command palette — is the one command
+for both adding a single repository and adding a whole folder of them.
+
+Choose a folder. If it is itself a Git or jj repository, you name it and it's added. If it
+isn't, knotra looks inside it and lists every project it finds — nothing is added before you
+choose: untick any you don't want, then add the rest at once. A project already in the workspace
+is marked **Already added** rather than added again.
+
+The search never looks inside a project it already found (so one project folder living inside
+another is never listed twice), never follows a symlink or a Windows junction, and lists but
+never enters a hidden folder (one whose own name starts with `.`). A hidden project — `~/.dotfiles`,
+say — is still added normally if you choose its folder directly; the search only skips entering
+*other* folders' hidden children on the way past them.
+
+A folder already in the workspace is never added a second time, by either path to it.
+
+Adding one project or a whole folder's worth this way can be undone with the activity strip's own
+**Undo**, as long as nothing else has changed since.
+
 ## Row anatomy
 
 Each row shows: project name, VCS badge (Git / jj), current work area

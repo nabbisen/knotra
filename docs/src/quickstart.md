@@ -14,7 +14,7 @@ cargo build --release -p knotra
 
 ## 3. Add repositories
 
-On first run the Dashboard shows an empty state with an **Add project folder** button. Click it and provide the path to a local Git or jj repository. Repeat for each repository you want to monitor.
+On first run the Dashboard shows an empty state with an **Add project folder** button. Click it and give it a folder's path. If the folder itself is a local Git or jj repository, name it and it's added. Otherwise, knotra looks inside and lists every project it finds there — untick any you don't want, then add the rest at once.
 
 To add more projects to an existing workspace, open the **Command palette** from the header and choose "Add project folder" there.
 

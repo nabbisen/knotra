@@ -57,7 +57,8 @@ cargo build --release -p knotra
 ./target/release/knotra
 
 # The first run creates ~/.config/knotra/config.toml with defaults.
-# Add your repositories via the Dashboard's "Add project folder" button.
+# Add your repositories via the Dashboard's "Add project folder" button — point it at one
+# repository, or a folder of them, and choose which to add.
 ```
 
 ---
