@@ -6,7 +6,7 @@
 | Priority | High - knotra keeps project paths, workspace names and command history, and they stay on disk after an uninstall with nothing to tell the user (Review 258: the one postponed item that touches privacy) |
 | Effort | Medium - one removal function with its safety checks, one confirmation, one closing step; the "Your data" part is RFC-073 D18 |
 | Target | 0.38.0, together with RFC-073 D18 (Review 323 §2, Review 337 §3.1) |
-| Decided by | project owner, 2026-11-30 - "RFC 072 is accepted.", with its texts and D2's "Remove and close" (Review 338 §3); Amendment A2 accepted the same day (Review 339 §4) |
+| Decided by | project owner, 2026-11-30 - "RFC 072 is accepted.", with its texts and D2's "Remove and close" (Review 338 §3); Amendments A2 (Review 339 §4) and A3 (Review 340 §6) accepted the same day |
 | Related files | `crates/knotra-app/src/config.rs` (`AppPaths`), `crates/knotra-app/src/persistence.rs`, `crates/knotra-app/src/atomic_write.rs`, the Settings view, `crates/knotra-ui/src/i18n.rs`, the new "Your data" page in `docs/src/`, `README.md` |
 | Related | Issue #6 ("config: remove .config app dir to clean it up"); Review 246 §3 (first outline); Reviews 258, 259 §2 and 323 §2 (the split, and why it waits for measured facts); RFC-073 D17 and D18 ("Your data"); RFC-067 (a destructive step asks first) |
 
@@ -238,7 +238,9 @@ inside the knotra folders.
 
 **Accepted.**
 
-## Amendment A3 (proposed, 2026-11-30): a link above knotra's folder does not refuse
+## Amendment A3 (accepted, 2026-11-30): a link above knotra's folder does not refuse
+
+Decided by the project owner, 2026-11-30: "Amendment A3 is accepted."
 
 **Found in stage 1's review (Review 340 §2).** D4 refuses when any path "is a link, or lies under
 one", and stage 1's handoff checked every parent folder up to the root. Ordinary systems have
@@ -269,4 +271,4 @@ reached through a link, which is macOS's normal case.
 folder (D3). A link above that folder changes only where the folder is, never which files are
 removed.
 
-No new text. **Recommended.**
+No new text. **Accepted.**
