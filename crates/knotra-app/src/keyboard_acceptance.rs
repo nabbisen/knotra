@@ -2499,6 +2499,147 @@ mod stage3_tab_and_confinement {
         );
     }
 
+    /// Step 2 onward, when the typed path is not a project: the search's
+    /// own list, once it has found something, reached through the real
+    /// `AddProjectNextStep` → search path. `drive()` never applies a
+    /// `Task`'s own `Action::Output` (this file's own doc comment), so the
+    /// real search's own completion is built the same way `tests.rs`'s
+    /// `search_finds_three_one_already_added_one_unreadable` already does
+    /// — `knotra_vcs::scan::scan_for_projects` run directly against a real
+    /// fixture, its result dispatched by hand as the exact
+    /// `AddProjectSearchCompleted` message the background task would
+    /// eventually have produced.
+    ///
+    /// Close, All, each found row's own tick (newly found rows start
+    /// ticked, D1), "Add projects (n)", Back, Cancel — the already-added
+    /// row has no tick and is never a Tab stop, proven by its absence from
+    /// this sequence rather than asserted separately: `assert_tab_sequence_
+    /// wraps` already fails if Tab stops anywhere not named.
+    #[test]
+    fn add_project_search_tab_sequence_wraps_over_a_populated_list() {
+        let (mut state, mut rig, _root) = add_project_search_fixture();
+
+        assert_tab_sequence_wraps(
+            &mut rig,
+            &mut state,
+            &[
+                ids::add_project::close(),
+                ids::add_project::all(),
+                ids::add_project::search_tick(std::path::Path::new("alpha")),
+                ids::add_project::search_tick(std::path::Path::new("beta")),
+                ids::add_project::search_add(),
+                ids::add_project::back(),
+                ids::add_project::cancel(),
+            ],
+        );
+    }
+
+    /// The same list, with nothing ticked: "Add projects (0)" is disabled
+    /// with a reason (`plain.disabled.choose_one`), the same shape D4 b's
+    /// own "Next"/"Confirm" already have with an empty path/name —
+    /// `workspace_create_tab_sequence_skips_disabled_confirm`, just above,
+    /// is the proof that this project's own rule for a disabled control
+    /// with a reason is "excluded from Tab order while disabled", not
+    /// "reserved": `reserved` (`knotra_ui::widget::keyed`'s own doc
+    /// comment, Amendment A2 F3) is deliberately narrow — only a control
+    /// that disables *itself* on its *own* press (so real focus is sitting
+    /// on it at the exact moment it vanishes from the survey, which would
+    /// otherwise restart Tab from the very first control on the page).
+    /// Unticking happens on a tick's own checkbox, never on "Add projects"
+    /// itself, so focus is never there when it disables — the same shape
+    /// "Next"/"Confirm" already have, and like them this one simply drops
+    /// out of the sequence while disabled, with no "stuck" focus to
+    /// recover from.
+    #[test]
+    fn add_project_search_add_is_skipped_from_tab_order_while_nothing_is_ticked() {
+        let (mut state, mut rig, _root) = add_project_search_fixture();
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectSearchAllToggled),
+        );
+
+        assert_tab_sequence_wraps(
+            &mut rig,
+            &mut state,
+            &[
+                ids::add_project::close(),
+                ids::add_project::all(),
+                ids::add_project::search_tick(std::path::Path::new("alpha")),
+                ids::add_project::search_tick(std::path::Path::new("beta")),
+                ids::add_project::back(),
+                ids::add_project::cancel(),
+            ],
+        );
+    }
+
+    /// Builds a real fixture under `tempfile::tempdir()` — `alpha` and
+    /// `beta`, newly found (both ticked by default), `gamma` already in
+    /// the workspace — opens Add project through the real message, types
+    /// the fixture's own root, advances to the search, and dispatches the
+    /// real scan's own result as the exact completion message the
+    /// background task would produce. Returns the `TempDir` guard too, so
+    /// the fixture outlives the caller's own assertions.
+    fn add_project_search_fixture() -> (AppState, Rig, tempfile::TempDir) {
+        let mut state = base_state();
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let root = tmp.path().join("src");
+        std::fs::create_dir_all(&root).expect("create root");
+        for name in ["alpha", "beta", "gamma"] {
+            std::fs::create_dir_all(root.join(name)).expect("create project dir");
+            std::fs::create_dir(root.join(name).join(".git")).expect("create .git marker");
+        }
+
+        state.workspace = Some(Workspace {
+            projects: vec![knotra_vcs::Project::new(
+                "gamma",
+                root.join("gamma").display().to_string(),
+            )],
+            ..Workspace::new("Main")
+        });
+
+        let mut rig = Rig::new(SIZE);
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+        );
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+                root.display().to_string(),
+            )),
+        );
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+        );
+
+        let generation = match &state.add_project_dialog.as_ref().expect("dialog open").step {
+            crate::state::AddProjectStep::Search(search) => search.generation,
+            other => panic!("expected the Search step, got {other:?}"),
+        };
+        let cancelled = std::sync::atomic::AtomicBool::new(false);
+        let result = knotra_vcs::scan::scan_for_projects(
+            &root,
+            knotra_vcs::scan::ScanLimits::default(),
+            &cancelled,
+            |_| {},
+        );
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+                generation, result,
+            )),
+        );
+
+        (state, rig, tmp)
+    }
+
     /// Remove project — a real `AppLayout::dialog`, same slot as every
     /// other non-outer-stack window, opened through the real message.
     /// Close, Keep, Remove.
@@ -3597,6 +3738,180 @@ mod stage3_amendment_a1_return_on_close {
             None,
             "closing a window that was never in Keyboard mode must leave nothing focused"
         );
+    }
+
+    /// RFC-076 stage 3 §0 row 2 (Review 333 §2: "RFC-075's failures were
+    /// never in the primitives... only a walk through the real list
+    /// shows", proven here for the one window stage 2 left untested):
+    /// Add project's search, opened through the palette (its only real
+    /// opener once the workspace is not empty — this fixture needs an
+    /// existing project for its own "already-added" row), advanced to a
+    /// populated list, then closed three real ways once that list has
+    /// been shown — Escape, the dialog's own Close id, its own Cancel id.
+    /// `add_project_modal.rs` confirms Close and Cancel both publish the
+    /// textually identical `AddProjectCancelled` message, so one test
+    /// exercising all three real closing controls (each against a freshly
+    /// reopened chain) stands in for three, the same shape `add_workspace_
+    /// closed_three_ways_returns_focus_to_the_switcher` already
+    /// established. Every time, focus must return to the palette's own
+    /// shell button — the control that opened the very first window of
+    /// the chain — never anywhere inside the dialog or the palette itself.
+    #[test]
+    fn add_project_search_closed_three_ways_after_its_list_is_shown_returns_focus_to_the_palette() {
+        // Escape.
+        let (mut state, mut rig, _root) = add_project_search_shown_via_palette();
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Shortcut(ShortcutMessage::Close),
+        );
+        assert_eq!(crate::state::layer::top_layer(&state), None);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::palette()),
+            "Escape must return focus to the palette, once the list has been shown"
+        );
+
+        // The dialog's own Close id.
+        let (mut state, mut rig, _root) = add_project_search_shown_via_palette();
+        assert!(tab_to(&mut rig, &mut state, &ids::add_project::close()));
+        key(&mut rig, &state, Named::Enter);
+        let closed = last_message(&rig);
+        assert!(matches!(
+            closed,
+            Message::Workspace(WorkspaceMessage::AddProjectCancelled)
+        ));
+        drive(&mut rig, &mut state, closed);
+        assert_eq!(crate::state::layer::top_layer(&state), None);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::palette()),
+            "the dialog's own Close must return focus to the palette, once the list has been \
+             shown"
+        );
+
+        // The dialog's own Cancel id.
+        let (mut state, mut rig, _root) = add_project_search_shown_via_palette();
+        assert!(tab_to(&mut rig, &mut state, &ids::add_project::cancel()));
+        key(&mut rig, &state, Named::Enter);
+        let cancelled = last_message(&rig);
+        assert!(matches!(
+            cancelled,
+            Message::Workspace(WorkspaceMessage::AddProjectCancelled)
+        ));
+        drive(&mut rig, &mut state, cancelled);
+        assert_eq!(crate::state::layer::top_layer(&state), None);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::palette()),
+            "the dialog's own Cancel must return focus to the palette, once the list has been \
+             shown"
+        );
+    }
+
+    /// Opens Add project through the palette (its own real entry,
+    /// `action.add_project`, always enabled), against a fixture with one
+    /// existing project (`gamma`, for the search's own "already-added"
+    /// row), types the fixture's own root, advances to the search, and
+    /// dispatches the real scan's own result as the exact completion
+    /// message the background task would produce — the same fixture
+    /// shape `stage3_tab_and_confinement`'s own `add_project_search_
+    /// fixture` uses, duplicated here rather than shared, matching this
+    /// file's own established per-module style (`tab_to`/`last_message`
+    /// are already duplicated the same way, module to module).
+    fn add_project_search_shown_via_palette() -> (AppState, Rig, tempfile::TempDir) {
+        let mut state = AppState::new(AppConfig::default());
+        state.load_phase = crate::state::LoadPhase::Ready;
+
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let root = tmp.path().join("src");
+        std::fs::create_dir_all(&root).expect("create root");
+        for name in ["alpha", "gamma"] {
+            std::fs::create_dir_all(root.join(name)).expect("create project dir");
+            std::fs::create_dir(root.join(name).join(".git")).expect("create .git marker");
+        }
+
+        state.workspace = Some(Workspace {
+            projects: vec![Project::new(
+                "gamma",
+                root.join("gamma").display().to_string(),
+            )],
+            ..Workspace::new("Main")
+        });
+
+        let mut rig = Rig::new(SIZE);
+
+        assert!(tab_to(&mut rig, &mut state, &ids::shell::palette()));
+        key(&mut rig, &state, Named::Enter);
+        let opened = last_message(&rig);
+        assert!(matches!(opened, Message::Palette(PaletteMessage::Opened)));
+        drive(&mut rig, &mut state, opened);
+        drive(
+            &mut rig,
+            &mut state,
+            Message::WindowFocusModeResolved(WindowFocusMode::Keyboard),
+        );
+        crate::state::palette::update_results(&mut state);
+        let idx = state
+            .palette
+            .results
+            .iter()
+            .position(|e| e.payload == "action.add_project")
+            .expect("sanity: Add project must be a real palette result here");
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Palette(PaletteMessage::EntryClicked(idx)),
+        );
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+        );
+        drive(
+            &mut rig,
+            &mut state,
+            Message::WindowFocusModeResolved(WindowFocusMode::Keyboard),
+        );
+        assert_eq!(
+            crate::state::layer::top_layer(&state),
+            Some(Layer::AddProject),
+            "sanity: the palette's own entry must open Add project"
+        );
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+                root.display().to_string(),
+            )),
+        );
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+        );
+
+        let generation = match &state.add_project_dialog.as_ref().expect("dialog open").step {
+            crate::state::AddProjectStep::Search(search) => search.generation,
+            other => panic!("expected the Search step, got {other:?}"),
+        };
+        let cancelled = std::sync::atomic::AtomicBool::new(false);
+        let result = knotra_vcs::scan::scan_for_projects(
+            &root,
+            knotra_vcs::scan::ScanLimits::default(),
+            &cancelled,
+            |_| {},
+        );
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectSearchCompleted(
+                generation, result,
+            )),
+        );
+
+        (state, rig, tmp)
     }
 }
 
