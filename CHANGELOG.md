@@ -9,17 +9,21 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Changed — Get latest safely's plan says which projects have updates
+## [0.37.0] — 2026-11-30
 
-The plan now shows projects with updates known apart from those with none known yet. Those with
-none known read "Check, then get anything new": they are checked first, and get anything new. The
-count above the list counts them apart, so it no longer suggests that every project will change.
+**Add a whole folder of projects in one step.**
 
 ### Added — add a folder of projects in one step
 
 Choosing a folder that is not itself a project now looks inside it and lists the projects it
 finds. Nothing is added until you choose: untick any you do not want, then add the rest at once.
 Projects already in the workspace are marked, and **Undo** takes back the whole addition.
+
+### Changed — Get latest safely's plan says which projects have updates
+
+The plan now shows projects with updates known apart from those with none known yet. Those with
+none known read "Check, then get anything new": they are checked first, and get anything new. The
+count above the list counts them apart, so it no longer suggests that every project will change.
 
 ### Fixed — the same folder can no longer be added twice
 
@@ -30,6 +34,14 @@ A folder that is not a project is no longer added as one.
 
 After removing a project, switching workspaces now ends the chance to undo it. Before, pressing
 **Undo** in the other workspace added the project there.
+
+### Changed — for developers using knotra-ui or knotra-vcs
+
+`knotra-ui` now uses snora 0.66. `KnotraTheme::tokens` and the `widget::icon` functions use
+snora 0.66's `Tokens` and `Icon`, so code that passes them to snora must use snora 0.66 too.
+`knotra-vcs` adds the `scan` module: `scan_for_projects` finds the projects in a folder,
+`project_kind_at` tells whether a folder is a project, and `same_folder` tells whether two
+paths are one folder.
 
 ## [0.36.0] — 2026-11-28
 
