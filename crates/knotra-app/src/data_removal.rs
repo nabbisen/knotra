@@ -153,13 +153,13 @@ fn first_match_in_ancestry<T>(path: &Path, mut check: impl FnMut(&Path) -> Optio
     }
 }
 
-fn first_link_in_ancestry(path: &Path) -> Option<PathBuf> {
-    first_match_in_ancestry(path, |p| {
-        std::fs::symlink_metadata(p)
-            .ok()
-            .filter(std::fs::Metadata::is_symlink)
-            .map(|_| p.to_path_buf())
-    })
+/// Amendment A3: whether `path` *itself* is a link — never its parents.
+/// The link check now covers only a knotra folder and what is below it
+/// ([`checked_paths`]'s own list), so there is no ancestry left to walk;
+/// a link above is RFC-072's own business only once something real (a
+/// project) is found through it, which the project checks below decide.
+fn is_link(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_symlink())
 }
 
 fn any_project_in_ancestry(path: &Path) -> bool {
@@ -219,10 +219,11 @@ fn folders_conflict(a: &Path, b: &Path) -> bool {
     a == b || a.starts_with(b) || b.starts_with(a)
 }
 
-/// Every path `plan` must run the link check and Amendment A2's project
-/// check against: each knotra root, `workspaces_dir`, `history_dir`
-/// (whichever root each belongs to), and every entry [`knotra_entries`]
-/// found — "every entry inside the knotra folders" the handoff names.
+/// Amendment A3: every path the link check runs against — each knotra
+/// root, `workspaces_dir`, `history_dir`, and every entry
+/// [`knotra_entries`] found — "a knotra folder and what is below it", and
+/// no further up. The project checks no longer use this list: they run
+/// once per root instead, on that root's own real place (see `plan`).
 fn checked_paths(paths: &AppPaths, entries: &[PathBuf]) -> Vec<PathBuf> {
     let mut checked: Vec<PathBuf> = paths
         .knotra_roots()
@@ -233,18 +234,6 @@ fn checked_paths(paths: &AppPaths, entries: &[PathBuf]) -> Vec<PathBuf> {
     checked.push(paths.history_dir.clone());
     checked.extend(entries.iter().cloned());
     checked
-}
-
-/// Which knotra root (by its own path) a `checked_paths` entry lies under
-/// — Amendment A2's refusal names the *root*, never the deeper path the
-/// conflict was actually found at.
-fn owning_root(paths: &AppPaths, path: &Path) -> PathBuf {
-    paths
-        .knotra_roots()
-        .into_iter()
-        .map(|root| root.path)
-        .find(|root| path.starts_with(root))
-        .unwrap_or_else(|| path.to_path_buf())
 }
 
 /// D4, R2: builds the removal plan, or refuses — the plan's own checks,
@@ -273,30 +262,42 @@ pub fn plan(
     let entries = knotra_entries(paths);
     let checked = checked_paths(paths, &entries);
 
+    // Amendment A3: the link check covers a knotra folder and what is
+    // below it -- each checked path's own `symlink_metadata`, never a
+    // parent above it. Ordinary systems put a link above a real folder
+    // without it meaning anything about what knotra itself owns there
+    // (macOS's `/var` -> `/private/var`; Fedora's atomic desktops'
+    // `/home` -> `/var/home`) -- Review 340 measured 13 of 18 of this
+    // module's own tests failing under exactly that shape before this
+    // fix.
     for path in &checked {
-        if let Some(link) = first_link_in_ancestry(path) {
-            return Err(Refusal::Link(link));
+        if is_link(path) {
+            return Err(Refusal::Link(path.clone()));
         }
     }
 
-    // D4: every project in every workspace, compared by canonical path.
-    for workspace in all_workspaces {
-        for project in &workspace.projects {
-            let project_path = canonical_or_absolute(Path::new(&project.path));
-            for root in &roots {
-                let root_path = canonical_or_absolute(&root.path);
-                if folders_conflict(&root_path, &project_path) {
+    // D4 + Amendment A2, under A3: the project checks run on each
+    // knotra root's own *real* place, resolved once here -- a link
+    // above a knotra folder no longer refuses by itself (the check
+    // above no longer walks that far), but the repository it may lead
+    // to still does, found by canonicalising the root the same way a
+    // gone project's own stored path already is. A2's own walk also
+    // checks the root's as-written path, alongside the canonical one,
+    // rather than canonical alone.
+    for root in &roots {
+        let canonical = canonical_or_absolute(&root.path);
+
+        for workspace in all_workspaces {
+            for project in &workspace.projects {
+                let project_path = canonical_or_absolute(Path::new(&project.path));
+                if folders_conflict(&canonical, &project_path) {
                     return Err(Refusal::Project(root.path.clone()));
                 }
             }
         }
-    }
 
-    // Amendment A2: any `.git`/`.jj` folder, registered or not, anywhere
-    // from each checked path up to the filesystem root.
-    for path in &checked {
-        if any_project_in_ancestry(path) {
-            return Err(Refusal::Project(owning_root(paths, path)));
+        if any_project_in_ancestry(&canonical) || any_project_in_ancestry(&root.path) {
+            return Err(Refusal::Project(root.path.clone()));
         }
     }
 
@@ -717,11 +718,21 @@ mod tests {
             assert_tree_unchanged(tmp.path(), &before);
         }
 
-        /// `~/.config` itself may be a link to a dotfiles folder (RFC-072's
-        /// own motivating example) — a parent several levels above any of
-        /// knotra's own named paths.
+        // Amendment A3 (replaces the rule the removed test
+        // `link_at_a_parent_above_the_knotra_folder_refuses_naming_the_link`
+        // asserted, not merely a fix to it): a link *above* a knotra
+        // folder — `~/.config` itself being a link to a dotfiles folder,
+        // RFC-072's own motivating example — no longer refuses by
+        // itself. Ordinary systems have one there (macOS's `/var`,
+        // Fedora atomic desktops' `/home`); the folder is resolved to
+        // where it really is, and it is *that* place's own status, not
+        // the link above it, that decides.
+
+        /// §2 row 2 (A3): a parent link to an ordinary folder — the plan
+        /// succeeds, and the removal actually removes knotra's files
+        /// through it.
         #[test]
-        fn link_at_a_parent_above_the_knotra_folder_refuses_naming_the_link() {
+        fn link_at_a_parent_above_an_ordinary_knotra_folder_does_not_refuse() {
             let tmp = tempfile::tempdir().expect("tempdir");
             assert_safe_root(tmp.path());
             let real_config_parent = tmp.path().join("real-dotfiles");
@@ -735,11 +746,45 @@ mod tests {
                 linked_config_parent.join("knotra").join("workspaces"),
                 tmp.path().join("data").join("knotra").join("history"),
             );
+            populate_one_of_each(&paths);
+
+            let outcome = execute(&paths, &[], false).expect("an ordinary folder never refuses");
+
+            assert!(!paths.config_file.exists());
+            assert!(!real_config_parent.join("knotra").exists());
+            assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+        }
+
+        /// §2 row 3 (A3): a parent link into a folder inside a repository
+        /// whose `.git` sits above the link's own target — still
+        /// refuses, by Amendment A2's own walk, now run on the folder's
+        /// canonical (fully resolved) place. Named by the knotra folder
+        /// itself, as written, not by the link or the repository.
+        #[test]
+        fn link_at_a_parent_above_a_knotra_folder_inside_a_repository_refuses_naming_the_knotra_folder()
+         {
+            let tmp = tempfile::tempdir().expect("tempdir");
+            assert_safe_root(tmp.path());
+            let repo = tmp.path().join("repo");
+            std::fs::create_dir_all(repo.join(".git")).expect("create .git marker");
+            let real_config_parent = repo.join("sub").join("real-dotfiles");
+            std::fs::create_dir_all(&real_config_parent).expect("create real dotfiles dir");
+            let linked_config_parent = tmp.path().join("config-link");
+            std::os::unix::fs::symlink(&real_config_parent, &linked_config_parent)
+                .expect("link the parent itself");
+
+            let paths = AppPaths::for_test(
+                linked_config_parent.join("knotra").join("config.toml"),
+                linked_config_parent.join("knotra").join("workspaces"),
+                tmp.path().join("data").join("knotra").join("history"),
+            );
             let before = snapshot_tree(tmp.path());
 
             match plan(&paths, &[], false) {
-                Err(Refusal::Link(link)) => assert_eq!(link, linked_config_parent),
-                other => panic!("expected Refusal::Link, got {other:?}"),
+                Err(Refusal::Project(folder)) => {
+                    assert_eq!(folder, paths.config_file.parent().unwrap())
+                }
+                other => panic!("expected Refusal::Project, got {other:?}"),
             }
             assert_tree_unchanged(tmp.path(), &before);
         }
