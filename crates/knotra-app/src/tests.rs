@@ -49,6 +49,7 @@ fn blocked_workspace_paths(tmp: &tempfile::TempDir) -> AppPaths {
         config_file: tmp.path().join("config.toml"),
         workspaces_dir,
         history_dir: tmp.path().join("history"),
+        ..Default::default()
     }
 }
 
@@ -312,6 +313,7 @@ fn dashboard_preference_save_failure_keeps_session_choice_and_warns() {
         config_file: blocked_parent.join("config.toml"),
         workspaces_dir: tmp.path().join("workspaces"),
         history_dir: tmp.path().join("history"),
+        ..Default::default()
     };
     let mut state = make_state_with_paths(paths);
 
@@ -399,6 +401,7 @@ fn a_failed_save_from_settings_shows_in_both_places() {
         config_file: blocked_parent.join("config.toml"),
         workspaces_dir: tmp.path().join("workspaces"),
         history_dir: tmp.path().join("history"),
+        ..Default::default()
     };
     let mut state = make_state_with_paths(paths);
 
@@ -433,6 +436,7 @@ fn a_failed_save_from_a_zoom_shortcut_shows_in_the_activity_line() {
         config_file: blocked_parent.join("config.toml"),
         workspaces_dir: tmp.path().join("workspaces"),
         history_dir: tmp.path().join("history"),
+        ..Default::default()
     };
     let mut state = make_state_with_paths(paths);
 
@@ -786,6 +790,7 @@ fn delete_workspace_file_with_no_workspaces_directory_is_ok() {
         config_file: tmp.path().join("config.toml"),
         workspaces_dir: tmp.path().join("workspaces"),
         history_dir: tmp.path().join("history"),
+        ..Default::default()
     };
     let workspace = Workspace::new("Main");
 

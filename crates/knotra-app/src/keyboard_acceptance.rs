@@ -5030,6 +5030,7 @@ mod stage4_settings_tab_and_selects {
             config_file: tmp.path().join("config.toml"),
             workspaces_dir: tmp.path().join("workspaces"),
             history_dir: tmp.path().join("history"),
+            ..Default::default()
         };
         (paths, tmp)
     }
@@ -5798,6 +5799,7 @@ mod stage4_history {
             config_file: tmp.path().join("config.toml"),
             workspaces_dir: tmp.path().join("workspaces"),
             history_dir: tmp.path().join("history"),
+            ..Default::default()
         };
         (paths, tmp)
     }

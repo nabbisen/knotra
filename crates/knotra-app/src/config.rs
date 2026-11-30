@@ -199,12 +199,28 @@ impl Default for AppConfig {
     }
 }
 
+/// One of the two folders knotra writes into — `<config>/knotra` or
+/// `<local data>/knotra` — with whether that root was really resolved or
+/// fell back to the current directory (RFC-072 stage 1 §1). `AppPaths::
+/// knotra_roots` is what turns the two possibly-identical roots this struct
+/// tracks into the deduplicated list RFC-072 D2 shows the user.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KnotraRoot {
+    pub path: PathBuf,
+    pub fell_back: bool,
+}
+
 /// Paths used by the application.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct AppPaths {
     pub config_file: PathBuf,
     pub workspaces_dir: PathBuf,
     pub history_dir: PathBuf,
+    /// RFC-072 stage 1 §1: whether `dirs::config_dir()` resolved, or
+    /// `config_file`/`workspaces_dir` fell back to the current directory.
+    pub config_root_fell_back: bool,
+    /// The same, for `dirs::data_local_dir()`/`history_dir`.
+    pub data_root_fell_back: bool,
 }
 
 impl AppPaths {
@@ -235,6 +251,7 @@ impl AppPaths {
     ) -> (Self, Option<String>) {
         let mut warnings = Vec::new();
 
+        let config_root_fell_back = config_root.is_none();
         let config_root = config_root.unwrap_or_else(|| {
             let fallback = PathBuf::from(".");
             warnings.push(format!(
@@ -248,6 +265,7 @@ impl AppPaths {
         });
         let config_base = config_root.join("knotra");
 
+        let data_root_fell_back = data_root.is_none();
         let data_root = data_root.unwrap_or_else(|| {
             let fallback = PathBuf::from(".");
             warnings.push(format!(
@@ -263,6 +281,8 @@ impl AppPaths {
             config_file: config_base.join("config.toml"),
             workspaces_dir: config_base.join("workspaces"),
             history_dir: data_base.join("history"),
+            config_root_fell_back,
+            data_root_fell_back,
         };
 
         // Joined with a bare newline — distinct from `app::init`'s "\n\n"
@@ -274,12 +294,52 @@ impl AppPaths {
         (paths, warning)
     }
 
+    /// RFC-072 stage 1 §1: the two knotra folders D2 will list — `<config>/
+    /// knotra` (derived from `config_file`'s own parent) and `<local data>/
+    /// knotra` (from `history_dir`'s own parent) — merged into **one**
+    /// entry when they are the same folder (macOS: `dirs::config_dir()` and
+    /// `dirs::data_local_dir()` both resolve to `~/Library/Application
+    /// Support`), each still carrying its "fell back" flag — merged with
+    /// `||`, since either root falling back is reason enough for D4's own
+    /// fallback refusal to name the merged folder.
+    pub fn knotra_roots(&self) -> Vec<KnotraRoot> {
+        let config_base = self
+            .config_file
+            .parent()
+            .expect("config_file always has a parent: config_base.join(\"config.toml\")")
+            .to_path_buf();
+        let data_base = self
+            .history_dir
+            .parent()
+            .expect("history_dir always has a parent: data_base.join(\"history\")")
+            .to_path_buf();
+
+        if config_base == data_base {
+            vec![KnotraRoot {
+                path: config_base,
+                fell_back: self.config_root_fell_back || self.data_root_fell_back,
+            }]
+        } else {
+            vec![
+                KnotraRoot {
+                    path: config_base,
+                    fell_back: self.config_root_fell_back,
+                },
+                KnotraRoot {
+                    path: data_base,
+                    fell_back: self.data_root_fell_back,
+                },
+            ]
+        }
+    }
+
     #[cfg(test)]
     pub fn under(base: PathBuf) -> Self {
         AppPaths {
             config_file: base.join("config").join("config.toml"),
             workspaces_dir: base.join("config").join("workspaces"),
             history_dir: base.join("data").join("history"),
+            ..Default::default()
         }
     }
 }
@@ -511,6 +571,88 @@ mod tests {
         assert!(lines[1].contains("data directory"), "{warning:?}");
     }
 
+    // -------------------------------------------------------------------
+    // RFC-072 stage 1 §1: per-root fallback tracking, and the two knotra
+    // folders deduplicated.
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn resolve_from_both_present_marks_neither_root_as_fallen_back() {
+        let (paths, _warning) =
+            AppPaths::resolve_from(Some(PathBuf::from("/cfg")), Some(PathBuf::from("/data")));
+        assert!(!paths.config_root_fell_back);
+        assert!(!paths.data_root_fell_back);
+    }
+
+    #[test]
+    fn resolve_from_missing_config_dir_marks_only_the_config_root() {
+        let (paths, _warning) = AppPaths::resolve_from(None, Some(PathBuf::from("/data")));
+        assert!(paths.config_root_fell_back);
+        assert!(!paths.data_root_fell_back);
+    }
+
+    #[test]
+    fn resolve_from_missing_data_dir_marks_only_the_data_root() {
+        let (paths, _warning) = AppPaths::resolve_from(Some(PathBuf::from("/cfg")), None);
+        assert!(!paths.config_root_fell_back);
+        assert!(paths.data_root_fell_back);
+    }
+
+    #[test]
+    fn resolve_from_both_missing_marks_both_roots() {
+        let (paths, _warning) = AppPaths::resolve_from(None, None);
+        assert!(paths.config_root_fell_back);
+        assert!(paths.data_root_fell_back);
+    }
+
+    #[test]
+    fn knotra_roots_lists_both_when_distinct() {
+        let (paths, _warning) =
+            AppPaths::resolve_from(Some(PathBuf::from("/cfg")), Some(PathBuf::from("/data")));
+        let roots = paths.knotra_roots();
+        assert_eq!(
+            roots,
+            vec![
+                KnotraRoot {
+                    path: PathBuf::from("/cfg/knotra"),
+                    fell_back: false,
+                },
+                KnotraRoot {
+                    path: PathBuf::from("/data/knotra"),
+                    fell_back: false,
+                },
+            ]
+        );
+    }
+
+    /// RFC-072 stage 1 §1: macOS, where `dirs::config_dir()` and
+    /// `dirs::data_local_dir()` both resolve to `~/Library/Application
+    /// Support` — the two roots are the same folder, so this must list it
+    /// once, not twice.
+    #[test]
+    fn knotra_roots_merges_equal_roots_into_one_entry() {
+        let (paths, _warning) =
+            AppPaths::resolve_from(Some(PathBuf::from("/same")), Some(PathBuf::from("/same")));
+        let roots = paths.knotra_roots();
+        assert_eq!(
+            roots,
+            vec![KnotraRoot {
+                path: PathBuf::from("/same/knotra"),
+                fell_back: false,
+            }]
+        );
+    }
+
+    /// Merged roots carry a fallback flag if *either* root fell back, even
+    /// when only one side's own `dirs::` call actually failed.
+    #[test]
+    fn knotra_roots_merged_entry_is_fallen_back_if_either_root_is() {
+        let (paths, _warning) = AppPaths::resolve_from(None, Some(PathBuf::from(".")));
+        let roots = paths.knotra_roots();
+        assert_eq!(roots.len(), 1, "both fall back to the same \".\"");
+        assert!(roots[0].fell_back);
+    }
+
     // Task 083: no dedicated `load_config` tests existed before this task —
     // only `resolve`/`resolve_from` above, plus indirect round-trip coverage
     // in `tests.rs`. Both cases below are new, not duplicates of anything
@@ -560,6 +702,7 @@ mod tests {
             config_file: blocked.join("config.toml"),
             workspaces_dir: blocked.join("workspaces"),
             history_dir: tmp.path().join("data").join("history"),
+            ..Default::default()
         };
 
         let (loaded, warning) = load_config(&paths);

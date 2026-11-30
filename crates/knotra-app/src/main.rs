@@ -9,6 +9,9 @@ mod button_label_guard;
 #[cfg(test)]
 mod button_style_guard;
 mod config;
+mod data_removal;
+#[cfg(test)]
+mod data_removal_write_guard;
 #[cfg(test)]
 mod docs_ui_names_guard;
 #[cfg(test)]

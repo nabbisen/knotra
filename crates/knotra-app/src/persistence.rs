@@ -236,6 +236,7 @@ mod tests {
             config_file: tmp.path().join("config.toml"),
             workspaces_dir: tmp.path().join("workspaces"),
             history_dir: tmp.path().join("history"),
+            ..Default::default()
         }
     }
 

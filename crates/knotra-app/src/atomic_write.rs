@@ -104,16 +104,27 @@ use std::path::{Path, PathBuf};
 /// the swap — `File::create` applies the process umask to the temp file, and
 /// a bare rename-over would otherwise silently reset a mode the user
 /// deliberately set.
+/// RFC-072 stage 1 §2: the one place `".tmp"` is spelled — `write` uses this
+/// to build the path it writes to first and renames from; `data_removal.rs`'s
+/// own list of knotra's files calls it to name the sibling an interrupted
+/// write of each one could have left behind, so the suffix can never drift
+/// between what `write` actually leaves on a crash and what the removal
+/// looks for.
+pub(crate) fn temp_sibling(path: &Path) -> Option<PathBuf> {
+    let dir = path.parent()?;
+    let file_name = path.file_name()?;
+    Some(dir.join(format!("{}.tmp", file_name.to_string_lossy())))
+}
+
 pub fn write(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
     let real_path = resolve_write_target(path)?;
 
-    let dir = real_path.parent().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "path has no parent directory")
+    let temp_path = temp_sibling(&real_path).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "path has no parent directory or file name",
+        )
     })?;
-    let file_name = real_path
-        .file_name()
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path has no file name"))?;
-    let temp_path = dir.join(format!("{}.tmp", file_name.to_string_lossy()));
 
     if let Err(e) = write_and_sync(&temp_path, contents.as_ref()) {
         let _ = fs::remove_file(&temp_path);
