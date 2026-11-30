@@ -5971,3 +5971,238 @@ fn raising_max_log_entries_merges_disk_and_in_memory_losing_nothing() {
         shared_both_copies_in_memory.result.started_at
     );
 }
+
+// -----------------------------------------------------------------------
+// RFC-072 stage 1 §5 (D5, R4): once the write gate is closed, every save
+// site writes nothing -- through the real message path, one test per
+// call site the handoff names (`app/misc.rs:481`; `app/workspace.rs:31,
+// 37, 774, 853, 907`; `app/background/mod.rs:62`). `AddProjectConfirmed`
+// covers workspace.rs's own :31 and :37 together -- both calls happen in
+// that one handler, so proving neither wrote anything is one test, not
+// two.
+// -----------------------------------------------------------------------
+
+/// Every regular file under `root`, recursively, with its own bytes. Same
+/// shape `data_removal.rs`'s own `snapshot_tree` uses, duplicated here per
+/// this project's established per-module precedent rather than shared.
+fn snapshot_tree(
+    root: &std::path::Path,
+) -> std::collections::BTreeMap<std::path::PathBuf, Vec<u8>> {
+    let mut out = std::collections::BTreeMap::new();
+    fn walk(
+        dir: &std::path::Path,
+        out: &mut std::collections::BTreeMap<std::path::PathBuf, Vec<u8>>,
+    ) {
+        let Ok(read) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in read.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, out);
+            } else if let Ok(bytes) = std::fs::read(&path) {
+                out.insert(path, bytes);
+            }
+        }
+    }
+    walk(root, &mut out);
+    out
+}
+
+fn assert_nothing_written_under(
+    root: &std::path::Path,
+    before: &std::collections::BTreeMap<std::path::PathBuf, Vec<u8>>,
+) {
+    let after = snapshot_tree(root);
+    assert_eq!(
+        &after,
+        before,
+        "nothing under {} may change once the write gate is closed",
+        root.display()
+    );
+}
+
+/// `app/misc.rs:481` — `persist_config`, from a Settings change.
+#[test]
+fn settings_locale_changed_writes_nothing_once_the_gate_is_closed() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let paths = AppPaths::under(tmp.path().to_path_buf());
+    let mut state = make_state_with_paths(paths.clone());
+    install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+
+    dispatch(
+        &mut state,
+        Message::Settings(SettingsMessage::LocaleChanged(knotra_ui::i18n::Locale::Ja)),
+    );
+
+    assert_nothing_written_under(tmp.path(), &before);
+    assert!(!paths.config_file.parent().unwrap().exists());
+}
+
+/// `app/workspace.rs:31` and `:37` — `persist_workspace`/`persist_config`,
+/// both from the single add's own confirm.
+#[test]
+fn add_project_confirmed_writes_nothing_once_the_gate_is_closed() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let paths = AppPaths::under(tmp.path().to_path_buf());
+    let mut state = make_state_with_paths(paths.clone());
+    install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+
+    let project_tmp = tempfile::tempdir().expect("project tempdir");
+    let project_dir = project_tmp.path().join("my-project");
+    make_git_project_dir(&project_dir);
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+            project_dir.display().to_string(),
+        )),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectNameChanged(
+            "My Project".to_owned(),
+        )),
+    );
+
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectConfirmed),
+    );
+
+    assert_nothing_written_under(tmp.path(), &before);
+    assert!(!paths.config_file.parent().unwrap().exists());
+}
+
+/// `app/workspace.rs:774` — `CreateWorkspaceConfirmed`.
+#[test]
+fn create_workspace_confirmed_writes_nothing_once_the_gate_is_closed() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let paths = AppPaths::under(tmp.path().to_path_buf());
+    let mut state = make_state_with_paths(paths.clone());
+    install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::CreateWorkspaceDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::CreateWorkspaceNameChanged(
+            "Lab".to_owned(),
+        )),
+    );
+
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::CreateWorkspaceConfirmed),
+    );
+
+    assert_nothing_written_under(tmp.path(), &before);
+    assert!(!paths.config_file.parent().unwrap().exists());
+}
+
+/// `app/workspace.rs:853` — `RenameWorkspaceConfirmed`.
+#[test]
+fn rename_workspace_confirmed_writes_nothing_once_the_gate_is_closed() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let paths = AppPaths::under(tmp.path().to_path_buf());
+    let mut state = make_state_with_paths(paths.clone());
+    let workspace = Workspace::new("Main");
+    save_workspace(&workspace, &paths).expect("save initial workspace");
+    install_workspaces(&mut state, vec![workspace], 0);
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::RenameWorkspaceDialogOpened),
+    );
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::RenameWorkspaceNameChanged(
+            "Renamed".to_owned(),
+        )),
+    );
+
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::RenameWorkspaceConfirmed),
+    );
+
+    assert_nothing_written_under(tmp.path(), &before);
+}
+
+/// `app/workspace.rs:907` — `DeleteWorkspaceConfirmed`.
+#[test]
+fn delete_workspace_confirmed_writes_nothing_once_the_gate_is_closed() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let paths = AppPaths::under(tmp.path().to_path_buf());
+    let mut state = make_state_with_paths(paths.clone());
+    let first = Workspace::new("Main");
+    let second = Workspace::new("Lab");
+    save_workspace(&first, &paths).expect("save first");
+    save_workspace(&second, &paths).expect("save second");
+    install_workspaces(&mut state, vec![first, second], 1);
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::DeleteWorkspaceRequested),
+    );
+
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::DeleteWorkspaceConfirmed),
+    );
+
+    assert_nothing_written_under(tmp.path(), &before);
+}
+
+/// `app/background/mod.rs:62` — `persist_log`, from a single fetch's own
+/// completion.
+#[test]
+fn single_fetch_completed_writes_nothing_once_the_gate_is_closed() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let paths = AppPaths::under(tmp.path().to_path_buf());
+    let mut state = make_state_with_paths(paths.clone());
+    install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+
+    let lease_id = state
+        .operation_interlock
+        .try_acquire(OperationOwner::SingleFetch)
+        .expect("single fetch lease");
+    let result = make_operation_result(ProjectId::new(), ProjectOperationOutcome::Succeeded);
+    let log = make_operation_log(OperationKind::Fetch, vec![result]);
+
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+
+    dispatch(
+        &mut state,
+        Message::Background(BackgroundMessage::SingleFetchCompleted { lease_id, log }),
+    );
+
+    assert_nothing_written_under(tmp.path(), &before);
+    assert!(!paths.history_dir.exists());
+}

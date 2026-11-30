@@ -77,6 +77,10 @@ pub fn load_workspaces(paths: &AppPaths) -> (Vec<Workspace>, Vec<String>) {
 /// Persist a workspace to disk, atomically (Handoff 033 Task A) — overwrites
 /// the same `<uuid>.toml` on every edit.
 pub fn save_workspace(workspace: &Workspace, paths: &AppPaths) -> Result<(), String> {
+    // RFC-072 stage 1 §5 (D5): see `save_config`'s own comment.
+    if paths.write_gate_is_closed() {
+        return Ok(());
+    }
     std::fs::create_dir_all(&paths.workspaces_dir)
         .map_err(|e| format!("cannot create workspaces dir: {e}"))?;
 
@@ -103,6 +107,13 @@ pub fn save_workspace(workspace: &Workspace, paths: &AppPaths) -> Result<(), Str
 /// is still treated as already removed, matching `load_workspaces`'s own
 /// contract for that case.
 pub fn delete_workspace_file(workspace: &Workspace, paths: &AppPaths) -> Result<(), String> {
+    // RFC-072 stage 1 §5 (D5): see `save_config`'s own comment — named in
+    // the handoff beside the three save sites, so that no mutation of
+    // knotra's own folders (remove included) can continue once the gate is
+    // closed.
+    if paths.write_gate_is_closed() {
+        return Ok(());
+    }
     let file_name = format!("{}.toml", workspace.id);
     let path = paths.workspaces_dir.join(file_name);
     match std::fs::remove_file(&path) {
@@ -133,6 +144,10 @@ pub fn delete_workspace_file(workspace: &Workspace, paths: &AppPaths) -> Result<
 /// `load_recent_logs` has to skip on parse failure instead of never
 /// producing one.
 pub fn save_operation_log(log: &OperationLog, paths: &AppPaths) -> Result<(), String> {
+    // RFC-072 stage 1 §5 (D5): see `save_config`'s own comment.
+    if paths.write_gate_is_closed() {
+        return Ok(());
+    }
     std::fs::create_dir_all(&paths.history_dir)
         .map_err(|e| format!("cannot create history dir: {e}"))?;
 

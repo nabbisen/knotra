@@ -1,33 +1,37 @@
-//! RFC-072 stage 1 §2: a plain text scan over `crates/knotra-app/src` (not
-//! the whole workspace — this is about knotra-app's own folders, not
+//! RFC-072 stage 1 §2/§4: two plain text scans over `crates/knotra-app/src`
+//! (not the whole workspace — this is about knotra-app's own folders, not
 //! `knotra-vcs`'s or `knotra-ui`'s), the same shape `process_command_guard.rs`
 //! uses for its own regression.
 //!
-//! **Why this exists.** `data_removal.rs`'s own list of knotra's files
-//! (D3) is only ever as safe as the claim "nothing else writes into
-//! knotra's folders" — a claim no test of `data_removal.rs` alone can
-//! check, since it is a fact about every *other* module. This scan makes
-//! that fact checked, not assumed: every call that could create or write a
-//! new file — `atomic_write::write`, `std::fs::write`, `File::create`,
-//! `OpenOptions`, `create_dir_all`, `create_dir` — is pinned by file and
-//! count in [`EXPECTED_WRITE_SITES`]. A new one anywhere else fails
-//! `write_sites_match_the_measured_map`.
+//! **Why this exists.** `data_removal.rs`'s own list of knotra's files (D3)
+//! is only ever as safe as the claim "nothing else writes into knotra's
+//! folders" — a claim no test of `data_removal.rs` alone can check, since it
+//! is a fact about every *other* module. These two scans make that fact
+//! checked, not assumed:
+//!
+//! - **§2**: every call that could create or write a new file —
+//!   `atomic_write::write`, `std::fs::write`, `File::create`, `OpenOptions`,
+//!   `create_dir_all`, `create_dir` — is pinned by file and count in
+//!   [`EXPECTED_WRITE_SITES`]. A new one anywhere else fails the gate's own
+//!   test, `write_sites_match_the_measured_map`.
+//! - **§4**: `remove_dir_all` is forbidden outright (empty map) — the
+//!   removal only ever removes a named file, or an empty directory by
+//!   `remove_dir`, never a folder's whole contents.
 //!
 //! **Non-test code only** — unlike `process_command_guard.rs`, which
 //! deliberately scans *everything* (a lint invisible on this platform must
 //! still be checked). Here, test fixtures legitimately write dozens of
-//! throwaway files under their own `tempfile::tempdir()`, which has
-//! nothing to do with knotra's own folders; counting those would make the
-//! map an unreadable, ever-drifting pile of incidental test setup. A file
-//! wholly gated `#[cfg(test)]` as a module in `main.rs`
-//! (`keyboard_acceptance.rs`, every other `*_guard.rs`, `tests.rs`, …) is
-//! found dynamically by reading `main.rs` itself — never hand-listed here,
-//! so it cannot drift out of step with `main.rs`'s own declarations. A
-//! file that is *not* wholly test-gated but carries its own inline
-//! `#[cfg(test)] mod tests { … }` (the common shape: `config.rs`,
-//! `persistence.rs`, `atomic_write.rs`, `data_removal.rs` itself) has that
-//! one block's lines blanked before the scan, by brace-depth, the same way
-//! comment lines are blanked.
+//! throwaway files under their own `tempfile::tempdir()`, which has nothing
+//! to do with knotra's own folders; counting those would make the map an
+//! unreadable, ever-drifting pile of incidental test setup. A file wholly
+//! gated `#[cfg(test)]` as a module in `main.rs` (`keyboard_acceptance.rs`,
+//! every other `*_guard.rs`, `tests.rs`, …) is found dynamically by reading
+//! `main.rs` itself — never hand-listed here, so it cannot drift out of
+//! step with `main.rs`'s own declarations. A file that is *not* wholly
+//! test-gated but carries its own inline `#[cfg(test)] mod tests { … }` (the
+//! common shape: `config.rs`, `persistence.rs`, `atomic_write.rs`,
+//! `data_removal.rs` itself) has that one block's lines blanked before the
+//! scan, by brace-depth, the same way comment lines are blanked.
 //!
 //! **Text-scanning, not a real parser** — the same tradeoff every guard in
 //! this project accepts.
@@ -64,8 +68,8 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
     }
 
-    /// This file's own doc comment and prose name every pattern this scan
-    /// looks for — scanning `data_removal_write_guard.rs` itself would find
+    /// This file's own doc comment and prose name every pattern these scans
+    /// look for — scanning `data_removal_write_guard.rs` itself would find
     /// those, not a real call site. Same self-exclusion every guard in this
     /// project uses.
     fn is_scan_target(path: &Path) -> bool {
@@ -170,9 +174,9 @@ mod tests {
     /// - `persistence.rs`, 4 — `save_workspace` and `save_operation_log`,
     ///   each the same pair `save_config` has.
     ///
-    /// Every one of these three sites is named in D3's own file list
-    /// (`data_removal.rs::knotra_entries`) — this map is what proves there
-    /// is no fourth.
+    /// Every one of these three sites already sits behind the write gate
+    /// (RFC-072 stage 1 §5) and is named in D3's own file list — this map
+    /// is what proves there is no fourth.
     const EXPECTED_WRITE_SITES: &[(&str, usize)] = &[
         ("atomic_write.rs", 1),
         ("config.rs", 2),
@@ -240,6 +244,41 @@ mod tests {
              own one-line reason, same discipline every other guard's map requires): a new kind \
              of file can then never arrive in knotra's folders without data_removal.rs's own list \
              knowing about it.\nactual:   {actual:#?}\nexpected: {expected:#?}"
+        );
+    }
+
+    #[test]
+    fn remove_dir_all_never_appears_outside_tests() {
+        let dir = src_dir();
+        let test_only = test_only_module_files(&dir);
+        let mut violations: Vec<String> = Vec::new();
+        for file in rust_files_under(&dir).iter().filter(|f| is_scan_target(f)) {
+            if test_only.contains(file) {
+                continue;
+            }
+            let Ok(source) = std::fs::read_to_string(file) else {
+                continue;
+            };
+            let clean = blank_comments_and_test_module(&source);
+            if !clean.contains("remove_dir_all") {
+                continue;
+            }
+            let rel = file
+                .strip_prefix(&dir)
+                .unwrap_or(file)
+                .to_string_lossy()
+                .replace('\\', "/");
+            for (i, line) in clean.lines().enumerate() {
+                if line.contains("remove_dir_all") {
+                    violations.push(format!("{rel}:{}", i + 1));
+                }
+            }
+        }
+        assert!(
+            violations.is_empty(),
+            "`remove_dir_all` found outside tests (RFC-072 stage 1 §4) -- the removal only ever \
+             takes a named file by `remove_file`, or an empty directory by `remove_dir`, never a \
+             folder's whole contents:\n{violations:#?}"
         );
     }
 }

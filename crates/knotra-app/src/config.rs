@@ -7,6 +7,8 @@
 use knotra_ui::{ThemeChoice, i18n::Locale};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -221,6 +223,20 @@ pub struct AppPaths {
     pub config_root_fell_back: bool,
     /// The same, for `dirs::data_local_dir()`/`history_dir`.
     pub data_root_fell_back: bool,
+    /// RFC-072 stage 1 §5 (D5): once closed, every save/delete function in
+    /// this crate that touches knotra's own folders becomes a no-op
+    /// returning success, writing nothing. `Arc`'d so every clone of
+    /// `AppPaths` — including one a pending `Task` already captured before
+    /// the close — shares the one underlying flag: there is no stale copy
+    /// left that could still see it open, so nothing can bypass the close
+    /// by holding an older clone.
+    // `pub(crate)`, not private: Rust's struct-update syntax (`..Default::
+    // default()`, used by every test fixture that builds an `AppPaths`
+    // literal elsewhere in this crate) requires every field to be visible
+    // at the update site, even one it never names directly. Still not
+    // `pub`: nothing outside this module ever names it, only reads its
+    // default or calls `close_write_gate`/`write_gate_is_closed`.
+    pub(crate) write_gate_closed: Arc<AtomicBool>,
 }
 
 impl AppPaths {
@@ -283,6 +299,7 @@ impl AppPaths {
             history_dir: data_base.join("history"),
             config_root_fell_back,
             data_root_fell_back,
+            write_gate_closed: Arc::new(AtomicBool::new(false)),
         };
 
         // Joined with a bare newline — distinct from `app::init`'s "\n\n"
@@ -331,6 +348,19 @@ impl AppPaths {
                 },
             ]
         }
+    }
+
+    /// RFC-072 stage 1 §5 (D5): closes the write gate every save/delete
+    /// function in this crate checks first. One-way — nothing ever reopens
+    /// it, matching D5's own "the next start is a first start".
+    pub fn close_write_gate(&self) {
+        self.write_gate_closed.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the write gate is closed — checked first, before any I/O,
+    /// by every function RFC-072 stage 1 §5 names.
+    pub fn write_gate_is_closed(&self) -> bool {
+        self.write_gate_closed.load(Ordering::SeqCst)
     }
 
     #[cfg(test)]
@@ -499,6 +529,11 @@ pub fn load_config(paths: &AppPaths) -> (AppConfig, Option<String>) {
 /// only an explicit Save, so a bare truncating write is a real exposure
 /// rather than a theoretical one.
 pub fn save_config(config: &AppConfig, paths: &AppPaths) -> Result<(), String> {
+    // RFC-072 stage 1 §5 (D5): checked first, before any I/O, including
+    // `create_dir_all` below — a closed gate writes nothing.
+    if paths.write_gate_is_closed() {
+        return Ok(());
+    }
     if let Some(parent) = paths.config_file.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("cannot create config dir: {e}"))?;
     }
@@ -651,6 +686,18 @@ mod tests {
         let roots = paths.knotra_roots();
         assert_eq!(roots.len(), 1, "both fall back to the same \".\"");
         assert!(roots[0].fell_back);
+    }
+
+    #[test]
+    fn write_gate_closes_once_and_never_reopens() {
+        let paths = AppPaths::under(PathBuf::from("/tmp/irrelevant"));
+        assert!(!paths.write_gate_is_closed());
+        paths.close_write_gate();
+        assert!(paths.write_gate_is_closed());
+        // A clone shares the same underlying flag — closing through either
+        // handle closes it for both, which is the whole point of `Arc`.
+        let clone = paths.clone();
+        assert!(clone.write_gate_is_closed());
     }
 
     // Task 083: no dedicated `load_config` tests existed before this task —
