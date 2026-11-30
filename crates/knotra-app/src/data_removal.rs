@@ -41,9 +41,10 @@ use crate::config::AppPaths;
 /// as "no files there", the same as `load_workspaces`'s own contract —
 /// not an error.
 pub fn knotra_entries(paths: &AppPaths) -> Vec<PathBuf> {
-    let mut entries = vec![paths.config_file.clone()];
+    let mut entries: HashSet<PathBuf> = HashSet::new();
+    entries.insert(paths.config_file.clone());
     if let Some(tmp) = crate::atomic_write::temp_sibling(&paths.config_file) {
-        entries.push(tmp);
+        entries.insert(tmp);
     }
 
     for (dir, extension) in [
@@ -53,21 +54,51 @@ pub fn knotra_entries(paths: &AppPaths) -> Vec<PathBuf> {
         let Ok(read) = std::fs::read_dir(dir) else {
             continue;
         };
-        let mut found: Vec<PathBuf> = read
-            .flatten()
-            .map(|entry| entry.path())
-            .filter(|path| path.extension().and_then(|e| e.to_str()) == Some(extension))
-            .collect();
-        found.sort();
-        for file in found {
-            if let Some(tmp) = crate::atomic_write::temp_sibling(&file) {
-                entries.push(tmp);
+        for path in read.flatten().map(|entry| entry.path()) {
+            match path.extension().and_then(|e| e.to_str()) {
+                Some(ext) if ext == extension => {
+                    if let Some(tmp) = crate::atomic_write::temp_sibling(&path) {
+                        entries.insert(tmp);
+                    }
+                    entries.insert(path);
+                }
+                // Review 340 F5: an orphan temp -- a crash during the
+                // very first save of some name leaves `<name>.<ext>.tmp`
+                // with no `<name>.<ext>` beside it, so the branch above
+                // never finds it (nothing of the right extension to
+                // compute its sibling *from*). Recognised the same way
+                // `write` itself would have named it, never by string
+                // surgery of its own: strip the `.tmp` suffix, and keep
+                // it only if recomputing `temp_sibling` on what's left
+                // gives this exact path back, with the right extension
+                // underneath.
+                Some("tmp") if is_orphan_temp_of_this_kind(&path, extension) => {
+                    entries.insert(path);
+                }
+                _ => {}
             }
-            entries.push(file);
         }
     }
 
+    let mut entries: Vec<PathBuf> = entries.into_iter().collect();
+    entries.sort();
     entries
+}
+
+fn is_orphan_temp_of_this_kind(path: &Path, extension: &str) -> bool {
+    let Some(stem) = strip_tmp_suffix(path) else {
+        return false;
+    };
+    if stem.extension().and_then(|e| e.to_str()) != Some(extension) {
+        return false;
+    }
+    crate::atomic_write::temp_sibling(&stem).as_deref() == Some(path)
+}
+
+fn strip_tmp_suffix(path: &Path) -> Option<PathBuf> {
+    let file_name = path.file_name()?.to_str()?;
+    let stripped = file_name.strip_suffix(".tmp")?;
+    Some(path.with_file_name(stripped))
 }
 
 // ---------------------------------------------------------------------------
@@ -135,32 +166,55 @@ fn any_project_in_ancestry(path: &Path) -> bool {
     first_match_in_ancestry(path, knotra_vcs::scan::project_kind_at).is_some()
 }
 
-/// `fs::canonicalize`, falling back to `path` itself (made absolute
-/// against the current directory if it was relative) when the folder is
-/// gone — RFC-072 D4: "a project whose folder is gone is compared by its
-/// stored path, made absolute". Every project's own `path` is already
-/// documented as absolute (`knotra_vcs::model::project::Project::path`),
-/// so the relative branch is a defensive fallback, not the normal case.
+/// Review 340 F2: one form of path on every platform, even when `path`
+/// itself does not exist. `fs::canonicalize` needs a real path — a gone
+/// path has nothing for it to resolve — but the two sides of
+/// [`folders_conflict`] must still end up in the *same* form to compare
+/// correctly, on every platform: on Windows, `fs::canonicalize` returns
+/// the extended-length `\\?\C:\…` form, which a merely-absolute, never-
+/// canonicalised fallback (this function's own first version) would
+/// never match against. So this canonicalises the **nearest existing
+/// ancestor** of `path` (walking up until something is actually there —
+/// at worst the filesystem root, which always exists) and joins the rest
+/// of `path`'s own components back on unchanged. A path that exists in
+/// full canonicalises exactly as `fs::canonicalize` alone would; a path
+/// that does not exist at all gets its existing parent's real form, with
+/// its own never-created tail appended — the same prefix
+/// `canonical_or_absolute` of the *parent itself* would produce, which is
+/// exactly what `folders_conflict`'s `starts_with` needs to be able to
+/// match it.
 fn canonical_or_absolute(path: &Path) -> PathBuf {
-    std::fs::canonicalize(path).unwrap_or_else(|_| {
-        if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            std::env::current_dir()
-                .map(|cwd| cwd.join(path))
-                .unwrap_or_else(|_| path.to_path_buf())
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .map(|cwd| cwd.join(path))
+            .unwrap_or_else(|_| path.to_path_buf())
+    };
+
+    let mut existing: &Path = &absolute;
+    let mut tail: Vec<&std::ffi::OsStr> = Vec::new();
+    while !existing.exists() {
+        tail.push(existing.file_name().unwrap_or_default());
+        match existing.parent() {
+            Some(parent) => existing = parent,
+            None => break,
         }
-    })
+    }
+
+    let mut resolved = std::fs::canonicalize(existing).unwrap_or_else(|_| existing.to_path_buf());
+    for component in tail.into_iter().rev() {
+        resolved.push(component);
+    }
+    resolved
 }
 
 /// Whether `a` and `b` are the same folder, or one holds the other — D4's
-/// "equal to, inside, or holds". `canonical_or_absolute` already resolves
-/// as certainly as the filesystem allows; a prefix match on its result is
-/// what "a path that cannot be compared with certainty counts as a match"
-/// asks for on the uncertain side too — falling back to an uncanonicalised
-/// absolute path only ever makes this comparison *more* likely to match,
-/// never less, since it compares the same string knotra itself would have
-/// resolved the link through had the folder existed.
+/// "equal to, inside, or holds". Both sides are already
+/// `canonical_or_absolute`'s own result, so a prefix match on them is as
+/// certain as the filesystem allows on every platform — including a gone
+/// path, whose existing ancestor is canonicalised the same way the other
+/// side's own folder is.
 fn folders_conflict(a: &Path, b: &Path) -> bool {
     a == b || a.starts_with(b) || b.starts_with(a)
 }
@@ -280,10 +334,20 @@ fn remove(paths: &AppPaths, removal_plan: &RemovalPlan) -> RemovalOutcome {
 
     for entry in &removal_plan.entries {
         match std::fs::symlink_metadata(entry) {
-            Ok(_) => match std::fs::remove_file(entry) {
+            // Review 340 F4: only a regular file goes by `remove_file` —
+            // `is_file()` on `symlink_metadata`'s own result is already
+            // `false` for a symlink (even one pointing at a real file)
+            // and for a directory, so neither needs its own separate
+            // check. Anything else found at an entry's own path (a
+            // folder, or a link appearing there after the plan's own
+            // check already ran) is left exactly as it is: neither
+            // followed, nor removed, nor counted as a failure, since
+            // nothing here actually went wrong.
+            Ok(meta) if meta.is_file() => match std::fs::remove_file(entry) {
                 Ok(()) => outcome.removed.push(entry.clone()),
                 Err(e) => outcome.failed.push((entry.clone(), e.kind())),
             },
+            Ok(_) => outcome.left_in_place.push(entry.clone()),
             // Never existed -- most entries' own `.tmp` sibling, almost
             // always. Not reported: nothing was there to remove, left
             // alone, or fail at.
@@ -295,6 +359,18 @@ fn remove(paths: &AppPaths, removal_plan: &RemovalPlan) -> RemovalOutcome {
     for dir in [&paths.workspaces_dir, &paths.history_dir] {
         name_foreign_entries(dir, &known, &mut outcome.left_in_place);
         remove_if_empty(dir, &mut outcome);
+    }
+
+    // Review 340 F3: a foreign entry directly inside a knotra root (not
+    // only inside `workspaces/`/`history/`) is named too — `workspaces/`
+    // and `history/` themselves are each root's own legitimate children,
+    // reported their own way above, so they join `known` here rather than
+    // being named a second time as if they were foreign.
+    let mut root_known = known.clone();
+    root_known.insert(&paths.workspaces_dir);
+    root_known.insert(&paths.history_dir);
+    for root in paths.knotra_roots() {
+        name_foreign_entries(&root.path, &root_known, &mut outcome.left_in_place);
     }
     for root in paths.knotra_roots() {
         remove_if_empty(&root.path, &mut outcome);
@@ -811,6 +887,136 @@ mod tests {
         // The folders holding a survivor stay, for the same reason.
         assert!(paths.workspaces_dir.exists());
         assert!(paths.history_dir.exists());
+    }
+
+    // -----------------------------------------------------------------------
+    // Review 340 F3: a foreign entry directly inside a knotra folder (not
+    // only inside workspaces/ or history/) is named too.
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_foreign_file_directly_in_a_knotra_folder_survives_named_with_distinct_roots() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        populate_one_of_each(&paths);
+
+        let config_root = paths.config_file.parent().unwrap().to_path_buf();
+        let data_root = paths.history_dir.parent().unwrap().to_path_buf();
+        let foreign_in_config_root = config_root.join("notes.txt");
+        std::fs::write(&foreign_in_config_root, "a user's own file")
+            .expect("seed foreign file in the config root");
+        let foreign_in_data_root = data_root.join("notes.txt");
+        std::fs::write(&foreign_in_data_root, "a user's own file")
+            .expect("seed foreign file in the data root");
+
+        let outcome = execute(&paths, &[], false).expect("nothing here refuses");
+
+        assert!(outcome.left_in_place.contains(&foreign_in_config_root));
+        assert!(outcome.left_in_place.contains(&foreign_in_data_root));
+        assert!(foreign_in_config_root.exists());
+        assert!(foreign_in_data_root.exists());
+        // Neither root is itself reported as foreign, nor removed, since
+        // each still holds a survivor.
+        assert!(config_root.exists());
+        assert!(data_root.exists());
+        assert!(
+            !outcome.left_in_place.contains(&config_root),
+            "{:?}",
+            outcome.left_in_place
+        );
+        assert!(
+            !outcome.left_in_place.contains(&data_root),
+            "{:?}",
+            outcome.left_in_place
+        );
+    }
+
+    #[test]
+    fn a_foreign_file_directly_in_the_merged_knotra_folder_survives_named() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = equal_root_paths(tmp.path());
+        populate_one_of_each(&paths);
+
+        let root = paths.config_file.parent().unwrap().to_path_buf();
+        let foreign = root.join("notes.txt");
+        std::fs::write(&foreign, "a user's own file").expect("seed foreign file");
+
+        let outcome = execute(&paths, &[], false).expect("nothing here refuses");
+
+        assert!(outcome.left_in_place.contains(&foreign));
+        assert!(foreign.exists());
+        assert!(root.exists());
+    }
+
+    // -----------------------------------------------------------------------
+    // Review 340 F4: only a regular file is removed -- anything else at
+    // an entry's own path stays, named, not failed.
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_folder_named_like_a_workspace_file_stays_named_and_the_rest_is_removed() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        populate_one_of_each(&paths);
+
+        let folder_shaped_like_a_workspace_file = paths.workspaces_dir.join("x.toml");
+        std::fs::create_dir(&folder_shaped_like_a_workspace_file)
+            .expect("seed a folder named like a workspace file");
+
+        let outcome = execute(&paths, &[], false).expect("nothing here refuses");
+
+        assert!(
+            outcome
+                .left_in_place
+                .contains(&folder_shaped_like_a_workspace_file)
+        );
+        assert!(
+            !outcome
+                .failed
+                .iter()
+                .any(|(p, _)| p == &folder_shaped_like_a_workspace_file),
+            "{:?}",
+            outcome.failed
+        );
+        assert!(folder_shaped_like_a_workspace_file.exists());
+        // config.toml and the real workspace file, outside this folder,
+        // are removed regardless.
+        assert!(!paths.config_file.exists());
+        assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+    }
+
+    // -----------------------------------------------------------------------
+    // Review 340 F5: an orphan temp file is knotra's own.
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn an_orphan_temp_file_in_each_folder_is_knotras_own_and_is_removed() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        std::fs::create_dir_all(&paths.workspaces_dir).expect("create workspaces dir");
+        std::fs::create_dir_all(&paths.history_dir).expect("create history dir");
+        // No `never-existed.toml`/`.json` beside either -- a crash during
+        // the very first save of some name, before the rename that would
+        // have produced it.
+        let orphan_workspace_tmp = paths.workspaces_dir.join("never-existed.toml.tmp");
+        std::fs::write(&orphan_workspace_tmp, "orphan").expect("seed orphan workspace temp");
+        let orphan_history_tmp = paths.history_dir.join("never-existed.json.tmp");
+        std::fs::write(&orphan_history_tmp, "orphan").expect("seed orphan history temp");
+
+        let entries = knotra_entries(&paths);
+        assert!(entries.contains(&orphan_workspace_tmp), "{entries:?}");
+        assert!(entries.contains(&orphan_history_tmp), "{entries:?}");
+
+        let outcome = execute(&paths, &[], false).expect("nothing here refuses");
+
+        assert!(outcome.removed.contains(&orphan_workspace_tmp));
+        assert!(outcome.removed.contains(&orphan_history_tmp));
+        assert!(!orphan_workspace_tmp.exists());
+        assert!(!orphan_history_tmp.exists());
     }
 
     // -----------------------------------------------------------------------
