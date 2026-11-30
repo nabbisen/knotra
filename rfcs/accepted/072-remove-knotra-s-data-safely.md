@@ -2,10 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Priority | High - knotra keeps project paths, workspace names and command history, and they stay on disk after an uninstall with nothing to tell the user (Review 258: the one postponed item that touches privacy) |
 | Effort | Medium - one removal function with its safety checks, one confirmation, one closing step; the "Your data" part is RFC-073 D18 |
 | Target | 0.38.0, together with RFC-073 D18 (Review 323 §2, Review 337 §3.1) |
+| Decided by | project owner, 2026-11-30 - "RFC 072 is accepted.", with its texts and D2's "Remove and close" (Review 338 §3) |
 | Related files | `crates/knotra-app/src/config.rs` (`AppPaths`), `crates/knotra-app/src/persistence.rs`, `crates/knotra-app/src/atomic_write.rs`, the Settings view, `crates/knotra-ui/src/i18n.rs`, the new "Your data" page in `docs/src/`, `README.md` |
 | Related | Issue #6 ("config: remove .config app dir to clean it up"); Review 246 §3 (first outline); Reviews 258, 259 §2 and 323 §2 (the split, and why it waits for measured facts); RFC-073 D17 and D18 ("Your data"); RFC-067 (a destructive step asks first) |
 
@@ -210,3 +211,27 @@ Reused, unchanged: "Wait for the current operation to finish." (`plain.activity.
 
 1. Acceptance, with the texts.
 2. The Windows checklist (`.git-exclude/owner/windows-data/checklist.md`), for Amendment A1.
+
+## Amendment A2 (proposed, 2026-11-30): a project is any repository, registered or not
+
+A1 is reserved for the Windows facts (D8).
+
+**Found while writing stage 1.** D4 refuses when a knotra folder is inside a project, or holds
+one, but checks only the projects in the workspaces. Two cases slip through:
+
+- **A workspace file knotra cannot read.** Its projects are unknown, so D4 cannot check them.
+- **A repository the user never added.** For example, `~/.config` kept in a dotfiles
+  repository. The removal would delete files that repository tracks, which breaks D2's promise
+  that projects and their files are never touched.
+
+**Change:** D4 also refuses when any path it would remove lies inside, or holds, a folder with
+`.git` or `.jj`, registered or not. That is RFC-076's definition of a project
+(`knotra_vcs::scan::project_kind_at`), checked on every parent folder up to the root, and
+inside the knotra folders.
+
+- It uses D4's existing text, "This folder is part of a project:". No new text.
+- **The cost:** someone who keeps `~/.config` (or their home folder) in a repository cannot
+  remove knotra's data from inside knotra. The refusal names the folder, so they can remove it
+  by hand and commit.
+
+**Recommended.**
