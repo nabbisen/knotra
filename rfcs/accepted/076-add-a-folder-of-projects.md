@@ -205,3 +205,14 @@ Each stage has its own handoff and review.
 
 **Accepted by the owner, 2026-11-29,** as written, with every text in "Texts for the owner" as
 proposed.
+
+## Amendment A1 (2026-11-30): a folder is shown only when it tells something
+
+Found in stage 3's captures (Review 334 §2), and decided by the owner's standard ("for users not
+to be confused").
+
+- **The problem:** D3 shows each project's name and its folder side by side. Usually they are the
+  same text, so the list reads `alpha  alpha  Git`, as if something were repeated by mistake.
+- **The change:** a row shows its folder **only when the folder's text differs from the row's
+  name**: a nested folder, a name widened by D5, or an already-added project with its own name.
+  When shown, the folder is secondary text. No new words.
