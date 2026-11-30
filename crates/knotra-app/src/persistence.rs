@@ -247,12 +247,11 @@ mod tests {
     };
 
     fn paths_in(tmp: &tempfile::TempDir) -> AppPaths {
-        AppPaths {
-            config_file: tmp.path().join("config.toml"),
-            workspaces_dir: tmp.path().join("workspaces"),
-            history_dir: tmp.path().join("history"),
-            ..Default::default()
-        }
+        AppPaths::for_test(
+            tmp.path().join("config.toml"),
+            tmp.path().join("workspaces"),
+            tmp.path().join("history"),
+        )
     }
 
     /// A minimal, valid log at an explicit, controllable timestamp — RFC-047's

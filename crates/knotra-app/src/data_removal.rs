@@ -459,25 +459,23 @@ mod tests {
     }
 
     fn fallback_paths(base: &Path, config_fell_back: bool, data_fell_back: bool) -> AppPaths {
-        AppPaths {
-            config_file: base.join("config").join("config.toml"),
-            workspaces_dir: base.join("config").join("workspaces"),
-            history_dir: base.join("data").join("history"),
-            config_root_fell_back: config_fell_back,
-            data_root_fell_back: data_fell_back,
-            ..Default::default()
-        }
+        AppPaths::for_test_with_fallback(
+            base.join("config").join("config.toml"),
+            base.join("config").join("workspaces"),
+            base.join("data").join("history"),
+            config_fell_back,
+            data_fell_back,
+        )
     }
 
     /// The two knotra roots merged into one — macOS's own shape.
     fn equal_root_paths(base: &Path) -> AppPaths {
         let root = base.join("knotra");
-        AppPaths {
-            config_file: root.join("config.toml"),
-            workspaces_dir: root.join("workspaces"),
-            history_dir: root.join("history"),
-            ..Default::default()
-        }
+        AppPaths::for_test(
+            root.join("config.toml"),
+            root.join("workspaces"),
+            root.join("history"),
+        )
     }
 
     fn log_at(seconds: i64) -> OperationLog {
@@ -652,12 +650,11 @@ mod tests {
             let target = linked_elsewhere(tmp.path(), "config");
             std::os::unix::fs::symlink(&target, &knotra_dir).expect("link knotra dir");
 
-            let paths = AppPaths {
-                config_file: knotra_dir.join("config.toml"),
-                workspaces_dir: knotra_dir.join("workspaces"),
-                history_dir: base.join("data-knotra").join("history"),
-                ..Default::default()
-            };
+            let paths = AppPaths::for_test(
+                knotra_dir.join("config.toml"),
+                knotra_dir.join("workspaces"),
+                base.join("data-knotra").join("history"),
+            );
             let before = snapshot_tree(tmp.path());
 
             match plan(&paths, &[], false) {
@@ -733,12 +730,11 @@ mod tests {
             std::os::unix::fs::symlink(&real_config_parent, &linked_config_parent)
                 .expect("link the parent itself");
 
-            let paths = AppPaths {
-                config_file: linked_config_parent.join("knotra").join("config.toml"),
-                workspaces_dir: linked_config_parent.join("knotra").join("workspaces"),
-                history_dir: tmp.path().join("data").join("knotra").join("history"),
-                ..Default::default()
-            };
+            let paths = AppPaths::for_test(
+                linked_config_parent.join("knotra").join("config.toml"),
+                linked_config_parent.join("knotra").join("workspaces"),
+                tmp.path().join("data").join("knotra").join("history"),
+            );
             let before = snapshot_tree(tmp.path());
 
             match plan(&paths, &[], false) {
@@ -758,12 +754,11 @@ mod tests {
         let tmp = tempfile::tempdir().expect("tempdir");
         assert_safe_root(tmp.path());
         let config_root = tmp.path().join("cfg");
-        let paths = AppPaths {
-            config_file: config_root.join("knotra").join("config.toml"),
-            workspaces_dir: config_root.join("knotra").join("workspaces"),
-            history_dir: tmp.path().join("data").join("knotra").join("history"),
-            ..Default::default()
-        };
+        let paths = AppPaths::for_test(
+            config_root.join("knotra").join("config.toml"),
+            config_root.join("knotra").join("workspaces"),
+            tmp.path().join("data").join("knotra").join("history"),
+        );
         populate_one_of_each(&paths);
 
         // The project is the knotra folder's own parent -- "holds" the
@@ -1028,6 +1023,24 @@ mod tests {
     fn a_file_that_cannot_be_removed_is_named_failed_and_the_rest_still_removed() {
         use std::os::unix::fs::PermissionsExt;
 
+        // Review 340 F9: restores the locked-down directory's permissions
+        // in a drop guard, not only after a successful run — a panic
+        // between locking it down and the manual restore this test used
+        // to have would otherwise leave a folder nothing later (not even
+        // this very test's own next run) could delete.
+        struct RestorePermissionsOnDrop {
+            path: PathBuf,
+            mode: u32,
+        }
+        impl Drop for RestorePermissionsOnDrop {
+            fn drop(&mut self) {
+                let _ = std::fs::set_permissions(
+                    &self.path,
+                    std::fs::Permissions::from_mode(self.mode),
+                );
+            }
+        }
+
         let tmp = tempfile::tempdir().expect("tempdir");
         assert_safe_root(tmp.path());
         let paths = AppPaths::under(tmp.path().to_path_buf());
@@ -1040,14 +1053,12 @@ mod tests {
             std::fs::Permissions::from_mode(0o500),
         )
         .expect("lock down workspaces dir");
+        let _restore = RestorePermissionsOnDrop {
+            path: paths.workspaces_dir.clone(),
+            mode: 0o700,
+        };
 
         let outcome = execute(&paths, &[], false).expect("nothing here refuses");
-
-        std::fs::set_permissions(
-            &paths.workspaces_dir,
-            std::fs::Permissions::from_mode(0o700),
-        )
-        .expect("restore permission for cleanup");
 
         assert!(
             !outcome.failed.is_empty(),
@@ -1077,16 +1088,14 @@ mod tests {
         assert_safe_root(tmp.path());
         let home = tmp.path().join("home");
         std::fs::create_dir_all(home.join(".git")).expect("create .git marker");
-        let paths = AppPaths {
-            config_file: home.join(".config").join("knotra").join("config.toml"),
-            workspaces_dir: home.join(".config").join("knotra").join("workspaces"),
-            history_dir: home
-                .join(".local")
+        let paths = AppPaths::for_test(
+            home.join(".config").join("knotra").join("config.toml"),
+            home.join(".config").join("knotra").join("workspaces"),
+            home.join(".local")
                 .join("share")
                 .join("knotra")
                 .join("history"),
-            ..Default::default()
-        };
+        );
         populate_one_of_each(&paths);
         let before = snapshot_tree(tmp.path());
 
@@ -1129,16 +1138,14 @@ mod tests {
         assert_safe_root(tmp.path());
         let home = tmp.path().join("home");
         std::fs::create_dir_all(home.join(".git")).expect("create .git marker");
-        let paths = AppPaths {
-            config_file: home.join(".config").join("knotra").join("config.toml"),
-            workspaces_dir: home.join(".config").join("knotra").join("workspaces"),
-            history_dir: home
-                .join(".local")
+        let paths = AppPaths::for_test(
+            home.join(".config").join("knotra").join("config.toml"),
+            home.join(".config").join("knotra").join("workspaces"),
+            home.join(".local")
                 .join("share")
                 .join("knotra")
                 .join("history"),
-            ..Default::default()
-        };
+        );
         populate_one_of_each(&paths);
         // A workspace file knotra cannot read: unparsable, so
         // `load_workspaces` would report it as an error and return no

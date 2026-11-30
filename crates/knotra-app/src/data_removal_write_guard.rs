@@ -162,28 +162,44 @@ mod tests {
         files
     }
 
-    /// RFC-072 stage 1 §2's own enumeration, pasted into the handoff
-    /// report: `atomic_write::write`, `std::fs::write`, `File::create`,
-    /// `OpenOptions`, `create_dir_all` or `create_dir(` — every one found
-    /// outside test code, by file (relative to `src/`) and count.
+    /// RFC-072 stage 1 §2's own enumeration, re-measured per Review 340
+    /// F8: `atomic_write::write`, `std::fs::write`, `File::create`,
+    /// `OpenOptions`, `create_dir_all`/`create_dir(`, `fs::copy`,
+    /// `fs::rename`, `fs::hard_link`, and both platforms' `symlink`
+    /// functions — every one found outside test code, by file (relative
+    /// to `src/`) and count.
     ///
-    /// - `atomic_write.rs`, 1 — `write_and_sync`'s own `File::create`, the
-    ///   one place a new file is actually opened.
+    /// - `atomic_write.rs`, 2 — `write_and_sync`'s own `File::create`, the
+    ///   one place a new file is actually opened; and `write`'s own final
+    ///   `fs::rename`, the atomic swap onto the real path. Neither writes
+    ///   into one of knotra's own folders on its own: `File::create`
+    ///   only ever opens the `.tmp` sibling `knotra_entries` already
+    ///   names, and `fs::rename`'s destination is the resolved real path
+    ///   `write`'s own caller chose, already in D3's own list — the
+    ///   rename does not introduce a fourth name.
     /// - `config.rs`, 2 — `save_config`: one `create_dir_all`, one
     ///   `atomic_write::write`.
     /// - `persistence.rs`, 4 — `save_workspace` and `save_operation_log`,
     ///   each the same pair `save_config` has.
     ///
+    /// `fs::copy`, `fs::hard_link` and every `symlink` function: zero
+    /// matches anywhere outside test code — this crate never calls any of
+    /// them for real.
+    ///
     /// Every one of these three sites already sits behind the write gate
     /// (RFC-072 stage 1 §5) and is named in D3's own file list — this map
     /// is what proves there is no fourth.
     const EXPECTED_WRITE_SITES: &[(&str, usize)] = &[
-        ("atomic_write.rs", 1),
+        ("atomic_write.rs", 2),
         ("config.rs", 2),
         ("persistence.rs", 4),
     ];
 
     fn count_write_sites(clean: &str) -> usize {
+        // Review 340 F8: every way a name can appear in a folder, not
+        // only a brand-new file's contents -- `fs::copy`/`fs::rename`/
+        // `fs::hard_link` and both platforms' own `symlink` functions put
+        // a name there exactly as surely as `File::create` does.
         let patterns = [
             "atomic_write::write",
             "fs::write",
@@ -191,6 +207,12 @@ mod tests {
             "OpenOptions",
             "create_dir_all",
             "create_dir(",
+            "fs::copy",
+            "fs::rename",
+            "fs::hard_link",
+            "::symlink(",
+            "::symlink_dir(",
+            "::symlink_file(",
         ];
         clean
             .lines()

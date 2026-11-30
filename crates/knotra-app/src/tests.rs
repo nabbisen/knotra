@@ -45,12 +45,11 @@ fn make_state_with_paths(paths: AppPaths) -> AppState {
 fn blocked_workspace_paths(tmp: &tempfile::TempDir) -> AppPaths {
     let workspaces_dir = tmp.path().join("not-a-directory");
     std::fs::write(&workspaces_dir, "file").expect("create blocking file");
-    AppPaths {
-        config_file: tmp.path().join("config.toml"),
+    AppPaths::for_test(
+        tmp.path().join("config.toml"),
         workspaces_dir,
-        history_dir: tmp.path().join("history"),
-        ..Default::default()
-    }
+        tmp.path().join("history"),
+    )
 }
 
 fn install_workspaces(state: &mut AppState, workspaces: Vec<Workspace>, active_idx: usize) {
@@ -309,12 +308,11 @@ fn dashboard_preference_save_failure_keeps_session_choice_and_warns() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let blocked_parent = tmp.path().join("blocked");
     std::fs::write(&blocked_parent, "not a directory").expect("blocking file");
-    let paths = AppPaths {
-        config_file: blocked_parent.join("config.toml"),
-        workspaces_dir: tmp.path().join("workspaces"),
-        history_dir: tmp.path().join("history"),
-        ..Default::default()
-    };
+    let paths = AppPaths::for_test(
+        blocked_parent.join("config.toml"),
+        tmp.path().join("workspaces"),
+        tmp.path().join("history"),
+    );
     let mut state = make_state_with_paths(paths);
 
     dispatch(
@@ -397,12 +395,11 @@ fn a_failed_save_from_settings_shows_in_both_places() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let blocked_parent = tmp.path().join("blocked");
     std::fs::write(&blocked_parent, "not a directory").expect("blocking file");
-    let paths = AppPaths {
-        config_file: blocked_parent.join("config.toml"),
-        workspaces_dir: tmp.path().join("workspaces"),
-        history_dir: tmp.path().join("history"),
-        ..Default::default()
-    };
+    let paths = AppPaths::for_test(
+        blocked_parent.join("config.toml"),
+        tmp.path().join("workspaces"),
+        tmp.path().join("history"),
+    );
     let mut state = make_state_with_paths(paths);
 
     dispatch(
@@ -432,12 +429,11 @@ fn a_failed_save_from_a_zoom_shortcut_shows_in_the_activity_line() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let blocked_parent = tmp.path().join("blocked");
     std::fs::write(&blocked_parent, "not a directory").expect("blocking file");
-    let paths = AppPaths {
-        config_file: blocked_parent.join("config.toml"),
-        workspaces_dir: tmp.path().join("workspaces"),
-        history_dir: tmp.path().join("history"),
-        ..Default::default()
-    };
+    let paths = AppPaths::for_test(
+        blocked_parent.join("config.toml"),
+        tmp.path().join("workspaces"),
+        tmp.path().join("history"),
+    );
     let mut state = make_state_with_paths(paths);
 
     dispatch(&mut state, Message::Shortcut(ShortcutMessage::ZoomIn));
@@ -786,12 +782,11 @@ fn delete_workspace_file_blocked_by_a_plain_file_is_an_error() {
 #[test]
 fn delete_workspace_file_with_no_workspaces_directory_is_ok() {
     let tmp = tempfile::tempdir().expect("tempdir");
-    let paths = AppPaths {
-        config_file: tmp.path().join("config.toml"),
-        workspaces_dir: tmp.path().join("workspaces"),
-        history_dir: tmp.path().join("history"),
-        ..Default::default()
-    };
+    let paths = AppPaths::for_test(
+        tmp.path().join("config.toml"),
+        tmp.path().join("workspaces"),
+        tmp.path().join("history"),
+    );
     let workspace = Workspace::new("Main");
 
     assert_eq!(delete_workspace_file(&workspace, &paths), Ok(()));
@@ -5980,7 +5975,38 @@ fn raising_max_log_entries_merges_disk_and_in_memory_losing_nothing() {
 // covers workspace.rs's own :31 and :37 together -- both calls happen in
 // that one handler, so proving neither wrote anything is one test, not
 // two.
+//
+// Review 340 F7: each test's own fixture is built twice, by the same
+// function -- once with the gate left open, as a control proving the
+// exact same dispatch really does write the file this site is supposed
+// to write; and once with the gate closed, which is the fact this whole
+// stage exists to guarantee. Without the control, a message that never
+// reached its save at all (a typo in a message variant, a handler that
+// silently stopped early) would pass these tests for the wrong reason.
 // -----------------------------------------------------------------------
+
+/// RFC-076 stage 1 §4's own safety check, duplicated here rather than
+/// shared — this project's established precedent for a small guard every
+/// fixture-writing test module carries independently.
+fn assert_safe_root(root: &std::path::Path) {
+    assert!(
+        root.is_absolute(),
+        "test root must be absolute: {}",
+        root.display()
+    );
+    let workspace_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .canonicalize()
+        .expect("knotra's workspace root must resolve");
+    let root_resolved = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    assert!(
+        !root_resolved.starts_with(&workspace_root),
+        "test root {} must not be inside knotra's own workspace {}",
+        root.display(),
+        workspace_root.display()
+    );
+}
 
 /// Every regular file under `root`, recursively, with its own bytes. Same
 /// shape `data_removal.rs`'s own `snapshot_tree` uses, duplicated here per
@@ -6024,20 +6050,31 @@ fn assert_nothing_written_under(
 
 /// `app/misc.rs:481` — `persist_config`, from a Settings change.
 #[test]
-fn settings_locale_changed_writes_nothing_once_the_gate_is_closed() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let paths = AppPaths::under(tmp.path().to_path_buf());
-    let mut state = make_state_with_paths(paths.clone());
-    install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+fn settings_locale_changed_writes_with_the_gate_open_and_nothing_once_closed() {
+    fn fixture() -> (tempfile::TempDir, AppPaths, AppState) {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        let mut state = make_state_with_paths(paths.clone());
+        install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+        (tmp, paths, state)
+    }
+    let locale_changed =
+        || Message::Settings(SettingsMessage::LocaleChanged(knotra_ui::i18n::Locale::Ja));
 
-    paths.close_write_gate();
-    let before = snapshot_tree(tmp.path());
-
-    dispatch(
-        &mut state,
-        Message::Settings(SettingsMessage::LocaleChanged(knotra_ui::i18n::Locale::Ja)),
+    // Control: the gate open, this dispatch does write config.toml.
+    let (_tmp, paths, mut state) = fixture();
+    dispatch(&mut state, locale_changed());
+    assert!(
+        paths.config_file.exists(),
+        "sanity: with the gate open, this dispatch must write config.toml"
     );
 
+    // The gate closed: nothing written.
+    let (tmp, paths, mut state) = fixture();
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+    dispatch(&mut state, locale_changed());
     assert_nothing_written_under(tmp.path(), &before);
     assert!(!paths.config_file.parent().unwrap().exists());
 }
@@ -6045,164 +6082,258 @@ fn settings_locale_changed_writes_nothing_once_the_gate_is_closed() {
 /// `app/workspace.rs:31` and `:37` — `persist_workspace`/`persist_config`,
 /// both from the single add's own confirm.
 #[test]
-fn add_project_confirmed_writes_nothing_once_the_gate_is_closed() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let paths = AppPaths::under(tmp.path().to_path_buf());
-    let mut state = make_state_with_paths(paths.clone());
-    install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+fn add_project_confirmed_writes_with_the_gate_open_and_nothing_once_closed() {
+    fn fixture() -> (tempfile::TempDir, tempfile::TempDir, AppPaths, AppState) {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        let mut state = make_state_with_paths(paths.clone());
+        install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
 
-    let project_tmp = tempfile::tempdir().expect("project tempdir");
-    let project_dir = project_tmp.path().join("my-project");
-    make_git_project_dir(&project_dir);
+        let project_tmp = tempfile::tempdir().expect("project tempdir");
+        assert_safe_root(project_tmp.path());
+        let project_dir = project_tmp.path().join("my-project");
+        make_git_project_dir(&project_dir);
 
-    dispatch(
-        &mut state,
-        Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
-    );
-    dispatch(
-        &mut state,
-        Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
-            project_dir.display().to_string(),
-        )),
-    );
-    dispatch(
-        &mut state,
-        Message::Workspace(WorkspaceMessage::AddProjectNextStep),
-    );
-    dispatch(
-        &mut state,
-        Message::Workspace(WorkspaceMessage::AddProjectNameChanged(
-            "My Project".to_owned(),
-        )),
-    );
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+        );
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectPathChanged(
+                project_dir.display().to_string(),
+            )),
+        );
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectNextStep),
+        );
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::AddProjectNameChanged(
+                "My Project".to_owned(),
+            )),
+        );
+        (tmp, project_tmp, paths, state)
+    }
 
-    paths.close_write_gate();
-    let before = snapshot_tree(tmp.path());
-
+    // Control: the gate open, this dispatch does write config.toml (the
+    // workspace it is added to).
+    let (_tmp, _project_tmp, paths, mut state) = fixture();
     dispatch(
         &mut state,
         Message::Workspace(WorkspaceMessage::AddProjectConfirmed),
     );
+    assert!(
+        paths.config_file.exists(),
+        "sanity: with the gate open, this dispatch must write config.toml"
+    );
 
+    // The gate closed: nothing written.
+    let (tmp, _project_tmp, paths, mut state) = fixture();
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::AddProjectConfirmed),
+    );
     assert_nothing_written_under(tmp.path(), &before);
     assert!(!paths.config_file.parent().unwrap().exists());
 }
 
 /// `app/workspace.rs:774` — `CreateWorkspaceConfirmed`.
 #[test]
-fn create_workspace_confirmed_writes_nothing_once_the_gate_is_closed() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let paths = AppPaths::under(tmp.path().to_path_buf());
-    let mut state = make_state_with_paths(paths.clone());
-    install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+fn create_workspace_confirmed_writes_with_the_gate_open_and_nothing_once_closed() {
+    fn fixture() -> (tempfile::TempDir, AppPaths, AppState) {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        let mut state = make_state_with_paths(paths.clone());
+        install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::CreateWorkspaceDialogOpened),
+        );
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::CreateWorkspaceNameChanged(
+                "Lab".to_owned(),
+            )),
+        );
+        (tmp, paths, state)
+    }
 
-    dispatch(
-        &mut state,
-        Message::Workspace(WorkspaceMessage::CreateWorkspaceDialogOpened),
-    );
-    dispatch(
-        &mut state,
-        Message::Workspace(WorkspaceMessage::CreateWorkspaceNameChanged(
-            "Lab".to_owned(),
-        )),
-    );
-
-    paths.close_write_gate();
-    let before = snapshot_tree(tmp.path());
-
+    // Control: the gate open, this dispatch does write the new
+    // workspace's own file.
+    let (_tmp, paths, mut state) = fixture();
     dispatch(
         &mut state,
         Message::Workspace(WorkspaceMessage::CreateWorkspaceConfirmed),
     );
+    let (loaded, errors) = load_workspaces(&paths);
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(
+        loaded.len(),
+        1,
+        "sanity: with the gate open, this dispatch must write the new workspace"
+    );
 
+    // The gate closed: nothing written.
+    let (tmp, paths, mut state) = fixture();
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::CreateWorkspaceConfirmed),
+    );
     assert_nothing_written_under(tmp.path(), &before);
     assert!(!paths.config_file.parent().unwrap().exists());
 }
 
 /// `app/workspace.rs:853` — `RenameWorkspaceConfirmed`.
 #[test]
-fn rename_workspace_confirmed_writes_nothing_once_the_gate_is_closed() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let paths = AppPaths::under(tmp.path().to_path_buf());
-    let mut state = make_state_with_paths(paths.clone());
-    let workspace = Workspace::new("Main");
-    save_workspace(&workspace, &paths).expect("save initial workspace");
-    install_workspaces(&mut state, vec![workspace], 0);
+fn rename_workspace_confirmed_writes_with_the_gate_open_and_nothing_once_closed() {
+    fn fixture() -> (tempfile::TempDir, AppPaths, AppState) {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        let mut state = make_state_with_paths(paths.clone());
+        let workspace = Workspace::new("Main");
+        save_workspace(&workspace, &paths).expect("save initial workspace");
+        install_workspaces(&mut state, vec![workspace], 0);
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::RenameWorkspaceDialogOpened),
+        );
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::RenameWorkspaceNameChanged(
+                "Renamed".to_owned(),
+            )),
+        );
+        (tmp, paths, state)
+    }
 
-    dispatch(
-        &mut state,
-        Message::Workspace(WorkspaceMessage::RenameWorkspaceDialogOpened),
-    );
-    dispatch(
-        &mut state,
-        Message::Workspace(WorkspaceMessage::RenameWorkspaceNameChanged(
-            "Renamed".to_owned(),
-        )),
-    );
-
-    paths.close_write_gate();
-    let before = snapshot_tree(tmp.path());
-
+    // Control: the gate open, this dispatch does rewrite the workspace
+    // file with its new name.
+    let (_tmp, paths, mut state) = fixture();
     dispatch(
         &mut state,
         Message::Workspace(WorkspaceMessage::RenameWorkspaceConfirmed),
     );
+    let (loaded, errors) = load_workspaces(&paths);
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(
+        loaded.first().map(|ws| ws.name.as_str()),
+        Some("Renamed"),
+        "sanity: with the gate open, this dispatch must rewrite the workspace file"
+    );
 
+    // The gate closed: nothing written.
+    let (tmp, paths, mut state) = fixture();
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::RenameWorkspaceConfirmed),
+    );
     assert_nothing_written_under(tmp.path(), &before);
 }
 
 /// `app/workspace.rs:907` — `DeleteWorkspaceConfirmed`.
 #[test]
-fn delete_workspace_confirmed_writes_nothing_once_the_gate_is_closed() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let paths = AppPaths::under(tmp.path().to_path_buf());
-    let mut state = make_state_with_paths(paths.clone());
-    let first = Workspace::new("Main");
-    let second = Workspace::new("Lab");
-    save_workspace(&first, &paths).expect("save first");
-    save_workspace(&second, &paths).expect("save second");
-    install_workspaces(&mut state, vec![first, second], 1);
+fn delete_workspace_confirmed_writes_with_the_gate_open_and_nothing_once_closed() {
+    fn fixture() -> (tempfile::TempDir, AppPaths, AppState) {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        let mut state = make_state_with_paths(paths.clone());
+        let first = Workspace::new("Main");
+        let second = Workspace::new("Lab");
+        save_workspace(&first, &paths).expect("save first");
+        save_workspace(&second, &paths).expect("save second");
+        install_workspaces(&mut state, vec![first, second], 1);
+        dispatch(
+            &mut state,
+            Message::Workspace(WorkspaceMessage::DeleteWorkspaceRequested),
+        );
+        (tmp, paths, state)
+    }
 
-    dispatch(
-        &mut state,
-        Message::Workspace(WorkspaceMessage::DeleteWorkspaceRequested),
-    );
-
-    paths.close_write_gate();
-    let before = snapshot_tree(tmp.path());
-
+    // Control: the gate open, this dispatch does delete the workspace
+    // file.
+    let (_tmp, paths, mut state) = fixture();
     dispatch(
         &mut state,
         Message::Workspace(WorkspaceMessage::DeleteWorkspaceConfirmed),
     );
+    let (loaded, errors) = load_workspaces(&paths);
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(
+        loaded.len(),
+        1,
+        "sanity: with the gate open, this dispatch must delete the chosen workspace's own file"
+    );
 
+    // The gate closed: nothing written (and nothing removed either).
+    let (tmp, paths, mut state) = fixture();
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+    dispatch(
+        &mut state,
+        Message::Workspace(WorkspaceMessage::DeleteWorkspaceConfirmed),
+    );
     assert_nothing_written_under(tmp.path(), &before);
 }
 
 /// `app/background/mod.rs:62` — `persist_log`, from a single fetch's own
 /// completion.
 #[test]
-fn single_fetch_completed_writes_nothing_once_the_gate_is_closed() {
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let paths = AppPaths::under(tmp.path().to_path_buf());
-    let mut state = make_state_with_paths(paths.clone());
-    install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+fn single_fetch_completed_writes_with_the_gate_open_and_nothing_once_closed() {
+    fn fixture() -> (
+        tempfile::TempDir,
+        AppPaths,
+        AppState,
+        crate::state::OperationLeaseId,
+        OperationLog,
+    ) {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        let mut state = make_state_with_paths(paths.clone());
+        install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+        let lease_id = state
+            .operation_interlock
+            .try_acquire(OperationOwner::SingleFetch)
+            .expect("single fetch lease");
+        let result = make_operation_result(ProjectId::new(), ProjectOperationOutcome::Succeeded);
+        let log = make_operation_log(OperationKind::Fetch, vec![result]);
+        (tmp, paths, state, lease_id, log)
+    }
 
-    let lease_id = state
-        .operation_interlock
-        .try_acquire(OperationOwner::SingleFetch)
-        .expect("single fetch lease");
-    let result = make_operation_result(ProjectId::new(), ProjectOperationOutcome::Succeeded);
-    let log = make_operation_log(OperationKind::Fetch, vec![result]);
-
-    paths.close_write_gate();
-    let before = snapshot_tree(tmp.path());
-
+    // Control: the gate open, this dispatch does write a history file.
+    let (_tmp, paths, mut state, lease_id, log) = fixture();
     dispatch(
         &mut state,
         Message::Background(BackgroundMessage::SingleFetchCompleted { lease_id, log }),
     );
+    assert!(
+        paths.history_dir.exists()
+            && std::fs::read_dir(&paths.history_dir)
+                .map(|mut d| d.next().is_some())
+                .unwrap_or(false),
+        "sanity: with the gate open, this dispatch must write a history file"
+    );
 
+    // The gate closed: nothing written.
+    let (tmp, paths, mut state, lease_id, log) = fixture();
+    paths.close_write_gate();
+    let before = snapshot_tree(tmp.path());
+    dispatch(
+        &mut state,
+        Message::Background(BackgroundMessage::SingleFetchCompleted { lease_id, log }),
+    );
     assert_nothing_written_under(tmp.path(), &before);
     assert!(!paths.history_dir.exists());
 }

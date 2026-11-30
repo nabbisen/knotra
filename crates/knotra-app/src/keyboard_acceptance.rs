@@ -5026,12 +5026,11 @@ mod stage4_settings_tab_and_selects {
 
     fn tmp_paths() -> (AppPaths, tempfile::TempDir) {
         let tmp = tempfile::TempDir::new().expect("tempdir");
-        let paths = AppPaths {
-            config_file: tmp.path().join("config.toml"),
-            workspaces_dir: tmp.path().join("workspaces"),
-            history_dir: tmp.path().join("history"),
-            ..Default::default()
-        };
+        let paths = AppPaths::for_test(
+            tmp.path().join("config.toml"),
+            tmp.path().join("workspaces"),
+            tmp.path().join("history"),
+        );
         (paths, tmp)
     }
 
@@ -5795,12 +5794,11 @@ mod stage4_history {
 
     fn tmp_paths() -> (AppPaths, tempfile::TempDir) {
         let tmp = tempfile::TempDir::new().expect("tempdir");
-        let paths = AppPaths {
-            config_file: tmp.path().join("config.toml"),
-            workspaces_dir: tmp.path().join("workspaces"),
-            history_dir: tmp.path().join("history"),
-            ..Default::default()
-        };
+        let paths = AppPaths::for_test(
+            tmp.path().join("config.toml"),
+            tmp.path().join("workspaces"),
+            tmp.path().join("history"),
+        );
         (paths, tmp)
     }
 

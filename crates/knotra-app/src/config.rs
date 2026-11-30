@@ -213,7 +213,15 @@ pub struct KnotraRoot {
 }
 
 /// Paths used by the application.
-#[derive(Debug, Clone, Default)]
+///
+/// Review 340 F6: no `Default` — an `AppPaths::default()` would have
+/// empty paths and `fell_back: false`, which is exactly P3's own
+/// current-directory trap, with the one flag that is supposed to warn
+/// about it saying the opposite. Nothing in the shipped binary ever
+/// needs an `AppPaths` out of nowhere; every real one comes from
+/// [`AppPaths::resolve`]. Test fixtures use [`AppPaths::under`] or
+/// [`AppPaths::for_test`], never a bare default.
+#[derive(Debug, Clone)]
 pub struct AppPaths {
     pub config_file: PathBuf,
     pub workspaces_dir: PathBuf,
@@ -230,13 +238,14 @@ pub struct AppPaths {
     /// the close — shares the one underlying flag: there is no stale copy
     /// left that could still see it open, so nothing can bypass the close
     /// by holding an older clone.
-    // `pub(crate)`, not private: Rust's struct-update syntax (`..Default::
-    // default()`, used by every test fixture that builds an `AppPaths`
-    // literal elsewhere in this crate) requires every field to be visible
-    // at the update site, even one it never names directly. Still not
-    // `pub`: nothing outside this module ever names it, only reads its
-    // default or calls `close_write_gate`/`write_gate_is_closed`.
-    pub(crate) write_gate_closed: Arc<AtomicBool>,
+    ///
+    /// Review 340 F6: private again, now that nothing needs struct-update
+    /// syntax (`..Default::default()`) to reach it — every test fixture
+    /// that used to rely on that goes through [`AppPaths::under`] or
+    /// [`AppPaths::for_test`] instead, both defined in this module, which
+    /// can already see a private field without needing it widened for
+    /// anyone else.
+    write_gate_closed: Arc<AtomicBool>,
 }
 
 impl AppPaths {
@@ -369,7 +378,42 @@ impl AppPaths {
             config_file: base.join("config").join("config.toml"),
             workspaces_dir: base.join("config").join("workspaces"),
             history_dir: base.join("data").join("history"),
-            ..Default::default()
+            config_root_fell_back: false,
+            data_root_fell_back: false,
+            write_gate_closed: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
+    /// Review 340 F6: the general test constructor every fixture that
+    /// needs its own `config_file`/`workspaces_dir`/`history_dir` layout
+    /// (not `under`'s own fixed "config"/"data" split) now uses, neither
+    /// root fallen back. Defined here, in this module, rather than built
+    /// with struct-update syntax at the call site — the only way a test
+    /// elsewhere in the crate can still reach `write_gate_closed` now that
+    /// it is private again.
+    #[cfg(test)]
+    pub fn for_test(config_file: PathBuf, workspaces_dir: PathBuf, history_dir: PathBuf) -> Self {
+        Self::for_test_with_fallback(config_file, workspaces_dir, history_dir, false, false)
+    }
+
+    /// [`AppPaths::for_test`], with each root's own fallback flag given
+    /// explicitly — the handful of fixtures that are themselves testing
+    /// D4's fallback refusal.
+    #[cfg(test)]
+    pub fn for_test_with_fallback(
+        config_file: PathBuf,
+        workspaces_dir: PathBuf,
+        history_dir: PathBuf,
+        config_root_fell_back: bool,
+        data_root_fell_back: bool,
+    ) -> Self {
+        AppPaths {
+            config_file,
+            workspaces_dir,
+            history_dir,
+            config_root_fell_back,
+            data_root_fell_back,
+            write_gate_closed: Arc::new(AtomicBool::new(false)),
         }
     }
 }
@@ -745,12 +789,11 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let blocked = tmp.path().join("config");
         std::fs::write(&blocked, "not a directory").expect("blocking file");
-        let paths = AppPaths {
-            config_file: blocked.join("config.toml"),
-            workspaces_dir: blocked.join("workspaces"),
-            history_dir: tmp.path().join("data").join("history"),
-            ..Default::default()
-        };
+        let paths = AppPaths::for_test(
+            blocked.join("config.toml"),
+            blocked.join("workspaces"),
+            tmp.path().join("data").join("history"),
+        );
 
         let (loaded, warning) = load_config(&paths);
 
