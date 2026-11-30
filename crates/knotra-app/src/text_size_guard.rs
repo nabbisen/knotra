@@ -377,7 +377,13 @@ mod tests {
     ///   beside a value), the same kind of terse qualifier as a count
     ///   inside metadata.
     const EXPECTED_BODY_SMALL_SITES: &[(&str, usize)] = &[
-        ("view/add_project_modal.rs", 1),
+        // RFC-076 Amendment A1: the search list's own folder column, for
+        // both a found and an already-added row — secondary text, shown
+        // only when the folder differs from the row's own name, in the
+        // same `body_small` role `dashboard/row.rs`'s own VCS-kind
+        // sub-line beside a project's name already uses. Was 1 (the
+        // wizard step label, just above); now 3.
+        ("view/add_project_modal.rs", 3),
         // RFC-075 stage 2 §3: the row checkbox's accessible-label tooltip
         // (Review 298 F4: the checkbox itself draws no label any more, so
         // the old `checkbox` primitive's own tooltip text moved here,

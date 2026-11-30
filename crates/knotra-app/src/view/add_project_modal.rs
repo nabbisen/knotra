@@ -58,6 +58,19 @@ pub(crate) fn compose_count(template: &str, n: u64) -> String {
     template.replacen("{n}", &group_thousands(n), 1)
 }
 
+/// RFC-076 Amendment A1 (Review 334 §2): the list's folder column only
+/// tells the user something when it differs from the row's own name — a
+/// nested path (`team-a/api`), a name D5 widened on collision
+/// (`api (team-a)`), or an already-added project whose workspace name
+/// differs from its folder. `None` means "leave the cell blank", so a
+/// plain row (name and folder identical, the common case) does not
+/// repeat itself; the column itself stays (`Length::FillPortion` keeps
+/// its share of the row's width either way), so nothing else shifts.
+fn secondary_folder(name: &str, relative_path: &std::path::Path) -> Option<String> {
+    let folder = relative_path.display().to_string();
+    (folder != name).then_some(folder)
+}
+
 /// Groups `n`'s digits with commas every three digits from the right —
 /// "100000" -> "100,000". The same grouping in both of knotra's
 /// languages (large digit-written numbers are grouped by thousands the
@@ -387,12 +400,21 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                                     ),
                                 ))
                                 .width(Length::FillPortion(2)),
-                                text(found_row.relative_path.display().to_string())
-                                    .size(snora::design::style::text::body_size(tokens))
-                                    .line_height(snora::design::style::text::body_line_height(
-                                        tokens
-                                    ))
-                                    .width(Length::FillPortion(2)),
+                                // RFC-076 Amendment A1: secondary text, the
+                                // same `body_small` style
+                                // `dashboard/row.rs`'s own VCS-kind
+                                // sub-line beside a project's name already
+                                // uses — blank when the folder is just the
+                                // name again.
+                                text(
+                                    secondary_folder(&found_row.name, &found_row.relative_path)
+                                        .unwrap_or_default()
+                                )
+                                .size(snora::design::style::text::body_small_size(tokens))
+                                .line_height(snora::design::style::text::body_small_line_height(
+                                    tokens
+                                ))
+                                .width(Length::FillPortion(2)),
                                 text(found_row.kind.to_string())
                                     .size(snora::design::style::text::body_size(tokens))
                                     .line_height(snora::design::style::text::body_line_height(
@@ -425,12 +447,18 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                                         tokens
                                     ))
                                     .width(Length::FillPortion(2)),
-                                text(added_row.relative_path.display().to_string())
-                                    .size(snora::design::style::text::body_size(tokens))
-                                    .line_height(snora::design::style::text::body_line_height(
-                                        tokens
-                                    ))
-                                    .width(Length::FillPortion(2)),
+                                // RFC-076 Amendment A1: see the found row's
+                                // own comment above — same secondary style,
+                                // same blank-when-same rule.
+                                text(
+                                    secondary_folder(&added_row.name, &added_row.relative_path)
+                                        .unwrap_or_default()
+                                )
+                                .size(snora::design::style::text::body_small_size(tokens))
+                                .line_height(snora::design::style::text::body_small_line_height(
+                                    tokens
+                                ))
+                                .width(Length::FillPortion(2)),
                                 text(state.t("plain.add_project.search.already_added"))
                                     .size(snora::design::style::text::body_size(tokens))
                                     .line_height(snora::design::style::text::body_line_height(
@@ -643,6 +671,87 @@ mod tests {
         assert_eq!(
             group_thousands(knotra_vcs::scan::ScanLimits::default().max_folders),
             "100,000"
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // RFC-076 Amendment A1: the folder column only tells the user something
+    // when it differs from the row's own name.
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn secondary_folder_is_none_when_the_folder_is_just_the_name_again() {
+        assert_eq!(
+            secondary_folder("alpha", std::path::Path::new("alpha")),
+            None
+        );
+    }
+
+    #[test]
+    fn secondary_folder_shows_a_nested_path() {
+        assert_eq!(
+            secondary_folder("api", std::path::Path::new("team-a/api")),
+            Some("team-a/api".to_owned())
+        );
+    }
+
+    #[test]
+    fn secondary_folder_shows_a_name_d5_widened_on_collision() {
+        assert_eq!(
+            secondary_folder("api (team-a)", std::path::Path::new("team-a/api")),
+            Some("team-a/api".to_owned())
+        );
+    }
+
+    #[test]
+    fn secondary_folder_shows_an_already_added_rows_own_custom_workspace_name() {
+        assert_eq!(
+            secondary_folder("My API", std::path::Path::new("api")),
+            Some("api".to_owned())
+        );
+    }
+
+    /// Through the real view: a row nested under a folder different from
+    /// its own name shows that folder as secondary text.
+    ///
+    /// The companion case — a flat row (folder identical to its name)
+    /// shows none — is not checked here too: `Simulator::find`'s own
+    /// `&str` selector matches by content alone, and a flat row's own
+    /// name is already drawn elsewhere on the same row (its own tick's
+    /// label, or, for an already-added row, its own name cell), so a
+    /// search for that exact text would succeed regardless of whether the
+    /// folder cell itself is blank — nothing distinguishes "found once,
+    /// correctly, as the name" from "found twice, the second time as a
+    /// wrongly-shown folder" through content search alone. `folder_cell_
+    /// text`'s own direct tests above are what actually prove the blank
+    /// rule; this proves only that the function's own non-blank case is
+    /// correctly wired into the real view.
+    #[test]
+    fn a_nested_rows_folder_is_shown_through_the_real_view() {
+        use crate::state::add_project_search::{FoundRow, SearchOutcome, SearchPhase, SearchState};
+        use knotra_vcs::model::status::VcsKind;
+
+        let mut state = AppState::new(AppConfig::default());
+        let mut search = SearchState::new(std::path::PathBuf::from("/tmp/knotra-demo"), 0);
+        search.phase = SearchPhase::Done(SearchOutcome {
+            found: vec![FoundRow {
+                relative_path: std::path::PathBuf::from("team-a/api"),
+                kind: VcsKind::Git,
+                name: "api".to_owned(),
+                ticked: true,
+            }],
+            ..Default::default()
+        });
+        state.add_project_dialog = Some(crate::state::AddProjectDialog {
+            step: AddProjectStep::Search(search),
+            ..Default::default()
+        });
+
+        let element = view(&state).expect("the dialog is open, so its view must be Some");
+        let mut ui = crate::headless::simulator(element, iced::Size::new(900.0, 700.0));
+        assert!(
+            ui.find("team-a/api").is_ok(),
+            "the nested row's own folder must be shown as secondary text"
         );
     }
 }
