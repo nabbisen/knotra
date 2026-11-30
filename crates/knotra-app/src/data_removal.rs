@@ -301,6 +301,22 @@ pub fn plan(
         }
     }
 
+    // Review 341 §2: Amendment A2 refuses for a repository *inside* a
+    // knotra folder too, not only above one -- A3's own rewrite kept the
+    // "above" half (the loop over `roots` above) but dropped this half
+    // when it moved the project checks off the flattened `checked_paths`
+    // list. `workspaces_dir` and `history_dir` are the two folders below
+    // a root whose own files the removal actually deletes; checked
+    // directly here, not by another ancestry walk -- a project further
+    // inside one of their own subfolders needs no check, since the
+    // removal never enters a foreign subfolder at all (D3).
+    for dir in [&paths.workspaces_dir, &paths.history_dir] {
+        if knotra_vcs::scan::project_kind_at(dir).is_some() {
+            let owning_root = dir.parent().unwrap_or(dir).to_path_buf();
+            return Err(Refusal::Project(owning_root));
+        }
+    }
+
     Ok(RemovalPlan {
         folders: roots.into_iter().map(|root| root.path).collect(),
         entries,
@@ -1165,6 +1181,86 @@ mod tests {
 
         match plan(&paths, &[], false) {
             Err(Refusal::Project(folder)) => assert_eq!(folder, knotra_folder),
+            other => panic!("expected Refusal::Project, got {other:?}"),
+        }
+        assert_tree_unchanged(tmp.path(), &before);
+    }
+
+    // -----------------------------------------------------------------------
+    // Review 341 §2: Amendment A2 inside the knotra folders again -- a
+    // repository in `workspaces/` or `history/`, which A3's own rewrite
+    // stopped checking.
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_dotgit_inside_workspaces_refuses_naming_the_config_root() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        populate_one_of_each(&paths);
+        std::fs::create_dir(paths.workspaces_dir.join(".git")).expect("create .git marker");
+        let before = snapshot_tree(tmp.path());
+
+        match plan(&paths, &[], false) {
+            Err(Refusal::Project(folder)) => {
+                assert_eq!(folder, paths.config_file.parent().unwrap())
+            }
+            other => panic!("expected Refusal::Project, got {other:?}"),
+        }
+        assert_tree_unchanged(tmp.path(), &before);
+    }
+
+    #[test]
+    fn a_dotjj_inside_history_with_distinct_roots_refuses_naming_the_data_root() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        populate_one_of_each(&paths);
+        std::fs::create_dir(paths.history_dir.join(".jj")).expect("create .jj marker");
+        let before = snapshot_tree(tmp.path());
+
+        match plan(&paths, &[], false) {
+            Err(Refusal::Project(folder)) => {
+                assert_eq!(folder, paths.history_dir.parent().unwrap())
+            }
+            other => panic!("expected Refusal::Project, got {other:?}"),
+        }
+        assert_tree_unchanged(tmp.path(), &before);
+    }
+
+    #[test]
+    fn a_dotgit_inside_workspaces_with_equal_roots_refuses_naming_the_one_root() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = equal_root_paths(tmp.path());
+        populate_one_of_each(&paths);
+        std::fs::create_dir(paths.workspaces_dir.join(".git")).expect("create .git marker");
+        let before = snapshot_tree(tmp.path());
+
+        match plan(&paths, &[], false) {
+            Err(Refusal::Project(folder)) => {
+                assert_eq!(folder, paths.config_file.parent().unwrap());
+                assert_eq!(folder, paths.history_dir.parent().unwrap());
+            }
+            other => panic!("expected Refusal::Project, got {other:?}"),
+        }
+        assert_tree_unchanged(tmp.path(), &before);
+    }
+
+    #[test]
+    fn a_dotjj_inside_history_with_equal_roots_refuses_naming_the_one_root() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = equal_root_paths(tmp.path());
+        populate_one_of_each(&paths);
+        std::fs::create_dir(paths.history_dir.join(".jj")).expect("create .jj marker");
+        let before = snapshot_tree(tmp.path());
+
+        match plan(&paths, &[], false) {
+            Err(Refusal::Project(folder)) => {
+                assert_eq!(folder, paths.config_file.parent().unwrap());
+                assert_eq!(folder, paths.history_dir.parent().unwrap());
+            }
             other => panic!("expected Refusal::Project, got {other:?}"),
         }
         assert_tree_unchanged(tmp.path(), &before);
