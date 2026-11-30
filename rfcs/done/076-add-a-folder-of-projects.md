@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Implemented (main: af8c433, 08acc55, 8ac6098, 37286dd, ca64e0d, aacb6d1, 22dd022, 9c2aded, 01c6234), with Amendment A1 |
 | Priority | High - adding twenty projects takes twenty trips through the same dialog (issue #4) |
 | Effort | Medium - one search function with its limits, one list in the existing dialog, one undo |
 | Target | 0.37.0 |
