@@ -237,3 +237,36 @@ inside the knotra folders.
   by hand and commit.
 
 **Accepted.**
+
+## Amendment A3 (proposed, 2026-11-30): a link above knotra's folder does not refuse
+
+**Found in stage 1's review (Review 340 §2).** D4 refuses when any path "is a link, or lies under
+one", and stage 1's handoff checked every parent folder up to the root. Ordinary systems have
+such links:
+
+- **macOS:** `/var` is a link to `/private/var`.
+- **Fedora's atomic desktops** (Silverblue, Kinoite, Bazzite, Bluefin): `/home` is a link to
+  `/var/home`.
+
+On those desktops, every user would be refused, and told that `/home` is a link. That is wrong,
+and confusing. The same rule made 13 of stage 1's 18 tests fail when the temporary folder was
+reached through a link, which is macOS's normal case.
+
+**Change:**
+
+- **A link at or below a knotra folder still refuses, as D4 says.** That covers the knotra folder
+  itself, `workspaces/`, `history/` and each file. The user placed that link; knotra neither
+  follows it nor removes it.
+- **A link above a knotra folder does not refuse.** knotra resolves the folder to where it really
+  is, and runs D4's project checks there:
+  - the registered projects;
+  - A2's any repository, on every parent of the real place, and of the path as written.
+
+  If the real place is inside a repository (for example, `~/.config` linked into a dotfiles
+  repository), A2 refuses.
+
+**Why it is safe:** the files removed are still exactly knotra's own, by name, inside knotra's own
+folder (D3). A link above that folder changes only where the folder is, never which files are
+removed.
+
+No new text. **Recommended.**
