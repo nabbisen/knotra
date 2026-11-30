@@ -6,7 +6,7 @@
 | Priority | High - knotra keeps project paths, workspace names and command history, and they stay on disk after an uninstall with nothing to tell the user (Review 258: the one postponed item that touches privacy) |
 | Effort | Medium - one removal function with its safety checks, one confirmation, one closing step; the "Your data" part is RFC-073 D18 |
 | Target | 0.38.0, together with RFC-073 D18 (Review 323 §2, Review 337 §3.1) |
-| Decided by | project owner, 2026-11-30 - "RFC 072 is accepted.", with its texts and D2's "Remove and close" (Review 338 §3) |
+| Decided by | project owner, 2026-11-30 - "RFC 072 is accepted.", with its texts and D2's "Remove and close" (Review 338 §3); Amendment A2 accepted the same day (Review 339 §4) |
 | Related files | `crates/knotra-app/src/config.rs` (`AppPaths`), `crates/knotra-app/src/persistence.rs`, `crates/knotra-app/src/atomic_write.rs`, the Settings view, `crates/knotra-ui/src/i18n.rs`, the new "Your data" page in `docs/src/`, `README.md` |
 | Related | Issue #6 ("config: remove .config app dir to clean it up"); Review 246 §3 (first outline); Reviews 258, 259 §2 and 323 §2 (the split, and why it waits for measured facts); RFC-073 D17 and D18 ("Your data"); RFC-067 (a destructive step asks first) |
 
@@ -212,7 +212,9 @@ Reused, unchanged: "Wait for the current operation to finish." (`plain.activity.
 1. Acceptance, with the texts.
 2. The Windows checklist (`.git-exclude/owner/windows-data/checklist.md`), for Amendment A1.
 
-## Amendment A2 (proposed, 2026-11-30): a project is any repository, registered or not
+## Amendment A2 (accepted, 2026-11-30): a project is any repository, registered or not
+
+Decided by the project owner, 2026-11-30: "Amendment A2 is accepted."
 
 A1 is reserved for the Windows facts (D8).
 
@@ -234,4 +236,4 @@ inside the knotra folders.
   remove knotra's data from inside knotra. The refusal names the folder, so they can remove it
   by hand and commit.
 
-**Recommended.**
+**Accepted.**
