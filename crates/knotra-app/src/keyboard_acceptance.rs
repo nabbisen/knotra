@@ -3145,7 +3145,7 @@ mod stage3_page_controls_reachable_by_tab {
     use super::{Rig, SIZE, drive, focused_id};
     use crate::config::AppConfig;
     use crate::message::{DetailPanelMessage, Message, ShortcutMessage};
-    use crate::state::{AppState, LoadPhase, UndoableRemoval};
+    use crate::state::{AppState, LoadPhase, UndoableChange, UndoableRemoval};
     use crate::view::ids;
     use knotra_vcs::{Project, Workspace};
 
@@ -3167,10 +3167,10 @@ mod stage3_page_controls_reachable_by_tab {
             ..Workspace::new("Main")
         });
         state.load_phase = LoadPhase::Ready;
-        state.recent_removal = Some(UndoableRemoval {
+        state.recent_change = Some(UndoableChange::Removed(Box::new(UndoableRemoval {
             project: Project::new("Removed", "/tmp/removed"),
             status_snapshot: None,
-        });
+        })));
         let mut rig = Rig::new(SIZE);
 
         assert!(

@@ -680,6 +680,9 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.undo.removed_prefix", "Removed from the list:");
     m.insert("plain.undo.undo", "Undo");
     m.insert("plain.undo.dismiss", "Dismiss");
+    // RFC-076 stage 3 §1: composed via `add_project_modal::compose_count`,
+    // exact for 1, 2 and 12 — no English singular split needed here.
+    m.insert("plain.undo.added_count", "Projects added: {n}");
 
     // --- Phase 6: accessibility + pre-existing catalog gaps ----------------
     // Workspace tab toolbar
@@ -1579,6 +1582,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.undo.removed_prefix", "リストから削除しました：");
     m.insert("plain.undo.undo", "元に戻す");
     m.insert("plain.undo.dismiss", "閉じる");
+    m.insert("plain.undo.added_count", "追加したプロジェクト: {n} 件");
 
     // --- Phase 6 (ja) ------------------------------------------------------
     m.insert("plain.add_workspace", "新しいワークスペース");

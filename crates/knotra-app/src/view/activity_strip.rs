@@ -14,17 +14,28 @@ use knotra_ui::widget::{
 
 use crate::{
     message::{ActivityMessage, Message, WorkspaceMessage},
-    state::{ActivityRetryAction, AppState, LatestOpState, RetryAvailability},
+    state::{ActivityRetryAction, AppState, LatestOpState, RetryAvailability, UndoableChange},
 };
 
 pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     let tokens = &state.theme.tokens;
-    if let Some(removal) = &state.recent_removal {
-        let msg = format!(
-            "{} {}.",
-            state.t("plain.undo.removed_prefix"),
-            removal.project.name,
-        );
+    if let Some(change) = &state.recent_change {
+        let msg = match change {
+            UndoableChange::Removed(removal) => format!(
+                "{} {}.",
+                state.t("plain.undo.removed_prefix"),
+                removal.project.name,
+            ),
+            // RFC-076 stage 3 §1: composed the same way stage 2's own
+            // search-step counts are (`add_project_modal::compose_count`)
+            // — exact for 1, 2 and 12, no English singular needed here
+            // (the handoff's own test row only ever asks for "Projects
+            // added: n", unlike "unreadable" which does split on 1).
+            UndoableChange::Added { count, .. } => super::add_project_modal::compose_count(
+                state.t("plain.undo.added_count"),
+                *count as u64,
+            ),
+        };
         let snackbar = container(
             row![
                 text(msg)
@@ -36,7 +47,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                 secondary_control(
                     tokens,
                     state.t("plain.undo.undo"),
-                    Message::Workspace(WorkspaceMessage::UndoRemoval),
+                    Message::Workspace(WorkspaceMessage::UndoRecentChange),
                     crate::view::ids::activity_strip::undo(),
                 ),
                 ghost_control(
@@ -196,6 +207,40 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     .width(Length::Fill)
                     .into(),
             )
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::config::AppConfig;
+    use crate::state::AppState;
+
+    /// RFC-076 stage 3 §5: "Projects added: 1 / 2 / 12", exact in both
+    /// languages — composed the same way stage 2's own search-step counts
+    /// are (`add_project_modal::compose_count`), checked directly against
+    /// it the same way `add_project_modal`'s own `composed_counts_are_
+    /// exact_for_one_two_and_twelve_in_both_languages` already does.
+    #[test]
+    fn added_count_is_exact_for_one_two_and_twelve_in_both_languages() {
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        let cases: &[(u64, &str, &str)] = &[
+            (1, "Projects added: 1", "追加したプロジェクト: 1 件"),
+            (2, "Projects added: 2", "追加したプロジェクト: 2 件"),
+            (12, "Projects added: 12", "追加したプロジェクト: 12 件"),
+        ];
+        for &(n, expected_en, expected_ja) in cases {
+            assert_eq!(
+                crate::view::add_project_modal::compose_count(en.t("plain.undo.added_count"), n),
+                expected_en
+            );
+            assert_eq!(
+                crate::view::add_project_modal::compose_count(ja.t("plain.undo.added_count"), n),
+                expected_ja
+            );
         }
     }
 }

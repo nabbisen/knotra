@@ -148,6 +148,22 @@ pub struct UndoableRemoval {
     pub status_snapshot: Option<knotra_vcs::ProjectStatus>,
 }
 
+/// RFC-076 stage 3 D6: the one thing `recent_change` ever holds — a single
+/// removal, or a batch of additions from the search's own list. Only one
+/// Undo is ever offered, and it undoes whichever of these is latest; a new
+/// change of either kind replaces whatever was here before.
+#[derive(Debug, Clone)]
+pub enum UndoableChange {
+    Removed(Box<UndoableRemoval>),
+    /// `ids` is what Undo actually removes (filtered to whichever are
+    /// still in the workspace); `count` is what the snackbar's own text
+    /// reports, fixed at the moment of the add.
+    Added {
+        ids: Vec<knotra_vcs::ProjectId>,
+        count: usize,
+    },
+}
+
 // ---------------------------------------------------------------------------
 // Load phase
 // ---------------------------------------------------------------------------
@@ -608,8 +624,12 @@ pub struct AppState {
     /// (`app.rs`'s `Message::Navigate`), the same lifetime
     /// `arrange_select_open` already has for the dashboard.
     pub settings_select_open: Option<SettingsSelect>,
-    /// A recently removed project eligible for undo (cleared by next action or timeout).
-    pub recent_removal: Option<UndoableRemoval>,
+    /// The latest removal or addition still eligible for undo — one slot
+    /// for either (RFC-076 stage 3 D6), cleared by the next action, an
+    /// explicit Dismiss, or any workspace change (switching, creating,
+    /// deleting — Review 333 §3: without this, Undo could cross from the
+    /// workspace a removal happened in into whichever one is open now).
+    pub recent_change: Option<UndoableChange>,
     // ------------------------------------------------------------------
     // RFC-036 keyboard focus traversal — retired RFC-075 stage 3: every
     // window's own controls are real snora focus targets now, with no
@@ -696,7 +716,7 @@ impl AppState {
             arrange_select_open: None,
             settings_advanced_open: false,
             settings_select_open: None,
-            recent_removal: None,
+            recent_change: None,
             window_focus_mode: None,
             width_mode: WidthMode::from_width(INITIAL_WINDOW_SIZE.width),
             window_width: INITIAL_WINDOW_SIZE.width,

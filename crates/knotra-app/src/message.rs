@@ -99,8 +99,10 @@ pub enum WorkspaceMessage {
     RemoveProjectRequested(ProjectId),
     RemoveProjectConfirmed(ProjectId),
     RemoveProjectCancelled,
-    /// Undo the most recent project removal (RFC-0021 Phase 5).
-    UndoRemoval,
+    /// Undo the most recent change eligible for it — a removal, or a
+    /// batch add from the search's list (RFC-0021 Phase 5; RFC-076 stage
+    /// 3 D6 generalized this from removal-only to one slot for either).
+    UndoRecentChange,
     /// Dismiss the undo snackbar without undoing.
     DismissUndoSnackbar,
     // Multi-workspace management

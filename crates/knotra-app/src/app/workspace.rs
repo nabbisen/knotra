@@ -386,8 +386,10 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
                 });
                 return Task::none();
             }
-            // Clear any pending undo when a new project is added.
-            state.recent_removal = None;
+            // RFC-076 stage 3 §1: the single add sets no add-undo (D6 is
+            // the list's own), and clears whatever was pending, as it
+            // always has.
+            state.recent_change = None;
             // Task 102: the parent of the folder just added, remembered only
             // on success — `path` is consumed by `Project::new` below, so
             // its parent is captured here, before that move.
@@ -551,13 +553,23 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
                 return Task::none();
             }
 
+            let count = to_add.len();
             let paths = state.paths.clone();
+            let mut added_ids = Vec::with_capacity(count);
             if let Some(ws) = &mut state.workspace {
                 for (name, path) in to_add {
-                    ws.add_project(Project::new(name, path));
+                    let project = Project::new(name, path);
+                    added_ids.push(project.id.clone());
+                    ws.add_project(project);
                 }
                 persist_workspace(&paths, ws);
             }
+            // RFC-076 stage 3 D6: the list's own add sets the one undo
+            // slot — a single, later Undo removes exactly this batch.
+            state.recent_change = Some(crate::state::UndoableChange::Added {
+                ids: added_ids,
+                count,
+            });
             // RFC-076 §5: remembered as the chosen folder itself, since
             // the user will most likely look there again — unlike the
             // single add, which remembers a project's own *parent*, the
@@ -655,10 +667,12 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
 
             // Store undo opportunity. Cleared by next user action or explicit dismiss.
             if let Some(project) = removed_project {
-                state.recent_removal = Some(crate::state::UndoableRemoval {
-                    project,
-                    status_snapshot: removed_status,
-                });
+                state.recent_change = Some(crate::state::UndoableChange::Removed(Box::new(
+                    crate::state::UndoableRemoval {
+                        project,
+                        status_snapshot: removed_status,
+                    },
+                )));
             }
             shared::scan_topology_task(state)
         }
@@ -666,24 +680,61 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
             state.confirm_remove_dialog = None;
             Task::none()
         }
-        WorkspaceMessage::UndoRemoval => {
-            if let Some(removal) = state.recent_removal.take() {
-                let paths = state.paths.clone();
-                if let Some(ws) = &mut state.workspace {
-                    ws.projects.push(removal.project);
-                    persist_workspace(&paths, ws);
+        WorkspaceMessage::UndoRecentChange => {
+            match state.recent_change.take() {
+                Some(crate::state::UndoableChange::Removed(removal)) => {
+                    let crate::state::UndoableRemoval {
+                        project,
+                        status_snapshot,
+                    } = *removal;
+                    let paths = state.paths.clone();
+                    if let Some(ws) = &mut state.workspace {
+                        ws.projects.push(project);
+                        persist_workspace(&paths, ws);
+                    }
+                    if let Some(ws_status) = &mut state.workspace_status
+                        && let Some(snap) = status_snapshot
+                    {
+                        ws_status.projects.push(snap);
+                    }
+                    shared::scan_topology_task(state)
                 }
-                if let Some(ws_status) = &mut state.workspace_status
-                    && let Some(snap) = removal.status_snapshot
-                {
-                    ws_status.projects.push(snap);
+                // RFC-076 stage 3 §1: undoing an addition removes exactly
+                // the projects still in the workspace — `retain` already
+                // leaves alone any id that is not (or no longer) there,
+                // so nothing extra is needed to honour that.
+                Some(crate::state::UndoableChange::Added { ids, .. }) => {
+                    let still_added: std::collections::HashSet<_> = ids.iter().collect();
+                    let paths = state.paths.clone();
+                    if let Some(ws) = &mut state.workspace {
+                        ws.projects.retain(|p| !still_added.contains(&p.id));
+                        persist_workspace(&paths, ws);
+                    }
+                    if let Some(ws_status) = &mut state.workspace_status {
+                        ws_status
+                            .projects
+                            .retain(|s| !still_added.contains(&s.project_id));
+                    }
+                    for id in &ids {
+                        state.fetching_projects.remove(id);
+                    }
+                    state.prune_selection_to_existing_projects();
+                    if state.selection.is_empty() {
+                        state.selection_mode = false;
+                    }
+                    let active_ids: Vec<knotra_vcs::ProjectId> = state
+                        .workspace
+                        .as_ref()
+                        .map(|ws| ws.projects.iter().map(|p| p.id.clone()).collect())
+                        .unwrap_or_default();
+                    state.fs_poller.prune(&active_ids);
+                    shared::scan_topology_task(state)
                 }
-                return shared::scan_topology_task(state);
+                None => Task::none(),
             }
-            Task::none()
         }
         WorkspaceMessage::DismissUndoSnackbar => {
-            state.recent_removal = None;
+            state.recent_change = None;
             Task::none()
         }
 
@@ -732,6 +783,10 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
             state.active_workspace_idx = state.all_workspaces.len().saturating_sub(1);
             state.workspace = state.all_workspaces.last().cloned();
             state.clear_selection_mode();
+            // RFC-076 stage 3 §2 (Review 333 §3): a workspace change ends
+            // any pending Undo — it is never offered a chance to act on a
+            // different workspace than the one it was about.
+            state.recent_change = None;
             state.workspace_status = None;
             state.load_phase = LoadPhase::Refreshing;
             state.is_refreshing = true;
@@ -872,6 +927,9 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
                 .map(|ws| ws.projects.iter().map(|p| p.id.clone()).collect())
                 .unwrap_or_default();
             state.fs_poller.prune(&active_ids);
+            // RFC-076 stage 3 §2 (Review 333 §3): see `CreateWorkspaceConfirmed`'s
+            // own comment — a workspace change ends any pending Undo.
+            state.recent_change = None;
             state.load_phase = LoadPhase::Refreshing;
             state.is_refreshing = true;
             state.workspace_mgr.confirm_delete = None;
@@ -896,6 +954,9 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
                 state.active_workspace_idx = idx;
                 state.workspace = state.all_workspaces.get(idx).cloned();
                 state.clear_selection_mode();
+                // RFC-076 stage 3 §2 (Review 333 §3): see `CreateWorkspaceConfirmed`'s
+                // own comment — a workspace change ends any pending Undo.
+                state.recent_change = None;
                 // Prune stale FsPoller snapshots from the previous workspace.
                 let active_ids: Vec<knotra_vcs::ProjectId> = state
                     .workspace
