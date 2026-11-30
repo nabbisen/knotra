@@ -86,10 +86,11 @@ pub enum Refusal {
     /// A link was found somewhere in the chain `plan` checked — the path
     /// of the link itself, never followed or removed.
     Link(PathBuf),
-    /// A knotra folder is equal to, inside, or holds a registered
-    /// project. Always the knotra folder's own path, never the project's:
-    /// the user is told which of *knotra's* folders is implicated, not
-    /// where the conflicting project happens to live.
+    /// A knotra folder is equal to, inside, or holds a project — a
+    /// registered one (D4), or any `.git`/`.jj` folder at all, registered
+    /// or not (Amendment A2). Always the knotra folder's own path, never
+    /// the project's: the user is told which of *knotra's* folders is
+    /// implicated, not where the conflicting project happens to live.
     Project(PathBuf),
 }
 
@@ -102,10 +103,12 @@ pub struct RemovalPlan {
 }
 
 /// Walks from `path` itself up through every parent to the filesystem
-/// root, returning the first path `check` answers for. A link check must
-/// look at `path` itself first, not only its ancestors: a knotra folder
-/// that *is itself* a link must refuse exactly as certainly as one found
-/// higher up.
+/// root, returning the first path `check` answers for. Shared by the link
+/// check and Amendment A2's project check — both are "does this exact
+/// path, or anything above it, already have the property" questions, and
+/// both must look at `path` itself first: a `.jj` *at* a knotra folder, or
+/// a knotra folder that *is itself* a link, must refuse exactly as
+/// certainly as one found higher up.
 fn first_match_in_ancestry<T>(path: &Path, mut check: impl FnMut(&Path) -> Option<T>) -> Option<T> {
     let mut current = path;
     loop {
@@ -126,6 +129,10 @@ fn first_link_in_ancestry(path: &Path) -> Option<PathBuf> {
             .filter(std::fs::Metadata::is_symlink)
             .map(|_| p.to_path_buf())
     })
+}
+
+fn any_project_in_ancestry(path: &Path) -> bool {
+    first_match_in_ancestry(path, knotra_vcs::scan::project_kind_at).is_some()
 }
 
 /// `fs::canonicalize`, falling back to `path` itself (made absolute
@@ -158,9 +165,10 @@ fn folders_conflict(a: &Path, b: &Path) -> bool {
     a == b || a.starts_with(b) || b.starts_with(a)
 }
 
-/// Every path `plan` must run the link check against: each knotra root,
-/// `workspaces_dir`, `history_dir`, and every entry [`knotra_entries`]
-/// found.
+/// Every path `plan` must run the link check and Amendment A2's project
+/// check against: each knotra root, `workspaces_dir`, `history_dir`
+/// (whichever root each belongs to), and every entry [`knotra_entries`]
+/// found — "every entry inside the knotra folders" the handoff names.
 fn checked_paths(paths: &AppPaths, entries: &[PathBuf]) -> Vec<PathBuf> {
     let mut checked: Vec<PathBuf> = paths
         .knotra_roots()
@@ -171,6 +179,18 @@ fn checked_paths(paths: &AppPaths, entries: &[PathBuf]) -> Vec<PathBuf> {
     checked.push(paths.history_dir.clone());
     checked.extend(entries.iter().cloned());
     checked
+}
+
+/// Which knotra root (by its own path) a `checked_paths` entry lies under
+/// — Amendment A2's refusal names the *root*, never the deeper path the
+/// conflict was actually found at.
+fn owning_root(paths: &AppPaths, path: &Path) -> PathBuf {
+    paths
+        .knotra_roots()
+        .into_iter()
+        .map(|root| root.path)
+        .find(|root| path.starts_with(root))
+        .unwrap_or_else(|| path.to_path_buf())
 }
 
 /// D4, R2: builds the removal plan, or refuses — the plan's own checks,
@@ -215,6 +235,14 @@ pub fn plan(
                     return Err(Refusal::Project(root.path.clone()));
                 }
             }
+        }
+    }
+
+    // Amendment A2: any `.git`/`.jj` folder, registered or not, anywhere
+    // from each checked path up to the filesystem root.
+    for path in &checked {
+        if any_project_in_ancestry(path) {
+            return Err(Refusal::Project(owning_root(paths, path)));
         }
     }
 
@@ -831,5 +859,95 @@ mod tests {
         // are removed regardless -- one failure does not stop the rest.
         assert!(!paths.config_file.exists());
         assert!(!paths.history_dir.exists());
+    }
+
+    // -----------------------------------------------------------------------
+    // Amendment A2 (commit 3): any `.git`/`.jj` folder, registered or not.
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_dotgit_above_the_knotra_folders_refuses() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let home = tmp.path().join("home");
+        std::fs::create_dir_all(home.join(".git")).expect("create .git marker");
+        let paths = AppPaths {
+            config_file: home.join(".config").join("knotra").join("config.toml"),
+            workspaces_dir: home.join(".config").join("knotra").join("workspaces"),
+            history_dir: home
+                .join(".local")
+                .join("share")
+                .join("knotra")
+                .join("history"),
+            ..Default::default()
+        };
+        populate_one_of_each(&paths);
+        let before = snapshot_tree(tmp.path());
+
+        match plan(&paths, &[], false) {
+            Err(Refusal::Project(folder)) => {
+                assert_eq!(folder, paths.config_file.parent().unwrap())
+            }
+            other => panic!("expected Refusal::Project, got {other:?}"),
+        }
+        assert_tree_unchanged(tmp.path(), &before);
+    }
+
+    #[test]
+    fn a_dotjj_inside_a_knotra_folder_refuses() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        populate_one_of_each(&paths);
+        let knotra_folder = paths.config_file.parent().unwrap().to_path_buf();
+        std::fs::create_dir(knotra_folder.join(".jj")).expect("create .jj marker");
+        let before = snapshot_tree(tmp.path());
+
+        match plan(&paths, &[], false) {
+            Err(Refusal::Project(folder)) => assert_eq!(folder, knotra_folder),
+            other => panic!("expected Refusal::Project, got {other:?}"),
+        }
+        assert_tree_unchanged(tmp.path(), &before);
+    }
+
+    /// Amendment A2's own motivating gap: a workspace file knotra cannot
+    /// read carries projects nothing here can see — but the ancestor walk
+    /// never depended on parsed workspace data at all, so it refuses
+    /// anyway. `all_workspaces` is deliberately `&[]` here, simulating
+    /// exactly what a real caller would have after `load_workspaces`
+    /// returned an error for this one file.
+    #[test]
+    fn an_unregistered_repository_holding_the_knotra_folder_refuses_even_with_no_workspaces_loaded()
+    {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_safe_root(tmp.path());
+        let home = tmp.path().join("home");
+        std::fs::create_dir_all(home.join(".git")).expect("create .git marker");
+        let paths = AppPaths {
+            config_file: home.join(".config").join("knotra").join("config.toml"),
+            workspaces_dir: home.join(".config").join("knotra").join("workspaces"),
+            history_dir: home
+                .join(".local")
+                .join("share")
+                .join("knotra")
+                .join("history"),
+            ..Default::default()
+        };
+        populate_one_of_each(&paths);
+        // A workspace file knotra cannot read: unparsable, so
+        // `load_workspaces` would report it as an error and return no
+        // projects for it at all -- modelled here by passing `&[]`.
+        std::fs::write(
+            paths.workspaces_dir.join("broken.toml"),
+            "this is not valid toml {{{",
+        )
+        .expect("seed an unreadable workspace file");
+
+        assert_eq!(
+            plan(&paths, &[], false),
+            Err(Refusal::Project(
+                paths.config_file.parent().unwrap().to_path_buf()
+            ))
+        );
     }
 }
