@@ -168,15 +168,16 @@ pub(super) fn handle_background(state: &mut AppState, msg: BackgroundMessage) ->
             fail_count,
         } => freeze::tag_push_completed(state, lease_id, success_count, fail_count),
 
-        BackgroundMessage::ConflictFilesLoaded(detail) => {
-            conflict::conflict_files_loaded(state, detail)
+        BackgroundMessage::ConflictFilesLoaded { detail, operations } => {
+            conflict::conflict_files_loaded(state, detail, operations)
         }
 
         BackgroundMessage::ConflictOperationCompleted {
             lease_id,
             result,
             detail,
-        } => conflict::conflict_operation_completed(state, lease_id, *result, detail),
+            operations,
+        } => conflict::conflict_operation_completed(state, lease_id, *result, detail, operations),
 
         BackgroundMessage::ChangelogDraftReady { request_id, draft } => {
             status::changelog_draft_ready(state, request_id, draft)

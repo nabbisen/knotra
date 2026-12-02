@@ -1195,10 +1195,10 @@ pub async fn mark_resolved(project: &Project, file_path: &str) -> ProjectOperati
 /// *whichever* operation is actually in progress (RFC-026, Task 146) — this
 /// function always ran `git merge --abort`, which is the wrong command for a
 /// cherry-pick, revert, rebase or `am`. This module is `pub(crate)`, so the
-/// externally visible `#[deprecated]` is on `VcsAdapter::abort_merge`
+/// externally visible deprecation attribute lives on `VcsAdapter::abort_merge`
 /// (`adapter.rs`), which still calls this directly — deprecating both would
-/// need an `#[allow(deprecated)]` at that call site for no benefit, since
-/// nothing outside this crate can name this function at all.
+/// need a suppression at that call site for no benefit, since nothing
+/// outside this crate can name this function at all.
 pub async fn abort_merge(project: &Project) -> ProjectOperationResult {
     run_git(project, &["merge", "--abort"]).await
 }

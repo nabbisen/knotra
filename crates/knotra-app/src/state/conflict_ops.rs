@@ -1,6 +1,8 @@
 //! Conflict resolution UI state.
 
-use knotra_vcs::{ProjectConflictDetail, ProjectId, model::operation::ProjectOperationResult};
+use knotra_vcs::{
+    GitOperation, ProjectConflictDetail, ProjectId, model::operation::ProjectOperationResult,
+};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Default)]
@@ -40,6 +42,13 @@ pub struct ConflictOpsState {
     pub phase: ConflictPhase,
     /// Cached detail per project (invalidated on re-check).
     pub cached: HashMap<ProjectId, ProjectConflictDetail>,
+    /// Which Git operations are in progress per project (Task 146),
+    /// fetched at the same moments `cached` is — every site that inserts
+    /// into one inserts into the other, so a project present in `cached`
+    /// is always present here too. Read by `view/overlays/conflict.rs` to
+    /// decide "Stop this fix attempt"'s enabled state without doing I/O
+    /// from a view function.
+    pub operations: HashMap<ProjectId, Vec<GitOperation>>,
 }
 
 // ---------------------------------------------------------------------------

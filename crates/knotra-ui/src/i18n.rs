@@ -563,6 +563,14 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.resolve.mark_done", "Mark done");
     m.insert("plain.resolve.jj_finish_hint", "Finish with:");
     m.insert("plain.resolve.stop_attempt", "Stop this fix attempt");
+    m.insert(
+        "plain.resolve.stop_multiple_in_progress",
+        "More than one Git operation is in progress. Stop them in your own Git tool.",
+    );
+    m.insert(
+        "plain.resolve.stop_nothing_in_progress",
+        "Nothing is in progress to stop.",
+    );
     m.insert("plain.resolve.stop_confirm_title", "Stop this fix attempt?");
     m.insert(
         "plain.resolve.stop_confirm_body",
@@ -1517,6 +1525,14 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.resolve.mark_done", "完了としてマーク");
     m.insert("plain.resolve.jj_finish_hint", "次のコマンドで完了:");
     m.insert("plain.resolve.stop_attempt", "この修正を中断");
+    m.insert(
+        "plain.resolve.stop_multiple_in_progress",
+        "複数の Git 操作が進行中です。お使いの Git ツールで止めてください。",
+    );
+    m.insert(
+        "plain.resolve.stop_nothing_in_progress",
+        "止める操作はありません。",
+    );
     m.insert(
         "plain.resolve.stop_confirm_title",
         "この修正を中断しますか？",

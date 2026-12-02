@@ -255,9 +255,16 @@ pub enum BackgroundMessage {
     },
     SmartPullPlanReady(SmartPullPlan),
     ContextListLoaded(ContextList),
-    /// Conflict file list loaded.
-    ConflictFilesLoaded(knotra_vcs::ProjectConflictDetail),
-    /// Conflict mutation completed, with refreshed conflict state.
+    /// Conflict file list loaded, with which Git operations are in
+    /// progress for the same project (Task 146) — fetched together so the
+    /// Resolve sheet's "Stop this fix attempt" is never enabled from stale
+    /// or missing data.
+    ConflictFilesLoaded {
+        detail: knotra_vcs::ProjectConflictDetail,
+        operations: Vec<knotra_vcs::GitOperation>,
+    },
+    /// Conflict mutation completed, with refreshed conflict state and which
+    /// Git operations are in progress afterward (Task 146).
     ///
     /// Task 103: `result` is boxed — `ProjectOperationResult` grew by one
     /// field (`project_name`), which pushed `Message`'s own largest-vs-
@@ -271,6 +278,7 @@ pub enum BackgroundMessage {
         lease_id: OperationLeaseId,
         result: Box<knotra_vcs::model::operation::ProjectOperationResult>,
         detail: knotra_vcs::ProjectConflictDetail,
+        operations: Vec<knotra_vcs::GitOperation>,
     },
     /// Changelog draft generated.
     ChangelogDraftReady {

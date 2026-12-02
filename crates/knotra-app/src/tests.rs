@@ -4833,11 +4833,18 @@ fn conflict_mark_resolved_request_rejects_jj_project() {
     ));
 }
 
+/// Task 146: the dispatch-level guard only checks VCS kind now — whether
+/// exactly one Git operation is in progress is `VcsAdapter::stop_in_progress`'s
+/// own question, re-answered from the filesystem at the moment the async
+/// task actually runs (never guessed from a stale pre-check here), and the
+/// UI's job to have disabled "Stop this fix attempt" beforehand via
+/// `stop_control_reason` (`view/overlays/conflict.rs`) when the answer
+/// is not exactly one. So a Git project always reaches `Operating`,
+/// regardless of what is or is not in progress on disk — only a non-Git
+/// project is rejected synchronously.
 #[test]
-fn conflict_abort_request_requires_git_merge_state() {
+fn conflict_abort_request_rejects_non_git_project() {
     let tmp = tempfile::tempdir().expect("tempdir");
-    let git_dir = tmp.path().join(".git");
-    std::fs::create_dir(&git_dir).expect("git marker");
     let project = make_project_at("svc", tmp.path().to_string_lossy().into_owned());
     let mut state = make_state();
     install_workspaces(
@@ -4857,8 +4864,23 @@ fn conflict_abort_request_requires_git_merge_state() {
         state.conflict_ops.phase,
         ConflictPhase::Done { success: false, .. }
     ));
+}
 
-    std::fs::write(git_dir.join("MERGE_HEAD"), "merge").expect("merge marker");
+#[test]
+fn conflict_abort_request_proceeds_for_git_project_regardless_of_merge_state() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    std::fs::create_dir(tmp.path().join(".git")).expect("git marker");
+    let project = make_project_at("svc", tmp.path().to_string_lossy().into_owned());
+    let mut state = make_state();
+    install_workspaces(
+        &mut state,
+        vec![Workspace {
+            projects: vec![project.clone()],
+            ..Workspace::new("Main")
+        }],
+        0,
+    );
+
     dispatch(
         &mut state,
         Message::ConflictOps(ConflictOpsMessage::AbortMergeRequested(project.id.clone())),
@@ -5064,6 +5086,7 @@ fn conflict_operation_completion_success_refreshes_browsing_detail() {
                 error_message: None,
             }),
             detail,
+            operations: Vec::new(),
         }),
     );
 
@@ -5109,6 +5132,7 @@ fn conflict_operation_completion_failure_keeps_panel_error_visible() {
                 error_message: Some("failed".to_owned()),
             }),
             detail,
+            operations: Vec::new(),
         }),
     );
 

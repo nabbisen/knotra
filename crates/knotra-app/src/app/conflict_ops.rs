@@ -82,15 +82,6 @@ fn project_supports_git_conflict_actions(
         })
 }
 
-fn project_has_git_merge_state(state: &AppState, project_id: &knotra_vcs::ProjectId) -> bool {
-    shared::find_project(state, project_id)
-        .map(|project| {
-            let path = Path::new(&project.path);
-            path.join(".git").join("MERGE_HEAD").exists()
-        })
-        .unwrap_or(false)
-}
-
 pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage) -> Task<Message> {
     match msg {
         ConflictOpsMessage::OpenRequested(preselect) => {
@@ -118,8 +109,17 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             };
             state.conflict_ops.phase = ConflictPhase::Loading(id);
             Task::perform(
-                async move { VcsAdapter::list_conflicted_files(&project).await },
-                |d| Message::Background(BackgroundMessage::ConflictFilesLoaded(d)),
+                async move {
+                    let detail = VcsAdapter::list_conflicted_files(&project).await;
+                    let operations = VcsAdapter::operations_in_progress(&project).await;
+                    (detail, operations)
+                },
+                |(detail, operations)| {
+                    Message::Background(BackgroundMessage::ConflictFilesLoaded {
+                        detail,
+                        operations,
+                    })
+                },
             )
         }
 
@@ -149,17 +149,20 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
                 action: state.t("plain.resolve.marking").to_owned(),
             };
             state.conflict_ops.cached.remove(&project_id);
+            state.conflict_ops.operations.remove(&project_id);
             Task::perform(
                 async move {
                     let result = VcsAdapter::mark_resolved(&project, &file_path).await;
                     let detail = VcsAdapter::list_conflicted_files(&project).await;
-                    (result, detail)
+                    let operations = VcsAdapter::operations_in_progress(&project).await;
+                    (result, detail, operations)
                 },
-                move |(result, detail)| {
+                move |(result, detail, operations)| {
                     Message::Background(BackgroundMessage::ConflictOperationCompleted {
                         lease_id,
                         result: Box::new(result),
                         detail,
+                        operations,
                     })
                 },
             )
@@ -188,9 +191,7 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
         }
 
         ConflictOpsMessage::AbortMergeRequested(id) => {
-            if !project_supports_git_conflict_actions(state, &id)
-                || !project_has_git_merge_state(state, &id)
-            {
+            if !project_supports_git_conflict_actions(state, &id) {
                 state.conflict_ops.phase = ConflictPhase::Done {
                     project_id: id,
                     success: false,
@@ -212,17 +213,26 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
                 action: state.t("plain.resolve.stopping").to_owned(),
             };
             state.conflict_ops.cached.remove(&id);
+            state.conflict_ops.operations.remove(&id);
+            // Task 146: `stop_in_progress` is the source of truth for
+            // "exactly one operation" — it re-checks the filesystem itself
+            // at the moment it runs (fresher than any cached count the
+            // sheet read when it loaded) and refuses, naming what it
+            // found, rather than guessing, if the answer is not exactly
+            // one by then.
             Task::perform(
                 async move {
-                    let result = VcsAdapter::abort_merge(&project).await;
+                    let result = VcsAdapter::stop_in_progress(&project).await;
                     let detail = VcsAdapter::list_conflicted_files(&project).await;
-                    (result, detail)
+                    let operations = VcsAdapter::operations_in_progress(&project).await;
+                    (result, detail, operations)
                 },
-                move |(result, detail)| {
+                move |(result, detail, operations)| {
                     Message::Background(BackgroundMessage::ConflictOperationCompleted {
                         lease_id,
                         result: Box::new(result),
                         detail,
+                        operations,
                     })
                 },
             )

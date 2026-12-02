@@ -60,8 +60,14 @@ pub fn entry_id(state: &AppState, project_id: &ProjectId) -> Option<iced::widget
             let vcs_kind = conflict_vcs_kind_for_project(state, project_id);
             let editor_configured = state.config.external_editor.is_some();
             let merge_tool_configured = state.config.external_merge_tool.is_some();
-            let abort_supported =
-                vcs_kind == Some(VcsKind::Git) && project_has_git_merge_state(state, project_id);
+            // Task 146: "abort supported" now means "exactly one Git
+            // operation is in progress, and nothing else holds the
+            // interlock" — the same `stop_control_reason` the footer below
+            // uses, so a disabled Stop is never this entry's target
+            // (`snora::design::control`'s "disabled controls are not focus
+            // targets" rule).
+            let stop_enabled = vcs_kind == Some(VcsKind::Git)
+                && stop_control_reason(state, operations_for_project(state, project_id)).is_none();
 
             // D2's rule: the first file's own first *reachable* control is
             // the entry — a disabled control is not a focus target
@@ -76,12 +82,12 @@ pub fn entry_id(state: &AppState, project_id: &ProjectId) -> Option<iced::widget
                     Some(crate::view::ids::resolve::open_in_compare(0))
                 } else if vcs_kind == Some(VcsKind::Git) {
                     Some(crate::view::ids::resolve::mark_done(0))
-                } else if abort_supported {
+                } else if stop_enabled {
                     Some(crate::view::ids::resolve::stop_this_fix())
                 } else {
                     Some(crate::view::ids::resolve::done_close())
                 }
-            } else if abort_supported {
+            } else if stop_enabled {
                 Some(crate::view::ids::resolve::stop_this_fix())
             } else {
                 Some(crate::view::ids::resolve::done_close())
@@ -119,7 +125,6 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     let ops = &state.conflict_ops;
     let vcs_kind = conflict_vcs_kind_for_project(state, project_id);
     let git_actions_supported = vcs_kind == Some(VcsKind::Git);
-    let abort_supported = git_actions_supported && project_has_git_merge_state(state, project_id);
     let editor_configured = state.config.external_editor.is_some();
     let merge_tool_configured = state.config.external_merge_tool.is_some();
 
@@ -496,9 +501,14 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     // Sends `StopRequested`, not `AbortMergeRequested`: the first click
     // only opens the confirmation (D1); only "Stop and discard edits",
     // below, runs the abort.
+    //
+    // Task 146: the control is now always shown for a Git project (never a
+    // `Space` placeholder) — it is `reasoned_control_maybe`'s own disabled
+    // reason, not the control's presence, that tells "zero" and "more than
+    // one" operation in progress apart from "exactly one".
     let stop_control: Element<'_, Message> =
-        if abort_supported {
-            let reason = stop_control_reason(state);
+        if git_actions_supported {
+            let reason = stop_control_reason(state, operations_for_project(state, project_id));
             reasoned_control_maybe(
                 tokens,
                 state.t("plain.resolve.stop_attempt"),
@@ -726,30 +736,48 @@ fn jj_finish_hint(state: &AppState, file_path: &str) -> String {
     )
 }
 
-/// RFC-067 R3: the disabled reason for "Stop this fix attempt" while the
-/// operation lock is held elsewhere, `None` when it can be pressed —
-/// extracted so this is assertable without rendering, the way
-/// `third_slot_for` below already is. Mirrors `smart_pull.rs`'s
-/// `start_reason`/`select_mode_reason` in `toolbar.rs`: a pure function
-/// returning the same localized text the button would show, not a bool, so
-/// a test reads the reason it actually gets rather than re-deriving it.
-fn stop_control_reason(state: &AppState) -> Option<&str> {
-    state
-        .operation_interlock
-        .is_busy()
-        .then_some(state.t("plain.activity.busy"))
+/// RFC-067 R3, extended by Task 146: the disabled reason for "Stop this fix
+/// attempt", `None` when it can be pressed — extracted so this is
+/// assertable without rendering, the way `third_slot_for` below already is.
+/// Mirrors `smart_pull.rs`'s `start_reason`/`select_mode_reason` in
+/// `toolbar.rs`: a pure function returning the same localized text the
+/// button would show, not a bool, so a test reads the reason it actually
+/// gets rather than re-deriving it.
+///
+/// Busy wins over the operation count: while the interlock is held
+/// elsewhere, knotra cannot tell the user which Git operation it would stop
+/// even if it already fetched one (another write could be mid-flight), so
+/// the generic "busy" reason is the honest one. Once idle, `operations`
+/// (fetched alongside the conflict detail — Task 146 §4) decides: exactly
+/// one is enabled; zero or more than one are each their own whole sentence.
+fn stop_control_reason<'a>(
+    state: &'a AppState,
+    operations: &[knotra_vcs::GitOperation],
+) -> Option<&'a str> {
+    if state.operation_interlock.is_busy() {
+        return Some(state.t("plain.activity.busy"));
+    }
+    match operations.len() {
+        1 => None,
+        0 => Some(state.t("plain.resolve.stop_nothing_in_progress")),
+        _ => Some(state.t("plain.resolve.stop_multiple_in_progress")),
+    }
 }
 
-fn project_has_git_merge_state(state: &AppState, project_id: &ProjectId) -> bool {
+/// The Git operations Task 146's background load fetched for `project_id`,
+/// alongside its conflict detail — empty when nothing has been fetched yet
+/// (`Loading`, or a phase for a different project), never an I/O call from
+/// this view function itself.
+fn operations_for_project<'a>(
+    state: &'a AppState,
+    project_id: &ProjectId,
+) -> &'a [knotra_vcs::GitOperation] {
     state
-        .workspace
-        .as_ref()
-        .and_then(|ws| ws.projects.iter().find(|project| &project.id == project_id))
-        .map(|project| {
-            let path = std::path::Path::new(&project.path);
-            path.join(".git").join("MERGE_HEAD").exists()
-        })
-        .unwrap_or(false)
+        .conflict_ops
+        .operations
+        .get(project_id)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
 }
 
 /// Moved from `overlays/mod.rs` (RFC-037 Stage 6, `131` §5) — its only
@@ -933,17 +961,50 @@ mod tests {
         ));
     }
 
-    /// RFC-067 R3: idle, nothing holds the interlock — "Stop this fix
-    /// attempt" can be pressed.
+    /// Task 146 §4: exactly one Git operation in progress, idle — "Stop
+    /// this fix attempt" can be pressed.
     #[test]
-    fn stop_control_reason_is_none_when_idle() {
+    fn stop_control_reason_is_none_with_exactly_one_operation_in_progress() {
         let state = AppState::new(AppConfig::default());
-        assert_eq!(stop_control_reason(&state), None);
+        assert_eq!(
+            stop_control_reason(&state, &[knotra_vcs::GitOperation::Merge]),
+            None
+        );
+    }
+
+    /// Task 146 §4: more than one Git operation in progress — disabled,
+    /// naming that knotra will not guess which to stop.
+    #[test]
+    fn stop_control_reason_names_more_than_one_operation_in_progress() {
+        let state = AppState::new(AppConfig::default());
+        assert_eq!(
+            stop_control_reason(
+                &state,
+                &[
+                    knotra_vcs::GitOperation::Rebase,
+                    knotra_vcs::GitOperation::CherryPick
+                ]
+            ),
+            Some(state.t("plain.resolve.stop_multiple_in_progress"))
+        );
+    }
+
+    /// Task 146 §4: no Git operation in progress — disabled, with its own
+    /// reason, distinct from "more than one".
+    #[test]
+    fn stop_control_reason_names_nothing_in_progress() {
+        let state = AppState::new(AppConfig::default());
+        assert_eq!(
+            stop_control_reason(&state, &[]),
+            Some(state.t("plain.resolve.stop_nothing_in_progress"))
+        );
     }
 
     /// RFC-067 R3: any operation holding the lock — not necessarily this
     /// panel's own — disables it with the standard busy reason, the same
-    /// text `smart_pull.rs`'s own busy gate shows.
+    /// text `smart_pull.rs`'s own busy gate shows, even with exactly one
+    /// operation in progress (busy wins over the count — see
+    /// `stop_control_reason`'s own doc comment for why).
     #[test]
     fn stop_control_reason_is_busy_while_interlock_is_held() {
         let mut state = AppState::new(AppConfig::default());
@@ -953,7 +1014,7 @@ mod tests {
             .expect("acquire lease");
 
         assert_eq!(
-            stop_control_reason(&state),
+            stop_control_reason(&state, &[knotra_vcs::GitOperation::Merge]),
             Some(state.t("plain.activity.busy"))
         );
     }

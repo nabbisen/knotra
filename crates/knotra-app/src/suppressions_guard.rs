@@ -155,13 +155,19 @@ mod tests {
     /// fixture repositories directly with `git`/`jj` on the machine
     /// running the tests, never inside a Flatpak, so `host_command`'s
     /// Flatpak detour has no reason to apply there.
+    ///
+    /// Task 146 adds a second suppression inside `git_integration.rs`
+    /// itself: a `#[allow(deprecated)]` on its one remaining direct test
+    /// of `abort_merge` (now deprecated), kept to exercise the function
+    /// that still exists until its scheduled removal rather than deleting
+    /// test coverage of live (if deprecated) code.
     const EXPECTED: &[(&str, usize)] = &[
         ("knotra-app/src/state/palette.rs", 1),
         ("knotra-app/src/view/command_palette.rs", 1),
         ("knotra-app/src/view/detail_panel.rs", 1),
         ("knotra-app/src/view/shortcuts_overlay.rs", 1),
         ("knotra-vcs/src/process.rs", 1),
-        ("knotra-vcs/tests/git_integration.rs", 1),
+        ("knotra-vcs/tests/git_integration.rs", 2),
     ];
 
     #[test]
