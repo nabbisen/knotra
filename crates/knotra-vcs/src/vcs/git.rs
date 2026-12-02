@@ -15,6 +15,7 @@ use endringer_async::AsyncRepository;
 use endringer_core::types::SortOrder;
 
 use crate::model::{
+    conflict::GitOperation,
     operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint},
     project::Project,
     status::{
@@ -271,16 +272,146 @@ fn count_commits_to_base_gix(path: &str, from: &str, exclude: &str) -> Option<u3
     String::from_utf8_lossy(&out.stdout).trim().parse().ok()
 }
 
-fn read_conflict_cli(path: &str) -> ConflictStatus {
-    let git_dir = match git_stdout(&["rev-parse", "--git-dir"], path) {
-        Some(d) => {
-            let p = std::path::Path::new(d.as_str());
-            if p.is_absolute() {
-                p.to_path_buf()
-            } else {
-                std::path::Path::new(path).join(p)
-            }
+/// Resolve the real Git directory for `path`, exactly as `read_conflict_cli`
+/// and [`git_operations_in_progress_cli`] both need it: `git rev-parse
+/// --git-dir` already answers correctly for a linked worktree (it returns
+/// that worktree's own `.git/worktrees/<name>` directory, where its
+/// `MERGE_HEAD`/`rebase-merge`/etc. markers actually live — not the common
+/// `.git` the main worktree shares), so no separate linked-worktree case is
+/// needed here.
+fn find_git_dir(path: &str) -> Option<std::path::PathBuf> {
+    let d = git_stdout(&["rev-parse", "--git-dir"], path)?;
+    let p = std::path::Path::new(d.as_str());
+    Some(if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        std::path::Path::new(path).join(p)
+    })
+}
+
+/// Every [`GitOperation`] in progress, read from `git_dir`'s own marker
+/// files/directories — the one list [`GitOperation`]'s own doc comment
+/// cites, shared by `read_conflict_cli`'s `has_conflict` and
+/// [`git_operations_in_progress_cli`] so detection is never duplicated.
+///
+/// Task 146 §2: this corrects a casing bug in the directory names this
+/// function's predecessor used (`REBASE_MERGE`/`REBASE_APPLY`, which never
+/// exist on disk — git actually creates `rebase-merge`/`rebase-apply`,
+/// confirmed by triggering a real rebase conflict). A conflicted rebase or
+/// `am` was therefore never reported as `has_conflict` by the old code, on
+/// any platform (the names differ by more than case-folding: `_` vs `-`).
+fn detect_operations(git_dir: &std::path::Path) -> Vec<GitOperation> {
+    let mut ops = Vec::new();
+    if git_dir.join("MERGE_HEAD").exists() {
+        ops.push(GitOperation::Merge);
+    }
+    if git_dir.join("CHERRY_PICK_HEAD").exists() {
+        ops.push(GitOperation::CherryPick);
+    }
+    if git_dir.join("REVERT_HEAD").exists() {
+        ops.push(GitOperation::Revert);
+    }
+    if git_dir.join("rebase-apply").is_dir() {
+        if git_dir.join("rebase-apply").join("applying").exists() {
+            ops.push(GitOperation::Am);
+        } else {
+            ops.push(GitOperation::Rebase);
         }
+    } else if git_dir.join("rebase-merge").is_dir() {
+        ops.push(GitOperation::Rebase);
+    }
+    ops
+}
+
+/// Every Git operation in progress for the repository at `path` (linked
+/// worktrees included — see [`find_git_dir`]). Returns an empty list when
+/// the Git directory cannot be resolved, matching `read_conflict_cli`'s
+/// `has_conflict: false` for the same case (detection is unavailable, which
+/// callers of [`ConflictStatus::detection_unavailable`] already surface
+/// separately; this function has no such flag because [`VcsAdapter::stop_in_progress`](crate::VcsAdapter::stop_in_progress)
+/// only needs "how many", and an unresolved repository already fails
+/// upstream of it).
+fn git_operations_in_progress_cli(path: &str) -> Vec<GitOperation> {
+    match find_git_dir(path) {
+        Some(git_dir) => detect_operations(&git_dir),
+        None => Vec::new(),
+    }
+}
+
+/// Every Git operation in progress, for [`VcsAdapter::operations_in_progress`](crate::VcsAdapter::operations_in_progress).
+pub fn operations_in_progress(project: &Project) -> Vec<GitOperation> {
+    git_operations_in_progress_cli(&project.path)
+}
+
+/// The exact arguments that abort `op`, per git's own documentation
+/// (`git-merge(1)`, `git-cherry-pick(1)`, `git-revert(1)`, `git-rebase(1)`,
+/// `git-am(1)`) — one `--abort` each; `git rebase --abort` is the correct
+/// command whether the rebase is interactive or not, since both leave their
+/// state under `rebase-merge/` or `rebase-apply/` and both only answer to
+/// `rebase --abort`/`--continue`/`--skip`.
+fn abort_args(op: GitOperation) -> &'static [&'static str] {
+    // Exhaustive without a wildcard: `#[non_exhaustive]` only constrains
+    // matches outside this crate, and this crate defines all five variants
+    // above — a wildcard here would be dead code (`unreachable_patterns`)
+    // until a sixth variant is actually added, at which point this match
+    // fails to compile and is the right place to decide its abort command.
+    match op {
+        GitOperation::Merge => &["merge", "--abort"],
+        GitOperation::CherryPick => &["cherry-pick", "--abort"],
+        GitOperation::Revert => &["revert", "--abort"],
+        GitOperation::Rebase => &["rebase", "--abort"],
+        GitOperation::Am => &["am", "--abort"],
+    }
+}
+
+fn operations_label(ops: &[GitOperation]) -> String {
+    ops.iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Stop whichever single Git operation is in progress (RFC-026, Task 146):
+/// runs that operation's own `--abort`, through [`run_git`] like every other
+/// write in this module. **Never guesses** which to abort when more than one
+/// is in progress — it fails, naming them, rather than picking.
+pub async fn stop_in_progress(project: &Project) -> ProjectOperationResult {
+    let ops = git_operations_in_progress_cli(&project.path);
+    match ops.as_slice() {
+        [one] => run_git(project, abort_args(*one)).await,
+        [] => ProjectOperationResult {
+            project_id: project.id.clone(),
+            project_name: Some(project.name.clone()),
+            outcome: ProjectOperationOutcome::Failed,
+            success: false,
+            skip_reason: None,
+            commands_executed: vec![],
+            stdout: String::new(),
+            stderr: String::new(),
+            exit_code: None,
+            error_message: Some("no Git operation is in progress to stop".to_owned()),
+        },
+        many => ProjectOperationResult {
+            project_id: project.id.clone(),
+            project_name: Some(project.name.clone()),
+            outcome: ProjectOperationOutcome::Failed,
+            success: false,
+            skip_reason: None,
+            commands_executed: vec![],
+            stdout: String::new(),
+            stderr: String::new(),
+            exit_code: None,
+            error_message: Some(format!(
+                "more than one Git operation is in progress ({}); stop them in your own Git tool",
+                operations_label(many)
+            )),
+        },
+    }
+}
+
+fn read_conflict_cli(path: &str) -> ConflictStatus {
+    let git_dir = match find_git_dir(path) {
+        Some(d) => d,
         None => {
             // RFC-065 Amendment A1.1/R14: `git rev-parse --git-dir` failing
             // means conflict state could not be determined — not "no
@@ -294,10 +425,7 @@ fn read_conflict_cli(path: &str) -> ConflictStatus {
             };
         }
     };
-    let has_conflict = git_dir.join("MERGE_HEAD").exists()
-        || git_dir.join("CHERRY_PICK_HEAD").exists()
-        || git_dir.join("REBASE_MERGE").is_dir()
-        || git_dir.join("REBASE_APPLY").is_dir();
+    let has_conflict = !detect_operations(&git_dir).is_empty();
     ConflictStatus {
         has_conflict,
         conflict_count: None,
@@ -1063,6 +1191,14 @@ pub async fn mark_resolved(project: &Project, file_path: &str) -> ProjectOperati
     run_git(project, &["add", file_path]).await
 }
 
+/// Replaced by [`stop_in_progress`], which runs the abort command for
+/// *whichever* operation is actually in progress (RFC-026, Task 146) — this
+/// function always ran `git merge --abort`, which is the wrong command for a
+/// cherry-pick, revert, rebase or `am`. This module is `pub(crate)`, so the
+/// externally visible `#[deprecated]` is on `VcsAdapter::abort_merge`
+/// (`adapter.rs`), which still calls this directly — deprecating both would
+/// need an `#[allow(deprecated)]` at that call site for no benefit, since
+/// nothing outside this crate can name this function at all.
 pub async fn abort_merge(project: &Project) -> ProjectOperationResult {
     run_git(project, &["merge", "--abort"]).await
 }

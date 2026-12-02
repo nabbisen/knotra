@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use crate::model::{
+    conflict::GitOperation,
     operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint},
     project::Project,
     status::{ContextTarget, ProjectStatus, VcsKind, WorkspaceStatus},
@@ -524,6 +525,17 @@ impl VcsAdapter {
         }
     }
 
+    /// Replaced by [`Self::stop_in_progress`], which stops whichever
+    /// operation is actually in progress (merge, cherry-pick, revert,
+    /// rebase or `am`) instead of always running `git merge --abort` — the
+    /// wrong command whenever the repository is not in the middle of a
+    /// merge (RFC-026, Task 146). Stays for this release only, going in
+    /// `knotra-vcs`'s next API-breaking release, together with
+    /// `SmartPullPlan::is_noop`.
+    #[deprecated(
+        since = "0.38.0",
+        note = "use `stop_in_progress`, which stops whichever operation is actually in progress instead of always running `git merge --abort`"
+    )]
     pub async fn abort_merge(project: &Project) -> crate::model::operation::ProjectOperationResult {
         let kind = detect_vcs_kind(Path::new(&project.path)).await;
         match kind {
@@ -539,6 +551,48 @@ impl VcsAdapter {
                 stderr: String::new(),
                 exit_code: None,
                 error_message: Some("abort-merge only supported for Git".to_owned()),
+            },
+        }
+    }
+
+    /// Every Git operation in progress for `project` (RFC-026, Task 146).
+    /// `#[non_exhaustive]`-returning: see [`GitOperation`]'s own doc comment
+    /// for the git-source citations behind each variant. Jujutsu has no
+    /// equivalent "in progress, abortable by a fixed command" state (its
+    /// conflicts live as first-class values in the working copy, not as
+    /// per-operation marker files) — it always returns none, as does an
+    /// unregistered or unreadable path.
+    pub async fn operations_in_progress(project: &Project) -> Vec<GitOperation> {
+        let kind = detect_vcs_kind(Path::new(&project.path)).await;
+        match kind {
+            Some(VcsKind::Git) => git::operations_in_progress(project),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Stop whichever single Git operation is in progress (RFC-026,
+    /// Task 146). **Never guesses**: with more than one operation in
+    /// progress (for example, a cherry-pick stopped inside a rebase), this
+    /// runs nothing and fails, naming them; with none in progress, it also
+    /// runs nothing and fails. Jujutsu and an unrecognised path fail the
+    /// same way `abort_merge` always did for them.
+    pub async fn stop_in_progress(
+        project: &Project,
+    ) -> crate::model::operation::ProjectOperationResult {
+        let kind = detect_vcs_kind(Path::new(&project.path)).await;
+        match kind {
+            Some(VcsKind::Git) => git::stop_in_progress(project).await,
+            _ => crate::model::operation::ProjectOperationResult {
+                project_id: project.id.clone(),
+                project_name: Some(project.name.clone()),
+                outcome: ProjectOperationOutcome::Failed,
+                success: false,
+                skip_reason: None,
+                commands_executed: vec![],
+                stdout: String::new(),
+                stderr: String::new(),
+                exit_code: None,
+                error_message: Some("stop-in-progress only supported for Git".to_owned()),
             },
         }
     }
