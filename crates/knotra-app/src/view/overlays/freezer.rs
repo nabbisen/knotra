@@ -112,28 +112,37 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 crate::view::ids::freezer::release_note(),
             );
 
-            let validate_or_spinner: Element<'_, Message> =
-                if matches!(freezer.phase, FreezerPhase::Validating { .. }) {
-                    text(state.t("plain.release.checking"))
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens))
-                        .into()
-                } else if freezer.freeze_name_is_valid() {
-                    reasoned_control_maybe(
-                        tokens,
-                        state.t("plain.release.check_readiness"),
-                        (!state.operation_interlock.is_busy())
-                            .then_some(Message::Freezer(FreezerMessage::ValidateRequested)),
-                        state
-                            .operation_interlock
-                            .is_busy()
-                            .then_some(state.t("plain.activity.busy")),
-                        style::primary,
-                        crate::view::ids::freezer::check_readiness(),
-                    )
-                } else {
-                    Space::new().into()
-                };
+            // Task 143 §4 (Review 347 W3): the action shows from the
+            // dialog's first frame, disabled with a reason, rather than an
+            // empty `Space` until the name happens to be valid — the same
+            // shape `workspace_manager.rs`'s "Create workspace" already
+            // uses for an empty name. While validating, the reason becomes
+            // today's "Running the ready check…" text itself (never body
+            // text swapped in instead), so the action never moves or
+            // disappears underneath it.
+            let is_validating = matches!(freezer.phase, FreezerPhase::Validating { .. });
+            let is_busy = state.operation_interlock.is_busy();
+            let name_valid = freezer.freeze_name_is_valid();
+
+            let validate_reason: Option<&str> = if is_validating {
+                Some(state.t("plain.release.checking"))
+            } else if is_busy {
+                Some(state.t("plain.activity.busy"))
+            } else if !name_valid {
+                Some(state.t("plain.release.name_required"))
+            } else {
+                None
+            };
+
+            let validate_or_spinner: Element<'_, Message> = reasoned_control_maybe(
+                tokens,
+                state.t("plain.release.check_readiness"),
+                (!is_validating && !is_busy && name_valid)
+                    .then_some(Message::Freezer(FreezerMessage::ValidateRequested)),
+                validate_reason,
+                style::primary,
+                crate::view::ids::freezer::check_readiness(),
+            );
 
             (
                 column![name_field, msg_field, validate_or_spinner]

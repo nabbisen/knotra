@@ -379,6 +379,11 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.release.name_invalid",
         "Use letters, numbers, dots, dashes, or underscores.",
     );
+    // Task 143 §4: the disabled "Run the ready check" button's own reason
+    // while the name is empty or invalid — never a repeat of
+    // `name_invalid`'s own field-level text, which already names what is
+    // wrong with a non-empty name.
+    m.insert("plain.release.name_required", "Enter a release name.");
     m.insert("plain.release.note_label", "Note for later (optional)");
     m.insert("plain.release.note_hint", "");
     m.insert("plain.release.check_readiness", "Run the ready check");
@@ -1253,6 +1258,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "plain.release.name_invalid",
         "英数字、ドット、ハイフン、アンダースコアのみ使用できます。",
+    );
+    m.insert(
+        "plain.release.name_required",
+        "リリース名を入力してください。",
     );
     m.insert("plain.release.note_label", "後のためのメモ（任意）");
     m.insert("plain.release.note_hint", "");
