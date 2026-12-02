@@ -1,0 +1,41 @@
+# Task 139 §4. The same list, in the same order, as deny.toml's
+# [licenses] allow -- the dependencies_licences_guard test in
+# knotra-app keeps the two from drifting apart.
+accepted = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+
+# The same three targets as deny.toml's own [graph] targets -- the
+# platforms knotra is actually built and shipped for.
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+]
+
+# Neither a build dependency nor a dev dependency is ever compiled into
+# the shipped binary, so their own licences have nothing to notice here.
+# Measured (cargo about generate --format json --workspace, counting
+# distinct crate+version pairs under [licenses].*.used_by): with neither
+# setting, 585 crates -- the same total deny.toml's own graph reports.
+# ignore-build-dependencies alone removes 12 (585 -> 573). ignore-dev-
+# dependencies alone removes 0 (585 -> 585): every dev-only crate in this
+# workspace is already pulled in by a normal or build dependency
+# elsewhere, so excluding it by its dev-only role changes nothing it
+# wasn't already counted for. Both together: 573, the same as
+# ignore-build-dependencies alone.
+ignore-build-dependencies = true
+ignore-dev-dependencies = true

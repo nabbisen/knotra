@@ -187,9 +187,48 @@ jobs:
       - name: Check dependencies
         run: cargo +1.95 deny --manifest-path Cargo.toml check
 
+  third_party_licenses:
+    name: Third-party licences
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install "$TOOLCHAIN" --profile minimal
+
+      - name: Cache cargo-about
+        id: cache-cargo-about
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/cargo-about
+          key: cargo-about-0.9.3-${{ runner.os }}
+
+      # `--features cli` is required: cargo-about's own binary is gated
+      # behind it, and the plain install command installs nothing runnable.
+      - name: Install cargo-about
+        if: steps.cache-cargo-about.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-about --version 0.9.3 --features cli
+
+      # Generated once, shared with every platform's own archive below --
+      # about.toml's own `targets` already covers all three (it mirrors
+      # deny.toml's [graph] targets), so one run already produces the file
+      # every platform needs; running it three times would prove nothing a
+      # fourth time would not already have proved.
+      - name: Generate THIRD-PARTY-LICENSES.txt
+        run: |
+          cargo "+$TOOLCHAIN" about generate --workspace \
+            packaging/third-party-licenses.hbs -o THIRD-PARTY-LICENSES.txt
+
+      - name: Upload third-party licences
+        uses: actions/upload-artifact@v7
+        with:
+          name: third-party-licenses
+          path: THIRD-PARTY-LICENSES.txt
+
   build:
     name: ${{ matrix.name }}
-    needs: [notes, dependencies]
+    needs: [notes, dependencies, third_party_licenses]
     runs-on: ${{ matrix.os }}
     strategy:
       # One platform failing should not hide whether the others work.
@@ -252,10 +291,20 @@ jobs:
             --target ${{ matrix.target }} \
             --bin "$BIN_NAME"
 
+      # Built once by `third_party_licenses` and shared here, rather than
+      # regenerated per platform (see that job's own comment).
+      - name: Download third-party licences
+        uses: actions/download-artifact@v8
+        with:
+          name: third-party-licenses
+
       # Files are staged flat and archived from inside `dist`, so they unpack
       # straight into the extraction destination with no intermediate parent
       # directory — the same rule the source tarball follows. LICENSE and
-      # NOTICE ship with the binary, as Apache-2.0 section 4 requires.
+      # NOTICE ship with the binary, as Apache-2.0 section 4 requires;
+      # THIRD-PARTY-LICENSES.txt is the same obligation for every other
+      # dependency's own licence (MIT, BSD, Zlib, ISC and BSL-1.0 all ask
+      # for their own notice to travel with the binary too).
       - name: Stage archive contents
         run: |
           # F2 (Task 102 commit 2, Review 207 §6): a dispatched run's
@@ -269,7 +318,7 @@ jobs:
           echo "ASSET=${ASSET}" >> "$GITHUB_ENV"
           mkdir -p dist
           cp "target/${{ matrix.target }}/release/${BIN_NAME}${{ matrix.bin_ext }}" dist/
-          cp LICENSE NOTICE README.md dist/
+          cp LICENSE NOTICE README.md THIRD-PARTY-LICENSES.txt dist/
 
       # RFC-068 D5/Task 106, Linux only: a `share/` layout a PKGBUILD (or
       # any other packaging script) can copy into `/usr/share` as is, so
@@ -398,8 +447,8 @@ jobs:
         uses: actions/checkout@v7
 
       # Repack exactly what was built and shipped, rather than rebuilding, so
-      # the package holds byte-for-byte the binary users get; LICENSE and
-      # NOTICE are already inside the archive.
+      # the package holds byte-for-byte the binary users get; LICENSE,
+      # NOTICE and THIRD-PARTY-LICENSES.txt are already inside the archive.
       - name: Download the Windows archive
         uses: actions/download-artifact@v8
         with:
@@ -493,7 +542,7 @@ jobs:
           Copy-Item packaging/windows/AppxManifest.xml staging/AppxManifest.xml
           Copy-Item -Recurse packaging/windows/Assets staging/Assets
 
-          foreach ($required in 'knotra.exe', 'LICENSE', 'NOTICE', 'AppxManifest.xml') {
+          foreach ($required in 'knotra.exe', 'LICENSE', 'NOTICE', 'THIRD-PARTY-LICENSES.txt', 'AppxManifest.xml') {
             if (-not (Test-Path -LiteralPath (Join-Path staging $required))) {
               Write-Host "::error::staging/$required is missing"
               exit 1

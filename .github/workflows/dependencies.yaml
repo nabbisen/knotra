@@ -8,6 +8,8 @@ on:
       - Cargo.toml
       - "**/Cargo.toml"
       - deny.toml
+      - about.toml
+      - packaging/third-party-licenses.hbs
       - .github/workflows/dependencies.yaml
   pull_request:
     paths:
@@ -15,6 +17,8 @@ on:
       - Cargo.toml
       - "**/Cargo.toml"
       - deny.toml
+      - about.toml
+      - packaging/third-party-licenses.hbs
       - .github/workflows/dependencies.yaml
   # Advisories are published against crates we already depend on, with no
   # change on our side, so a schedule catches what a push-triggered run
@@ -95,3 +99,27 @@ jobs:
       # non-default `--manifest-path`; both are named here for clarity.
       - name: Check dependencies
         run: cargo +1.95 deny --manifest-path Cargo.toml check
+
+      - name: Cache cargo-about
+        id: cache-cargo-about
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/cargo-about
+          key: cargo-about-0.9.3-${{ runner.os }}
+
+      # `--features cli` is required: cargo-about's own binary is gated
+      # behind it, and the plain install command installs nothing runnable.
+      - name: Install cargo-about
+        if: steps.cache-cargo-about.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-about --version 0.9.3 --features cli
+
+      # Generated into a temporary path, never committed: this step exists
+      # only to fail here, on the change that broke it (a new dependency
+      # cargo-about cannot find a licence for, a template edit that no
+      # longer renders), rather than first at release time. release.yaml's
+      # own `third_party_licenses` job generates the file that actually
+      # ships.
+      - name: Generate THIRD-PARTY-LICENSES.txt
+        run: |
+          cargo about generate --workspace packaging/third-party-licenses.hbs \
+            -o "$(mktemp -d)/THIRD-PARTY-LICENSES.txt"
