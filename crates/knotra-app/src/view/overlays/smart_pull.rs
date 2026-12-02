@@ -368,12 +368,15 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
 
         // ── Step 2: In progress ───────────────────────────────────────────
         SyncPhase::FetchRunning { done, total, .. } => {
-            let progress_text = format!(
-                "{} — {} {} {}",
-                state.t("plain.get_latest.working"),
-                done,
-                state.t("plain.of"),
-                total
+            let done_str = crate::placeholders::group_thousands(*done as u64);
+            let total_str = crate::placeholders::group_thousands(*total as u64);
+            let progress_text = crate::placeholders::fill(
+                state.t("plain.get_latest.fetch_progress"),
+                &[
+                    ("working", state.t("plain.get_latest.working")),
+                    ("done", done_str.as_str()),
+                    ("total", total_str.as_str()),
+                ],
             );
             (
                 column![
@@ -1167,6 +1170,40 @@ mod tests {
                 &[("done", "1"), ("total", "2")],
             ),
             "2 件中 1 件完了"
+        );
+    }
+
+    /// Task 144 §4 (guard finding beyond §2's own enumeration): the fetch
+    /// step's own progress line joined `plain.get_latest.working` and
+    /// `plain.of` -- two catalog strings -- around two raw numbers with
+    /// bare spaces. One whole template now; `plain.of` is gone.
+    #[test]
+    fn fetch_progress_is_one_whole_sentence_in_both_languages() {
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        assert_eq!(
+            crate::placeholders::fill(
+                en.t("plain.get_latest.fetch_progress"),
+                &[
+                    ("working", en.t("plain.get_latest.working")),
+                    ("done", "3"),
+                    ("total", "7")
+                ],
+            ),
+            "Getting latest… — 3 of 7"
+        );
+        assert_eq!(
+            crate::placeholders::fill(
+                ja.t("plain.get_latest.fetch_progress"),
+                &[
+                    ("working", ja.t("plain.get_latest.working")),
+                    ("done", "3"),
+                    ("total", "7")
+                ],
+            ),
+            "最新を取得中… — 3 / 7"
         );
     }
 

@@ -8,6 +8,8 @@ mod button_height_guard;
 mod button_label_guard;
 #[cfg(test)]
 mod button_style_guard;
+#[cfg(test)]
+mod catalog_sentence_guard;
 mod config;
 #[cfg(test)]
 mod dependencies_licences_guard;

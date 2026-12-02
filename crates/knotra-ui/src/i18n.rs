@@ -301,7 +301,6 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // --- Modal flows (Phase 2-4) -------------------------------------------
     m.insert("plain.project", "Project");
     m.insert("plain.what_will_happen", "What will happen");
-    m.insert("plain.of", "of");
     m.insert("plain.waiting", "Waiting…");
     m.insert("plain.needs_help", "Needs help");
     m.insert("plain.no_next_step", "No next step needed.");
@@ -324,6 +323,14 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "Every project is skipped, so nothing would change.",
     );
     m.insert("plain.get_latest.working", "Getting latest…");
+    // Task 144 §4 (guard finding, beyond §2's own enumeration): the fetch
+    // step's own progress line joined `working` and `plain.of` — two
+    // catalog strings — around two raw numbers with bare spaces. One
+    // template; `plain.of` is gone (this was its only call site).
+    m.insert(
+        "plain.get_latest.fetch_progress",
+        "{working} — {done} of {total}",
+    );
     m.insert("plain.get_latest.action_get", "Get latest");
     m.insert(
         "plain.get_latest.action_check_then_get",
@@ -1264,7 +1271,6 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     // --- Modal flows (Phase 2-4) -------------------------------------------
     m.insert("plain.project", "プロジェクト");
     m.insert("plain.what_will_happen", "内容");
-    m.insert("plain.of", "/");
     m.insert("plain.waiting", "待機中…");
     m.insert("plain.needs_help", "対応が必要");
     m.insert("plain.no_next_step", "次のステップは不要です。");
@@ -1282,6 +1288,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "すべてのプロジェクトがスキップされるため、変更はありません。",
     );
     m.insert("plain.get_latest.working", "最新を取得中…");
+    m.insert(
+        "plain.get_latest.fetch_progress",
+        "{working} — {done} / {total}",
+    );
     m.insert("plain.get_latest.action_get", "最新を取得");
     m.insert(
         "plain.get_latest.action_check_then_get",
@@ -2169,7 +2179,12 @@ mod tests {
     /// Confirmed by observing the exact false positives this produced
     /// before the exclusion was added (see the review request).
     fn is_scan_target(path: &std::path::Path) -> bool {
-        !path.ends_with("i18n.rs")
+        // Task 144 §4: `catalog_sentence_guard.rs` is the same kind of
+        // self-describing exception `i18n.rs` already is above -- its own
+        // source contains the literal text `.t("` inside a string literal
+        // (`call.contains(".t(")`), which this raw text scan cannot tell
+        // apart from a real call site.
+        !path.ends_with("i18n.rs") && !path.ends_with("catalog_sentence_guard.rs")
     }
 
     /// Extract every key named in a literal `.t("key")` call — the form
