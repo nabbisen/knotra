@@ -70,6 +70,10 @@ jobs:
               missing=1
             fi
           done
+          if ! awk '/^\[bans\]/{f=1;next} /^\[/{f=0} f' deny.toml | grep -Eq "^[[:space:]]*wildcards[[:space:]]*="; then
+            echo "::error::deny.toml is missing [bans] wildcards"
+            missing=1
+          fi
           [ "$missing" -eq 0 ]
 
       # The runner's default rustup toolchain is stable, and rustup does not
@@ -119,7 +123,9 @@ jobs:
       # longer renders), rather than first at release time. release.yaml's
       # own `third_party_licenses` job generates the file that actually
       # ships.
+      # --locked: the same lockfile the shipped file (release.yaml's own
+      # `third_party_licenses` job) and the build itself are pinned to.
       - name: Generate THIRD-PARTY-LICENSES.txt
         run: |
-          cargo about generate --workspace packaging/third-party-licenses.hbs \
+          cargo about generate --workspace --locked packaging/third-party-licenses.hbs \
             -o "$(mktemp -d)/THIRD-PARTY-LICENSES.txt"

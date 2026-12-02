@@ -163,6 +163,10 @@ jobs:
               missing=1
             fi
           done
+          if ! awk '/^\[bans\]/{f=1;next} /^\[/{f=0} f' deny.toml | grep -Eq "^[[:space:]]*wildcards[[:space:]]*="; then
+            echo "::error::deny.toml is missing [bans] wildcards"
+            missing=1
+          fi
           [ "$missing" -eq 0 ]
 
       # The runner's default rustup toolchain is stable, and rustup does not
@@ -215,9 +219,12 @@ jobs:
       # deny.toml's [graph] targets), so one run already produces the file
       # every platform needs; running it three times would prove nothing a
       # fourth time would not already have proved.
+      # --locked: the licences shipped come from the same lockfile as the
+      # binary they ship with, the same guarantee --locked already gives
+      # the build below.
       - name: Generate THIRD-PARTY-LICENSES.txt
         run: |
-          cargo "+$TOOLCHAIN" about generate --workspace \
+          cargo "+$TOOLCHAIN" about generate --workspace --locked \
             packaging/third-party-licenses.hbs -o THIRD-PARTY-LICENSES.txt
 
       - name: Upload third-party licences

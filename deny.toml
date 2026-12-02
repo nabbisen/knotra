@@ -72,11 +72,12 @@ unknown-registry = "deny"
 unknown-git = "deny"
 
 [bans]
-# Wildcards are denied by default. knotra's own workspace crates
-# (knotra-ui, knotra-vcs) are path dependencies, but each already carries an
-# explicit version (Cargo.toml's own workspace.dependencies, e.g. `version =
-# "0.37.0"`), not a `*` requirement -- so denying wildcards finds none of
-# them, and `allow-wildcard-paths` is not needed.
+# cargo-deny 0.20.2 allows wildcards by default; this denies them instead.
+# knotra's own workspace crates (knotra-ui, knotra-vcs) are path
+# dependencies, but each already carries an explicit version (Cargo.toml's
+# own workspace.dependencies, e.g. `version = "0.37.0"`), not a `*`
+# requirement -- so denying wildcards finds none of them, and
+# `allow-wildcard-paths` is not needed.
 wildcards = "deny"
 # A warning, not a failure: the 46 duplicate-version pairs come from
 # upstream crates' own differing requirements (iced's dependency tree,
