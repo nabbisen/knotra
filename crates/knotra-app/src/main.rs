@@ -32,6 +32,7 @@ mod message;
 mod persistence;
 #[cfg(test)]
 mod pick_list_height_guard;
+mod placeholders;
 #[cfg(test)]
 mod process_command_guard;
 #[cfg(test)]

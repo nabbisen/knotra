@@ -54,3 +54,11 @@ pub(crate) use smart_pull::plan_summary_segments;
 // why they moved there anyway.
 #[cfg(test)]
 pub(crate) use changelog::{changelog_markdown_preview, changelog_result_counts};
+// Task 144 §3: same reuse-not-duplicate reason as the pair above —
+// `tests.rs` asserts `changelog_summary_text`'s own whole sentence rather
+// than re-deriving it from the catalog a second time. `ChangelogResultCounts`
+// travels with it so that test can build one directly, with the exact counts
+// each branch needs, rather than assembling a whole `ChangelogDraft` to
+// reach them indirectly.
+#[cfg(test)]
+pub(crate) use changelog::{ChangelogResultCounts, changelog_summary_text};

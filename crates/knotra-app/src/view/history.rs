@@ -185,12 +185,9 @@ fn view_body(state: &AppState) -> Element<'_, Message> {
     }
 }
 
-fn unreadable_count_message(state: &AppState) -> String {
-    format!(
-        "{} {}",
-        state.t("history.unreadable_count_label"),
-        state.history_unreadable_count
-    )
+pub(crate) fn unreadable_count_message(state: &AppState) -> String {
+    let n = crate::placeholders::group_thousands(state.history_unreadable_count as u64);
+    crate::placeholders::fill(state.t("history.unreadable_count"), &[("n", n.as_str())])
 }
 
 /// H4: near the content origin, not vertically centred in a large reserved
@@ -460,6 +457,17 @@ fn indented_stderr_preview(stderr: &str, take: usize) -> String {
         .join("\n")
 }
 
+/// Task 144 §3: `view_log_detail`'s own rollback body line, split out as
+/// a plain-string function so a test can assert the whole sentence
+/// directly for both outcomes.
+fn rollback_body_text(state: &AppState, rollback_succeeded: Option<bool>) -> &'static str {
+    state.t(if rollback_succeeded == Some(true) {
+        "history.rollback_succeeded"
+    } else {
+        "history.rollback_failed"
+    })
+}
+
 fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a, Message> {
     let tokens = &state.theme.tokens;
     let result = &log.result;
@@ -467,28 +475,15 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
 
     // Rollback status.
     //
-    // Found and fixed alongside `summarise_status` (RFC-038 Stage 1) rather
-    // than left as-is — the handoff named `summarise_status` specifically,
-    // but this pair sits on the same on-screen "visible path" (rendered
-    // whenever a rolled-back entry is expanded), is the identical class of
-    // defect, and both halves already had a same-shaped key to reuse
-    // (`plain.activity.succeeded`/`plain.activity.failed`, already used the
-    // same way in `activity_strip.rs`), so no new catalog entries were
-    // needed for this part. The pre-existing "FAILED" (uppercase) vs.
-    // "succeeded" (lowercase) inconsistency is also gone as a side effect of
-    // routing both through the same existing key pair — not a rewording
-    // decision, since neither string's wording changed, only its casing
-    // normalized to match the key it now reuses.
+    // Task 144 §3: `history.rollback_succeeded`/`history.rollback_failed`,
+    // one whole sentence per outcome, replace the old
+    // `rollback_note`/`plain.activity.succeeded`/`plain.activity.failed`
+    // join (`"{}  {}"`, a double space and no verb linking the two —
+    // "Rolled back  succeeded" is not a sentence). `summarise_status`'s
+    // own short "Rolled back" status-chip label keeps reusing
+    // `rollback_note` unchanged; this body line no longer does.
     if result.rollback_attempted {
-        let rb_text = format!(
-            "{}  {}",
-            state.t("history.rollback_note"),
-            if result.rollback_succeeded == Some(true) {
-                state.t("plain.activity.succeeded")
-            } else {
-                state.t("plain.activity.failed")
-            }
-        );
+        let rb_text = rollback_body_text(state, result.rollback_succeeded);
         // RFC-071 Amendment A3 D14: a status message — `body`.
         rows.push(
             text(rb_text)
@@ -1184,6 +1179,48 @@ mod tests {
         assert_eq!(
             copied_log_names(&state, &result),
             vec!["Removed project".to_owned()]
+        );
+    }
+
+    /// Task 144 §3: the unreadable-history count, whole, in both
+    /// languages — the Japanese label was missing its own counter (件)
+    /// entirely, with no count at all beside the raw number.
+    #[test]
+    fn unreadable_count_message_is_one_whole_sentence_in_both_languages() {
+        let mut state = AppState::new(crate::config::AppConfig::default());
+        state.history_unreadable_count = 5;
+        assert_eq!(
+            unreadable_count_message(&state),
+            "History entries that could not be read: 5"
+        );
+
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+        assert_eq!(
+            unreadable_count_message(&state),
+            "読み込めなかった履歴：5 件"
+        );
+    }
+
+    /// Task 144 §3: `view_log_detail`'s own rollback body line, whole, in
+    /// both languages — the old join (`"{}  {}"`) mashed two predicates
+    /// together ("Rolled back  succeeded" is not a sentence).
+    #[test]
+    fn rollback_body_line_is_one_whole_sentence_in_both_languages() {
+        let mut state = AppState::new(crate::config::AppConfig::default());
+        assert_eq!(
+            rollback_body_text(&state, Some(true)),
+            "Rollback succeeded."
+        );
+        assert_eq!(rollback_body_text(&state, Some(false)), "Rollback failed.");
+
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+        assert_eq!(
+            rollback_body_text(&state, Some(true)),
+            "ロールバックは成功しました。"
+        );
+        assert_eq!(
+            rollback_body_text(&state, Some(false)),
+            "ロールバックは失敗しました。"
         );
     }
 }

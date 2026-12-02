@@ -4295,10 +4295,9 @@ fn changelog_background_result_sets_ready_for_active_request() {
 fn changelog_copy_requested_uses_localized_status_feedback() {
     let mut state = make_state();
     let project = make_project("svc");
-    state.changelog.phase = ChangelogPhase::Ready(make_changelog_draft(
-        &project,
-        vec![make_commit("abcdef123456", "Add notes")],
-    ));
+    let draft = make_changelog_draft(&project, vec![make_commit("abcdef123456", "Add notes")]);
+    let expected_len = draft.to_markdown().len() as u64;
+    state.changelog.phase = ChangelogPhase::Ready(draft);
 
     dispatch(
         &mut state,
@@ -4306,8 +4305,11 @@ fn changelog_copy_requested_uses_localized_status_feedback() {
     );
 
     let status = state.status_bar.as_deref().unwrap_or_default();
-    assert!(status.starts_with(state.t("plain.changelog.copied_prefix")));
-    assert!(status.ends_with(state.t("plain.changelog.copied_suffix")));
+    let n = crate::placeholders::group_thousands(expected_len);
+    assert_eq!(
+        status,
+        crate::placeholders::fill(state.t("plain.changelog.copied"), &[("n", n.as_str())])
+    );
 }
 
 #[test]
@@ -4363,6 +4365,32 @@ fn changelog_result_counts_include_no_change_and_error_projects() {
     assert_eq!(counts.projects_with_commits, 1);
     assert_eq!(counts.projects_without_changes, 1);
     assert_eq!(counts.projects_with_errors, 1);
+}
+
+/// Task 144 §3: `changelog_summary_text`'s own whole segments, in both
+/// languages and both English's singular and plural counts — replaces a
+/// join of bare words ("commits", "projects with notes") with a raw
+/// count, which had no English singular form.
+#[test]
+fn changelog_summary_text_is_whole_segments_in_both_languages() {
+    let counts = crate::view::bulk_modals::ChangelogResultCounts {
+        total_commits: 1,
+        projects_with_commits: 1,
+        projects_without_changes: 2,
+        projects_with_errors: 1,
+    };
+
+    let mut en = make_state();
+    assert_eq!(
+        crate::view::bulk_modals::changelog_summary_text(&en, counts),
+        "1 commits · 1 project with notes · 2 with no changes · 1 could not be checked"
+    );
+
+    en.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+    assert_eq!(
+        crate::view::bulk_modals::changelog_summary_text(&en, counts),
+        "1 件のコミット · 1 件にノートあり · 2 件は変更なし · 1 件は確認できませんでした"
+    );
 }
 
 #[test]
@@ -5321,6 +5349,37 @@ fn fetch_retry_records_ineligible_source_target_as_skipped() {
             .as_deref()
             .and_then(RetryExclusionReason::from_code),
         Some(RetryExclusionReason::NotInActiveWorkspace)
+    );
+}
+
+/// Task 144 §3: `view::skip_reason_display` now resolves both stable-code
+/// families written into `skip_reason` — `retry:...` (already covered by
+/// the test above, at the writer end) and `skip:...`
+/// (`SmartPullSkipReason::code()`, this crate's own second writer, fixed
+/// alongside it) — in both languages, and still falls back to an unknown
+/// code verbatim (RFC-046 D4's deliberate forward/backward compatibility).
+#[test]
+fn skip_reason_display_resolves_both_code_families_in_both_languages() {
+    let mut state = make_state();
+
+    state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::En);
+    assert_eq!(
+        crate::view::skip_reason_display(&state, "skip:no_upstream"),
+        "No update source is configured."
+    );
+    assert_eq!(
+        crate::view::skip_reason_display(&state, "retry:status_unavailable"),
+        state.t("plain.activity.excluded_status")
+    );
+    assert_eq!(
+        crate::view::skip_reason_display(&state, "not-a-real-code"),
+        "not-a-real-code"
+    );
+
+    state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+    assert_eq!(
+        crate::view::skip_reason_display(&state, "skip:no_upstream"),
+        "更新元が設定されていません。"
     );
 }
 

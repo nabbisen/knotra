@@ -1289,12 +1289,7 @@ mod tests {
                 },
                 render: |state| view::workspace_manager::view(state).expect("dialog must be open"),
                 content: |state| {
-                    format!(
-                        "{} \"{}\". {}",
-                        state.t("workspace.delete.body_prefix"),
-                        "billing-service",
-                        state.t("workspace.delete.body_suffix"),
-                    )
+                    view::workspace_manager::delete_body_text(state, "billing-service")
                 },
             },
             ParagraphCase {
@@ -1311,9 +1306,7 @@ mod tests {
                         });
                 },
                 render: |state| view::workspace_manager::view(state).expect("dialog must be open"),
-                content: |state| {
-                    format!("{} {}", 3, state.t("workspace.delete.project_count_suffix"))
-                },
+                content: |state| view::workspace_manager::delete_project_count_text(state, 3),
             },
             ParagraphCase {
                 name: "Dashboard: empty-workspace welcome",

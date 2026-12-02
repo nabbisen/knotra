@@ -155,6 +155,12 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.activity.succeeded", "succeeded");
     m.insert("plain.activity.failed", "failed");
     m.insert("plain.activity.skipped", "skipped");
+    // Task 144 §3: whole `{n} <word>` templates for the activity strip's
+    // own count segments — joining the bare words above with a raw `{n}`
+    // left the Japanese segment with no counter at all.
+    m.insert("plain.activity.succeeded_count", "{n} succeeded");
+    m.insert("plain.activity.failed_count", "{n} failed");
+    m.insert("plain.activity.skipped_count", "{n} skipped");
     m.insert(
         "plain.activity.retry_failed_fetches",
         "Retry failed update checks",
@@ -359,14 +365,37 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.get_latest.done_row", "Done");
     m.insert("plain.get_latest.needs_help_row", "Needs help");
     m.insert("plain.get_latest.skipped_row", "Skipped");
-    m.insert("plain.get_latest.all_done_prefix", "All");
+    // Task 144 §3: whole result-summary templates, one per branch
+    // `pull_result_view` already has, in place of `all_done_prefix`/
+    // `all_done_suffix`/`done_count`/`needs_help_count`/`skipped_count` —
+    // each of those three already ended in its own "." (or ja "。"), so
+    // joining them with a format string that appended another one printed
+    // a double period ("6 done.. 1 need help.."). "All {n} projects" also
+    // needed its own singular form ("All 1 project is...").
     m.insert(
-        "plain.get_latest.all_done_suffix",
-        "projects are up to date.",
+        "plain.get_latest.progress_of_total",
+        "{done} of {total} done",
     );
-    m.insert("plain.get_latest.done_count", "done.");
-    m.insert("plain.get_latest.needs_help_count", "need help.");
-    m.insert("plain.get_latest.skipped_count", "skipped.");
+    m.insert(
+        "plain.get_latest.summary_all_done_singular",
+        "All {n} project is up to date.",
+    );
+    m.insert(
+        "plain.get_latest.summary_all_done_plural",
+        "All {n} projects are up to date.",
+    );
+    m.insert(
+        "plain.get_latest.summary_done_skipped",
+        "{done} done. {skipped} skipped.",
+    );
+    m.insert(
+        "plain.get_latest.summary_done_failed_skipped_singular",
+        "{done} done. {failed} needs help. {skipped} skipped.",
+    );
+    m.insert(
+        "plain.get_latest.summary_done_failed_skipped_plural",
+        "{done} done. {failed} need help. {skipped} skipped.",
+    );
     m.insert(
         "plain.get_latest.review_help_rows",
         "Review the highlighted rows before continuing.",
@@ -440,11 +469,23 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.release.share_action", "Share release point");
     m.insert("plain.release.share_decline", "Not now");
     m.insert("plain.release.sharing", "Sharing release point…");
-    m.insert("plain.release.shared_status", "Release point shared");
-    m.insert("plain.release.share_failed_status", "Release point sharing");
-    m.insert("plain.release.projects_suffix", "project(s).");
-    m.insert("plain.release.succeeded_suffix", "succeeded,");
-    m.insert("plain.release.failed_suffix", "failed.");
+    // Task 144 §3: one whole template per outcome, in place of
+    // `shared_status`/`share_failed_status` joined with `projects_suffix`/
+    // `succeeded_suffix`/`failed_suffix` — the old join gave English
+    // "project(s)." (never resolved to one or the other) and a doubled
+    // space before the failure count in Japanese.
+    m.insert(
+        "plain.release.shared_count_singular",
+        "Release point shared — {n} project.",
+    );
+    m.insert(
+        "plain.release.shared_count_plural",
+        "Release point shared — {n} projects.",
+    );
+    m.insert(
+        "plain.release.share_failed_count",
+        "Release point sharing: {done} succeeded, {failed} failed.",
+    );
     m.insert(
         "plain.release.blocker_name_used",
         "This release name is already in use. Choose another or remove the old one.",
@@ -567,10 +608,27 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.changelog.copy", "Copy to clipboard");
     m.insert("plain.changelog.projects_label", "Projects");
     m.insert("plain.changelog.no_projects", "No projects available.");
-    m.insert("plain.changelog.summary_commits", "commits");
-    m.insert("plain.changelog.summary_with_notes", "projects with notes");
-    m.insert("plain.changelog.summary_no_changes", "no changes");
-    m.insert("plain.changelog.summary_failed", "could not be checked");
+    // Task 144 §3: whole `{n} ...` templates — bare nouns joined with a raw
+    // count ("3 commits · 1 projects with notes") needed English singular
+    // forms the old bare words could not provide, and the first two words
+    // on their own ("commits", "projects with notes") are not sentences.
+    // No singular form: "commit" (unlike "commits") is first-level
+    // developer jargon the catalog's own `first_level_wording_has_no_
+    // developer_jargon` test forbids outright, so this segment keeps its
+    // pre-existing single invariant form rather than introducing it —
+    // choosing different wording here is the owner's call (Review 347 §4
+    // decision 2's vocabulary table), not this task's to make.
+    m.insert("plain.changelog.summary_commits", "{n} commits");
+    m.insert(
+        "plain.changelog.summary_with_notes_singular",
+        "{n} project with notes",
+    );
+    m.insert(
+        "plain.changelog.summary_with_notes_plural",
+        "{n} projects with notes",
+    );
+    m.insert("plain.changelog.summary_no_changes", "{n} with no changes");
+    m.insert("plain.changelog.summary_failed", "{n} could not be checked");
     m.insert("plain.changelog.ready", "Notes are ready.");
     m.insert("plain.changelog.no_changes_found", "No changes found.");
     m.insert(
@@ -586,10 +644,13 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.changelog.project_failed",
         "This project could not be checked.",
     );
-    m.insert("plain.changelog.copied_prefix", "Copied notes");
+    // Task 144 §3: one whole template, with a `{n}` placeholder, in place
+    // of `copied_prefix`/`copied_suffix` — the two read as one broken
+    // sentence when joined ("Copied notes {n} characters to the
+    // clipboard."), missing a word between the count and what it counts.
     m.insert(
-        "plain.changelog.copied_suffix",
-        "characters to the clipboard.",
+        "plain.changelog.copied",
+        "Copied {n} characters of notes to the clipboard.",
     );
 
     // --- Phase 5: guided setup, empty states, undo -------------------------
@@ -682,7 +743,10 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.empty.no_match",
         "No projects match the current filter.",
     );
-    m.insert("plain.undo.removed_prefix", "Removed from the list:");
+    // Task 144 §3: one whole template with `{name}` — the old prefix,
+    // joined with the raw project name and a literal ".", put an ASCII
+    // "." after a Japanese name in the ja catalog's own assembly.
+    m.insert("plain.undo.removed", "Removed from the list: {name}.");
     m.insert("plain.undo.undo", "Undo");
     m.insert("plain.undo.dismiss", "Dismiss");
     // RFC-076 stage 3 §1: composed via `add_project_modal::compose_count`,
@@ -701,14 +765,21 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("workspace.name_label", "Name");
     m.insert("workspace.name_hint", "Work projects");
     m.insert("workspace.delete.title", "Remove workspace?");
-    m.insert("workspace.delete.body_prefix", "This removes");
+    // Task 144 §3: one whole template with `{name}` — the old
+    // prefix/suffix pair, joined around a quoted name and a literal
+    // ". ", put a stray period right after the closing quote: 'This
+    // removes "X". from knotra.'
     m.insert(
-        "workspace.delete.body_suffix",
-        "from knotra. Project folders on this computer stay where they are.",
+        "workspace.delete.body",
+        "This removes \"{name}\" from knotra. Project folders on this computer stay where they are.",
     );
     m.insert(
-        "workspace.delete.project_count_suffix",
-        "projects in this workspace",
+        "workspace.delete.project_count_singular",
+        "{n} project in this workspace",
+    );
+    m.insert(
+        "workspace.delete.project_count_plural",
+        "{n} projects in this workspace",
     );
     m.insert("workspace.delete.confirm", "Remove workspace");
     m.insert(
@@ -789,8 +860,8 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // could not be read (a count follows this label), or the directory
     // itself could not be read. Neither implies the user caused it.
     m.insert(
-        "history.unreadable_count_label",
-        "History entries that could not be read:",
+        "history.unreadable_count",
+        "History entries that could not be read: {n}",
     );
     m.insert(
         "history.directory_unreadable",
@@ -802,6 +873,14 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("history.commands_header", "Commands");
     m.insert("history.recovery_header", "Recovery steps");
     m.insert("history.rollback_note", "Rolled back");
+    // Task 144 §3: whole per-outcome sentences for `view_log_detail`'s own
+    // body line, in place of `rollback_note` joined with the bare
+    // `plain.activity.succeeded`/`failed` words — the join read as two
+    // mashed-together predicates ("Rolled back  succeeded"), not a
+    // sentence. `rollback_note` above stays: `summarise_status`'s status
+    // chip still reuses its short "Rolled back" label, unchanged.
+    m.insert("history.rollback_succeeded", "Rollback succeeded.");
+    m.insert("history.rollback_failed", "Rollback failed.");
     // RFC-038 Stage 4 §1b: "{n} project(s)" was hardcoded, and "(s)" reads
     // awkwardly in English and is meaningless in Japanese (no plural forms).
     // A "label: count" phrasing sidesteps pluralisation entirely rather
@@ -939,6 +1018,11 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // value, to avoid a header-key name that no longer matches what it
     // holds.
     m.insert("shortcut.overlay_title", "Keyboard Shortcuts");
+    // Task 144 §3: the one connector word a `Binding.keys` template may
+    // carry (`"/ {or} Ctrl+/"`) — everything else in `keys` is a hardware
+    // legend (D1 above `BINDINGS`), but "or" names no key and was hard-coded
+    // English even in the Japanese overlay.
+    m.insert("shortcut.or", "or");
     m.insert("shortcut.column_keys", "Keys");
     m.insert("shortcut.column_where", "Where");
     m.insert("shortcut.column_action", "Action");
@@ -1047,6 +1131,9 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.activity.succeeded", "成功");
     m.insert("plain.activity.failed", "失敗");
     m.insert("plain.activity.skipped", "対象外");
+    m.insert("plain.activity.succeeded_count", "{n} 件成功");
+    m.insert("plain.activity.failed_count", "{n} 件失敗");
+    m.insert("plain.activity.skipped_count", "{n} 件対象外");
     m.insert(
         "plain.activity.retry_failed_fetches",
         "失敗した更新確認を再試行",
@@ -1236,17 +1323,30 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.get_latest.done_row", "完了");
     m.insert("plain.get_latest.needs_help_row", "対応が必要");
     m.insert("plain.get_latest.skipped_row", "スキップ");
-    m.insert("plain.get_latest.all_done_prefix", "すべての");
     m.insert(
-        "plain.get_latest.all_done_suffix",
-        "プロジェクトが最新です。",
+        "plain.get_latest.progress_of_total",
+        "{total} 件中 {done} 件完了",
     );
-    m.insert("plain.get_latest.done_count", "件完了。");
     m.insert(
-        "plain.get_latest.needs_help_count",
-        "件が対応を必要としています。",
+        "plain.get_latest.summary_all_done_singular",
+        "すべての {n} 件のプロジェクトが最新です。",
     );
-    m.insert("plain.get_latest.skipped_count", "件スキップ。");
+    m.insert(
+        "plain.get_latest.summary_all_done_plural",
+        "すべての {n} 件のプロジェクトが最新です。",
+    );
+    m.insert(
+        "plain.get_latest.summary_done_skipped",
+        "{done} 件完了。{skipped} 件スキップ。",
+    );
+    m.insert(
+        "plain.get_latest.summary_done_failed_skipped_singular",
+        "{done} 件完了。{failed} 件が対応を必要としています。{skipped} 件スキップ。",
+    );
+    m.insert(
+        "plain.get_latest.summary_done_failed_skipped_plural",
+        "{done} 件完了。{failed} 件が対応を必要としています。{skipped} 件スキップ。",
+    );
     m.insert(
         "plain.get_latest.review_help_rows",
         "続行前に強調表示された行を確認してください。",
@@ -1323,16 +1423,17 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.release.share_decline", "今はしない");
     m.insert("plain.release.sharing", "リリースポイントを共有しています…");
     m.insert(
-        "plain.release.shared_status",
-        "リリースポイントを共有しました",
+        "plain.release.shared_count_singular",
+        "リリースポイントを共有しました — {n} 件。",
     );
     m.insert(
-        "plain.release.share_failed_status",
-        "リリースポイントの共有",
+        "plain.release.shared_count_plural",
+        "リリースポイントを共有しました — {n} 件。",
     );
-    m.insert("plain.release.projects_suffix", "件。");
-    m.insert("plain.release.succeeded_suffix", "件成功、");
-    m.insert("plain.release.failed_suffix", "件失敗。");
+    m.insert(
+        "plain.release.share_failed_count",
+        "リリースポイントの共有：{done} 件成功、{failed} 件失敗。",
+    );
     m.insert(
         "plain.release.blocker_name_used",
         "このリリース名はすでに使用されています。別の名前を選ぶか古いものを削除してください。",
@@ -1467,10 +1568,20 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.changelog.no_projects",
         "利用できるプロジェクトがありません。",
     );
-    m.insert("plain.changelog.summary_commits", "件のコミット");
-    m.insert("plain.changelog.summary_with_notes", "件にノートあり");
-    m.insert("plain.changelog.summary_no_changes", "件は変更なし");
-    m.insert("plain.changelog.summary_failed", "件は確認できませんでした");
+    m.insert("plain.changelog.summary_commits", "{n} 件のコミット");
+    m.insert(
+        "plain.changelog.summary_with_notes_singular",
+        "{n} 件にノートあり",
+    );
+    m.insert(
+        "plain.changelog.summary_with_notes_plural",
+        "{n} 件にノートあり",
+    );
+    m.insert("plain.changelog.summary_no_changes", "{n} 件は変更なし");
+    m.insert(
+        "plain.changelog.summary_failed",
+        "{n} 件は確認できませんでした",
+    );
     m.insert("plain.changelog.ready", "ノートの準備ができました。");
     m.insert(
         "plain.changelog.no_changes_found",
@@ -1489,10 +1600,9 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.changelog.project_failed",
         "このプロジェクトを確認できませんでした。",
     );
-    m.insert("plain.changelog.copied_prefix", "ノート");
     m.insert(
-        "plain.changelog.copied_suffix",
-        "文字をクリップボードにコピーしました。",
+        "plain.changelog.copied",
+        "ノート{n}文字をクリップボードにコピーしました。",
     );
 
     // --- Phase 5 (ja) ------------------------------------------------------
@@ -1588,7 +1698,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.empty.no_match",
         "現在のフィルターに一致するプロジェクトはありません。",
     );
-    m.insert("plain.undo.removed_prefix", "リストから削除しました：");
+    m.insert("plain.undo.removed", "リストから削除しました：{name}。");
     m.insert("plain.undo.undo", "元に戻す");
     m.insert("plain.undo.dismiss", "閉じる");
     m.insert("plain.undo.added_count", "追加したプロジェクト: {n} 件");
@@ -1604,14 +1714,17 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("workspace.name_label", "名前");
     m.insert("workspace.name_hint", "仕事用プロジェクト");
     m.insert("workspace.delete.title", "ワークスペースを削除しますか？");
-    m.insert("workspace.delete.body_prefix", "削除対象:");
     m.insert(
-        "workspace.delete.body_suffix",
-        "knotra の一覧から削除します。プロジェクトフォルダーはこのまま残ります。",
+        "workspace.delete.body",
+        "削除対象：「{name}」。knotra の一覧から削除します。プロジェクトフォルダーはこのまま残ります。",
     );
     m.insert(
-        "workspace.delete.project_count_suffix",
-        "件のプロジェクトがあります",
+        "workspace.delete.project_count_singular",
+        "{n} 件のプロジェクトがあります",
+    );
+    m.insert(
+        "workspace.delete.project_count_plural",
+        "{n} 件のプロジェクトがあります",
     );
     m.insert("workspace.delete.confirm", "ワークスペースを削除");
     m.insert(
@@ -1698,7 +1811,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("history.search_hint", "履歴を検索…");
     m.insert("history.empty", "まだ操作が記録されていません。");
     m.insert("history.no_match", "検索に一致する項目はありません。");
-    m.insert("history.unreadable_count_label", "読み込めなかった履歴:");
+    m.insert("history.unreadable_count", "読み込めなかった履歴：{n} 件");
     m.insert(
         "history.directory_unreadable",
         "履歴フォルダーを読み込めませんでした。",
@@ -1709,6 +1822,8 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("history.commands_header", "コマンド");
     m.insert("history.recovery_header", "回復手順");
     m.insert("history.rollback_note", "ロールバック済み");
+    m.insert("history.rollback_succeeded", "ロールバックは成功しました。");
+    m.insert("history.rollback_failed", "ロールバックは失敗しました。");
     m.insert("history.project_count_label", "プロジェクト:");
     m.insert("history.status_rollback_failed", "ロールバック失敗");
     m.insert("history.status_success", "成功");
@@ -1825,6 +1940,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("shortcut.action_zoom_in", "拡大");
     m.insert("shortcut.action_zoom_out", "縮小");
     m.insert("shortcut.action_zoom_reset", "倍率を元に戻す");
+    m.insert("shortcut.or", "または");
     m
 }
 
@@ -1907,6 +2023,47 @@ mod tests {
             assert!(
                 en.contains_key(key),
                 "key `{key}` is missing from the English catalog"
+            );
+        }
+    }
+
+    /// Task 144 §3's own catalog test: a template's `{name}` placeholders
+    /// are a contract with its call site, so both locales must offer
+    /// exactly the same set — a template that gains `{failed}` in English
+    /// but not Japanese would silently print the literal `{failed}` in
+    /// the Japanese UI instead of failing anywhere else.
+    ///
+    /// `{n} and {n}` would collect as `{"n"}` (a `HashSet`, not a count),
+    /// matching `placeholders::fill`'s own `replacen(..., 1)` limit: a
+    /// template never repeats one placeholder name twice, so this check
+    /// does not need to either.
+    fn placeholder_names(value: &str) -> std::collections::HashSet<&str> {
+        let mut names = std::collections::HashSet::new();
+        let mut rest = value;
+        while let Some(open) = rest.find('{') {
+            let Some(close) = rest[open..].find('}') else {
+                break;
+            };
+            names.insert(&rest[open + 1..open + close]);
+            rest = &rest[open + close + 1..];
+        }
+        names
+    }
+
+    #[test]
+    fn every_templates_placeholders_match_across_both_locales() {
+        let en = en_strings();
+        let ja = ja_strings();
+        for (key, en_value) in en.iter() {
+            let Some(ja_value) = ja.get(key) else {
+                continue; // `all_keys_are_localised_in_both_catalogs` reports this.
+            };
+            let en_names = placeholder_names(en_value);
+            let ja_names = placeholder_names(ja_value);
+            assert_eq!(
+                en_names, ja_names,
+                "key `{key}` has placeholders {en_names:?} in English but \
+                 {ja_names:?} in Japanese -- both locales must name the same set"
             );
         }
     }

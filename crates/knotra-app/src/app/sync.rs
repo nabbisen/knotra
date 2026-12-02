@@ -25,16 +25,6 @@ use crate::{
     },
 };
 
-fn smart_pull_skip_reason_text(reason: &SmartPullSkipReason) -> &'static str {
-    match reason {
-        SmartPullSkipReason::Deselected => "Not selected.",
-        SmartPullSkipReason::NoUpstream => "No update source is configured.",
-        SmartPullSkipReason::Conflict => "Needs your choice first.",
-        SmartPullSkipReason::MissingStatus => "Status is not available.",
-        SmartPullSkipReason::ProjectNotFound => "Project was not found.",
-    }
-}
-
 pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Message> {
     match msg {
         SyncMessage::DispositionChanged(id, disposition) => {
@@ -203,7 +193,7 @@ pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Messag
                                 skip_reason: entry
                                     .skip_reason
                                     .as_ref()
-                                    .map(smart_pull_skip_reason_text)
+                                    .map(SmartPullSkipReason::code)
                                     .map(str::to_owned),
                                 commands_executed: vec![],
                                 stdout: "[excluded]".to_owned(),

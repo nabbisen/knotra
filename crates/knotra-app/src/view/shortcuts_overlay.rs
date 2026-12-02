@@ -22,6 +22,14 @@
 //! keyboard, and translating them would break the correspondence between
 //! the overlay and the key being hunted for.
 //!
+//! Task 144 §3: one row's own `keys` names two alternatives with the
+//! English word "or" rather than this table's usual bare `/` separator
+//! (`"↑ / ↓"`) — bare `/` would be ambiguous here, since one of the two
+//! alternatives is itself the literal `/` key. `keys` may therefore carry
+//! one `{or}` placeholder, filled through `placeholders::fill` at render
+//! time with the catalog's own translated word — the one departure from
+//! D1's "stays a literal" rule, since "or" names no hardware key.
+//!
 //! Task 098 Amendment A2: content goes through `surface()`, so this
 //! renders into `AppLayout::dialog` (`view.rs`) instead of its own centred
 //! `iced::widget::stack` layer — the opaque surface, the full-window dim,
@@ -90,7 +98,7 @@ pub(crate) const BINDINGS: &[Binding] = &[
         action_key: "shortcut.action_move_between_projects",
     },
     Binding {
-        keys: "/ or Ctrl+/",
+        keys: "/ {or} Ctrl+/",
         where_key: "shortcut.ctx_dashboard",
         action_key: "shortcut.action_go_to_search",
     },
@@ -172,10 +180,13 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
         .iter()
         .map(|b| {
             row![
-                text(b.keys)
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens))
-                    .width(Length::Fixed(KEYS_COL)),
+                text(crate::placeholders::fill(
+                    b.keys,
+                    &[("or", state.t("shortcut.or"))]
+                ))
+                .size(snora::design::style::text::body_size(tokens))
+                .line_height(snora::design::style::text::body_line_height(tokens))
+                .width(Length::Fixed(KEYS_COL)),
                 text(state.t(b.where_key))
                     .size(snora::design::style::text::body_size(tokens))
                     .line_height(snora::design::style::text::body_line_height(tokens))
@@ -245,5 +256,36 @@ mod tests {
             missing.is_empty(),
             "these shortcut.* keys, referenced by BINDINGS, do not resolve: {missing:?}"
         );
+    }
+
+    /// Task 144 §3: the one row whose `keys` carries a `{or}` placeholder
+    /// — the English word "or" was hard-coded even in the Japanese
+    /// overlay. Every other row's `keys` has no placeholder and must
+    /// pass through unchanged.
+    #[test]
+    fn keys_or_placeholder_is_localised_and_other_rows_are_unaffected() {
+        let en = Catalog::for_locale(Locale::En);
+        let ja = Catalog::for_locale(Locale::Ja);
+
+        let go_to_search = BINDINGS
+            .iter()
+            .find(|b| b.keys.contains("{or}"))
+            .expect("one row names two alternatives with {or}");
+        assert_eq!(
+            crate::placeholders::fill(go_to_search.keys, &[("or", en.t("shortcut.or"))]),
+            "/ or Ctrl+/"
+        );
+        assert_eq!(
+            crate::placeholders::fill(go_to_search.keys, &[("or", ja.t("shortcut.or"))]),
+            "/ または Ctrl+/"
+        );
+
+        for b in BINDINGS.iter().filter(|b| !b.keys.contains("{or}")) {
+            assert_eq!(
+                crate::placeholders::fill(b.keys, &[("or", en.t("shortcut.or"))]),
+                b.keys,
+                "a row with no {{or}} placeholder must be unaffected by the fill"
+            );
+        }
     }
 }

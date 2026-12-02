@@ -450,7 +450,12 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                 );
             }
 
-            let progress_label = format!("{} of {} done", done, total);
+            let done_str = crate::placeholders::group_thousands(done as u64);
+            let total_str = crate::placeholders::group_thousands(total as u64);
+            let progress_label = crate::placeholders::fill(
+                state.t("plain.get_latest.progress_of_total"),
+                &[("done", done_str.as_str()), ("total", total_str.as_str())],
+            );
             // No inner `scrollable` here either — this phase has no footer
             // to justify the removal via Stage 4's "footer moved outside
             // the scroll region" argument, but the more basic reason still
@@ -528,6 +533,52 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
     )
 }
 
+/// Task 144 §3: the "Get latest safely" result step's own summary
+/// sentence, split out as a plain-string function (no `Element`) so a
+/// test can assert the whole sentence directly, the same way
+/// `history::unreadable_count_message`/`overlays::changelog::
+/// changelog_summary_text` already do for their own sentences.
+pub(crate) fn pull_result_summary_text(
+    state: &AppState,
+    ok: usize,
+    fail: usize,
+    skipped: usize,
+) -> String {
+    if fail == 0 && skipped == 0 {
+        let n = crate::placeholders::group_thousands(ok as u64);
+        let template = state.t(if ok == 1 {
+            "plain.get_latest.summary_all_done_singular"
+        } else {
+            "plain.get_latest.summary_all_done_plural"
+        });
+        crate::placeholders::fill(template, &[("n", n.as_str())])
+    } else if fail == 0 {
+        let done = crate::placeholders::group_thousands(ok as u64);
+        let skipped_n = crate::placeholders::group_thousands(skipped as u64);
+        crate::placeholders::fill(
+            state.t("plain.get_latest.summary_done_skipped"),
+            &[("done", done.as_str()), ("skipped", skipped_n.as_str())],
+        )
+    } else {
+        let done = crate::placeholders::group_thousands(ok as u64);
+        let failed = crate::placeholders::group_thousands(fail as u64);
+        let skipped_n = crate::placeholders::group_thousands(skipped as u64);
+        let template = state.t(if fail == 1 {
+            "plain.get_latest.summary_done_failed_skipped_singular"
+        } else {
+            "plain.get_latest.summary_done_failed_skipped_plural"
+        });
+        crate::placeholders::fill(
+            template,
+            &[
+                ("done", done.as_str()),
+                ("failed", failed.as_str()),
+                ("skipped", skipped_n.as_str()),
+            ],
+        )
+    }
+}
+
 /// Render the result step for Get latest safely.
 fn pull_result_view<'a>(
     tokens: &Tokens,
@@ -538,32 +589,7 @@ fn pull_result_view<'a>(
     let fail = result.fail_count();
     let skipped = result.skipped_count();
 
-    let summary = if fail == 0 && skipped == 0 {
-        format!(
-            "{} {} {}.",
-            state.t("plain.get_latest.all_done_prefix"),
-            ok,
-            state.t("plain.get_latest.all_done_suffix")
-        )
-    } else if fail == 0 {
-        format!(
-            "{} {}. {} {}.",
-            ok,
-            state.t("plain.get_latest.done_count"),
-            skipped,
-            state.t("plain.get_latest.skipped_count")
-        )
-    } else {
-        format!(
-            "{} {}. {} {}. {} {}.",
-            ok,
-            state.t("plain.get_latest.done_count"),
-            fail,
-            state.t("plain.get_latest.needs_help_count"),
-            skipped,
-            state.t("plain.get_latest.skipped_count")
-        )
-    };
+    let summary = pull_result_summary_text(state, ok, fail, skipped);
 
     let body_text = if fail == 0 {
         state.t("plain.no_next_step")
@@ -1117,5 +1143,73 @@ mod tests {
             messages[0],
             Message::Sync(SyncMessage::ExecuteRequested)
         ));
+    }
+
+    /// Task 144 §3: `smart_pull.rs:453`'s progress label was hard-coded
+    /// English ("1 of 2 done"), shown even in the Japanese UI. Now routed
+    /// through the catalog.
+    #[test]
+    fn progress_of_total_is_localised() {
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        assert_eq!(
+            crate::placeholders::fill(
+                en.t("plain.get_latest.progress_of_total"),
+                &[("done", "1"), ("total", "2")],
+            ),
+            "1 of 2 done"
+        );
+        assert_eq!(
+            crate::placeholders::fill(
+                ja.t("plain.get_latest.progress_of_total"),
+                &[("done", "1"), ("total", "2")],
+            ),
+            "2 件中 1 件完了"
+        );
+    }
+
+    /// Task 144 §3: the result step's own whole summary sentence, in both
+    /// languages, for all three branches and both English's singular and
+    /// plural counts — replaces the old `"{} {}."` join that double-
+    /// punctuated every branch ("6 done.. 1 need help..").
+    #[test]
+    fn pull_result_summary_text_is_one_whole_sentence_in_both_languages() {
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        assert_eq!(
+            pull_result_summary_text(&en, 1, 0, 0),
+            "All 1 project is up to date."
+        );
+        assert_eq!(
+            pull_result_summary_text(&en, 6, 0, 0),
+            "All 6 projects are up to date."
+        );
+        assert_eq!(
+            pull_result_summary_text(&ja, 6, 0, 0),
+            "すべての 6 件のプロジェクトが最新です。"
+        );
+
+        assert_eq!(pull_result_summary_text(&en, 5, 0, 1), "5 done. 1 skipped.");
+        assert_eq!(
+            pull_result_summary_text(&ja, 5, 0, 1),
+            "5 件完了。1 件スキップ。"
+        );
+
+        assert_eq!(
+            pull_result_summary_text(&en, 6, 1, 13),
+            "6 done. 1 needs help. 13 skipped."
+        );
+        assert_eq!(
+            pull_result_summary_text(&en, 6, 2, 13),
+            "6 done. 2 need help. 13 skipped."
+        );
+        assert_eq!(
+            pull_result_summary_text(&ja, 1, 1, 1),
+            "1 件完了。1 件が対応を必要としています。1 件スキップ。"
+        );
     }
 }

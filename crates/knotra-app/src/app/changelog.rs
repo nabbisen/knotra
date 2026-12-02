@@ -80,11 +80,10 @@ pub(super) fn handle_changelog(state: &mut AppState, msg: ChangelogMessage) -> T
         ChangelogMessage::CopyRequested => {
             if let ChangelogPhase::Ready(ref draft) = state.changelog.phase {
                 let md = draft.to_markdown();
-                state.status_bar = Some(format!(
-                    "{} {} {}",
-                    state.t("plain.changelog.copied_prefix"),
-                    md.len(),
-                    state.t("plain.changelog.copied_suffix")
+                let n = crate::placeholders::group_thousands(md.len() as u64);
+                state.status_bar = Some(crate::placeholders::fill(
+                    state.t("plain.changelog.copied"),
+                    &[("n", n.as_str())],
                 ));
                 return clipboard::write(md);
             }

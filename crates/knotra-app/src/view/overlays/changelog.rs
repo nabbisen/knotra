@@ -282,18 +282,39 @@ pub(crate) fn changelog_markdown_preview(draft: &knotra_vcs::ChangelogDraft) -> 
     draft.to_markdown()
 }
 
-fn changelog_summary_text(state: &AppState, counts: ChangelogResultCounts) -> String {
-    format!(
-        "{} {} · {} {} · {} {} · {} {}",
-        counts.total_commits,
-        state.t("plain.changelog.summary_commits"),
-        counts.projects_with_commits,
-        state.t("plain.changelog.summary_with_notes"),
-        counts.projects_without_changes,
-        state.t("plain.changelog.summary_no_changes"),
-        counts.projects_with_errors,
-        state.t("plain.changelog.summary_failed")
-    )
+pub(crate) fn changelog_summary_text(state: &AppState, counts: ChangelogResultCounts) -> String {
+    let segment = |template: &str, n: usize| {
+        crate::placeholders::fill(
+            template,
+            &[("n", crate::placeholders::group_thousands(n as u64).as_str())],
+        )
+    };
+    let plural_key = |singular: &'static str, plural: &'static str, n: usize| {
+        state.t(if n == 1 { singular } else { plural })
+    };
+    [
+        segment(
+            state.t("plain.changelog.summary_commits"),
+            counts.total_commits,
+        ),
+        segment(
+            plural_key(
+                "plain.changelog.summary_with_notes_singular",
+                "plain.changelog.summary_with_notes_plural",
+                counts.projects_with_commits,
+            ),
+            counts.projects_with_commits,
+        ),
+        segment(
+            state.t("plain.changelog.summary_no_changes"),
+            counts.projects_without_changes,
+        ),
+        segment(
+            state.t("plain.changelog.summary_failed"),
+            counts.projects_with_errors,
+        ),
+    ]
+    .join(" · ")
 }
 
 fn changelog_result_notice<'a>(

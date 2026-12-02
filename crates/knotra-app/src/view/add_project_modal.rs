@@ -52,10 +52,13 @@ pub fn entry_id(state: &AppState) -> Option<iced::widget::Id> {
 
 /// RFC-076 stage 2 §7: "Numbers are composed, never part of a key" — the
 /// catalog holds the full sentence per locale, with one literal `{n}`
-/// token it is never otherwise used for English or Japanese punctuation);
-/// this substitutes the real, formatted count in.
+/// token it is never otherwise used for English or Japanese punctuation).
+/// Task 144 §3: a thin wrapper over `placeholders::fill`'s own general
+/// named-placeholder set, kept under its established name rather than
+/// rewriting the ~15 call sites already using it correctly.
 pub(crate) fn compose_count(template: &str, n: u64) -> String {
-    template.replacen("{n}", &group_thousands(n), 1)
+    let n = crate::placeholders::group_thousands(n);
+    crate::placeholders::fill(template, &[("n", n.as_str())])
 }
 
 /// RFC-076 Amendment A1 (Review 334 §2): the list's folder column only
@@ -69,22 +72,6 @@ pub(crate) fn compose_count(template: &str, n: u64) -> String {
 fn secondary_folder(name: &str, relative_path: &std::path::Path) -> Option<String> {
     let folder = relative_path.display().to_string();
     (folder != name).then_some(folder)
-}
-
-/// Groups `n`'s digits with commas every three digits from the right —
-/// "100000" -> "100,000". The same grouping in both of knotra's
-/// languages (large digit-written numbers are grouped by thousands the
-/// same way in Japanese), so this needs no per-locale form.
-fn group_thousands(n: u64) -> String {
-    let digits = n.to_string();
-    let mut grouped = String::new();
-    for (i, c) in digits.chars().rev().enumerate() {
-        if i > 0 && i % 3 == 0 {
-            grouped.push(',');
-        }
-        grouped.push(c);
-    }
-    grouped.chars().rev().collect()
 }
 
 /// Task 098 Amendment A2: content now goes through `surface()`, so this
@@ -662,18 +649,6 @@ mod tests {
         assert_eq!(
             compose_count(ja.t("plain.add_project.search.stopped_limit"), 100_000),
             "100,000 フォルダーで検索を止めました。すべてを探すには、より小さいフォルダーを選んでください。"
-        );
-    }
-
-    #[test]
-    fn group_thousands_matches_the_scan_limits_own_folder_count() {
-        assert_eq!(group_thousands(0), "0");
-        assert_eq!(group_thousands(12), "12");
-        assert_eq!(group_thousands(999), "999");
-        assert_eq!(group_thousands(1_000), "1,000");
-        assert_eq!(
-            group_thousands(knotra_vcs::scan::ScanLimits::default().max_folders),
-            "100,000"
         );
     }
 

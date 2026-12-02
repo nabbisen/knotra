@@ -353,7 +353,16 @@ pub(crate) fn operation_kind_label<'a>(
 /// `operation_kind_label` above exists to prevent (RFC-034 R7), now also the
 /// case RFC-038's `label_en` pairing needed a guard for (RFC-046 A1 R11).
 pub(crate) fn skip_reason_display<'a>(state: &'a AppState, reason: &'a str) -> &'a str {
-    knotra_vcs::model::operation::RetryExclusionReason::from_code(reason)
-        .map(|reason| state.t(reason.i18n_key()))
-        .unwrap_or(reason)
+    if let Some(reason) = knotra_vcs::model::operation::RetryExclusionReason::from_code(reason) {
+        return state.t(reason.i18n_key());
+    }
+    // Task 144 §3: the `SmartPullSkipReason` half of the same `skip_reason`
+    // field (`app/sync.rs`'s `pull_skipped_entries`) — before this, only
+    // `retry:` codes resolved here, so a `skip:` code (the entry's own
+    // disposition, e.g. `Excluded`) fell through to `reason` itself:
+    // hard-coded English, live, even in the Japanese UI.
+    if let Some(reason) = knotra_vcs::model::operation::SmartPullSkipReason::from_code(reason) {
+        return state.t(reason.i18n_key());
+    }
+    reason
 }

@@ -48,6 +48,32 @@ fn project_is_git_for_push(state: &AppState, project_id: &knotra_vcs::ProjectId)
     !path.join(".jj").is_dir() && path.join(".git").exists()
 }
 
+/// Task 144 §3: the tag-push status sentence, split out as a plain-string
+/// function so a test can assert the whole sentence directly for both the
+/// success and the partial-failure branch.
+pub(crate) fn tag_push_status_text(
+    state: &AppState,
+    success_count: usize,
+    fail_count: usize,
+) -> String {
+    if fail_count == 0 {
+        let template = state.t(if success_count == 1 {
+            "plain.release.shared_count_singular"
+        } else {
+            "plain.release.shared_count_plural"
+        });
+        let n = crate::placeholders::group_thousands(success_count as u64);
+        crate::placeholders::fill(template, &[("n", n.as_str())])
+    } else {
+        let done = crate::placeholders::group_thousands(success_count as u64);
+        let failed = crate::placeholders::group_thousands(fail_count as u64);
+        crate::placeholders::fill(
+            state.t("plain.release.share_failed_count"),
+            &[("done", done.as_str()), ("failed", failed.as_str())],
+        )
+    }
+}
+
 pub(super) fn tag_push_completed(
     state: &mut AppState,
     lease_id: OperationLeaseId,
@@ -58,23 +84,7 @@ pub(super) fn tag_push_completed(
         return Task::none();
     }
     state.pending_tag_push = None;
-    state.status_bar = Some(if fail_count == 0 {
-        format!(
-            "{} — {} {}",
-            state.t("plain.release.shared_status"),
-            success_count,
-            state.t("plain.release.projects_suffix")
-        )
-    } else {
-        format!(
-            "{}: {} {} {} {}",
-            state.t("plain.release.share_failed_status"),
-            success_count,
-            state.t("plain.release.succeeded_suffix"),
-            fail_count,
-            state.t("plain.release.failed_suffix")
-        )
-    });
+    state.status_bar = Some(tag_push_status_text(state, success_count, fail_count));
     Task::none()
 }
 
@@ -185,4 +195,43 @@ pub(super) fn freeze_execution_done(
         is_pushing: false,
     });
     Task::none()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppConfig;
+
+    /// Task 144 §3: the tag-push status sentence, whole, in both
+    /// languages and both the success and partial-failure branch —
+    /// replaces a join whose English never resolved "project(s)." to
+    /// either form, and whose Japanese had a doubled space before the
+    /// failure count.
+    #[test]
+    fn tag_push_status_text_is_one_whole_sentence_in_both_languages() {
+        let en = AppState::new(AppConfig::default());
+        assert_eq!(
+            tag_push_status_text(&en, 1, 0),
+            "Release point shared — 1 project."
+        );
+        assert_eq!(
+            tag_push_status_text(&en, 3, 0),
+            "Release point shared — 3 projects."
+        );
+        assert_eq!(
+            tag_push_status_text(&en, 2, 1),
+            "Release point sharing: 2 succeeded, 1 failed."
+        );
+
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+        assert_eq!(
+            tag_push_status_text(&ja, 3, 0),
+            "リリースポイントを共有しました — 3 件。"
+        );
+        assert_eq!(
+            tag_push_status_text(&ja, 2, 1),
+            "リリースポイントの共有：2 件成功、1 件失敗。"
+        );
+    }
 }

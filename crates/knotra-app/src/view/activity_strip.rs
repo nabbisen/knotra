@@ -21,10 +21,9 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     let tokens = &state.theme.tokens;
     if let Some(change) = &state.recent_change {
         let msg = match change {
-            UndoableChange::Removed(removal) => format!(
-                "{} {}.",
-                state.t("plain.undo.removed_prefix"),
-                removal.project.name,
+            UndoableChange::Removed(removal) => crate::placeholders::fill(
+                state.t("plain.undo.removed"),
+                &[("name", removal.project.name.as_str())],
             ),
             // RFC-076 stage 3 §1: composed the same way stage 2's own
             // search-step counts are (`add_project_modal::compose_count`)
@@ -108,16 +107,24 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             // Building the segments as a list and joining them (rather than
             // conditionally appending onto a base string) is what keeps the
             // separator from dangling when a segment is omitted.
-            let mut segments = vec![format!(
-                "{} {}",
-                succeeded,
-                state.t("plain.activity.succeeded")
+            let n = crate::placeholders::group_thousands(succeeded as u64);
+            let mut segments = vec![crate::placeholders::fill(
+                state.t("plain.activity.succeeded_count"),
+                &[("n", n.as_str())],
             )];
             if failed > 0 {
-                segments.push(format!("{} {}", failed, state.t("plain.activity.failed")));
+                let n = crate::placeholders::group_thousands(failed as u64);
+                segments.push(crate::placeholders::fill(
+                    state.t("plain.activity.failed_count"),
+                    &[("n", n.as_str())],
+                ));
             }
             if skipped > 0 {
-                segments.push(format!("{} {}", skipped, state.t("plain.activity.skipped")));
+                let n = crate::placeholders::group_thousands(skipped as u64);
+                segments.push(crate::placeholders::fill(
+                    state.t("plain.activity.skipped_count"),
+                    &[("n", n.as_str())],
+                ));
             }
             let label = format!(
                 "{}: {}",
@@ -239,6 +246,61 @@ mod tests {
             );
             assert_eq!(
                 crate::view::add_project_modal::compose_count(ja.t("plain.undo.added_count"), n),
+                expected_ja
+            );
+        }
+    }
+
+    /// Task 144 §3: the removed-project snackbar sentence, whole, in both
+    /// languages — the Japanese assembly put an ASCII "." right after the
+    /// project's own name (`"{} {}."`, joined around a raw name).
+    #[test]
+    fn removed_sentence_is_one_whole_sentence_in_both_languages() {
+        let en = AppState::new(AppConfig::default());
+        assert_eq!(
+            crate::placeholders::fill(en.t("plain.undo.removed"), &[("name", "billing-service")]),
+            "Removed from the list: billing-service."
+        );
+
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+        assert_eq!(
+            crate::placeholders::fill(ja.t("plain.undo.removed"), &[("name", "billing-service")]),
+            "リストから削除しました：billing-service。"
+        );
+    }
+
+    /// Task 144 §3: the activity strip's own count segments, whole, in
+    /// both languages — the Japanese words had no counter (件) at all
+    /// beside the raw number.
+    #[test]
+    fn count_segments_carry_a_japanese_counter() {
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        let cases: &[(&str, &str, &str, &str)] = &[
+            (
+                "plain.activity.succeeded_count",
+                "20",
+                "20 succeeded",
+                "20 件成功",
+            ),
+            ("plain.activity.failed_count", "1", "1 failed", "1 件失敗"),
+            (
+                "plain.activity.skipped_count",
+                "3",
+                "3 skipped",
+                "3 件対象外",
+            ),
+        ];
+        for &(key, n, expected_en, expected_ja) in cases {
+            assert_eq!(
+                crate::placeholders::fill(en.t(key), &[("n", n)]),
+                expected_en
+            );
+            assert_eq!(
+                crate::placeholders::fill(ja.t(key), &[("n", n)]),
                 expected_ja
             );
         }

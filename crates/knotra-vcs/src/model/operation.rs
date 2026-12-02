@@ -291,6 +291,36 @@ impl SmartPullSkipReason {
             SmartPullSkipReason::ProjectNotFound => "plain.get_latest.note_project_not_found",
         }
     }
+
+    /// Task 144 §3: the same stable-code shape `RetryExclusionReason`
+    /// already uses (`code()`/`from_code()`) for a `ProjectOperationResult
+    /// .skip_reason: Option<String>` written from a detached background
+    /// task that has no `AppState`/`Catalog` to translate through. Before
+    /// this, `app/sync.rs`'s own `smart_pull_skip_reason_text` wrote
+    /// hard-coded English straight into that field — untranslated even in
+    /// the Japanese UI, since `view.rs`'s `skip_reason_display` only ever
+    /// recognised a `retry:` code and fell through to the stored value
+    /// verbatim for anything else.
+    pub fn code(&self) -> &'static str {
+        match self {
+            SmartPullSkipReason::Deselected => "skip:deselected",
+            SmartPullSkipReason::NoUpstream => "skip:no_upstream",
+            SmartPullSkipReason::Conflict => "skip:conflict",
+            SmartPullSkipReason::MissingStatus => "skip:missing_status",
+            SmartPullSkipReason::ProjectNotFound => "skip:project_not_found",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        match code {
+            "skip:deselected" => Some(Self::Deselected),
+            "skip:no_upstream" => Some(Self::NoUpstream),
+            "skip:conflict" => Some(Self::Conflict),
+            "skip:missing_status" => Some(Self::MissingStatus),
+            "skip:project_not_found" => Some(Self::ProjectNotFound),
+            _ => None,
+        }
+    }
 }
 
 /// Pre-execution plan for a Smart Pull operation.
@@ -569,6 +599,37 @@ mod tests {
                 .as_deref()
                 .and_then(RetryExclusionReason::from_code),
             Some(reason)
+        );
+    }
+
+    /// Task 144 §3: `SmartPullSkipReason`'s own `code()`/`from_code()`
+    /// pair, the same stable-code round trip the test above already
+    /// covers for `RetryExclusionReason` — every variant's code resolves
+    /// back to itself, and no variant's code collides with another's.
+    #[test]
+    fn every_smart_pull_skip_reason_code_round_trips() {
+        let all = [
+            SmartPullSkipReason::Deselected,
+            SmartPullSkipReason::NoUpstream,
+            SmartPullSkipReason::Conflict,
+            SmartPullSkipReason::MissingStatus,
+            SmartPullSkipReason::ProjectNotFound,
+        ];
+        let mut codes = std::collections::HashSet::new();
+        for reason in &all {
+            assert!(
+                codes.insert(reason.code()),
+                "duplicate code: {}",
+                reason.code()
+            );
+            assert_eq!(
+                SmartPullSkipReason::from_code(reason.code()),
+                Some(reason.clone())
+            );
+        }
+        assert_eq!(
+            SmartPullSkipReason::from_code("retry:project_path_missing"),
+            None
         );
     }
 
