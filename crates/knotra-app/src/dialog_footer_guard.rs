@@ -317,13 +317,27 @@ fn every_dialogs_footer_action_stays_inside_the_window_at_every_zoom_and_size() 
 
 /// Task 143 §3's own named case, standing alone, at the one combination
 /// Review 347 W2 actually reports: "Get latest safely's plan" at 150%
-/// zoom in an 800×600 window. Proven to fail against the pre-fix body
-/// construction and pass against this commit's by actually reverting
+/// zoom in an 800×600 window.
+///
+/// This test, run through the real `app_view`/`Dialog` host, **passes
+/// against both the fix and a reverted pre-fix `overlay.rs`** — reverting
 /// `overlay.rs`'s body/content construction to the old
-/// `BODY_MAX_HEIGHT`/no-outer-bound shape (a plain, temporary `Edit`
+/// `BODY_MAX_HEIGHT`/no-outer-bound shape (a plain, temporary `Edit`,
 /// restored immediately after — never `git stash`/`reset` in this shared
-/// checkout) and running this exact test both ways; see the review
-/// request for the two transcripts.
+/// checkout) and rerunning it still reports the button inside the window.
+/// The Dialog host's own centering measured the button at `height: 0.0`
+/// in that configuration during this investigation — a degenerate,
+/// unrelated layout result this guard's bounds check cannot distinguish
+/// from "really fits" — so this test cannot be trusted to prove the fix by
+/// itself; it stays only as app-level coverage that the real mounting path
+/// still resolves this id. The actual before/after proof — the one
+/// mechanism this task changes, `surface()`'s own body/content
+/// construction, isolated from the Dialog host — is
+/// `footer_stays_inside_window_height_regardless_of_body_length` in
+/// `knotra-ui/src/widget/overlay.rs`'s own test module: reverted, it fails
+/// at `window_height: 400.0` with the footer's bottom at `531.4`; restored,
+/// it passes at every one of its four window heights. See the review
+/// request for both transcripts.
 #[test]
 fn get_latest_safely_plan_start_button_stays_inside_the_window_at_150_percent_800x600() {
     let mut state = case_get_latest_safely_plan();
