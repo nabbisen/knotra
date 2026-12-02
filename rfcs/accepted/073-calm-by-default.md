@@ -265,3 +265,88 @@ checklist.
 3. **D6:** keep the labelled command palette in the header (recommended, as today), or move it
    to the Settings screen and the shortcut only.
 4. **D17:** five minutes on your Windows machine, when stage 5 asks.
+
+## Amendment A8 (proposed 2026-12-03) - one name for each thing
+
+The owner, 2026-12-03, to Review 347 §5's decision 2: "Agreed. Proceed." This amendment writes
+it down. **Accepting it accepts the texts below.**
+
+### Why
+
+D14 gave each **action** one name. Review 347 W5 found the same problem in **states, results
+and screens**:
+
+- one failed Get latest is "Needs help", "need help", "failed" and "Partial";
+- the history is "History", "What happened" and "Operation log";
+- a project with no remote has three wordings;
+- knotra's list is both 一覧 and リスト.
+
+The glossary (`docs/src/reference/glossary.md`) was meant to hold these names, and the screens
+have drifted from it. It has drifted itself, too: line 10 says Unknown means "Status read failed",
+which RFC-032 R5 forbids.
+
+### D19. A project's status and an operation's result never share a word
+
+- **A project's status** keeps RFC-032's groups: **Needs help**, **In progress**, **All set**.
+- **An operation's result**, per project, is one of three, everywhere it appears (Get latest's
+  rows and summary, the activity strip, History, the ready check, Change work area):
+
+| Result | English | Japanese |
+|---|---|---|
+| it worked | Done | 完了 |
+| it did not | Failed | 失敗 |
+| not attempted | Skipped | スキップ |
+
+- **A whole run's result**, in History: **Done**, **Some failed** (「一部失敗」), **Failed**,
+  **Rolled back**, **Rollback failed**. Today's "Partial" goes.
+- So Get latest's summary reads "6 done. 1 failed. 13 skipped." / 「6 件完了。1 件失敗。13 件スキップ。」,
+  and the strip reads "Get latest: 6 done, 1 failed, 13 skipped" / 「最新を取得: 6 件完了、1 件失敗、
+  13 件スキップ」.
+
+### D20. One name for each screen and each thing
+
+| Thing | English | Japanese | Replaces |
+|---|---|---|---|
+| The history screen: tab, heading, guide | History | 履歴 | heading "What happened" / 「実行内容」 |
+| Its setting | History size | 履歴の保存件数 | "Operation log size" / 「操作ログの保持数」 |
+| A project's remote | Shared source | 共有元 | "update source" / 「更新元」, 「更新の取得元」, "nowhere to get updates from" |
+| No remote | No shared source is set. | 共有元が設定されていません。 | the three wordings above |
+| knotra's list of projects | the list | 一覧 | 「リスト」 |
+| A conflict, as a project's state | Needs a choice | 選択が必要 | "A resolution choice is needed" / 「解決方法を選ぶ必要があります」 |
+| Its next state (RFC-077) | Ready to finish | 仕上げ待ち | — |
+| The action that opens the sheet, and its title | Resolve | 解決 | "Choose resolution" / 「解決方法を選ぶ」 |
+| Stopping it | Stop resolving | 解決を中断 | "Stop this fix attempt" / 「この修正を中断」, "fix attempt" |
+
+D14's rule carries over: "Check" still means only "check for updates", which is why D21 does not
+say "checking".
+
+### D21. A project not yet read is not counted as needing help (changes RFC-032 R5)
+
+- **Today:** while knotra starts, every project sits under Needs help, with the red alert sign and
+  "Project status is not known yet". RFC-032 R5 put Unknown there; RFC-071 D3 gave that group the
+  danger tone.
+- **Now:** a project whose status has not been read yet goes in its own group, **Loading** /
+  「読み込み中」, first in the list, with a calm sign (`info` tone, a neutral symbol). Its row reads
+  "Status not loaded yet" / 「状態を読み込み中です」.
+  - The group appears only while it has a project in it.
+  - It is not counted in any status chip.
+- **A status that could not be read** (a read error, a missing folder) stays under Needs help, as
+  today: that does need the user.
+
+### D22. The glossary is the source, and a test keeps it
+
+- `glossary.md`'s table gains a column with each term's catalog key, and holds every name in D19
+  and D20.
+- **A test** reads the glossary and fails when a term's English text differs from its catalog
+  entry. The Japanese text is checked against a second column.
+- The guide's pages use the same words. The handoff greps `docs/` and `README.md` for every
+  replaced word, and lists each change.
+
+### Requirements for A8
+
+- R8. Every text in D19–D21, exact, in both catalogs. The old keys go (the unused-key test).
+- R9. D21's group: a view test at start-up (all loading), part-way, and done. The chips' counts
+  are tested.
+- R10. D22's test, shown failing on one changed term.
+- R11. Before/after captures, settings A and B, of each screen D19–D21 changes, under the GUI
+  rules and Task 142 §5's privacy rules.
