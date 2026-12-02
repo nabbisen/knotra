@@ -1,4 +1,4 @@
-name: Advisories
+name: Dependencies
 
 on:
   push:
@@ -8,14 +8,14 @@ on:
       - Cargo.toml
       - "**/Cargo.toml"
       - deny.toml
-      - .github/workflows/advisories.yaml
+      - .github/workflows/dependencies.yaml
   pull_request:
     paths:
       - Cargo.lock
       - Cargo.toml
       - "**/Cargo.toml"
       - deny.toml
-      - .github/workflows/advisories.yaml
+      - .github/workflows/dependencies.yaml
   # Advisories are published against crates we already depend on, with no
   # change on our side, so a schedule catches what a push-triggered run
   # cannot. GitHub disables scheduled workflows in a public repository after
@@ -33,27 +33,38 @@ env:
   TOOLCHAIN: "1.95"
 
 jobs:
-  # release.yaml's own `advisories` job duplicates this one exactly
+  # release.yaml's own `dependencies` job duplicates this one exactly
   # (checkout, presence check, toolchain, cargo-deny cache/install, scan) -
   # duplicated rather than shared as a reusable workflow (RFC-060 non-goal).
   # Review 201 F2 is what happens when only one copy is updated: change both
   # together whenever either changes.
-  advisories:
+  dependencies:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       # cargo-deny's own settings default to permissive: `unsound`'s default
-      # scope is direct dependencies only, and 661 of knotra's 676 external
-      # packages are transitive. A missing key is a silent hole, not a
-      # visible error — checking values cannot catch it, only checking that
-      # every key in [advisories] is present can. A commented-out key must
-      # not satisfy this.
-      - name: Check deny.toml declares every advisory class
+      # scope is direct dependencies only, and most of knotra's external
+      # packages are transitive; an empty [licenses] allow list, or a
+      # missing [sources] key, is accepted silently rather than refused. A
+      # missing key is a silent hole, not a visible error — checking values
+      # cannot catch it, only checking that every key this task 139 added is
+      # present can. A commented-out key must not satisfy this.
+      - name: Check deny.toml declares every check's own keys
         run: |
           missing=0
           for key in yanked unmaintained unsound unused-ignored-advisory; do
             grep -Eq "^[[:space:]]*${key}[[:space:]]*=" deny.toml || { echo "::error::deny.toml is missing [advisories] ${key}"; missing=1; }
+          done
+          if ! awk '/^\[licenses\]/{f=1;next} /^\[/{f=0} f' deny.toml | grep -Eq "^[[:space:]]*allow[[:space:]]*="; then
+            echo "::error::deny.toml is missing [licenses] allow"
+            missing=1
+          fi
+          for key in unknown-registry unknown-git; do
+            if ! awk '/^\[sources\]/{f=1;next} /^\[/{f=0} f' deny.toml | grep -Eq "^[[:space:]]*${key}[[:space:]]*="; then
+              echo "::error::deny.toml is missing [sources] ${key}"
+              missing=1
+            fi
           done
           [ "$missing" -eq 0 ]
 
@@ -78,8 +89,9 @@ jobs:
         if: steps.cache-cargo-deny.outputs.cache-hit != 'true'
         run: cargo install --locked cargo-deny --version 0.20.2
 
-      # `--config` is a top-level flag in 0.20.2, not a `check` flag. The
-      # default deny.toml at the repository root needs neither it nor a
+      # No single check is named: advisories, bans, licenses and sources all
+      # run. `--config` is a top-level flag in 0.20.2, not a `check` flag.
+      # The default deny.toml at the repository root needs neither it nor a
       # non-default `--manifest-path`; both are named here for clarity.
-      - name: Check advisories
-        run: cargo +1.95 deny --manifest-path Cargo.toml check advisories
+      - name: Check dependencies
+        run: cargo +1.95 deny --manifest-path Cargo.toml check

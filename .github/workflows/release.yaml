@@ -3,7 +3,7 @@ name: Release
 # Pushing a version tag produces the whole release. `notes` first checks
 # that the tag matches the crates' version, so a mistagged commit publishes
 # nothing anywhere (RFC-063 A1); it then extracts the notes while
-# `advisories` runs in parallel. Every platform is built and archived, and
+# `dependencies` runs in parallel. Every platform is built and archived, and
 # only once all three have succeeded does `publish` create the GitHub
 # Release with all three archives attached at once - a platform failure
 # means no release at all, rather than a partial one missing a binary
@@ -16,7 +16,7 @@ on:
     tags:
       - "[0-9]+.[0-9]+.[0-9]+"
       - "[0-9]+.[0-9]+.[0-9]+-*"
-  # A dispatched run exercises notes, advisories, and build - producing
+  # A dispatched run exercises notes, dependencies, and build - producing
   # downloadable artifacts - and skips publish, so the whole flow can be
   # verified without creating a public release.
   workflow_dispatch:
@@ -135,23 +135,33 @@ jobs:
           name: release-notes
           path: notes.md
 
-  advisories:
-    name: Advisories
+  dependencies:
+    name: Dependencies
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      # Mirrors advisories.yaml's own gate exactly: checkout, presence check,
-      # toolchain, cargo-deny cache/install, scan (RFC-060 D2). Duplicated
-      # rather than shared as a reusable workflow (RFC-060 non-goal) - Review
-      # 201 F2 is what happens when only one copy is updated, so change both
-      # together whenever either changes.
-      - name: Check deny.toml declares every advisory class
+      # Mirrors dependencies.yaml's own gate exactly: checkout, presence
+      # check, toolchain, cargo-deny cache/install, scan (RFC-060 D2).
+      # Duplicated rather than shared as a reusable workflow (RFC-060
+      # non-goal) - Review 201 F2 is what happens when only one copy is
+      # updated, so change both together whenever either changes.
+      - name: Check deny.toml declares every check's own keys
         run: |
           missing=0
           for key in yanked unmaintained unsound unused-ignored-advisory; do
             grep -Eq "^[[:space:]]*${key}[[:space:]]*=" deny.toml || { echo "::error::deny.toml is missing [advisories] ${key}"; missing=1; }
+          done
+          if ! awk '/^\[licenses\]/{f=1;next} /^\[/{f=0} f' deny.toml | grep -Eq "^[[:space:]]*allow[[:space:]]*="; then
+            echo "::error::deny.toml is missing [licenses] allow"
+            missing=1
+          fi
+          for key in unknown-registry unknown-git; do
+            if ! awk '/^\[sources\]/{f=1;next} /^\[/{f=0} f' deny.toml | grep -Eq "^[[:space:]]*${key}[[:space:]]*="; then
+              echo "::error::deny.toml is missing [sources] ${key}"
+              missing=1
+            fi
           done
           [ "$missing" -eq 0 ]
 
@@ -172,12 +182,14 @@ jobs:
         if: steps.cache-cargo-deny.outputs.cache-hit != 'true'
         run: cargo install --locked cargo-deny --version 0.20.2
 
-      - name: Check advisories
-        run: cargo +1.95 deny --manifest-path Cargo.toml check advisories
+      # No single check is named: advisories, bans, licenses and sources all
+      # run.
+      - name: Check dependencies
+        run: cargo +1.95 deny --manifest-path Cargo.toml check
 
   build:
     name: ${{ matrix.name }}
-    needs: [notes, advisories]
+    needs: [notes, dependencies]
     runs-on: ${{ matrix.os }}
     strategy:
       # One platform failing should not hide whether the others work.
@@ -303,7 +315,7 @@ jobs:
     name: Publish release
     needs: build
     runs-on: ubuntu-latest
-    # A dispatched run (no tag) produces artifacts from notes/advisories/build
+    # A dispatched run (no tag) produces artifacts from notes/dependencies/build
     # for inspection and stops here - it never creates a release. Only a real
     # tag push publishes.
     if: github.event_name == 'push'
