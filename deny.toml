@@ -25,3 +25,61 @@ ignore = [
   { id = "RUSTSEC-2026-0371", reason = "zbus_names 4.3.2, unmaintained: merged into zbus 6. Same path and retirement as RUSTSEC-2026-0370." },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive 5.10.1, unmaintained: merged into zbus 6. Build-time proc-macro, same path and retirement as RUSTSEC-2026-0370." },
 ]
+
+[licenses]
+# Allow exactly what the graph uses today (measured with `cargo deny list -l
+# license`), nothing broader. A dependency arriving under a licence not
+# already here fails the check instead of shipping silently.
+#
+# MPL-2.0 is allowed by the owner's decision (Review 343, 2026-12-02):
+# option-ext and uluru are both under it. MPL-2.0's own copyleft is
+# file-level, and neither crate is modified here, only used as published.
+#
+# GPL-2.0-only is deliberately not in this list. self_cell is the one crate
+# offering it, as the alternative side of "Apache-2.0 OR GPL-2.0-only" --
+# with GPL-2.0-only absent, cargo-deny resolves self_cell through its
+# Apache-2.0 side instead, which is already allowed below.
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+# The default (0.8): how closely a crate's own licence *text* must match the
+# canonical SPDX text before cargo-deny trusts its own detection over the
+# crate's declared `license` field. Not lowered -- a weaker match would let
+# a licence confusable with an allowed one (e.g. a GPL variant worded close
+# to MPL-2.0) pass unnoticed.
+confidence-threshold = 0.8
+
+[sources]
+# Every one of the 685 lockfile entries comes from crates.io today (`cargo
+# deny check sources` already passes this). Denying anything else means a
+# dependency silently gaining an unreviewed registry or git source fails the
+# check, rather than being trusted by cargo's own default of allowing any
+# source it can fetch.
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[bans]
+# Wildcards are denied by default. knotra's own workspace crates
+# (knotra-ui, knotra-vcs) are path dependencies, but each already carries an
+# explicit version (Cargo.toml's own workspace.dependencies, e.g. `version =
+# "0.37.0"`), not a `*` requirement -- so denying wildcards finds none of
+# them, and `allow-wildcard-paths` is not needed.
+wildcards = "deny"
+# A warning, not a failure: the 46 duplicate-version pairs come from
+# upstream crates' own differing requirements (iced's dependency tree,
+# mainly), not from anything knotra's own Cargo.toml chooses, so there is
+# nothing here for knotra to fix by changing a dependency line.
+multiple-versions = "warn"
