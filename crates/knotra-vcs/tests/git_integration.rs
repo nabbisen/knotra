@@ -57,9 +57,24 @@ fn nonexistent_global_gitconfig() -> PathBuf {
 /// `GIT_EDITOR` wrote the commit message while a *different* stub set via
 /// both `VISUAL` and `EDITOR` was never invoked, git 2.55.0), so setting
 /// `GIT_EDITOR` alone is sufficient.
+/// Task 146: `-c core.autocrlf=false` goes first, ahead of `args` — a CLI
+/// `-c` wins over every other config source in git's own precedence order
+/// (env-injected `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n` included, which
+/// `GIT_CONFIG_NOSYSTEM`/a nonexistent `GIT_CONFIG_GLOBAL` do not touch —
+/// both only block *file*-based config). Found on windows-latest CI: a
+/// text file written with a bare `\n` round-tripped through
+/// `commit`/`merge --abort` came back `git status --short`-dirty, the
+/// well-known effect of a CRLF-converting checkout on a repo whose blobs
+/// hold LF — reproduced locally by injecting `core.autocrlf=true` the same
+/// way a CI image's own ambient git config could. The new §3(h) tests this
+/// task adds are the first in this file to compare `git status --short`
+/// byte-for-byte before and after an operation, so no earlier test ever
+/// exercised this gap.
 fn git_command(args: &[&str], cwd: &Path) -> Command {
     let mut cmd = Command::new("git");
-    cmd.args(args)
+    cmd.arg("-c")
+        .arg("core.autocrlf=false")
+        .args(args)
         .current_dir(cwd)
         .env("GIT_CONFIG_GLOBAL", nonexistent_global_gitconfig())
         .env("GIT_CONFIG_NOSYSTEM", "1")
