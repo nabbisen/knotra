@@ -266,10 +266,10 @@ checklist.
    to the Settings screen and the shortcut only.
 4. **D17:** five minutes on your Windows machine, when stage 5 asks.
 
-## Amendment A8 (proposed 2026-12-03) - one name for each thing
+## Amendment A8 (accepted 2026-12-03) - one name for each thing
 
 The owner, 2026-12-03, to Review 347 §5's decision 2: "Agreed. Proceed." This amendment writes
-it down. **Accepting it accepts the texts below.**
+it down. **Accepted by the owner on 2026-12-03 ("Accepted."), with the texts below.**
 
 ### Why
 

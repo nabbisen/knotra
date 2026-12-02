@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Priority | High - a user doing the right thing reaches a dead end, and the one prominent action left throws their work away (Review 347 W1) |
 | Effort | Medium - one status distinction, one end state for the Resolve sheet, one guide page |
 | Target | 0.38.0 |
-| Decided by | project owner, 2026-12-03 - "Agreed. Proceed." to Review 347 §5's decision 1: knotra shows how to finish, and does not commit |
+| Decided by | project owner, 2026-12-03 - "Agreed. Proceed." to Review 347 §5's decision 1 (knotra shows how to finish, and does not commit); then "Accepted.", with the texts in D2 and D4 |
 | Depends on | Task 146 (Stop runs the right command for each operation, and knotra knows which operation is in progress) |
 | Related files | `crates/knotra-vcs/src/vcs/git.rs` (`read_conflict_cli`, `list_conflicted_files`), `crates/knotra-app/src/state/conflict_ops.rs`, `crates/knotra-app/src/app/background/conflict.rs`, `crates/knotra-app/src/view/overlays/conflict.rs`, `crates/knotra-app/src/state/dashboard.rs`, `crates/knotra-ui/src/i18n.rs`, a new `docs/src/guide/resolve_conflicts.md` |
 | Related | RFC-026 (the Resolve sheet's contract), RFC-033 item 4 (focus entry), RFC-045 (Jujutsu guidance), RFC-032 (the dashboard's tiers), Review 347 W1 and §5 |
@@ -162,7 +162,6 @@ If users ask for it later, it can be its own RFC.
 
 One stage, after Task 146 lands. One handoff, at `rfcs/handoffs/077-…/`.
 
-## Open question for the owner
+## Owner decision
 
-None. Decision 1 is taken; this RFC writes it down. **Accepting it** accepts the texts in D2 and
-D4.
+Accepted on 2026-12-03 ("Accepted."), with the texts in D2 and D4.
