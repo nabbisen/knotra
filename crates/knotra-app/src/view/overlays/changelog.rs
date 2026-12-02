@@ -47,7 +47,7 @@ use iced::{
 
 use knotra_ui::widget::{
     Tokens, ghost_control, ghost_control_maybe, guided_field_focused,
-    overlay::{OverlayWidth, surface},
+    overlay::{OverlayWidth, SurfaceSize, surface},
     reasoned_control_maybe, style,
 };
 
@@ -182,7 +182,10 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
     knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            OverlayWidth::Large.resolve(state.window_width),
+            SurfaceSize {
+                width: OverlayWidth::Large.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             state.t("plain.changelog.title"),
             close_msg,
             crate::view::ids::changelog::close(),

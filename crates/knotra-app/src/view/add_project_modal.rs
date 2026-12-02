@@ -17,7 +17,7 @@ use iced::{
 
 use knotra_ui::widget::{
     checkbox_control, ghost_control, guided_field_focused,
-    overlay::{OverlayWidth, surface},
+    overlay::{OverlayWidth, SurfaceSize, surface},
     reasoned_control_maybe, strong, style,
 };
 
@@ -569,7 +569,10 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     Some(knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            overlay_width.resolve(state.window_width),
+            SurfaceSize {
+                width: overlay_width.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             state.t("plain.add_project.title"),
             Some(Message::Workspace(WorkspaceMessage::AddProjectCancelled)),
             crate::view::ids::add_project::close(),

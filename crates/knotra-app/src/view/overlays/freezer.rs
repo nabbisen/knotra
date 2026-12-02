@@ -18,7 +18,7 @@ use iced::{
 use knotra_ui::widget::{
     Tokens, Tone, body_badge_diameter, ghost_control, ghost_control_maybe, guided_field_focused,
     list,
-    overlay::{OverlayWidth, surface},
+    overlay::{OverlayWidth, SurfaceSize, surface},
     primary_control_maybe, reasoned_control_maybe, status_badge, status_symbol, style,
 };
 use knotra_vcs::model::operation::{FreezeBlocker, FreezeNote, FreezeOutcome};
@@ -502,7 +502,10 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
     knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            OverlayWidth::Large.resolve(state.window_width),
+            SurfaceSize {
+                width: OverlayWidth::Large.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             state.t("plain.save_release_point"),
             close_msg,
             crate::view::ids::freezer::close(),

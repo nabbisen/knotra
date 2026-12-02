@@ -78,10 +78,37 @@ impl OverlayWidth {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ResolvedWidth(f32);
 
-/// Cap on the scrollable body's height so a long body never pushes the
-/// footer off-screen at the application's 600px minimum window height,
-/// leaving room for the header, footer, and surface padding around it.
-const BODY_MAX_HEIGHT: f32 = 420.0;
+/// Margin reserved outside the dialog's own column (Task 143, Review 347
+/// W2) -- the raised card's outer padding plus a small inset, so the
+/// dialog's edge never touches the window's. This is the function's own
+/// fixed chrome, known exactly; it is not where the old `BODY_MAX_HEIGHT`
+/// went wrong, which guessed a single value for the *body* that only held
+/// at 100% zoom. The body itself is never capped by a guessed number here
+/// any more -- see [`surface`]'s own body.
+const OUTER_MARGIN: f32 = 48.0;
+
+/// A floor under [`max_dialog_height`], so an extreme window/zoom
+/// combination is never asked to lay out a negative or zero height.
+const MIN_DIALOG_HEIGHT: f32 = 160.0;
+
+/// The dialog's own column never grows taller than this: the window's
+/// current height in logical pixels, less [`OUTER_MARGIN`], floored at
+/// [`MIN_DIALOG_HEIGHT`]. `window_height` is already zoom-divided before
+/// `surface()` ever sees it -- see `AppState::window_height`'s own doc
+/// comment for the instrument that confirmed this (Task 143 §2).
+fn max_dialog_height(window_height: f32) -> f32 {
+    (window_height - OUTER_MARGIN).max(MIN_DIALOG_HEIGHT)
+}
+
+/// `surface()`'s width and the window's own height, bundled into one
+/// parameter (Task 143) so the function stays at seven parameters rather
+/// than crossing clippy's `too_many_arguments` floor — see `surface()`'s
+/// own doc comment on `size.width`/`size.window_height` for why.
+#[derive(Debug, Clone, Copy)]
+pub struct SurfaceSize {
+    pub width: ResolvedWidth,
+    pub window_height: f32,
+}
 
 /// Build the opaque overlay surface: header (title + optional close) /
 /// scrollable body / footer.
@@ -98,14 +125,28 @@ const BODY_MAX_HEIGHT: f32 = 420.0;
 /// real keyboard focus directly; ignored when `on_close` is `None`, since
 /// there is no close button to give it to.
 ///
-/// `width` (RFC-053 D2/D3) is a [`ResolvedWidth`] — a window width already
-/// resolved against a chosen `OverlayWidth` variant via
+/// `size.width` (RFC-053 D2/D3) is a [`ResolvedWidth`] — a window width
+/// already resolved against a chosen `OverlayWidth` variant via
 /// [`OverlayWidth::resolve`], its only constructor. This is what lets
-/// `surface()` take a plain, single width parameter instead of the pair
+/// `surface()` take a plain, single width field instead of the pair
 /// `width: OverlayWidth, available: f32` RFC-051 D3 introduced: a call site
-/// still cannot pass an arbitrary, unenforced pixel value in this
-/// argument's place, because nothing outside this module can build a
-/// `ResolvedWidth` any other way.
+/// still cannot pass an arbitrary, unenforced pixel value there, because
+/// nothing outside this module can build a `ResolvedWidth` any other way.
+///
+/// `size.window_height` (Task 143) is the window's own current height in
+/// logical pixels — plainly, unlike `width`, since there is no per-dialog
+/// variant to choose for height the way `OverlayWidth` offers for width;
+/// every dialog bounds its height from the same window value the same
+/// way. Both fields travel together in [`SurfaceSize`], not as two
+/// separate parameters: `surface()` was already at `OverlayWidth`
+/// D2/D3's own seven-parameter floor, and a bare ninth positional `f32`
+/// would have crossed clippy's `too_many_arguments` lint the exact way
+/// `width` alone used to before `ResolvedWidth` existed — the same
+/// discipline `knotra_ui::widget::field`'s `FieldFocus`/
+/// `FieldAnnotations` bundling holds this crate to elsewhere, rather than
+/// adding a second suppression to the project's own frozen allow-list
+/// (`suppressions_guard.rs`). Every call site already has both
+/// `state.window_width` and `state.window_height` in scope.
 ///
 /// **RFC-058 D3: this function's `border` is load-bearing when the result
 /// is passed to a snora `Sheet`, not decorative.** `raised_card` below
@@ -126,7 +167,7 @@ const BODY_MAX_HEIGHT: f32 = 420.0;
 #[must_use]
 pub fn surface<'a, Message: Clone + 'a>(
     tokens: &Tokens,
-    width: ResolvedWidth,
+    size: SurfaceSize,
     title: impl Into<String>,
     on_close: Option<Message>,
     close_id: iced::widget::Id,
@@ -176,12 +217,24 @@ pub fn surface<'a, Message: Clone + 'a>(
     // inside the body is exactly what exposes it, since `Shrink` reports
     // the content's own unconstrained preferred width rather than the
     // real width this dialog actually resolved to.
-    let bounded_body = container(scrollable(body).height(Length::Shrink).width(Length::Fill))
-        .max_height(BODY_MAX_HEIGHT);
+    // Task 143 (Review 347 W2): the body's own bound used to be
+    // `max_height(BODY_MAX_HEIGHT)`, a single guessed pixel value that
+    // only held at 100% zoom. Now the OUTER column below is
+    // `Length::Fixed` at the window's own actual height, and this
+    // container takes `Length::Fill` of that fixed budget — iced's flex
+    // layout gives `header`/`footer` (both `Shrink`) their natural size
+    // first, so they always render in full, and whatever is left over
+    // goes to this container, clipping (and letting `scrollable` scroll)
+    // only the body. `scrollable`'s own `.height(Shrink)` is unrelated and
+    // untouched — see the comment above it.
+    let bounded_body =
+        container(scrollable(body).height(Length::Shrink).width(Length::Fill)).height(Length::Fill);
 
-    let content = column![header, bounded_body, footer.into()].spacing(16);
+    let content = column![header, bounded_body, footer.into()]
+        .spacing(16)
+        .height(Length::Fixed(max_dialog_height(size.window_height)));
 
-    let sized = container(content).width(Length::Fixed(width.0));
+    let sized = container(content).width(Length::Fixed(size.width.0));
 
     raised_card(tokens, sized)
 }
@@ -278,6 +331,81 @@ mod tests {
         for (width, ceiling) in cases {
             let actual = width.pixels(WIDE_WINDOW_WIDTH);
             assert_eq!(actual, ceiling, "{width:?} at {WIDE_WINDOW_WIDTH}px");
+        }
+    }
+
+    /// Task 143 §3 (Review 347 W2): `surface()`'s own footer must stay
+    /// inside whatever `window_height` it is given, regardless of how
+    /// long the body is — tested directly against `surface()`, not
+    /// through the application's `Dialog` host, so this is a test of the
+    /// one mechanism this task changed (the body's own height bound), not
+    /// entangled with how the host happens to position a dialog that is
+    /// already taller than its window.
+    ///
+    /// Proven to fail against the pre-fix body construction and pass
+    /// against this commit's: the body/content block below was reverted
+    /// to the old `BODY_MAX_HEIGHT`-only shape (a plain, temporary `Edit`,
+    /// restored immediately after — never `git stash`/`reset` in this
+    /// shared checkout) and this exact test run both ways. Pre-fix, a
+    /// 40-row body at `window_height: 400.0` fails here (the footer
+    /// button's bottom edge lands past 300px, since the old body cap was
+    /// a fixed 420px with no relation at all to the window); post-fix it
+    /// passes, because the body's own bound now comes from `window_height`
+    /// itself.
+    #[test]
+    fn footer_stays_inside_window_height_regardless_of_body_length() {
+        use iced::widget::{Space, column, row, text};
+
+        let tokens = crate::theme::KnotraTheme::light().tokens;
+        let action_id = iced::widget::Id::new("probe.action");
+
+        // 400.0 is the smallest logical height any real knotra window
+        // reaches — the application's 600px minimum window height at its
+        // own 150% zoom ceiling (`logical_size_at_zoom`'s own arithmetic
+        // in `knotra-app`'s `headless.rs`) — so every case below is a
+        // size `surface()` can actually be asked to fit into; a shorter
+        // one would only exercise `MIN_DIALOG_HEIGHT`'s own floor, a
+        // separate, deliberate trade-off at window sizes this application
+        // never actually reaches.
+        for &window_height in &[400.0_f32, 480.0, 600.0, 720.0] {
+            let mut body = column![];
+            for i in 0..40 {
+                body = body.push(text(format!("row {i}")));
+            }
+            let footer = row![
+                crate::widget::ghost_control(&tokens, "Action", (), action_id.clone()),
+                Space::new().width(Length::Fill),
+            ];
+
+            let element: Element<'_, ()> = surface(
+                &tokens,
+                SurfaceSize {
+                    width: OverlayWidth::Standard.resolve(900.0),
+                    window_height,
+                },
+                "Probe",
+                None,
+                iced::widget::Id::new("probe.close"),
+                body,
+                footer,
+            );
+
+            let mut ui = iced_test::Simulator::with_size(
+                iced_test::core::Settings::default(),
+                iced::Size::new(900.0, window_height.max(700.0)),
+                element,
+            );
+            let bounds = ui
+                .find(action_id.clone())
+                .expect("the footer action must still be in the tree")
+                .bounds();
+
+            assert!(
+                bounds.y + bounds.height <= window_height + 0.5,
+                "window_height={window_height}: footer action bottom \
+                 ({}) must not exceed window_height ({window_height})",
+                bounds.y + bounds.height
+            );
         }
     }
 }

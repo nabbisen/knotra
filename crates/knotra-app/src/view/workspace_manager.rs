@@ -13,7 +13,7 @@ use iced::{
 
 use knotra_ui::widget::{
     danger_control_maybe, guided_field_focused,
-    overlay::{OverlayWidth, surface},
+    overlay::{OverlayWidth, SurfaceSize, surface},
     primary_control_maybe, secondary_control,
 };
 
@@ -151,7 +151,10 @@ fn workspace_name_dialog<'a>(state: &'a AppState, dialog: NameDialog<'a>) -> Ele
     knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            OverlayWidth::Standard.resolve(state.window_width),
+            SurfaceSize {
+                width: OverlayWidth::Standard.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             title,
             Some(Message::Workspace(cancel)),
             crate::view::ids::workspace_manager::close(),
@@ -235,7 +238,10 @@ fn delete_dialog<'a>(
     knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            OverlayWidth::Standard.resolve(state.window_width),
+            SurfaceSize {
+                width: OverlayWidth::Standard.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             state.t("workspace.delete.title"),
             Some(Message::Workspace(
                 WorkspaceMessage::DeleteWorkspaceCancelled,

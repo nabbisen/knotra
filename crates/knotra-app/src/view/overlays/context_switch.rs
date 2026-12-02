@@ -19,7 +19,7 @@ use iced::{
 
 use knotra_ui::widget::{
     Tone, body_badge_diameter, ghost_control, guided_field_entry, list,
-    overlay::{OverlayWidth, surface},
+    overlay::{OverlayWidth, SurfaceSize, surface},
     reasoned_control_maybe, status_badge, status_symbol, style,
 };
 use knotra_vcs::ContextTarget;
@@ -387,7 +387,10 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
     knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            OverlayWidth::Large.resolve(state.window_width),
+            SurfaceSize {
+                width: OverlayWidth::Large.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             state.t("plain.change_work_area"),
             close_msg,
             crate::view::ids::context_switch::close(),

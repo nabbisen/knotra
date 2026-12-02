@@ -18,7 +18,7 @@ use iced::{
 
 use knotra_ui::widget::{
     NoticeTone, Tokens, Tone, body_badge_diameter, danger_control, ghost_control, list, notice,
-    overlay::{OverlayWidth, surface},
+    overlay::{OverlayWidth, SurfaceSize, surface},
     reasoned_control_maybe, status_badge, status_symbol, style,
 };
 use knotra_vcs::{ProjectId, VcsKind};
@@ -179,7 +179,10 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
         return knotra_ui::widget::focus_by_id_window(
             surface(
                 tokens,
-                OverlayWidth::Large.resolve(state.window_width),
+                SurfaceSize {
+                    width: OverlayWidth::Large.resolve(state.window_width),
+                    window_height: state.window_height,
+                },
                 format!("{} — {}", state.t("plain.resolve.title"), name),
                 close_msg,
                 crate::view::ids::resolve::close(),
@@ -546,7 +549,10 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
             // tool, mark-done or the Jujutsu hint), which need roughly
             // 300px between them; see the Handoff 070 review request for
             // the row arithmetic this floor was set against.
-            OverlayWidth::Large.resolve(state.window_width),
+            SurfaceSize {
+                width: OverlayWidth::Large.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             format!("{} — {}", state.t("plain.resolve.title"), name),
             close_msg,
             crate::view::ids::resolve::close(),

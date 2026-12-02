@@ -21,7 +21,7 @@ use iced::{
 use knotra_ui::widget::{
     SMALL_BUTTON_HEIGHT, Tokens, body_badge_diameter, centered_button_label, current_or_control,
     ghost_control, list,
-    overlay::{OverlayWidth, surface},
+    overlay::{OverlayWidth, SurfaceSize, surface},
     primary_control_maybe, status_badge,
 };
 use knotra_vcs::{
@@ -514,7 +514,10 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
     knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            OverlayWidth::Large.resolve(state.window_width),
+            SurfaceSize {
+                width: OverlayWidth::Large.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             state.t("plain.get_latest"),
             close_msg,
             crate::view::ids::smart_pull::close(),

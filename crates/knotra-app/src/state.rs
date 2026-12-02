@@ -661,6 +661,24 @@ pub struct AppState {
     /// seeded here from the same `INITIAL_WINDOW_SIZE` — the two must never
     /// be set independently, which is what R2's pairing test checks.
     pub window_width: f32,
+    /// The window's current height in logical pixels (Task 143) — the same
+    /// kind of value `window_width` already is, for the same reason: a
+    /// `responsive`-computed height would be unreachable from `update()`
+    /// (the same gap RFC-035/Handoff 028 found for width, which is why
+    /// `window_width` is a real state field rather than `responsive`'s own
+    /// closure argument; see `width_mode.rs`'s module doc for that history).
+    /// `iced::window::resize_events()` already reports a *logical* size —
+    /// confirmed by instrument (Task 143 §2): at 150% zoom, a 1280×720
+    /// physical window resizes to `Size { width: 853.3333, height: 480.0 }`,
+    /// `iced_winit`'s own `to_logical(scale_factor)` conversion already
+    /// dividing out knotra's zoom before `Message::WindowResized` ever
+    /// carries it. So this needs no separate zoom division of its own —
+    /// set on the same line as `window_width`, straight from
+    /// `Message::WindowResized`'s own `size.height`. Used by
+    /// `knotra_ui::widget::overlay::surface` to bound a dialog's body
+    /// height to what the window actually gives it, replacing the fixed
+    /// `BODY_MAX_HEIGHT` constant that only held at 100% zoom.
+    pub window_height: f32,
 }
 
 impl AppState {
@@ -720,6 +738,7 @@ impl AppState {
             window_focus_mode: None,
             width_mode: WidthMode::from_width(INITIAL_WINDOW_SIZE.width),
             window_width: INITIAL_WINDOW_SIZE.width,
+            window_height: INITIAL_WINDOW_SIZE.height,
             paths,
             config,
         }

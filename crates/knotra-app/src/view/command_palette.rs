@@ -16,7 +16,7 @@ use iced::{
 
 use knotra_ui::widget::{
     SMALL_BUTTON_HEIGHT, centered_button_label, list,
-    overlay::{OverlayWidth, surface},
+    overlay::{OverlayWidth, SurfaceSize, surface},
     style, styled_text_input,
 };
 
@@ -105,7 +105,10 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
     knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            OverlayWidth::Standard.resolve(state.window_width),
+            SurfaceSize {
+                width: OverlayWidth::Standard.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             state.t("palette.title"),
             Some(Message::Palette(PaletteMessage::Closed)),
             crate::view::ids::palette::close(),

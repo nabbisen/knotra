@@ -14,7 +14,7 @@ use iced::{
 
 use knotra_ui::widget::{
     danger_control, ghost_control,
-    overlay::{OverlayWidth, surface},
+    overlay::{OverlayWidth, SurfaceSize, surface},
 };
 
 use crate::{
@@ -74,7 +74,10 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     Some(knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
-            OverlayWidth::Small.resolve(state.window_width),
+            SurfaceSize {
+                width: OverlayWidth::Small.resolve(state.window_width),
+                window_height: state.window_height,
+            },
             state.t("plain.remove.title"),
             Some(Message::Workspace(WorkspaceMessage::RemoveProjectCancelled)),
             crate::view::ids::remove_project::close(),

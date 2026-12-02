@@ -313,6 +313,7 @@ fn update_inner(state: &mut AppState, message: Message) -> Task<Message> {
         Message::WindowResized(size) => {
             state.width_mode = WidthMode::from_width(size.width);
             state.window_width = size.width;
+            state.window_height = size.height;
             Task::none()
         }
         // RFC-075 stage 3 Amendment A2 §2 (Review 303 F2): a late `Mouse`
@@ -892,5 +893,9 @@ mod tests {
             state.width_mode,
             crate::view::dashboard::WidthMode::from_width(state.window_width)
         );
+        // Task 143: window_height is set on the same line, for the same
+        // reason window_width is a real state field rather than
+        // `responsive`'s own closure argument.
+        assert_eq!(state.window_height, 700.0);
     }
 }
