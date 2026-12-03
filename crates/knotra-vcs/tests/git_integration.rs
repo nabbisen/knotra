@@ -57,24 +57,30 @@ fn nonexistent_global_gitconfig() -> PathBuf {
 /// `GIT_EDITOR` wrote the commit message while a *different* stub set via
 /// both `VISUAL` and `EDITOR` was never invoked, git 2.55.0), so setting
 /// `GIT_EDITOR` alone is sufficient.
-/// Task 146: `-c core.autocrlf=false` goes first, ahead of `args` — a CLI
-/// `-c` wins over every other config source in git's own precedence order
-/// (env-injected `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n` included, which
-/// `GIT_CONFIG_NOSYSTEM`/a nonexistent `GIT_CONFIG_GLOBAL` do not touch —
-/// both only block *file*-based config). Found on windows-latest CI: a
-/// text file written with a bare `\n` round-tripped through
-/// `commit`/`merge --abort` came back `git status --short`-dirty, the
-/// well-known effect of a CRLF-converting checkout on a repo whose blobs
-/// hold LF — reproduced locally by injecting `core.autocrlf=true` the same
-/// way a CI image's own ambient git config could. The new §3(h) tests this
-/// task adds are the first in this file to compare `git status --short`
-/// byte-for-byte before and after an operation, so no earlier test ever
-/// exercised this gap.
+///
+/// Task 146 correction: an earlier revision of this harness also forced
+/// `-c core.autocrlf=false` here, on the theory that CI injected
+/// `core.autocrlf=true` through `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`. That
+/// was the wrong mechanism — `GIT_CONFIG_NOSYSTEM`/a nonexistent
+/// `GIT_CONFIG_GLOBAL` already resolve `core.autocrlf` to git's built-in
+/// `false` for every command built here, so the `-c` changed nothing, and
+/// windows-latest kept failing identically. The real split: `run_git`
+/// (`knotra-vcs/src/vcs/git.rs`) deliberately does **not** isolate git
+/// config — it must respect a real project's own settings — so on
+/// windows-latest it still reads the system-wide `core.autocrlf=true` that
+/// Git for Windows ships with, and `stop_in_progress`'s abort checks out
+/// `README.md` as CRLF. This harness's own commands, isolated from that
+/// same system config, then compare that CRLF file against the LF blob
+/// under `core.autocrlf=false` and see it as modified — a mismatch between
+/// what the fixture's isolated commands assume and what the unisolated
+/// production path actually does, not a defect in `stop_in_progress`.
+/// Fixed at the source in `init_repo`: `core.autocrlf=false` written to the
+/// fixture's own `.git/config`, which every git invocation reads regardless
+/// of `GIT_CONFIG_NOSYSTEM`/`GIT_CONFIG_GLOBAL` — so the isolated test
+/// commands and the unisolated `run_git` calls now agree.
 fn git_command(args: &[&str], cwd: &Path) -> Command {
     let mut cmd = Command::new("git");
-    cmd.arg("-c")
-        .arg("core.autocrlf=false")
-        .args(args)
+    cmd.args(args)
         .current_dir(cwd)
         .env("GIT_CONFIG_GLOBAL", nonexistent_global_gitconfig())
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -95,10 +101,18 @@ fn git(args: &[&str], cwd: &Path) {
 }
 
 /// Create a minimal git repo with one committed file and return its path.
+///
+/// `core.autocrlf=false` is written here, to the fixture's own local
+/// `.git/config`, not passed as a `-c` flag on this harness's own commands:
+/// a local repo config is read by *every* git invocation against this
+/// directory, including the unisolated `run_git` calls `stop_in_progress`
+/// makes in production code (see `git_command`'s doc comment), so the two
+/// code paths cannot disagree about line endings on any platform.
 fn init_repo(dir: &Path) {
     git(&["init", "-b", "main"], dir);
     git(&["config", "user.email", "test@test.local"], dir);
     git(&["config", "user.name", "Test"], dir);
+    git(&["config", "core.autocrlf", "false"], dir);
     fs::write(dir.join("README.md"), "# test\n").unwrap();
     git(&["add", "README.md"], dir);
     git(&["commit", "-m", "initial"], dir);
