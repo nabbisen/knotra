@@ -144,6 +144,15 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     // could drift apart.
     let close_msg = close_message(state, project_id).map(Message::ConflictOps);
 
+    let operations = operations_for_project(state, project_id);
+    // RFC-077 D1/D2: "Ready to finish" — an operation is in progress, and
+    // the same file list the sheet shows below is empty. Computed from
+    // this phase's own `detail`, so it can never disagree with what the
+    // file list (or its absence) actually shows.
+    let ready_to_finish = git_actions_supported
+        && !operations.is_empty()
+        && detail_for_project(ops, project_id).is_some_and(|d| d.conflicted_files.is_empty());
+
     // RFC-067: the confirmation replaces the whole panel body, including
     // the file-list instruction line above it — that instruction ("Open
     // each file...") describes the step this phase is not in. Both the
@@ -294,16 +303,12 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
             result_col.into()
         }
         _ => {
-            let detail = match &ops.phase {
-                crate::state::conflict_ops::ConflictPhase::Browsing {
-                    project_id: id,
-                    detail,
-                } if id == project_id => Some(detail),
-                _ => ops.cached.get(project_id),
-            };
+            let detail = detail_for_project(ops, project_id);
 
             if let Some(detail) = detail {
-                if detail.conflicted_files.is_empty() {
+                if ready_to_finish {
+                    ready_to_finish_content(state, tokens, operations)
+                } else if detail.conflicted_files.is_empty() {
                     text(state.t("plain.resolve.no_files"))
                         .size(snora::design::style::text::body_size(tokens))
                         .line_height(snora::design::style::text::body_line_height(tokens))
@@ -508,7 +513,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     // one" operation in progress apart from "exactly one".
     let stop_control: Element<'_, Message> =
         if git_actions_supported {
-            let reason = stop_control_reason(state, operations_for_project(state, project_id));
+            let reason = stop_control_reason(state, operations);
             reasoned_control_maybe(
                 tokens,
                 state.t("plain.resolve.stop_attempt"),
@@ -535,13 +540,18 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     ]
     .align_y(Alignment::Center);
 
-    let body = column![
-        text(state.t("plain.resolve.instruction"))
-            .size(snora::design::style::text::body_size(tokens))
-            .line_height(snora::design::style::text::body_line_height(tokens)),
-        content,
-    ]
-    .spacing(14);
+    // RFC-077 D2: "Open each file, choose the final version, then mark it
+    // done." describes a step "Ready to finish" is not in — there is no
+    // file left to choose among.
+    let mut body = column![].spacing(14);
+    if !ready_to_finish {
+        body = body.push(
+            text(state.t("plain.resolve.instruction"))
+                .size(snora::design::style::text::body_size(tokens))
+                .line_height(snora::design::style::text::body_line_height(tokens)),
+        );
+    }
+    let body = body.push(content);
 
     // RFC-075 stage 3 §1/§2: every control that disables itself when
     // pressed joins `reserved` so focus keeps the row it belongs to
@@ -749,17 +759,21 @@ fn jj_finish_hint(state: &AppState, file_path: &str) -> String {
 /// even if it already fetched one (another write could be mid-flight), so
 /// the generic "busy" reason is the honest one. Once idle, `operations`
 /// (fetched alongside the conflict detail — Task 146 §4) decides: exactly
-/// one is enabled; zero or more than one are each their own whole sentence.
+/// one *at a step* is enabled; zero or more than one are each their own
+/// whole sentence; exactly one *between steps* (RFC-077 A1) is its own
+/// sentence too — some of its steps are already committed, so Stop cannot
+/// undo them.
 fn stop_control_reason<'a>(
     state: &'a AppState,
-    operations: &[knotra_vcs::GitOperation],
+    operations: &[knotra_vcs::OperationInProgress],
 ) -> Option<&'a str> {
     if state.operation_interlock.is_busy() {
         return Some(state.t("plain.activity.busy"));
     }
-    match operations.len() {
-        1 => None,
-        0 => Some(state.t("plain.resolve.stop_nothing_in_progress")),
+    match operations {
+        [one] if one.stage == knotra_vcs::OperationStage::AtStep => None,
+        [_one] => Some(state.t("plain.resolve.stop_steps_committed")),
+        [] => Some(state.t("plain.resolve.stop_nothing_in_progress")),
         _ => Some(state.t("plain.resolve.stop_multiple_in_progress")),
     }
 }
@@ -771,7 +785,7 @@ fn stop_control_reason<'a>(
 fn operations_for_project<'a>(
     state: &'a AppState,
     project_id: &ProjectId,
-) -> &'a [knotra_vcs::GitOperation] {
+) -> &'a [knotra_vcs::OperationInProgress] {
     state
         .conflict_ops
         .operations
@@ -793,6 +807,73 @@ fn project_name_for(state: &AppState, id: &ProjectId) -> String {
         .and_then(|ws| ws.projects.iter().find(|p| &p.id == id))
         .map(|p| p.name.clone())
         .unwrap_or_else(|| id.to_string())
+}
+
+/// This phase's own conflict detail for `project_id` — `Browsing`'s own
+/// copy while that is the active phase, `cached` otherwise (Operating and
+/// Done both keep the pre-mutation detail around under the same key, so a
+/// stale read never shows a file that was just marked done). Shared by
+/// `resolve_panel`'s "Ready to finish" check and its file-list fallback
+/// content, which both need the exact same answer to the exact same
+/// question.
+fn detail_for_project<'a>(
+    ops: &'a crate::state::conflict_ops::ConflictOpsState,
+    project_id: &ProjectId,
+) -> Option<&'a knotra_vcs::ProjectConflictDetail> {
+    match &ops.phase {
+        crate::state::conflict_ops::ConflictPhase::Browsing {
+            project_id: id,
+            detail,
+        } if id == project_id => Some(detail),
+        _ => ops.cached.get(project_id),
+    }
+}
+
+/// RFC-077 D2/A1: "Ready to finish"'s own content — the headline, then
+/// either the one operation's finish command and Copy, or (more than one
+/// operation in progress) the same reason `stop_control_reason` would give
+/// for Stop, since knotra cannot guess which command to offer either.
+/// `operations` empty is not reachable here: `resolve_panel` only takes
+/// this branch when it is not.
+fn ready_to_finish_content<'a>(
+    state: &'a AppState,
+    tokens: &Tokens,
+    operations: &[knotra_vcs::OperationInProgress],
+) -> Element<'a, Message> {
+    let mut col = column![
+        text(state.t("plain.resolve.ready_to_finish"))
+            .size(snora::design::style::text::body_size(tokens))
+            .line_height(snora::design::style::text::body_line_height(tokens)),
+    ]
+    .spacing(8);
+
+    match operations {
+        [one] => {
+            let command = one.operation.finish_command();
+            col = col.push(
+                text(command)
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens)),
+            );
+            col = col.push(ghost_control(
+                tokens,
+                state.t("plain.resolve.copy_command"),
+                Message::ConflictOps(ConflictOpsMessage::CopyFinishCommandRequested(
+                    command.to_owned(),
+                )),
+                crate::view::ids::resolve::copy_command(),
+            ));
+        }
+        _ => {
+            col = col.push(
+                text(state.t("plain.resolve.finish_or_stop_multiple_in_progress"))
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens)),
+            );
+        }
+    }
+
+    col.into()
 }
 
 #[cfg(test)]
@@ -961,14 +1042,36 @@ mod tests {
         ));
     }
 
+    fn at_step(op: knotra_vcs::GitOperation) -> knotra_vcs::OperationInProgress {
+        knotra_vcs::OperationInProgress::new(op, knotra_vcs::OperationStage::AtStep)
+    }
+
+    fn between_steps(op: knotra_vcs::GitOperation) -> knotra_vcs::OperationInProgress {
+        knotra_vcs::OperationInProgress::new(op, knotra_vcs::OperationStage::BetweenSteps)
+    }
+
     /// Task 146 §4: exactly one Git operation in progress, idle — "Stop
     /// this fix attempt" can be pressed.
     #[test]
     fn stop_control_reason_is_none_with_exactly_one_operation_in_progress() {
         let state = AppState::new(AppConfig::default());
         assert_eq!(
-            stop_control_reason(&state, &[knotra_vcs::GitOperation::Merge]),
+            stop_control_reason(&state, &[at_step(knotra_vcs::GitOperation::Merge)]),
             None
+        );
+    }
+
+    /// RFC-077 A1: exactly one operation, but between its steps — Stop is
+    /// disabled, with its own reason, distinct from every other case.
+    #[test]
+    fn stop_control_reason_names_steps_already_committed_between_steps() {
+        let state = AppState::new(AppConfig::default());
+        assert_eq!(
+            stop_control_reason(
+                &state,
+                &[between_steps(knotra_vcs::GitOperation::CherryPick)]
+            ),
+            Some(state.t("plain.resolve.stop_steps_committed"))
         );
     }
 
@@ -981,8 +1084,8 @@ mod tests {
             stop_control_reason(
                 &state,
                 &[
-                    knotra_vcs::GitOperation::Rebase,
-                    knotra_vcs::GitOperation::CherryPick
+                    at_step(knotra_vcs::GitOperation::Rebase),
+                    at_step(knotra_vcs::GitOperation::CherryPick)
                 ]
             ),
             Some(state.t("plain.resolve.stop_multiple_in_progress"))
@@ -1014,8 +1117,30 @@ mod tests {
             .expect("acquire lease");
 
         assert_eq!(
-            stop_control_reason(&state, &[knotra_vcs::GitOperation::Merge]),
+            stop_control_reason(&state, &[at_step(knotra_vcs::GitOperation::Merge)]),
             Some(state.t("plain.activity.busy"))
         );
+    }
+
+    /// RFC-077 D2: `git <operation> --continue` for each of the five, as a
+    /// whole string — no operation's command is built, or guessed, from
+    /// anything but this one method.
+    #[test]
+    fn finish_command_is_continue_for_every_operation() {
+        use knotra_vcs::GitOperation;
+        assert_eq!(GitOperation::Merge.finish_command(), "git merge --continue");
+        assert_eq!(
+            GitOperation::CherryPick.finish_command(),
+            "git cherry-pick --continue"
+        );
+        assert_eq!(
+            GitOperation::Revert.finish_command(),
+            "git revert --continue"
+        );
+        assert_eq!(
+            GitOperation::Rebase.finish_command(),
+            "git rebase --continue"
+        );
+        assert_eq!(GitOperation::Am.finish_command(), "git am --continue");
     }
 }

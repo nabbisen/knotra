@@ -347,6 +347,10 @@ pub mod resolve {
     pub fn stop_this_fix() -> Id {
         Id::new("resolve.stop_this_fix")
     }
+    /// RFC-077 D2: "Ready to finish"'s own Copy, for the finish command.
+    pub fn copy_command() -> Id {
+        Id::new("resolve.copy_command")
+    }
 }
 
 pub mod palette {

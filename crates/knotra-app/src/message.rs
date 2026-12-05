@@ -261,7 +261,7 @@ pub enum BackgroundMessage {
     /// or missing data.
     ConflictFilesLoaded {
         detail: knotra_vcs::ProjectConflictDetail,
-        operations: Vec<knotra_vcs::GitOperation>,
+        operations: Vec<knotra_vcs::OperationInProgress>,
     },
     /// Conflict mutation completed, with refreshed conflict state and which
     /// Git operations are in progress afterward (Task 146).
@@ -278,7 +278,7 @@ pub enum BackgroundMessage {
         lease_id: OperationLeaseId,
         result: Box<knotra_vcs::model::operation::ProjectOperationResult>,
         detail: knotra_vcs::ProjectConflictDetail,
-        operations: Vec<knotra_vcs::GitOperation>,
+        operations: Vec<knotra_vcs::OperationInProgress>,
     },
     /// Changelog draft generated.
     ChangelogDraftReady {
@@ -388,6 +388,10 @@ pub enum ConflictOpsMessage {
     OpenInMergeToolRequested(String),
     /// RFC-0013: close the resolve panel.
     PanelClosed,
+    /// RFC-077 D2: "Ready to finish"'s own Copy — the finish command
+    /// itself, already chosen by the view (`finish_command`), so the
+    /// handler only writes it to the clipboard and shows "Copied."
+    CopyFinishCommandRequested(String),
 }
 
 // --- Changelog ---

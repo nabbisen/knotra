@@ -111,7 +111,7 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             Task::perform(
                 async move {
                     let detail = VcsAdapter::list_conflicted_files(&project).await;
-                    let operations = VcsAdapter::operations_in_progress(&project).await;
+                    let operations = VcsAdapter::operations_in_progress_detailed(&project).await;
                     (detail, operations)
                 },
                 |(detail, operations)| {
@@ -154,7 +154,7 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
                 async move {
                     let result = VcsAdapter::mark_resolved(&project, &file_path).await;
                     let detail = VcsAdapter::list_conflicted_files(&project).await;
-                    let operations = VcsAdapter::operations_in_progress(&project).await;
+                    let operations = VcsAdapter::operations_in_progress_detailed(&project).await;
                     (result, detail, operations)
                 },
                 move |(result, detail, operations)| {
@@ -224,7 +224,7 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
                 async move {
                     let result = VcsAdapter::stop_in_progress(&project).await;
                     let detail = VcsAdapter::list_conflicted_files(&project).await;
-                    let operations = VcsAdapter::operations_in_progress(&project).await;
+                    let operations = VcsAdapter::operations_in_progress_detailed(&project).await;
                     (result, detail, operations)
                 },
                 move |(result, detail, operations)| {
@@ -282,6 +282,10 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             }
             state.active_modal = crate::state::ActiveModal::None;
             Task::none()
+        }
+        ConflictOpsMessage::CopyFinishCommandRequested(command) => {
+            state.status_bar = Some(state.t("plain.resolve.copied").to_owned());
+            iced::clipboard::write(command)
         }
     }
 }

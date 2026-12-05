@@ -4997,6 +4997,27 @@ fn conflict_confirm_stop_escape_cancels_like_keep_fixing_does() {
     ));
 }
 
+/// RFC-077 D2: "Ready to finish"'s Copy writes the exact finish command to
+/// the clipboard (a real task, not `Task::none()`) and shows "Copied."
+#[test]
+fn copy_finish_command_writes_the_exact_command_and_shows_copied() {
+    let mut state = make_state();
+    let command = "git cherry-pick --continue".to_owned();
+
+    let task = crate::app::update(
+        &mut state,
+        Message::ConflictOps(ConflictOpsMessage::CopyFinishCommandRequested(
+            command.clone(),
+        )),
+    );
+
+    assert!(task.units() > 0, "Copy must dispatch a real clipboard task");
+    assert_eq!(
+        state.status_bar,
+        Some(state.t("plain.resolve.copied").to_owned())
+    );
+}
+
 #[test]
 fn conflict_stray_stop_messages_change_nothing() {
     let project = make_project("svc");

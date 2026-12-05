@@ -572,6 +572,20 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.resolve.stop_nothing_in_progress",
         "Nothing is in progress to stop.",
     );
+    m.insert(
+        "plain.resolve.stop_steps_committed",
+        "Some steps are already committed, so knotra cannot undo this safely. Finish or stop it in your own Git tool.",
+    );
+    m.insert(
+        "plain.resolve.finish_or_stop_multiple_in_progress",
+        "More than one Git operation is in progress. Finish or stop them in your own Git tool.",
+    );
+    m.insert(
+        "plain.resolve.ready_to_finish",
+        "Every file is marked done. To finish, run this in your Git tool:",
+    );
+    m.insert("plain.resolve.copy_command", "Copy");
+    m.insert("plain.resolve.copied", "Copied.");
     m.insert("plain.resolve.stop_confirm_title", "Stop this fix attempt?");
     m.insert(
         "plain.resolve.stop_confirm_body",
@@ -1535,6 +1549,20 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.resolve.stop_nothing_in_progress",
         "止める操作はありません。",
     );
+    m.insert(
+        "plain.resolve.stop_steps_committed",
+        "一部の手順はすでにコミット済みのため、knotra では安全に取り消せません。お使いの Git ツールで完了させるか、止めてください。",
+    );
+    m.insert(
+        "plain.resolve.finish_or_stop_multiple_in_progress",
+        "複数の Git 操作が進行中です。お使いの Git ツールで完了させるか止めてください。",
+    );
+    m.insert(
+        "plain.resolve.ready_to_finish",
+        "すべてのファイルを完了にしました。操作を完了させるには、お使いの Git ツールで次を実行してください:",
+    );
+    m.insert("plain.resolve.copy_command", "コピー");
+    m.insert("plain.resolve.copied", "コピーしました。");
     m.insert(
         "plain.resolve.stop_confirm_title",
         "この修正を中断しますか？",

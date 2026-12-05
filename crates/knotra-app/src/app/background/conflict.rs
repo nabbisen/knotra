@@ -13,7 +13,7 @@ use crate::{
 pub(super) fn conflict_files_loaded(
     state: &mut AppState,
     detail: knotra_vcs::ProjectConflictDetail,
-    operations: Vec<knotra_vcs::GitOperation>,
+    operations: Vec<knotra_vcs::OperationInProgress>,
 ) -> Task<Message> {
     let id = detail.project_id.clone();
     state.conflict_ops.cached.insert(id.clone(), detail.clone());
@@ -30,7 +30,7 @@ pub(super) fn conflict_operation_completed(
     lease_id: OperationLeaseId,
     result: ProjectOperationResult,
     detail: knotra_vcs::ProjectConflictDetail,
-    operations: Vec<knotra_vcs::GitOperation>,
+    operations: Vec<knotra_vcs::OperationInProgress>,
 ) -> Task<Message> {
     if !state.operation_interlock.release_if_matches(lease_id) {
         return Task::none();

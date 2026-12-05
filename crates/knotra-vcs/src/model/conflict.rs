@@ -56,6 +56,26 @@ pub enum GitOperation {
     Am,
 }
 
+impl GitOperation {
+    /// RFC-077 D2: the one command that finishes this operation. Exhaustive
+    /// over every variant, in this same crate where `#[non_exhaustive]`
+    /// does not force a wildcard arm — a sixth operation is a compile
+    /// error here, not a silently wrong command. Not built from
+    /// [`Display`](std::fmt::Display) (that word is for logs; see D4's
+    /// identical rule for the Stopped sentences): this method owns the
+    /// command's wording on its own, so a future change to `Display`'s
+    /// wording cannot silently change the command a user is told to run.
+    pub fn finish_command(self) -> &'static str {
+        match self {
+            Self::Merge => "git merge --continue",
+            Self::CherryPick => "git cherry-pick --continue",
+            Self::Revert => "git revert --continue",
+            Self::Rebase => "git rebase --continue",
+            Self::Am => "git am --continue",
+        }
+    }
+}
+
 impl std::fmt::Display for GitOperation {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
