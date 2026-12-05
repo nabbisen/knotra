@@ -50,24 +50,10 @@ pub fn entry_id(state: &AppState, project_id: &ProjectId) -> Option<iced::widget
             Some(crate::view::ids::resolve::done_close())
         }
         _ => {
-            let detail = match &ops.phase {
-                ConflictPhase::Browsing {
-                    project_id: id,
-                    detail,
-                } if id == project_id => Some(detail),
-                _ => ops.cached.get(project_id),
-            };
+            let detail = detail_for_project(ops, project_id);
             let vcs_kind = conflict_vcs_kind_for_project(state, project_id);
             let editor_configured = state.config.external_editor.is_some();
             let merge_tool_configured = state.config.external_merge_tool.is_some();
-            // Task 146: "abort supported" now means "exactly one Git
-            // operation is in progress, and nothing else holds the
-            // interlock" — the same `stop_control_reason` the footer below
-            // uses, so a disabled Stop is never this entry's target
-            // (`snora::design::control`'s "disabled controls are not focus
-            // targets" rule).
-            let stop_enabled = vcs_kind == Some(VcsKind::Git)
-                && stop_control_reason(state, operations_for_project(state, project_id)).is_none();
 
             // D2's rule: the first file's own first *reachable* control is
             // the entry — a disabled control is not a focus target
@@ -82,15 +68,27 @@ pub fn entry_id(state: &AppState, project_id: &ProjectId) -> Option<iced::widget
                     Some(crate::view::ids::resolve::open_in_compare(0))
                 } else if vcs_kind == Some(VcsKind::Git) {
                     Some(crate::view::ids::resolve::mark_done(0))
-                } else if stop_enabled {
-                    Some(crate::view::ids::resolve::stop_this_fix())
                 } else {
                     Some(crate::view::ids::resolve::done_close())
                 }
-            } else if stop_enabled {
-                Some(crate::view::ids::resolve::stop_this_fix())
             } else {
-                Some(crate::view::ids::resolve::done_close())
+                // RFC-077 D3: no dialog opens with focus on a
+                // danger-styled control — "Stop this fix attempt" is
+                // never this entry, even when enabled. "Ready to finish"
+                // with exactly one operation (so `resolve_panel` draws
+                // Copy) is the one exception to Close; every other case
+                // here — not Git, no operation in progress, more than
+                // one, or nothing fetched yet — has no Copy to offer, so
+                // the entry is Close, mirroring `resolve_panel`'s own
+                // `ready_to_finish` condition exactly.
+                let operations = operations_for_project(state, project_id);
+                let ready_to_finish_with_command =
+                    detail.is_some() && vcs_kind == Some(VcsKind::Git) && operations.len() == 1;
+                Some(if ready_to_finish_with_command {
+                    crate::view::ids::resolve::copy_command()
+                } else {
+                    crate::view::ids::resolve::done_close()
+                })
             }
         }
     }

@@ -768,6 +768,31 @@ mod stage3_entry_ids {
         (state, id)
     }
 
+    /// RFC-077: `conflict_vcs_kind_for_project` prefers `workspace_status`
+    /// over the on-disk fallback `one_project_state` alone would hit (no
+    /// real repository at `/tmp`) — set directly, so these tests can ask
+    /// for `VcsKind::Git` without a real `.git` on disk.
+    fn one_project_state_with_vcs_kind(vcs_kind: VcsKind) -> (AppState, ProjectId) {
+        let (mut state, project_id) = one_project_state();
+        state.workspace_status = Some(knotra_vcs::WorkspaceStatus {
+            projects: vec![knotra_vcs::ProjectStatus {
+                project_id: project_id.clone(),
+                identity: knotra_vcs::model::status::RepositoryIdentity {
+                    path: "/tmp".into(),
+                    vcs_kind,
+                },
+                context: None,
+                remote: knotra_vcs::model::status::RemoteStatus::default(),
+                working_tree: knotra_vcs::model::status::WorkingTreeStatus::default(),
+                conflict: knotra_vcs::model::status::ConflictStatus::default(),
+                refreshed_at: jiff::Timestamp::now(),
+                read_error: None,
+            }],
+            last_refresh: None,
+        });
+        (state, project_id)
+    }
+
     // ---- Get latest safely (smart_pull) --------------------------------
 
     #[test]
@@ -1033,6 +1058,75 @@ mod stage3_entry_ids {
             "with no VCS evidence on disk and neither tool configured, the file list has no \
              reachable control at all, so the entry falls back to Close"
         );
+    }
+
+    fn ready_to_finish_state(
+        operations: Vec<knotra_vcs::OperationInProgress>,
+    ) -> (AppState, ProjectId) {
+        let (mut state, project_id) = one_project_state_with_vcs_kind(VcsKind::Git);
+        state.conflict_ops.phase = ConflictPhase::Browsing {
+            project_id: project_id.clone(),
+            detail: ProjectConflictDetail {
+                project_id: project_id.clone(),
+                project_name: "Alpha".to_owned(),
+                conflicted_files: Vec::new(),
+                read_error: None,
+            },
+        };
+        state
+            .conflict_ops
+            .operations
+            .insert(project_id.clone(), operations);
+        (state, project_id)
+    }
+
+    /// RFC-077 D1/D3 (Review 349's F2/the regression this handoff's
+    /// Commit 4 exists to fix): nothing left to choose, one operation in
+    /// progress — `resolve_panel` draws Copy, not Stop (which is styled
+    /// danger and, before this handoff, was this entry).
+    #[test]
+    fn resolve_entry_ready_to_finish_is_copy_never_stop() {
+        let (state, project_id) =
+            ready_to_finish_state(vec![knotra_vcs::OperationInProgress::new(
+                knotra_vcs::GitOperation::Rebase,
+                knotra_vcs::OperationStage::AtStep,
+            )]);
+        let entry = crate::view::overlays::conflict_entry_id(&state, &project_id);
+        assert_eq!(entry, Some(ids::resolve::copy_command()));
+        assert_ne!(entry, Some(ids::resolve::stop_this_fix()));
+    }
+
+    /// RFC-077 Amendment A1: between its steps, the command is still
+    /// shown (Stop is disabled, not hidden) — the entry is still Copy.
+    #[test]
+    fn resolve_entry_ready_to_finish_between_steps_is_copy_never_stop() {
+        let (state, project_id) =
+            ready_to_finish_state(vec![knotra_vcs::OperationInProgress::new(
+                knotra_vcs::GitOperation::CherryPick,
+                knotra_vcs::OperationStage::BetweenSteps,
+            )]);
+        let entry = crate::view::overlays::conflict_entry_id(&state, &project_id);
+        assert_eq!(entry, Some(ids::resolve::copy_command()));
+        assert_ne!(entry, Some(ids::resolve::stop_this_fix()));
+    }
+
+    /// More than one operation: `resolve_panel` draws no command, so
+    /// there is no Copy to focus either — Close, still never Stop.
+    #[test]
+    fn resolve_entry_ready_to_finish_with_multiple_operations_is_close_never_stop() {
+        let (state, project_id) = ready_to_finish_state(vec![
+            knotra_vcs::OperationInProgress::new(
+                knotra_vcs::GitOperation::Rebase,
+                knotra_vcs::OperationStage::AtStep,
+            ),
+            knotra_vcs::OperationInProgress::new(
+                knotra_vcs::GitOperation::CherryPick,
+                knotra_vcs::OperationStage::AtStep,
+            ),
+        ]);
+        let entry = crate::view::overlays::conflict_entry_id(&state, &project_id);
+        assert_eq!(entry, Some(ids::resolve::done_close()));
+        assert_ne!(entry, Some(ids::resolve::stop_this_fix()));
     }
 
     // ---- Remove project ---------------------------------------------------
