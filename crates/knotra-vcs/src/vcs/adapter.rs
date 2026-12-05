@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use crate::model::{
-    conflict::GitOperation,
+    conflict::{GitOperation, OperationInProgress},
     operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint},
     project::Project,
     status::{ContextTarget, ProjectStatus, VcsKind, WorkspaceStatus},
@@ -566,6 +566,22 @@ impl VcsAdapter {
         let kind = detect_vcs_kind(Path::new(&project.path)).await;
         match kind {
             Some(VcsKind::Git) => git::operations_in_progress(project),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Like [`Self::operations_in_progress`], but each operation also
+    /// carries its [`OperationStage`] (RFC-077 Amendment A1, Review 349
+    /// F1): whether it is stopped at a step (a marker file present,
+    /// `--abort` fully undoes it) or between two of its own steps (only the
+    /// sequencer's own todo list still names it — a step is already
+    /// committed, so `--abort` cannot fully undo it). Jujutsu and an
+    /// unrecognised path return none, as [`Self::operations_in_progress`]
+    /// does.
+    pub async fn operations_in_progress_detailed(project: &Project) -> Vec<OperationInProgress> {
+        let kind = detect_vcs_kind(Path::new(&project.path)).await;
+        match kind {
+            Some(VcsKind::Git) => git::operations_in_progress_detailed(project),
             _ => Vec::new(),
         }
     }

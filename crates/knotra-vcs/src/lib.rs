@@ -12,7 +12,10 @@ pub use error::EndringerError;
 pub use model::topology::parse_cargo_toml;
 pub use model::{
     changelog::{ChangelogDraft, CommitEntry, ProjectCommits, RecentCommits},
-    conflict::{ConflictMarker, ConflictedFile, GitOperation, ProjectConflictDetail},
+    conflict::{
+        ConflictMarker, ConflictedFile, GitOperation, OperationInProgress, OperationStage,
+        ProjectConflictDetail,
+    },
     operation::{
         ContextSwitchResult, FreezeBlocker, FreezeNote, FreezeOutcome, FreezeProjectResult,
         FreezeResult, FreezeValidation, FreezeValidationEntry, OperationId, OperationLog,

@@ -23,13 +23,26 @@ use serde::{Deserialize, Serialize};
 /// is deliberately not a variant here: it never leaves a conflicted file for
 /// knotra's "needs a choice" state, and the Resolve sheet — the only place
 /// "Stop this fix attempt" is shown — never opens for a bisect in progress.
-/// `wt_status_get_state` also calls `sequencer_get_last_command` to label a
-/// cherry-pick/revert that already finished its last step but has not been
-/// cleared (`wt-status.c:1949-1956`, the "sequencer case"); that is a
-/// display-only fallback for git's own status text, not a state `--abort`
-/// recognises (`git cherry-pick --abort`/`git revert --abort` act on
-/// `CHERRY_PICK_HEAD`/`REVERT_HEAD`, not on the sequencer log), so it is not
-/// folded into detection here either.
+///
+/// RFC-077 Amendment A1 (Review 349 F1): `wt_status_get_state` also calls
+/// `sequencer_get_last_command` (`wt-status.c:1949-1956`) when neither
+/// `CHERRY_PICK_HEAD` nor `REVERT_HEAD` is present — a cherry-pick or revert
+/// with more than one step, between two of them: the step that hit a
+/// conflict is already resolved and committed, so its own marker file is
+/// gone, but the sequencer's own todo list (`sequencer_get_last_command`,
+/// `sequencer.c:2886-2906`, reading `.git/sequencer/todo`,
+/// `git_path_todo_file`, `sequencer.c:71`) still names the operation by its
+/// first remaining step (`pick`/`revert`). This is *not* "display-only": git
+/// itself calls it "cherry-pick currently in progress" with a `--continue`
+/// hint, and `git cherry-pick --abort`/`git revert --abort` both act on it —
+/// clearing the sequencer state (confirmed directly: a two-commit
+/// cherry-pick, resolved and committed at the first conflict, still reports
+/// `in progress` from `git status`, and `--abort` exits 0, printing "You
+/// seem to have moved HEAD. Not rewinding" to say it will not undo the
+/// already-committed step). [`OperationStage`] distinguishes the two: `Stop`
+/// cannot honestly offer its "discard edits" promise once a step is already
+/// committed, so the app disables it in that state rather than running an
+/// abort that cannot fully undo the operation.
 ///
 /// `#[non_exhaustive]`: `knotra-vcs`'s public API may add a variant without
 /// that being a breaking change (Review 337, item G).
@@ -52,6 +65,43 @@ impl std::fmt::Display for GitOperation {
             Self::Rebase => write!(f, "rebase"),
             Self::Am => write!(f, "am"),
         }
+    }
+}
+
+/// How far into a [`GitOperation`] a project is (RFC-077 Amendment A1) — a
+/// separate axis from *which* operation, not a variant folded into
+/// [`GitOperation`] itself, since every one of the five operations can be
+/// probed for *which* without knowing *how far*, and `Merge`/`Rebase`/`Am`
+/// are only ever found [`AtStep`](Self::AtStep) (git's own `wt-status.c`
+/// never runs their sequencer fallback — only `CHERRY_PICK_HEAD`/
+/// `REVERT_HEAD` have one). Keeping it a separate type lets detection add
+/// `Merge`/`Rebase`/`Am` at `AtStep` without a dead `BetweenSteps` arm those
+/// three can never reach.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum OperationStage {
+    /// A marker file (`MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, or a
+    /// `rebase-merge`/`rebase-apply` directory) is present. `--abort`
+    /// restores the state from before the operation began.
+    AtStep,
+    /// Only the sequencer's own todo list still names the operation: one or
+    /// more of its steps is already committed, so `--abort` cannot restore
+    /// the state from before the operation began — it can only clear the
+    /// sequencer's own bookkeeping.
+    BetweenSteps,
+}
+
+/// One [`GitOperation`] in progress, paired with its [`OperationStage`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OperationInProgress {
+    pub operation: GitOperation,
+    pub stage: OperationStage,
+}
+
+impl OperationInProgress {
+    pub fn new(operation: GitOperation, stage: OperationStage) -> Self {
+        Self { operation, stage }
     }
 }
 

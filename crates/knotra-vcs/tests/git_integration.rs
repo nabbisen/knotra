@@ -19,7 +19,7 @@ use std::{
 };
 
 use knotra_vcs::{
-    FreezeBlocker, FreezeNote, GitOperation, VcsAdapter,
+    FreezeBlocker, FreezeNote, GitOperation, OperationInProgress, OperationStage, VcsAdapter,
     model::{
         operation::ProjectOperationOutcome,
         project::Project,
@@ -1034,6 +1034,285 @@ async fn am_conflict_is_detected_as_exactly_that_and_stops_cleanly() {
         status_before,
         "working tree must be restored"
     );
+}
+
+/// Two commits on `topic`, each changing `README.md`, on top of one commit
+/// on `main` that also changed it — so a `cherry-pick`/`revert` of the
+/// whole range conflicts on its first step and leaves a second step queued
+/// in `.git/sequencer/todo` (RFC-077 Amendment A1, Review 349 F1).
+fn two_commit_topic_branch(dir: &Path) {
+    init_repo(dir);
+    git(&["checkout", "-b", "topic"], dir);
+    fs::write(dir.join("README.md"), "topic one\n").unwrap();
+    git(&["add", "README.md"], dir);
+    git(&["commit", "-m", "topic one"], dir);
+    fs::write(dir.join("README.md"), "topic two\n").unwrap();
+    git(&["add", "README.md"], dir);
+    git(&["commit", "-m", "topic two"], dir);
+    git(&["checkout", "main"], dir);
+    fs::write(dir.join("README.md"), "main change\n").unwrap();
+    git(&["add", "README.md"], dir);
+    git(&["commit", "-m", "main change"], dir);
+}
+
+/// RFC-077 Amendment A1: a two-commit cherry-pick conflicts on its first
+/// step, exactly as a single-commit one does, but now `.git/sequencer/`
+/// also exists. The marker file (`CHERRY_PICK_HEAD`) must still win: one
+/// entry, `AtStep`, not two.
+#[tokio::test]
+async fn cherry_pick_at_its_first_step_is_at_step_even_with_a_sequencer_present() {
+    let dir = tempfile::tempdir().unwrap();
+    two_commit_topic_branch(dir.path());
+    let head_before = head_sha(dir.path());
+    let status_before = status_short(dir.path());
+
+    let cp_status = git_command(&["cherry-pick", "main..topic"], dir.path())
+        .status()
+        .unwrap();
+    assert!(
+        !cp_status.success(),
+        "expected a conflict on the first step"
+    );
+    assert!(
+        dir.path().join(".git").join("sequencer").is_dir(),
+        "a two-commit cherry-pick must leave a sequencer directory"
+    );
+
+    let project = make_project(dir.path());
+    let ops = VcsAdapter::operations_in_progress_detailed(&project).await;
+    assert_eq!(
+        ops,
+        vec![OperationInProgress::new(
+            GitOperation::CherryPick,
+            OperationStage::AtStep
+        )],
+        "the marker file must win over the sequencer fallback, got {ops:?}"
+    );
+
+    let result = VcsAdapter::stop_in_progress(&project).await;
+    assert!(
+        result.success,
+        "stop_in_progress failed: {:?}",
+        result.error_message
+    );
+    assert_eq!(head_sha(dir.path()), head_before, "HEAD must be restored");
+    assert_eq!(
+        status_short(dir.path()),
+        status_before,
+        "working tree must be restored"
+    );
+}
+
+/// RFC-077 Amendment A1 (Review 349 F1): a two-commit cherry-pick, resolved
+/// and committed *directly* at its first conflict (not via `--continue` —
+/// confirmed directly that a plain `git commit` there clears
+/// `CHERRY_PICK_HEAD` but leaves `.git/sequencer/todo` untouched, and `git
+/// status` still says "Cherry-pick currently in progress"). `stop_in_progress`
+/// must refuse rather than run an abort that cannot undo the committed step.
+#[tokio::test]
+async fn cherry_pick_between_its_steps_is_detected_and_stop_refuses_it() {
+    let dir = tempfile::tempdir().unwrap();
+    two_commit_topic_branch(dir.path());
+
+    let cp_status = git_command(&["cherry-pick", "main..topic"], dir.path())
+        .status()
+        .unwrap();
+    assert!(
+        !cp_status.success(),
+        "expected a conflict on the first step"
+    );
+
+    fs::write(dir.path().join("README.md"), "resolved\n").unwrap();
+    git(&["add", "README.md"], dir.path());
+    git(&["commit", "-m", "resolved topic one"], dir.path());
+    assert!(
+        !dir.path().join(".git").join("CHERRY_PICK_HEAD").exists(),
+        "a plain commit clears the marker file"
+    );
+    assert!(
+        dir.path()
+            .join(".git")
+            .join("sequencer")
+            .join("todo")
+            .exists(),
+        "the sequencer's own todo list must still name the operation"
+    );
+
+    let head_after_commit = head_sha(dir.path());
+    let status_after_commit = status_short(dir.path());
+    let project = make_project(dir.path());
+
+    let ops = VcsAdapter::operations_in_progress_detailed(&project).await;
+    assert_eq!(
+        ops,
+        vec![OperationInProgress::new(
+            GitOperation::CherryPick,
+            OperationStage::BetweenSteps
+        )]
+    );
+    // The plain, pre-existing function must also report it — `git status`
+    // does ("Cherry-pick currently in progress").
+    assert_eq!(
+        VcsAdapter::operations_in_progress(&project).await,
+        vec![GitOperation::CherryPick]
+    );
+
+    let result = VcsAdapter::stop_in_progress(&project).await;
+    assert!(
+        !result.success,
+        "between steps, Stop must refuse rather than guess"
+    );
+    let message = result.error_message.unwrap_or_default();
+    assert!(
+        message.contains("already committed"),
+        "the reason must say a step is already committed, got {message:?}"
+    );
+
+    // Nothing changed: the committed step stays, and `stop_in_progress` ran
+    // no command.
+    assert_eq!(
+        head_sha(dir.path()),
+        head_after_commit,
+        "HEAD must not move"
+    );
+    assert_eq!(status_short(dir.path()), status_after_commit);
+    assert!(
+        dir.path().join(".git").join("sequencer").is_dir(),
+        "stop_in_progress must not have touched the sequencer state itself"
+    );
+}
+
+/// The same two phases as the cherry-pick tests above, for `revert`: two
+/// commits reverted together conflict on the first (reverting an older
+/// commit's change against a tree that has since moved past it), queuing
+/// the second in `.git/sequencer/todo`.
+fn revert_conflicting_pair(dir: &Path) -> (String, String) {
+    init_repo(dir); // v0: README.md = "# test\n"
+    for v in ["v1", "v2", "v3", "v4"] {
+        fs::write(dir.join("README.md"), format!("{v}\n")).unwrap();
+        git(&["add", "README.md"], dir);
+        git(&["commit", "-m", v], dir);
+    }
+    let v1 = head_n_sha(dir, 3);
+    let v2 = head_n_sha(dir, 2);
+    (v1, v2)
+}
+
+fn head_n_sha(dir: &Path, n: usize) -> String {
+    let out = git_command(&["rev-parse", &format!("HEAD~{n}")], dir)
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    String::from_utf8_lossy(&out.stdout).trim().to_owned()
+}
+
+/// RFC-077 Amendment A1: a two-commit revert conflicts on its first step,
+/// exactly as a single-commit one does, but now `.git/sequencer/` also
+/// exists. The marker file (`REVERT_HEAD`) must still win.
+#[tokio::test]
+async fn revert_at_its_first_step_is_at_step_even_with_a_sequencer_present() {
+    let dir = tempfile::tempdir().unwrap();
+    let (v1, v2) = revert_conflicting_pair(dir.path());
+    let head_before = head_sha(dir.path());
+    let status_before = status_short(dir.path());
+
+    let revert_status = git_command(&["revert", "--no-edit", &v1, &v2], dir.path())
+        .status()
+        .unwrap();
+    assert!(
+        !revert_status.success(),
+        "expected a conflict on the first step"
+    );
+    assert!(dir.path().join(".git").join("sequencer").is_dir());
+
+    let project = make_project(dir.path());
+    let ops = VcsAdapter::operations_in_progress_detailed(&project).await;
+    assert_eq!(
+        ops,
+        vec![OperationInProgress::new(
+            GitOperation::Revert,
+            OperationStage::AtStep
+        )],
+        "the marker file must win over the sequencer fallback, got {ops:?}"
+    );
+
+    let result = VcsAdapter::stop_in_progress(&project).await;
+    assert!(
+        result.success,
+        "stop_in_progress failed: {:?}",
+        result.error_message
+    );
+    assert_eq!(head_sha(dir.path()), head_before, "HEAD must be restored");
+    assert_eq!(
+        status_short(dir.path()),
+        status_before,
+        "working tree must be restored"
+    );
+}
+
+/// RFC-077 Amendment A1 (Review 349 F1): a two-commit revert, resolved and
+/// committed directly at its first conflict. `stop_in_progress` must
+/// refuse rather than run an abort that cannot undo the committed step.
+#[tokio::test]
+async fn revert_between_its_steps_is_detected_and_stop_refuses_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let (v1, v2) = revert_conflicting_pair(dir.path());
+
+    let revert_status = git_command(&["revert", "--no-edit", &v1, &v2], dir.path())
+        .status()
+        .unwrap();
+    assert!(
+        !revert_status.success(),
+        "expected a conflict on the first step"
+    );
+
+    fs::write(dir.path().join("README.md"), "resolved\n").unwrap();
+    git(&["add", "README.md"], dir.path());
+    git(&["commit", "-m", "resolved v1's revert"], dir.path());
+    assert!(!dir.path().join(".git").join("REVERT_HEAD").exists());
+    assert!(
+        dir.path()
+            .join(".git")
+            .join("sequencer")
+            .join("todo")
+            .exists()
+    );
+
+    let head_after_commit = head_sha(dir.path());
+    let status_after_commit = status_short(dir.path());
+    let project = make_project(dir.path());
+
+    let ops = VcsAdapter::operations_in_progress_detailed(&project).await;
+    assert_eq!(
+        ops,
+        vec![OperationInProgress::new(
+            GitOperation::Revert,
+            OperationStage::BetweenSteps
+        )]
+    );
+    assert_eq!(
+        VcsAdapter::operations_in_progress(&project).await,
+        vec![GitOperation::Revert]
+    );
+
+    let result = VcsAdapter::stop_in_progress(&project).await;
+    assert!(
+        !result.success,
+        "between steps, Stop must refuse rather than guess"
+    );
+    let message = result.error_message.unwrap_or_default();
+    assert!(
+        message.contains("already committed"),
+        "the reason must say a step is already committed, got {message:?}"
+    );
+
+    assert_eq!(
+        head_sha(dir.path()),
+        head_after_commit,
+        "HEAD must not move"
+    );
+    assert_eq!(status_short(dir.path()), status_after_commit);
+    assert!(dir.path().join(".git").join("sequencer").is_dir());
 }
 
 /// git's own command set actively refuses this combination through

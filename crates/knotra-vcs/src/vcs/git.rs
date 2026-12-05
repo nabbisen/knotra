@@ -15,7 +15,7 @@ use endringer_async::AsyncRepository;
 use endringer_core::types::SortOrder;
 
 use crate::model::{
-    conflict::GitOperation,
+    conflict::{GitOperation, OperationInProgress, OperationStage},
     operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint},
     project::Project,
     status::{
@@ -289,10 +289,31 @@ fn find_git_dir(path: &str) -> Option<std::path::PathBuf> {
     })
 }
 
-/// Every [`GitOperation`] in progress, read from `git_dir`'s own marker
-/// files/directories — the one list [`GitOperation`]'s own doc comment
-/// cites, shared by `read_conflict_cli`'s `has_conflict` and
-/// [`git_operations_in_progress_cli`] so detection is never duplicated.
+/// RFC-077 Amendment A1 (Review 349 F1): mirrors git's own
+/// `sequencer_get_last_command` (`sequencer.c:2886-2906`) — reads
+/// `.git/sequencer/todo` (`git_path_todo_file`, `sequencer.c:71`, literally
+/// `"sequencer/todo"`) and matches only its very first line, after leading
+/// whitespace (git strips no comments or blank entries before this check,
+/// so neither does this), against the command names `is_command` accepts
+/// (`sequencer.c:2660-2671`, `todo_command_info[]` at `sequencer.c:1826-1827`:
+/// `pick`/its nickname `p`, and `revert`, which has no nickname).
+fn sequencer_fallback(git_dir: &std::path::Path) -> Option<GitOperation> {
+    let todo = std::fs::read_to_string(git_dir.join("sequencer").join("todo")).ok()?;
+    let first_word = todo.lines().next()?.split_whitespace().next()?;
+    match first_word {
+        "pick" | "p" => Some(GitOperation::CherryPick),
+        "revert" => Some(GitOperation::Revert),
+        _ => None,
+    }
+}
+
+/// Every [`GitOperation`] in progress, with its [`OperationStage`], read
+/// from `git_dir`'s own marker files/directories and — for a cherry-pick or
+/// revert between its own steps — [`sequencer_fallback`]. The one detection
+/// path [`GitOperation`]'s own doc comment cites, shared by
+/// `read_conflict_cli`'s `has_conflict` and
+/// [`git_operations_in_progress_detailed_cli`] so detection is never
+/// duplicated.
 ///
 /// Task 146 §2: this corrects a casing bug in the directory names this
 /// function's predecessor used (`REBASE_MERGE`/`REBASE_APPLY`, which never
@@ -300,27 +321,55 @@ fn find_git_dir(path: &str) -> Option<std::path::PathBuf> {
 /// confirmed by triggering a real rebase conflict). A conflicted rebase or
 /// `am` was therefore never reported as `has_conflict` by the old code, on
 /// any platform (the names differ by more than case-folding: `_` vs `-`).
-fn detect_operations(git_dir: &std::path::Path) -> Vec<GitOperation> {
+fn detect_operations_detailed(git_dir: &std::path::Path) -> Vec<OperationInProgress> {
     let mut ops = Vec::new();
+    let at_step = |operation| OperationInProgress::new(operation, OperationStage::AtStep);
     if git_dir.join("MERGE_HEAD").exists() {
-        ops.push(GitOperation::Merge);
+        ops.push(at_step(GitOperation::Merge));
     }
-    if git_dir.join("CHERRY_PICK_HEAD").exists() {
-        ops.push(GitOperation::CherryPick);
+    let cherry_pick_head = git_dir.join("CHERRY_PICK_HEAD").exists();
+    if cherry_pick_head {
+        ops.push(at_step(GitOperation::CherryPick));
     }
-    if git_dir.join("REVERT_HEAD").exists() {
-        ops.push(GitOperation::Revert);
+    let revert_head = git_dir.join("REVERT_HEAD").exists();
+    if revert_head {
+        ops.push(at_step(GitOperation::Revert));
     }
     if git_dir.join("rebase-apply").is_dir() {
         if git_dir.join("rebase-apply").join("applying").exists() {
-            ops.push(GitOperation::Am);
+            ops.push(at_step(GitOperation::Am));
         } else {
-            ops.push(GitOperation::Rebase);
+            ops.push(at_step(GitOperation::Rebase));
         }
     } else if git_dir.join("rebase-merge").is_dir() {
-        ops.push(GitOperation::Rebase);
+        ops.push(at_step(GitOperation::Rebase));
+    }
+    // Mirrors `wt_status_get_state`'s own `!state->cherry_pick_in_progress`/
+    // `!state->revert_in_progress` guards: the sequencer fallback only adds
+    // an operation its own marker file did not already report.
+    match sequencer_fallback(git_dir) {
+        Some(GitOperation::CherryPick) if !cherry_pick_head => {
+            ops.push(OperationInProgress::new(
+                GitOperation::CherryPick,
+                OperationStage::BetweenSteps,
+            ));
+        }
+        Some(GitOperation::Revert) if !revert_head => {
+            ops.push(OperationInProgress::new(
+                GitOperation::Revert,
+                OperationStage::BetweenSteps,
+            ));
+        }
+        _ => {}
     }
     ops
+}
+
+fn detect_operations(git_dir: &std::path::Path) -> Vec<GitOperation> {
+    detect_operations_detailed(git_dir)
+        .into_iter()
+        .map(|o| o.operation)
+        .collect()
 }
 
 /// Every Git operation in progress for the repository at `path` (linked
@@ -331,16 +380,29 @@ fn detect_operations(git_dir: &std::path::Path) -> Vec<GitOperation> {
 /// separately; this function has no such flag because [`VcsAdapter::stop_in_progress`](crate::VcsAdapter::stop_in_progress)
 /// only needs "how many", and an unresolved repository already fails
 /// upstream of it).
-fn git_operations_in_progress_cli(path: &str) -> Vec<GitOperation> {
+fn git_operations_in_progress_detailed_cli(path: &str) -> Vec<OperationInProgress> {
     match find_git_dir(path) {
-        Some(git_dir) => detect_operations(&git_dir),
+        Some(git_dir) => detect_operations_detailed(&git_dir),
         None => Vec::new(),
     }
+}
+
+fn git_operations_in_progress_cli(path: &str) -> Vec<GitOperation> {
+    git_operations_in_progress_detailed_cli(path)
+        .into_iter()
+        .map(|o| o.operation)
+        .collect()
 }
 
 /// Every Git operation in progress, for [`VcsAdapter::operations_in_progress`](crate::VcsAdapter::operations_in_progress).
 pub fn operations_in_progress(project: &Project) -> Vec<GitOperation> {
     git_operations_in_progress_cli(&project.path)
+}
+
+/// Every Git operation in progress, with its stage, for
+/// [`VcsAdapter::operations_in_progress_detailed`](crate::VcsAdapter::operations_in_progress_detailed).
+pub fn operations_in_progress_detailed(project: &Project) -> Vec<OperationInProgress> {
+    git_operations_in_progress_detailed_cli(&project.path)
 }
 
 /// The exact arguments that abort `op`, per git's own documentation
@@ -371,41 +433,52 @@ fn operations_label(ops: &[GitOperation]) -> String {
         .join(", ")
 }
 
+fn stop_failure(project: &Project, message: impl Into<String>) -> ProjectOperationResult {
+    ProjectOperationResult {
+        project_id: project.id.clone(),
+        project_name: Some(project.name.clone()),
+        outcome: ProjectOperationOutcome::Failed,
+        success: false,
+        skip_reason: None,
+        commands_executed: vec![],
+        stdout: String::new(),
+        stderr: String::new(),
+        exit_code: None,
+        error_message: Some(message.into()),
+    }
+}
+
 /// Stop whichever single Git operation is in progress (RFC-026, Task 146):
 /// runs that operation's own `--abort`, through [`run_git`] like every other
 /// write in this module. **Never guesses** which to abort when more than one
 /// is in progress — it fails, naming them, rather than picking.
+///
+/// RFC-077 Amendment A1: a cherry-pick or revert [`OperationStage::BetweenSteps`]
+/// also runs nothing and fails, naming its reason — `--abort` would clear
+/// the sequencer's own bookkeeping, but cannot undo the step already
+/// committed, so it would not honestly "stop and discard edits" as every
+/// [`OperationStage::AtStep`] case does.
 pub async fn stop_in_progress(project: &Project) -> ProjectOperationResult {
-    let ops = git_operations_in_progress_cli(&project.path);
+    let ops = git_operations_in_progress_detailed_cli(&project.path);
     match ops.as_slice() {
-        [one] => run_git(project, abort_args(*one)).await,
-        [] => ProjectOperationResult {
-            project_id: project.id.clone(),
-            project_name: Some(project.name.clone()),
-            outcome: ProjectOperationOutcome::Failed,
-            success: false,
-            skip_reason: None,
-            commands_executed: vec![],
-            stdout: String::new(),
-            stderr: String::new(),
-            exit_code: None,
-            error_message: Some("no Git operation is in progress to stop".to_owned()),
-        },
-        many => ProjectOperationResult {
-            project_id: project.id.clone(),
-            project_name: Some(project.name.clone()),
-            outcome: ProjectOperationOutcome::Failed,
-            success: false,
-            skip_reason: None,
-            commands_executed: vec![],
-            stdout: String::new(),
-            stderr: String::new(),
-            exit_code: None,
-            error_message: Some(format!(
+        [one] if one.stage == OperationStage::AtStep => {
+            run_git(project, abort_args(one.operation)).await
+        }
+        [one] => stop_failure(
+            project,
+            format!(
+                "some steps of the {} are already committed, so this cannot be undone safely; finish or stop it in your own Git tool",
+                one.operation
+            ),
+        ),
+        [] => stop_failure(project, "no Git operation is in progress to stop"),
+        many => stop_failure(
+            project,
+            format!(
                 "more than one Git operation is in progress ({}); stop them in your own Git tool",
-                operations_label(many)
-            )),
-        },
+                operations_label(&many.iter().map(|o| o.operation).collect::<Vec<_>>())
+            ),
+        ),
     }
 }
 
