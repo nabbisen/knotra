@@ -21,7 +21,13 @@ pub enum DashboardTier {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DashboardCause {
     MissingPath,
+    /// "Needs a choice": an operation is in progress, and at least one
+    /// file is still unmerged (RFC-077 D1).
     Conflict,
+    /// "Ready to finish": an operation is in progress, but every file has
+    /// been resolved — `ConflictStatus::conflict_count` is `Some(0)`
+    /// (RFC-077 D1).
+    ReadyToFinish,
     ConflictDetectionUnavailable,
     ReadUnavailable,
     DetachedContext,
@@ -82,6 +88,7 @@ pub fn badge_for_cause(cause: DashboardCause) -> (Tone, snora::Icon) {
     match cause {
         DashboardCause::MissingPath
         | DashboardCause::Conflict
+        | DashboardCause::ReadyToFinish
         | DashboardCause::ConflictDetectionUnavailable
         | DashboardCause::ReadUnavailable
         | DashboardCause::DetachedContext
@@ -255,9 +262,17 @@ fn classify<'a>(
         )
     } else if let Some(status) = status {
         if status.conflict.has_conflict {
+            // RFC-077 D1: "at least one file is unmerged" when the count
+            // cannot be read is treated as "needs a choice" — the safer
+            // default when the sheet's own list cannot confirm it is empty.
+            let needs_a_choice = status.conflict.conflict_count.is_none_or(|n| n > 0);
             (
                 DashboardTier::NeedsHelp,
-                Some(DashboardCause::Conflict),
+                Some(if needs_a_choice {
+                    DashboardCause::Conflict
+                } else {
+                    DashboardCause::ReadyToFinish
+                }),
                 None,
             )
         } else if status.conflict.detection_unavailable {
@@ -481,11 +496,12 @@ fn compare_progress(left: &DashboardEntry<'_>, right: &DashboardEntry<'_>) -> Or
 fn cause_rank(cause: Option<DashboardCause>) -> u8 {
     match cause {
         Some(DashboardCause::Conflict) => 0,
-        Some(DashboardCause::MissingPath) => 1,
-        Some(DashboardCause::ConflictDetectionUnavailable) => 2,
-        Some(DashboardCause::ReadUnavailable) => 3,
-        Some(DashboardCause::DetachedContext) => 4,
-        Some(DashboardCause::StatusUnknown) | None => 5,
+        Some(DashboardCause::ReadyToFinish) => 1,
+        Some(DashboardCause::MissingPath) => 2,
+        Some(DashboardCause::ConflictDetectionUnavailable) => 3,
+        Some(DashboardCause::ReadUnavailable) => 4,
+        Some(DashboardCause::DetachedContext) => 5,
+        Some(DashboardCause::StatusUnknown) | None => 6,
     }
 }
 
@@ -592,6 +608,27 @@ mod tests {
             entry_for(&project, Some(&status), false).cause,
             Some(DashboardCause::DetachedContext)
         );
+    }
+
+    /// RFC-077 D1: "Needs a choice" when at least one file is unmerged
+    /// (or the count could not be read); "Ready to finish" when an
+    /// operation is in progress but `conflict_count` is `Some(0)`. Both
+    /// stay in `NeedsHelp`, and both get the same (danger) badge.
+    #[test]
+    fn ready_to_finish_is_its_own_cause_distinct_from_needs_a_choice() {
+        let project = project(1, "api", None);
+        let mut status = status(&project);
+        status.conflict.has_conflict = true;
+        status.conflict.conflict_count = Some(1);
+        let entry = entry_for(&project, Some(&status), false);
+        assert_eq!(entry.tier, DashboardTier::NeedsHelp);
+        assert_eq!(entry.cause, Some(DashboardCause::Conflict));
+
+        status.conflict.conflict_count = Some(0);
+        let entry = entry_for(&project, Some(&status), false);
+        assert_eq!(entry.tier, DashboardTier::NeedsHelp);
+        assert_eq!(entry.cause, Some(DashboardCause::ReadyToFinish));
+        assert_eq!(badge_for_cause(entry.cause.unwrap()).0, Tone::Danger);
     }
 
     #[test]
@@ -869,6 +906,7 @@ mod tests {
         for cause in [
             DashboardCause::MissingPath,
             DashboardCause::Conflict,
+            DashboardCause::ReadyToFinish,
             DashboardCause::ConflictDetectionUnavailable,
             DashboardCause::ReadUnavailable,
             DashboardCause::DetachedContext,

@@ -619,6 +619,39 @@ async fn conflict_repo_shows_has_conflict() {
 
     assert!(status.read_error.is_none());
     assert!(status.conflict.has_conflict, "should detect merge conflict");
+    assert_eq!(
+        status.conflict.conflict_count,
+        Some(1),
+        "RFC-077 D1: the count must come from the same `git diff --diff-filter=U` the sheet lists"
+    );
+}
+
+/// RFC-077 D1: "ready to finish" — an operation is in progress
+/// (`has_conflict`), but every file has been resolved and staged (`git
+/// add`, not yet `git commit`/`--continue`), so `conflict_count` is
+/// `Some(0)`: confirmed directly that `git diff --diff-filter=U` goes empty
+/// the moment a conflicted file is staged, before the operation itself
+/// ends.
+#[tokio::test]
+async fn ready_to_finish_is_in_progress_with_zero_unmerged_files() {
+    let dir = tempfile::tempdir().unwrap();
+    two_commit_repo_with_a_conflicting_branch(dir.path());
+
+    let merge_status = git_command(&["merge", "branch-a"], dir.path())
+        .status()
+        .unwrap();
+    assert!(!merge_status.success(), "expected merge conflict");
+
+    fs::write(dir.path().join("README.md"), "resolved\n").unwrap();
+    git(&["add", "README.md"], dir.path());
+
+    let project = make_project(dir.path());
+    let status = VcsAdapter::read_project_status(&project).await;
+    assert!(
+        status.conflict.has_conflict,
+        "the merge is still in progress until commit/--continue"
+    );
+    assert_eq!(status.conflict.conflict_count, Some(0));
 }
 
 #[tokio::test]

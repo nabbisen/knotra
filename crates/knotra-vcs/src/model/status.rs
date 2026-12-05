@@ -88,9 +88,18 @@ impl WorkingTreeStatus {
 /// Merge / rebase conflict state.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ConflictStatus {
-    /// True when the repository is in a conflicted state.
+    /// True when a Git operation (merge, cherry-pick, revert, rebase or
+    /// `am`) is in progress — regardless of whether any file still needs a
+    /// choice (RFC-077 D1). This is "needs a choice" **or** "ready to
+    /// finish", not "needs a choice" alone; [`Self::conflict_count`] tells
+    /// the two apart.
     pub has_conflict: bool,
-    /// Approximate number of conflicted files, if determinable.
+    /// For Git (RFC-077 D1): `Some(n)`, the exact count from the same `git
+    /// diff --diff-filter=U` the Resolve sheet lists — `Some(0)` with
+    /// [`Self::has_conflict`] true is "ready to finish" (an operation is in
+    /// progress, but no file is unmerged). `None` for Jujutsu, and for Git
+    /// only if the count itself could not be read even though
+    /// [`Self::has_conflict`] could be.
     pub conflict_count: Option<u32>,
     /// True when the conflict-detection mechanism was unavailable
     /// (e.g. the `jj` binary is absent for a jj repository).

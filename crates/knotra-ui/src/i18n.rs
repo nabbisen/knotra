@@ -111,6 +111,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // every setting-changing path uses (`app/misc.rs`).
     m.insert("dashboard.cause.missing_path", "Project folder is missing");
     m.insert("dashboard.cause.conflict", "A resolution choice is needed");
+    m.insert("dashboard.cause.ready_to_finish", "Ready to finish");
     m.insert(
         "dashboard.cause.conflict_detection_unavailable",
         "Resolution status is unavailable",
@@ -1105,6 +1106,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "プロジェクトのフォルダーが見つかりません",
     );
     m.insert("dashboard.cause.conflict", "解決方法を選ぶ必要があります");
+    m.insert("dashboard.cause.ready_to_finish", "完了待ち");
     m.insert(
         "dashboard.cause.conflict_detection_unavailable",
         "解決状況を確認できません",

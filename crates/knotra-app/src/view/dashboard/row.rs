@@ -219,7 +219,12 @@ fn row_action<'a>(
         };
     }
     let id = ids::row::action(&project.id);
-    if entry.cause == Some(DashboardCause::Conflict) {
+    // RFC-077 D1: "Needs a choice" and "Ready to finish" both open the
+    // sheet — the row's action is one, not two.
+    if matches!(
+        entry.cause,
+        Some(DashboardCause::Conflict) | Some(DashboardCause::ReadyToFinish)
+    ) {
         // The row's one mutating action (RFC-032 R10): opens the
         // conflict-resolution overlay, so it carries `secondary`'s
         // stronger weight.
@@ -492,6 +497,7 @@ fn cause_label(state: &AppState, cause: Option<DashboardCause>) -> &'static str 
     match cause {
         Some(DashboardCause::MissingPath) => state.t("dashboard.cause.missing_path"),
         Some(DashboardCause::Conflict) => state.t("dashboard.cause.conflict"),
+        Some(DashboardCause::ReadyToFinish) => state.t("dashboard.cause.ready_to_finish"),
         Some(DashboardCause::ConflictDetectionUnavailable) => {
             state.t("dashboard.cause.conflict_detection_unavailable")
         }
@@ -831,6 +837,27 @@ mod row_get_latest_tests {
     /// instead — matching the real app and the existing guard — passes
     /// cleanly against `ACTION_TRACK_WIDTH`'s own existing 160px,
     /// unchanged: 「安全に最新を取得」's natural width did fit after all.
+    /// RFC-077 D1: "Needs a choice" and "Ready to finish" are two distinct,
+    /// non-empty row texts, in both languages.
+    #[test]
+    fn cause_label_distinguishes_needs_a_choice_from_ready_to_finish_in_both_languages() {
+        for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let (mut state, _id) =
+                state_with_project(2, 0, false, Some("origin/main"), false, false);
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+
+            let needs_a_choice = cause_label(&state, Some(DashboardCause::Conflict));
+            let ready_to_finish = cause_label(&state, Some(DashboardCause::ReadyToFinish));
+
+            assert!(!needs_a_choice.is_empty());
+            assert!(!ready_to_finish.is_empty());
+            assert_ne!(
+                needs_a_choice, ready_to_finish,
+                "locale {locale:?}: the two states must read differently"
+            );
+        }
+    }
+
     #[test]
     #[cfg_attr(
         not(target_os = "linux"),

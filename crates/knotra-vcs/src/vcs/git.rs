@@ -499,9 +499,16 @@ fn read_conflict_cli(path: &str) -> ConflictStatus {
         }
     };
     let has_conflict = !detect_operations(&git_dir).is_empty();
+    // RFC-077 D1: the same `git diff --diff-filter=U` the Resolve sheet
+    // lists (`list_conflicted_files`), so the dashboard row and the
+    // sheet's own list can never disagree about which files still need a
+    // choice. `Some(0)` with `has_conflict: true` is "Ready to finish":
+    // an operation is in progress, but no file is unmerged.
+    let conflict_count = git_stdout(&["diff", "--diff-filter=U", "--name-only"], path)
+        .map(|out| out.lines().filter(|l| !l.trim().is_empty()).count() as u32);
     ConflictStatus {
         has_conflict,
-        conflict_count: None,
+        conflict_count,
         detection_unavailable: false,
     }
 }

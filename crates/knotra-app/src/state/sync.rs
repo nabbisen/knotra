@@ -370,6 +370,32 @@ mod tests {
         );
     }
 
+    /// RFC-077 D1: "Ready to finish" is still `has_conflict: true` — an
+    /// operation is in progress, it has just resolved every file — so Get
+    /// latest safely must keep skipping it exactly as it skips "Needs a
+    /// choice". This test uses `conflict_count: Some(0)` directly, since
+    /// `make_status`'s own helper always leaves it `None`.
+    #[test]
+    fn conflicted_project_ready_to_finish_is_also_excluded() {
+        let p = make_project("svc");
+        let mut status = make_status(p.id.clone(), 0, true);
+        status.conflict.conflict_count = Some(0);
+        let ws = WorkspaceStatus {
+            projects: vec![status],
+            last_refresh: None,
+        };
+
+        let mut sc = SyncCenterState::default();
+        sc.project_selection.insert(p.id.clone(), true);
+        let plan = sc.build_plan(std::slice::from_ref(&p), Some(&ws));
+
+        assert_eq!(plan.entries[0].disposition, SmartPullDisposition::Excluded);
+        assert_eq!(
+            plan.entries[0].skip_reason,
+            Some(SmartPullSkipReason::Conflict)
+        );
+    }
+
     #[test]
     fn deselected_project_is_excluded() {
         let p = make_project("svc");
