@@ -165,3 +165,34 @@ One stage, after Task 146 lands. One handoff, at `rfcs/handoffs/077-…/`.
 ## Owner decision
 
 Accepted on 2026-12-03 ("Accepted."), with the texts in D2 and D4.
+
+## Amendment A1 (proposed 2026-12-05) - a cherry-pick or revert between its steps
+
+Found in Review 349, probed on git 2.56.1.
+
+**The case.** `git cherry-pick A..B` (or a revert of several commits) stops on a conflict. The
+user resolves it in their own tool and commits, as git's own message suggests. Then:
+
+- `CHERRY_PICK_HEAD` is gone, but `.git/sequencer/` remains, with steps still to apply;
+- `git status` says "Cherry-pick currently in progress", with `git cherry-pick --continue`;
+- knotra sees no marker, so the project shows **All set**.
+
+`git cherry-pick --abort` in this state prints "You seem to have moved HEAD. Not rewinding",
+and leaves the user's commit in place. So Stop cannot honestly say "back where it was before".
+
+**The design:**
+
+- **Detection follows git's own status.** Wherever `wt_status_get_state` reports a cherry-pick or
+  revert in progress from the sequencer, knotra does too. The handoff cites the source lines.
+- **The project is "Ready to finish"** (D1), and the sheet gives `git cherry-pick --continue` or
+  `git revert --continue` (D2). Neither rule changes.
+- **Stop is disabled, with its reason:**
+
+  | Key | English | Japanese |
+  |---|---|---|
+  | `plain.resolve.stop_steps_committed` | Some steps are already committed, so knotra cannot undo this safely. Finish or stop it in your own Git tool. | 一部の手順はすでにコミット済みのため、knotra では安全に取り消せません。お使いの Git ツールで仕上げるか、止めてください。 |
+
+- **`knotra-vcs` stays additive** (no breaking change): it reports whether the operation is
+  stopped at a step or between steps.
+
+**Accepting A1** accepts its text.
