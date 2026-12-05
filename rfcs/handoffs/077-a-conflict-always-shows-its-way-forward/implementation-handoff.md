@@ -41,7 +41,7 @@ No version change. No CHANGELOG entry: I word it at release preparation.
 
 - `ConflictStatus.conflict_count` is `Some(n)` for Git, from the same `git diff --diff-filter=U`
   the sheet lists. Its doc comment states what `has_conflict` and `conflict_count` mean now.
-- **The dashboard:** "A resolution choice is needed" when `n > 0`; "Ready to finish" / 「仕上げ待ち」
+- **The dashboard:** "A resolution choice is needed" when `n > 0`; "Ready to finish" / 「完了待ち」
   when `n == 0` (`dashboard.cause.ready_to_finish`). Both stay in Needs help, and both rows open
   the sheet. `row.rs:494` is where the cause becomes text.
 - **The row updates itself (Review 349 F2):** after Mark done and after Stop, the project's status

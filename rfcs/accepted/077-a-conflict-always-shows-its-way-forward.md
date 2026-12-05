@@ -59,7 +59,7 @@ These give two states:
 | State | When | Dashboard text (en / ja) |
 |---|---|---|
 | **Needs a choice** | an operation is in progress, and at least one file is unmerged | "A resolution choice is needed" / 「解決方法を選ぶ必要があります」 (unchanged) |
-| **Ready to finish** | an operation is in progress, and no file is unmerged | "Ready to finish" / 「仕上げ待ち」 |
+| **Ready to finish** | an operation is in progress, and no file is unmerged | "Ready to finish" / 「完了待ち」 |
 
 - Both stay in the Needs help group: each waits for the user. The dashboard row's action opens the
   sheet in both states.
@@ -89,10 +89,10 @@ In the "Ready to finish" state, the sheet shows, in place of the instruction and
 
 | Key | English | Japanese |
 |---|---|---|
-| `plain.resolve.ready_to_finish` | Every file is marked done. To finish, run this in your Git tool: | すべてのファイルを完了にしました。仕上げるには、お使いの Git ツールで次を実行してください: |
+| `plain.resolve.ready_to_finish` | Every file is marked done. To finish, run this in your Git tool: | すべてのファイルを完了にしました。操作を完了させるには、お使いの Git ツールで次を実行してください: |
 | `plain.resolve.copy_command` | Copy | コピー |
 | `plain.resolve.copied` | Copied. | コピーしました。 |
-| `dashboard.cause.ready_to_finish` | Ready to finish | 仕上げ待ち |
+| `dashboard.cause.ready_to_finish` | Ready to finish | 完了待ち |
 
 ### D3. The focus never starts on a destructive action
 
@@ -166,7 +166,7 @@ One stage, after Task 146 lands. One handoff, at `rfcs/handoffs/077-…/`.
 
 Accepted on 2026-12-03 ("Accepted."), with the texts in D2 and D4.
 
-## Amendment A1 (proposed 2026-12-05) - a cherry-pick or revert between its steps
+## Amendment A1 (accepted 2026-12-05) - a cherry-pick or revert between its steps
 
 Found in Review 349, probed on git 2.56.1.
 
@@ -190,9 +190,9 @@ and leaves the user's commit in place. So Stop cannot honestly say "back where i
 
   | Key | English | Japanese |
   |---|---|---|
-  | `plain.resolve.stop_steps_committed` | Some steps are already committed, so knotra cannot undo this safely. Finish or stop it in your own Git tool. | 一部の手順はすでにコミット済みのため、knotra では安全に取り消せません。お使いの Git ツールで仕上げるか、止めてください。 |
+  | `plain.resolve.stop_steps_committed` | Some steps are already committed, so knotra cannot undo this safely. Finish or stop it in your own Git tool. | 一部の手順はすでにコミット済みのため、knotra では安全に取り消せません。お使いの Git ツールで完了させるか、止めてください。 |
 
 - **`knotra-vcs` stays additive** (no breaking change): it reports whether the operation is
   stopped at a step or between steps.
 
-**Accepting A1** accepts its text.
+**Accepted by the owner on 2026-12-05,** with 「完了させる」 in place of 「仕上げる」. The same word replaces 「仕上げ」 in D1 and D2 (「完了待ち」, 「操作を完了させるには」), so finishing an operation has one name (A8).

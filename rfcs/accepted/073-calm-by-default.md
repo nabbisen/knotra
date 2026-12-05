@@ -313,7 +313,7 @@ which RFC-032 R5 forbids.
 | No remote | No shared source is set. | 共有元が設定されていません。 | the three wordings above |
 | knotra's list of projects | the list | 一覧 | 「リスト」 |
 | A conflict, as a project's state | Needs a choice | 選択が必要 | "A resolution choice is needed" / 「解決方法を選ぶ必要があります」 |
-| Its next state (RFC-077) | Ready to finish | 仕上げ待ち | — |
+| Its next state (RFC-077) | Ready to finish | 完了待ち | — |
 | The action that opens the sheet, and its title | Resolve | 解決 | "Choose resolution" / 「解決方法を選ぶ」 |
 | Stopping it | Stop resolving | 解決を中断 | "Stop this fix attempt" / 「この修正を中断」, "fix attempt" |
 
