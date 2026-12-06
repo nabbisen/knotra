@@ -151,6 +151,20 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
         && !operations.is_empty()
         && detail_for_project(ops, project_id).is_some_and(|d| d.conflicted_files.is_empty());
 
+    // RFC-077 Review 350 F2: a successful Stop already undid the
+    // operation — "Open each file…" describes a step that is over, and
+    // Stop itself has nothing left to stop (`stop_control_reason` would
+    // only ever say so). A Failed outcome is different: the operation may
+    // still be in progress (the mutation itself failed, not necessarily
+    // the abort), so the list and Stop stay exactly as before this commit.
+    let stopped_done = matches!(
+        &ops.phase,
+        crate::state::conflict_ops::ConflictPhase::Done {
+            project_id: id,
+            outcome: crate::state::conflict_ops::ConflictOutcome::Stopped(_),
+        } if id == project_id
+    );
+
     // RFC-067: the confirmation replaces the whole panel body, including
     // the file-list instruction line above it — that instruction ("Open
     // each file...") describes the step this phase is not in. Both the
@@ -513,8 +527,13 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     // `Space` placeholder) — it is `reasoned_control_maybe`'s own disabled
     // reason, not the control's presence, that tells "zero" and "more than
     // one" operation in progress apart from "exactly one".
+    //
+    // RFC-077 Review 350 F2: a successful Stop is drawn too, since nothing
+    // is in progress to stop any more — `stopped_done` keeps this control
+    // out of the Stopped state entirely, matching the instruction line
+    // below.
     let stop_control: Element<'_, Message> =
-        if git_actions_supported {
+        if git_actions_supported && !stopped_done {
             let reason = stop_control_reason(state, operations);
             reasoned_control_maybe(
                 tokens,
@@ -544,9 +563,10 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
 
     // RFC-077 D2: "Open each file, choose the final version, then mark it
     // done." describes a step "Ready to finish" is not in — there is no
-    // file left to choose among.
+    // file left to choose among. RFC-077 Review 350 F2: nor is it a step
+    // a successful Stop is still in — there is nothing left to open.
     let mut body = column![].spacing(14);
-    if !ready_to_finish {
+    if !ready_to_finish && !stopped_done {
         body = body.push(
             text(state.t("plain.resolve.instruction"))
                 .size(snora::design::style::text::body_size(tokens))
@@ -1191,5 +1211,67 @@ mod tests {
             assert_eq!(en.t(key), expected_en, "{op:?}'s English Stopped sentence");
             assert_eq!(ja.t(key), expected_ja, "{op:?}'s Japanese Stopped sentence");
         }
+    }
+
+    fn done_state(outcome: crate::state::conflict_ops::ConflictOutcome) -> (AppState, ProjectId) {
+        let (mut state, project_id) = state_with_status(VcsKind::Git);
+        state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::Done {
+            project_id: project_id.clone(),
+            outcome,
+        };
+        (state, project_id)
+    }
+
+    /// RFC-077 Review 350 F2: a successful Stop already undid the
+    /// operation — there is nothing left to open, and nothing left to
+    /// stop. The Stopped state draws its banner and Show details, never
+    /// the file-list instruction or the Stop control.
+    #[test]
+    fn stopped_outcome_draws_neither_the_instruction_nor_stop() {
+        let (state, project_id) = done_state(crate::state::conflict_ops::ConflictOutcome::Stopped(
+            knotra_vcs::GitOperation::Rebase,
+        ));
+
+        let mut ui = crate::headless::simulator(
+            resolve_panel(&state, &project_id),
+            iced_test::core::Size::new(1200.0, 800.0),
+        );
+        assert!(
+            ui.find(state.t("plain.resolve.instruction")).is_err(),
+            "the Stopped state must not draw \"Open each file, choose the final version…\""
+        );
+        assert!(
+            ui.find(state.t("plain.resolve.stop_attempt")).is_err(),
+            "the Stopped state must not draw a disabled \"Stop this fix attempt\""
+        );
+        assert!(
+            ui.find(state.t("plain.resolve.stopped.rebase")).is_ok(),
+            "the Stopped banner itself must still be drawn"
+        );
+    }
+
+    /// A failure is not the same as a successful Stop — the mutation
+    /// itself failed, and the operation it was trying to finish may still
+    /// be in progress, so both stay exactly as they were before this
+    /// commit.
+    #[test]
+    fn failed_outcome_still_draws_both_the_instruction_and_stop() {
+        let (state, project_id) = done_state(crate::state::conflict_ops::ConflictOutcome::Failed {
+            message_key: "plain.resolve.failed",
+            result: None,
+        });
+
+        let mut ui = crate::headless::simulator(
+            resolve_panel(&state, &project_id),
+            iced_test::core::Size::new(1200.0, 800.0),
+        );
+        assert!(
+            ui.find(state.t("plain.resolve.instruction")).is_ok(),
+            "a Failed outcome must still draw the file-list instruction"
+        );
+        assert!(
+            ui.find(state.t("plain.resolve.stop_attempt")).is_ok(),
+            "a Failed outcome must still draw \"Stop this fix attempt\""
+        );
     }
 }
