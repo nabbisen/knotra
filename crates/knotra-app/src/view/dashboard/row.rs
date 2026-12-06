@@ -814,6 +814,27 @@ mod row_get_latest_tests {
         assert!(ui.find(state.t("plain.get_latest")).is_err());
     }
 
+    /// RFC-077 D1: "Needs a choice" and "Ready to finish" are two distinct,
+    /// non-empty row texts, in both languages.
+    #[test]
+    fn cause_label_distinguishes_needs_a_choice_from_ready_to_finish_in_both_languages() {
+        for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let (mut state, _id) =
+                state_with_project(2, 0, false, Some("origin/main"), false, false);
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+
+            let needs_a_choice = cause_label(&state, Some(DashboardCause::Conflict));
+            let ready_to_finish = cause_label(&state, Some(DashboardCause::ReadyToFinish));
+
+            let (expect_choice, expect_finish) = match locale {
+                knotra_ui::i18n::Locale::En => ("A resolution choice is needed", "Ready to finish"),
+                knotra_ui::i18n::Locale::Ja => ("解決方法を選ぶ必要があります", "完了待ち"),
+            };
+            assert_eq!(needs_a_choice, expect_choice, "locale {locale:?}");
+            assert_eq!(ready_to_finish, expect_finish, "locale {locale:?}");
+        }
+    }
+
     /// Handoff §2 row 5: "the label never cut", in either band — this
     /// row's own control, not `label_overflow_guard.rs`'s shared matrix
     /// (which would have two identically-labelled "Get latest safely"
@@ -837,27 +858,6 @@ mod row_get_latest_tests {
     /// instead — matching the real app and the existing guard — passes
     /// cleanly against `ACTION_TRACK_WIDTH`'s own existing 160px,
     /// unchanged: 「安全に最新を取得」's natural width did fit after all.
-    /// RFC-077 D1: "Needs a choice" and "Ready to finish" are two distinct,
-    /// non-empty row texts, in both languages.
-    #[test]
-    fn cause_label_distinguishes_needs_a_choice_from_ready_to_finish_in_both_languages() {
-        for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
-            let (mut state, _id) =
-                state_with_project(2, 0, false, Some("origin/main"), false, false);
-            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-
-            let needs_a_choice = cause_label(&state, Some(DashboardCause::Conflict));
-            let ready_to_finish = cause_label(&state, Some(DashboardCause::ReadyToFinish));
-
-            assert!(!needs_a_choice.is_empty());
-            assert!(!ready_to_finish.is_empty());
-            assert_ne!(
-                needs_a_choice, ready_to_finish,
-                "locale {locale:?}: the two states must read differently"
-            );
-        }
-    }
-
     #[test]
     #[cfg_attr(
         not(target_os = "linux"),

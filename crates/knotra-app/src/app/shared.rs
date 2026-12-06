@@ -37,6 +37,31 @@ pub(super) fn acquire_operation(
     lease
 }
 
+/// Called from `ProjectMessage::StatusRefreshRequested` (a row's own
+/// Refresh) and from `conflict_operation_completed` (after a successful
+/// Mark done or Stop, RFC-077 D1 / Review 349 F2) — both re-read exactly
+/// one project's status the same way, so both share this one `Task`
+/// constructor rather than each building its own (Review 350 F4).
+pub(super) fn refresh_single_project_status_task(
+    state: &AppState,
+    id: &knotra_vcs::ProjectId,
+) -> Task<Message> {
+    let Some(project) = find_project(state, id) else {
+        return Task::none();
+    };
+    Task::perform(
+        async move { VcsAdapter::read_project_status(&project).await },
+        |s| {
+            Message::Background(BackgroundMessage::WorkspaceStatusRefreshed(
+                knotra_vcs::WorkspaceStatus {
+                    projects: vec![s],
+                    last_refresh: Some(jiff::Timestamp::now()),
+                },
+            ))
+        },
+    )
+}
+
 /// Called from `init`, `handle_tick`, `handle_workspace`, `handle_background`,
 /// and `handle_fs_watch_tick` (RFC-040 Stage 3 sweep) — every context that can
 /// legitimately trigger a fresh workspace-status read shares this one `Task`

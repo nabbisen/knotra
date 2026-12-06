@@ -2,11 +2,11 @@
 //! loading and conflict-mutation completion.
 
 use iced::Task;
-use knotra_vcs::{GitOperation, VcsAdapter, model::operation::ProjectOperationResult};
+use knotra_vcs::{GitOperation, model::operation::ProjectOperationResult};
 
 use super::shared;
 use crate::{
-    message::{BackgroundMessage, Message},
+    message::Message,
     state::{
         AppState, OperationLeaseId,
         conflict_ops::{ConflictOutcome, ConflictPhase},
@@ -67,20 +67,11 @@ pub(super) fn conflict_operation_completed(
     };
     // RFC-077 D1 (Review 349 F2): after a successful Mark done or Stop, the
     // dashboard row updates itself — read this one project's status again,
-    // exactly as `ProjectMessage::StatusRefreshRequested` does for a single
-    // row's own Refresh, rather than waiting for a full workspace refresh.
-    if success && let Some(project) = shared::find_project(state, &id) {
-        return Task::perform(
-            async move { VcsAdapter::read_project_status(&project).await },
-            |s| {
-                Message::Background(BackgroundMessage::WorkspaceStatusRefreshed(
-                    knotra_vcs::WorkspaceStatus {
-                        projects: vec![s],
-                        last_refresh: Some(jiff::Timestamp::now()),
-                    },
-                ))
-            },
-        );
+    // the same shared constructor `ProjectMessage::StatusRefreshRequested`
+    // uses for a single row's own Refresh, rather than waiting for a full
+    // workspace refresh.
+    if success {
+        return shared::refresh_single_project_status_task(state, &id);
     }
     Task::none()
 }

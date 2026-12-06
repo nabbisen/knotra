@@ -38,22 +38,7 @@ use crate::{
 pub(super) fn handle_project(state: &mut AppState, msg: ProjectMessage) -> Task<Message> {
     match msg {
         ProjectMessage::StatusRefreshRequested(id) => {
-            let project = shared::find_project(state, &id);
-            if let Some(p) = project {
-                Task::perform(
-                    async move { VcsAdapter::read_project_status(&p).await },
-                    |s| {
-                        Message::Background(BackgroundMessage::WorkspaceStatusRefreshed(
-                            knotra_vcs::WorkspaceStatus {
-                                projects: vec![s],
-                                last_refresh: Some(jiff::Timestamp::now()),
-                            },
-                        ))
-                    },
-                )
-            } else {
-                Task::none()
-            }
+            shared::refresh_single_project_status_task(state, &id)
         }
         ProjectMessage::FetchRequested(id) => {
             let project = shared::find_project(state, &id);
