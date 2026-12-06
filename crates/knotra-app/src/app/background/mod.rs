@@ -177,7 +177,15 @@ pub(super) fn handle_background(state: &mut AppState, msg: BackgroundMessage) ->
             result,
             detail,
             operations,
-        } => conflict::conflict_operation_completed(state, lease_id, *result, detail, operations),
+            stopped_operation,
+        } => conflict::conflict_operation_completed(
+            state,
+            lease_id,
+            *result,
+            detail,
+            operations,
+            stopped_operation,
+        ),
 
         BackgroundMessage::ChangelogDraftReady { request_id, draft } => {
             status::changelog_draft_ready(state, request_id, draft)

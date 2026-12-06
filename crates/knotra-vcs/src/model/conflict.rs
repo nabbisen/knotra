@@ -74,6 +74,21 @@ impl GitOperation {
             Self::Am => "git am --continue",
         }
     }
+
+    /// RFC-077 D4: the catalog key for the one whole sentence a successful
+    /// Stop shows for this operation. Same exhaustiveness reasoning as
+    /// [`finish_command`](Self::finish_command) — no wildcard arm, so a
+    /// sixth operation is a compile error here rather than a silently
+    /// missing sentence.
+    pub fn stopped_message_key(self) -> &'static str {
+        match self {
+            Self::Merge => "plain.resolve.stopped.merge",
+            Self::CherryPick => "plain.resolve.stopped.cherry_pick",
+            Self::Revert => "plain.resolve.stopped.revert",
+            Self::Rebase => "plain.resolve.stopped.rebase",
+            Self::Am => "plain.resolve.stopped.am",
+        }
+    }
 }
 
 impl std::fmt::Display for GitOperation {

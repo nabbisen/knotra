@@ -229,23 +229,27 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
         .into(),
         crate::state::conflict_ops::ConflictPhase::Done {
             project_id: id,
-            success,
-            message,
-            result,
+            outcome,
         } if id == project_id => {
-            // `title` was removed because it duplicated `message` (both
-            // derived from `*success`), not because tone supplies the
-            // distinction — snora withdrew that claim in 0.41.1; `Notice`'s
-            // tone is colour-only. The non-colour channel is `message`
-            // itself: a distinct catalog string per outcome
-            // (`plain.resolve.done`/`plain.resolve.failed`, both locales),
-            // which tone only reinforces.
-            let tone = if *success {
-                NoticeTone::Success
-            } else {
-                NoticeTone::Danger
+            use crate::state::conflict_ops::ConflictOutcome;
+
+            // RFC-077 D4: `outcome` carries what happened instead of a
+            // `success: bool` plus a pre-translated `message: String` — a
+            // Stopped operation names its own one-of-five sentence (never
+            // built from `GitOperation`'s `Display`; that word is for
+            // logs), and a Failed outcome carries which of three distinct
+            // reasons it was (the generic failure, or one of the two
+            // dispatch-time "not available here" guards).
+            let (tone, message, result) = match outcome {
+                ConflictOutcome::Stopped(op) => {
+                    (NoticeTone::Success, state.t(op.stopped_message_key()), None)
+                }
+                ConflictOutcome::Failed {
+                    message_key,
+                    result,
+                } => (NoticeTone::Danger, state.t(message_key), result.as_ref()),
             };
-            let banner = notice(tokens, tone, None, message.as_str(), None);
+            let banner = notice(tokens, tone, None, message, None);
 
             let details_label = if state.show_op_details {
                 state.t("plain.hide_details")
@@ -1140,5 +1144,52 @@ mod tests {
             "git rebase --continue"
         );
         assert_eq!(GitOperation::Am.finish_command(), "git am --continue");
+    }
+
+    /// RFC-077 D4: one whole sentence per operation, naming which one, in
+    /// both languages — read via `GitOperation::stopped_message_key` and
+    /// the catalog, never from `GitOperation`'s own `Display` (that word
+    /// is for logs).
+    #[test]
+    fn stopped_message_is_one_whole_sentence_per_operation_in_both_languages() {
+        use knotra_vcs::GitOperation;
+
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        let cases = [
+            (
+                GitOperation::Merge,
+                "Stopped. The project is back where it was before the merge.",
+                "中断しました。マージを始める前の状態に戻りました。",
+            ),
+            (
+                GitOperation::CherryPick,
+                "Stopped. The project is back where it was before the cherry-pick.",
+                "中断しました。チェリーピックを始める前の状態に戻りました。",
+            ),
+            (
+                GitOperation::Revert,
+                "Stopped. The project is back where it was before the revert.",
+                "中断しました。リバートを始める前の状態に戻りました。",
+            ),
+            (
+                GitOperation::Rebase,
+                "Stopped. The project is back where it was before the rebase.",
+                "中断しました。リベースを始める前の状態に戻りました。",
+            ),
+            (
+                GitOperation::Am,
+                "Stopped. The project is back where it was before the patches were applied.",
+                "中断しました。パッチを適用する前の状態に戻りました。",
+            ),
+        ];
+
+        for (op, expected_en, expected_ja) in cases {
+            let key = op.stopped_message_key();
+            assert_eq!(en.t(key), expected_en, "{op:?}'s English Stopped sentence");
+            assert_eq!(ja.t(key), expected_ja, "{op:?}'s Japanese Stopped sentence");
+        }
     }
 }

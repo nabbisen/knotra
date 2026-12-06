@@ -279,6 +279,13 @@ pub enum BackgroundMessage {
         result: Box<knotra_vcs::model::operation::ProjectOperationResult>,
         detail: knotra_vcs::ProjectConflictDetail,
         operations: Vec<knotra_vcs::OperationInProgress>,
+        /// RFC-077 D4: `Some(op)` when this completion is Stop's own —
+        /// the operation it stopped, read before the mutation (the same
+        /// cached fetch the Stop control's enabled state was decided
+        /// from) — so a successful Stop can show the right one of the
+        /// five Stopped sentences. `None` for every other conflict
+        /// mutation (Mark done).
+        stopped_operation: Option<knotra_vcs::GitOperation>,
     },
     /// Changelog draft generated.
     ChangelogDraftReady {

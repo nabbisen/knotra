@@ -1,9 +1,29 @@
 //! Conflict resolution UI state.
 
 use knotra_vcs::{
-    OperationInProgress, ProjectConflictDetail, ProjectId, model::operation::ProjectOperationResult,
+    GitOperation, OperationInProgress, ProjectConflictDetail, ProjectId,
+    model::operation::ProjectOperationResult,
 };
 use std::collections::HashMap;
+
+/// RFC-077 D4: what `Done` carries, instead of a `success: bool` plus a
+/// pre-translated `message: String`. `Failed`'s `message_key` is one of
+/// three distinct sentences (`plain.resolve.failed`, the generic one;
+/// `plain.resolve.unsupported`; `plain.resolve.stop_unavailable`) — all
+/// three ultimately named by the view, from `state.t(message_key)`, so a
+/// live locale switch while `Done` is showing still reads correctly
+/// (unlike the `String` it replaces, baked in at completion time).
+#[derive(Debug, Clone)]
+pub enum ConflictOutcome {
+    /// A successful Stop — one whole sentence per operation
+    /// (`plain.resolve.stopped.<operation>`), never built from
+    /// `GitOperation`'s `Display` (that word is for logs).
+    Stopped(GitOperation),
+    Failed {
+        message_key: &'static str,
+        result: Option<ProjectOperationResult>,
+    },
+}
 
 #[derive(Debug, Clone, Default)]
 pub enum ConflictPhase {
@@ -31,9 +51,7 @@ pub enum ConflictPhase {
     /// Show the operation result.
     Done {
         project_id: ProjectId,
-        success: bool,
-        message: String,
-        result: Option<ProjectOperationResult>,
+        outcome: ConflictOutcome,
     },
 }
 

@@ -586,6 +586,26 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert("plain.resolve.copy_command", "Copy");
     m.insert("plain.resolve.copied", "Copied.");
+    m.insert(
+        "plain.resolve.stopped.merge",
+        "Stopped. The project is back where it was before the merge.",
+    );
+    m.insert(
+        "plain.resolve.stopped.cherry_pick",
+        "Stopped. The project is back where it was before the cherry-pick.",
+    );
+    m.insert(
+        "plain.resolve.stopped.revert",
+        "Stopped. The project is back where it was before the revert.",
+    );
+    m.insert(
+        "plain.resolve.stopped.rebase",
+        "Stopped. The project is back where it was before the rebase.",
+    );
+    m.insert(
+        "plain.resolve.stopped.am",
+        "Stopped. The project is back where it was before the patches were applied.",
+    );
     m.insert("plain.resolve.stop_confirm_title", "Stop this fix attempt?");
     m.insert(
         "plain.resolve.stop_confirm_body",
@@ -600,7 +620,6 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.resolve.working_hint",
         "This usually takes a few seconds.",
     );
-    m.insert("plain.resolve.done", "Done.");
     m.insert("plain.resolve.failed", "We could not finish that action.");
     m.insert("plain.resolve.no_files", "No files need your choice now.");
     m.insert(
@@ -1564,6 +1583,26 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.resolve.copy_command", "コピー");
     m.insert("plain.resolve.copied", "コピーしました。");
     m.insert(
+        "plain.resolve.stopped.merge",
+        "中断しました。マージを始める前の状態に戻りました。",
+    );
+    m.insert(
+        "plain.resolve.stopped.cherry_pick",
+        "中断しました。チェリーピックを始める前の状態に戻りました。",
+    );
+    m.insert(
+        "plain.resolve.stopped.revert",
+        "中断しました。リバートを始める前の状態に戻りました。",
+    );
+    m.insert(
+        "plain.resolve.stopped.rebase",
+        "中断しました。リベースを始める前の状態に戻りました。",
+    );
+    m.insert(
+        "plain.resolve.stopped.am",
+        "中断しました。パッチを適用する前の状態に戻りました。",
+    );
+    m.insert(
         "plain.resolve.stop_confirm_title",
         "この修正を中断しますか？",
     );
@@ -1577,7 +1616,6 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.resolve.marking", "ファイルを完了としてマーク中…");
     m.insert("plain.resolve.stopping", "この修正を中断中…");
     m.insert("plain.resolve.working_hint", "通常は数秒かかります。");
-    m.insert("plain.resolve.done", "完了しました。");
     m.insert("plain.resolve.failed", "この操作を完了できませんでした。");
     m.insert(
         "plain.resolve.no_files",
@@ -2040,6 +2078,14 @@ mod tests {
             let lower = value.to_lowercase();
             for bad in FORBIDDEN_EN {
                 if *bad == "commit" && matches!(*key, "filter.ahead" | "dashboard.progress.ahead") {
+                    continue;
+                }
+                // RFC-077 D4: the Stopped sentence for a merge names the
+                // operation it undid, by the RFC's own verbatim table —
+                // the same "which action" naming "cherry-pick"/"revert"/
+                // "rebase" already do in their own sibling keys, none of
+                // which `FORBIDDEN_EN` lists.
+                if *bad == "merge" && *key == "plain.resolve.stopped.merge" {
                     continue;
                 }
                 assert!(

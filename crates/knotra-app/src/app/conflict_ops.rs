@@ -14,7 +14,7 @@ use knotra_vcs::{VcsKind, model::project::Project};
 use super::shared;
 use crate::{
     message::{BackgroundMessage, ConflictOpsMessage, LaunchMessage, Message},
-    state::{AppState, OperationOwner, conflict_ops::ConflictPhase},
+    state::{AppState, OperationOwner, conflict_ops::ConflictOutcome, conflict_ops::ConflictPhase},
 };
 use iced::Task;
 use knotra_vcs::VcsAdapter;
@@ -82,6 +82,26 @@ fn project_supports_git_conflict_actions(
         })
 }
 
+/// RFC-077 D4: the one operation a Stop press is stopping, read from the
+/// same cached fetch "Stop this fix attempt"'s own enabled state was
+/// decided from (`stop_control_reason`, `view/overlays/conflict.rs`) —
+/// `None` whenever that control would not have been enabled (not exactly
+/// one operation, or the one present is not yet `AtStep`), since neither
+/// case can reach a successful Stop in the first place.
+fn operation_being_stopped(
+    state: &AppState,
+    project_id: &knotra_vcs::ProjectId,
+) -> Option<knotra_vcs::GitOperation> {
+    state
+        .conflict_ops
+        .operations
+        .get(project_id)
+        .and_then(|ops| match ops.as_slice() {
+            [one] if one.stage == knotra_vcs::OperationStage::AtStep => Some(one.operation),
+            _ => None,
+        })
+}
+
 pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage) -> Task<Message> {
     match msg {
         ConflictOpsMessage::OpenRequested(preselect) => {
@@ -134,9 +154,10 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             if !project_supports_git_conflict_actions(state, &project_id) {
                 state.conflict_ops.phase = ConflictPhase::Done {
                     project_id,
-                    success: false,
-                    message: state.t("plain.resolve.unsupported").to_owned(),
-                    result: None,
+                    outcome: ConflictOutcome::Failed {
+                        message_key: "plain.resolve.unsupported",
+                        result: None,
+                    },
                 };
                 return Task::none();
             }
@@ -163,6 +184,7 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
                         result: Box::new(result),
                         detail,
                         operations,
+                        stopped_operation: None,
                     })
                 },
             )
@@ -194,9 +216,10 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             if !project_supports_git_conflict_actions(state, &id) {
                 state.conflict_ops.phase = ConflictPhase::Done {
                     project_id: id,
-                    success: false,
-                    message: state.t("plain.resolve.stop_unavailable").to_owned(),
-                    result: None,
+                    outcome: ConflictOutcome::Failed {
+                        message_key: "plain.resolve.stop_unavailable",
+                        result: None,
+                    },
                 };
                 return Task::none();
             }
@@ -208,6 +231,14 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             else {
                 return Task::none();
             };
+            // RFC-077 D4: the operation this press is stopping, read from
+            // the same cached fetch the Stop control's own enabled state
+            // was decided from — carried through to
+            // `ConflictOperationCompleted` so a successful Stop can name
+            // the right one of the five Stopped sentences, with no second
+            // read after the mutation (by then nothing may be left to
+            // read).
+            let stopped_operation = operation_being_stopped(state, &id);
             state.conflict_ops.phase = ConflictPhase::Operating {
                 project_id: id.clone(),
                 action: state.t("plain.resolve.stopping").to_owned(),
@@ -233,6 +264,7 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
                         result: Box::new(result),
                         detail,
                         operations,
+                        stopped_operation,
                     })
                 },
             )
@@ -287,5 +319,74 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             state.status_bar = Some(state.t("plain.resolve.copied").to_owned());
             iced::clipboard::write(command)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use knotra_vcs::{GitOperation, OperationInProgress, OperationStage, ProjectId};
+
+    fn state_with_operations(
+        project_id: ProjectId,
+        operations: Vec<OperationInProgress>,
+    ) -> AppState {
+        let mut state = AppState::new(crate::config::AppConfig::default());
+        state.conflict_ops.operations.insert(project_id, operations);
+        state
+    }
+
+    /// RFC-077 D4: the only case Stop's own enabled state ever allows
+    /// through — exactly one operation, at its step.
+    #[test]
+    fn operation_being_stopped_is_some_with_exactly_one_at_step() {
+        let id = ProjectId::new();
+        let state = state_with_operations(
+            id.clone(),
+            vec![OperationInProgress::new(
+                GitOperation::Rebase,
+                OperationStage::AtStep,
+            )],
+        );
+        assert_eq!(
+            operation_being_stopped(&state, &id),
+            Some(GitOperation::Rebase)
+        );
+    }
+
+    /// RFC-077 A1: between its steps, Stop's own control is disabled
+    /// (`stop_control_reason`), so this must not report one to stop either.
+    #[test]
+    fn operation_being_stopped_is_none_between_steps() {
+        let id = ProjectId::new();
+        let state = state_with_operations(
+            id.clone(),
+            vec![OperationInProgress::new(
+                GitOperation::CherryPick,
+                OperationStage::BetweenSteps,
+            )],
+        );
+        assert_eq!(operation_being_stopped(&state, &id), None);
+    }
+
+    /// More than one in progress is also a disabled Stop — nothing here to
+    /// name as "the" operation being stopped.
+    #[test]
+    fn operation_being_stopped_is_none_with_more_than_one() {
+        let id = ProjectId::new();
+        let state = state_with_operations(
+            id.clone(),
+            vec![
+                OperationInProgress::new(GitOperation::Merge, OperationStage::AtStep),
+                OperationInProgress::new(GitOperation::Rebase, OperationStage::AtStep),
+            ],
+        );
+        assert_eq!(operation_being_stopped(&state, &id), None);
+    }
+
+    #[test]
+    fn operation_being_stopped_is_none_with_nothing_cached() {
+        let state = AppState::new(crate::config::AppConfig::default());
+        assert_eq!(operation_being_stopped(&state, &ProjectId::new()), None);
     }
 }

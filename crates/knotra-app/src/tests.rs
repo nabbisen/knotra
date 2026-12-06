@@ -4829,7 +4829,10 @@ fn conflict_mark_resolved_request_rejects_jj_project() {
 
     assert!(matches!(
         state.conflict_ops.phase,
-        ConflictPhase::Done { success: false, .. }
+        ConflictPhase::Done {
+            outcome: crate::state::conflict_ops::ConflictOutcome::Failed { .. },
+            ..
+        }
     ));
 }
 
@@ -4862,7 +4865,10 @@ fn conflict_abort_request_rejects_non_git_project() {
     );
     assert!(matches!(
         state.conflict_ops.phase,
-        ConflictPhase::Done { success: false, .. }
+        ConflictPhase::Done {
+            outcome: crate::state::conflict_ops::ConflictOutcome::Failed { .. },
+            ..
+        }
     ));
 }
 
@@ -5108,6 +5114,7 @@ fn conflict_operation_completion_success_refreshes_browsing_detail() {
             }),
             detail,
             operations: Vec::new(),
+            stopped_operation: None,
         }),
     );
 
@@ -5154,20 +5161,21 @@ fn conflict_operation_completion_failure_keeps_panel_error_visible() {
             }),
             detail,
             operations: Vec::new(),
+            stopped_operation: None,
         }),
     );
 
-    let ConflictPhase::Done {
-        success,
-        message,
-        result,
-        ..
-    } = &state.conflict_ops.phase
-    else {
+    let ConflictPhase::Done { outcome, .. } = &state.conflict_ops.phase else {
         panic!("expected conflict error state");
     };
-    assert!(!success);
-    assert_eq!(message, "We could not finish that action.");
+    let crate::state::conflict_ops::ConflictOutcome::Failed {
+        message_key,
+        result,
+    } = outcome
+    else {
+        panic!("expected a Failed outcome");
+    };
+    assert_eq!(state.t(message_key), "We could not finish that action.");
     let result = result.as_ref().expect("operation result details");
     assert_eq!(
         result.commands_executed,

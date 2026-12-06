@@ -2,12 +2,15 @@
 //! loading and conflict-mutation completion.
 
 use iced::Task;
-use knotra_vcs::{VcsAdapter, model::operation::ProjectOperationResult};
+use knotra_vcs::{GitOperation, VcsAdapter, model::operation::ProjectOperationResult};
 
 use super::shared;
 use crate::{
     message::{BackgroundMessage, Message},
-    state::{AppState, OperationLeaseId, conflict_ops::ConflictPhase},
+    state::{
+        AppState, OperationLeaseId,
+        conflict_ops::{ConflictOutcome, ConflictPhase},
+    },
 };
 
 pub(super) fn conflict_files_loaded(
@@ -31,32 +34,37 @@ pub(super) fn conflict_operation_completed(
     result: ProjectOperationResult,
     detail: knotra_vcs::ProjectConflictDetail,
     operations: Vec<knotra_vcs::OperationInProgress>,
+    stopped_operation: Option<GitOperation>,
 ) -> Task<Message> {
     if !state.operation_interlock.release_if_matches(lease_id) {
         return Task::none();
     }
     let id = detail.project_id.clone();
     let success = result.success;
-    let message = if success {
-        state.t("plain.resolve.done").to_owned()
-    } else {
-        state.t("plain.resolve.failed").to_owned()
-    };
     state.conflict_ops.cached.insert(id.clone(), detail.clone());
     state.conflict_ops.operations.insert(id.clone(), operations);
-    if success {
-        state.conflict_ops.phase = ConflictPhase::Browsing {
+    state.conflict_ops.phase = match (success, stopped_operation) {
+        // RFC-077 D4: a successful Mark done needs no banner — the file
+        // leaves the list, and the row updates itself (below) rather than
+        // the sheet announcing anything.
+        (true, None) => ConflictPhase::Browsing {
             project_id: id.clone(),
             detail,
-        };
-    } else {
-        state.conflict_ops.phase = ConflictPhase::Done {
+        },
+        // A successful Stop — one whole sentence per operation, named by
+        // the view from `GitOperation`, never from its `Display`.
+        (true, Some(op)) => ConflictPhase::Done {
             project_id: id.clone(),
-            success,
-            message,
-            result: Some(result),
-        };
-    }
+            outcome: ConflictOutcome::Stopped(op),
+        },
+        (false, _) => ConflictPhase::Done {
+            project_id: id.clone(),
+            outcome: ConflictOutcome::Failed {
+                message_key: "plain.resolve.failed",
+                result: Some(result),
+            },
+        },
+    };
     // RFC-077 D1 (Review 349 F2): after a successful Mark done or Stop, the
     // dashboard row updates itself — read this one project's status again,
     // exactly as `ProjectMessage::StatusRefreshRequested` does for a single
@@ -124,11 +132,13 @@ mod tests {
         }
     }
 
-    /// RFC-077 D1 (Review 349 F2): a successful Mark done or Stop must fire
-    /// a real follow-up task (not `Task::none()`) that re-reads this one
-    /// project's status, so the row updates itself with no Refresh.
+    /// RFC-077 D1/D4 (Review 349 F2): a successful Mark done (no stopped
+    /// operation) shows no banner — the phase moves straight to
+    /// `Browsing` — but still fires a real follow-up task (not
+    /// `Task::none()`) that re-reads this one project's status, so the
+    /// row updates itself with no Refresh.
     #[test]
-    fn successful_completion_fires_a_single_project_status_refresh() {
+    fn successful_mark_done_shows_no_banner_but_still_refreshes() {
         let (mut state, project) = state_with_project();
         let lease_id = state
             .operation_interlock
@@ -141,16 +151,50 @@ mod tests {
             operation_result(&project, true),
             detail_for(&project),
             Vec::new(),
+            None,
         );
 
         assert!(
             task.units() > 0,
-            "a successful Mark done/Stop must dispatch a status-refresh task"
+            "a successful Mark done must dispatch a status-refresh task"
         );
         assert!(matches!(
             state.conflict_ops.phase,
             ConflictPhase::Browsing { .. }
         ));
+    }
+
+    /// RFC-077 D4: a successful Stop shows the Stopped banner, naming the
+    /// operation it stopped — and, like Mark done, still refreshes the
+    /// row's own status.
+    #[test]
+    fn successful_stop_shows_the_stopped_outcome_and_still_refreshes() {
+        let (mut state, project) = state_with_project();
+        let lease_id = state
+            .operation_interlock
+            .try_acquire(OperationOwner::ConflictMutation)
+            .expect("acquire conflict lease");
+
+        let task = conflict_operation_completed(
+            &mut state,
+            lease_id,
+            operation_result(&project, true),
+            detail_for(&project),
+            Vec::new(),
+            Some(GitOperation::Rebase),
+        );
+
+        assert!(
+            task.units() > 0,
+            "a successful Stop must also dispatch a status-refresh task"
+        );
+        match state.conflict_ops.phase {
+            ConflictPhase::Done {
+                outcome: crate::state::conflict_ops::ConflictOutcome::Stopped(op),
+                ..
+            } => assert_eq!(op, GitOperation::Rebase),
+            other => panic!("expected Done{{Stopped(Rebase)}}, got {other:?}"),
+        }
     }
 
     /// A failed operation leaves the row's stale status alone — the sheet
@@ -169,12 +213,16 @@ mod tests {
             operation_result(&project, false),
             detail_for(&project),
             Vec::new(),
+            None,
         );
 
         assert_eq!(task.units(), 0);
-        assert!(matches!(
-            state.conflict_ops.phase,
-            ConflictPhase::Done { success: false, .. }
-        ));
+        match state.conflict_ops.phase {
+            ConflictPhase::Done {
+                outcome: crate::state::conflict_ops::ConflictOutcome::Failed { .. },
+                ..
+            } => {}
+            other => panic!("expected Done{{Failed{{..}}}}, got {other:?}"),
+        }
     }
 }
