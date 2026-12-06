@@ -21,6 +21,13 @@ mod workspace;
 #[cfg(test)]
 pub(crate) use conflict_ops::resolve_project_file_path;
 
+// RFC-077 handoff §4 / Review 350 F1: `keyboard_acceptance.rs`'s own
+// dialog-enumeration test calls the exact function `app::update` dispatches
+// to (above), rather than re-deriving the same `Layer` match a second time
+// — the same reasoning the re-export above already follows.
+#[cfg(test)]
+pub(crate) use focus_ops::entry_id;
+
 use iced::{Element, Subscription, Task, clipboard, keyboard, time};
 use std::time::Duration;
 

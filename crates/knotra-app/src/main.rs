@@ -12,6 +12,8 @@ mod button_style_guard;
 mod catalog_sentence_guard;
 mod config;
 #[cfg(test)]
+mod danger_control_ids_guard;
+#[cfg(test)]
 mod dependencies_licences_guard;
 #[cfg(test)]
 mod dialog_footer_guard;

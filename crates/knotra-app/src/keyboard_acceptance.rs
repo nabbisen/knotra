@@ -1224,6 +1224,163 @@ mod stage3_entry_ids {
              the next workspace's row"
         );
     }
+
+    // ---- RFC-077 handoff §4 / Review 350 F1: one test, every dialog -------
+
+    /// RFC-077 handoff §4 / Review 350 F1: request 216's own filing had a
+    /// grep table and three Resolve-only tests — true the day it was read,
+    /// with nothing keeping it true. This test enumerates every
+    /// [`crate::state::layer::Layer`] variant through `app::entry_id`
+    /// itself (`app/focus_ops.rs`, re-exported for this one test under
+    /// `#[cfg(test)]`) — the exact function `app::update` calls after
+    /// every message — so a thirteenth `Layer` variant is a compile error
+    /// in `entry_id`'s own exhaustive match before this test could ever
+    /// silently skip it, and this can never drift from what the real app
+    /// actually focuses the way a second, hand-copied match could.
+    ///
+    /// "Danger" comes from [`crate::danger_control_ids_guard::danger_ids`],
+    /// itself checked against every real `danger_control`/
+    /// `danger_control_maybe`/`style::danger` construction site in `view/`
+    /// by that module's own scanning test — so a newly-styled control can
+    /// no more go unnoticed here than a new `Layer` variant can.
+    ///
+    /// `Resolve` is opened in each of its own four states (RFC-077
+    /// D1/A1) — the one variant whose entry depends on more than its own
+    /// presence: files left (Git, no tools configured — Mark done),
+    /// Ready to finish with one operation (Copy), between that
+    /// operation's own steps (Copy, Stop disabled), and more than one
+    /// operation (Close). Every other variant is opened in the one state
+    /// each already has.
+    #[test]
+    fn no_dialog_ever_opens_with_focus_on_a_danger_control() {
+        use crate::state::layer::Layer;
+
+        let danger = crate::danger_control_ids_guard::danger_ids();
+
+        let mut cases: Vec<(&'static str, AppState, Layer)> = Vec::new();
+
+        let mut s = base_state();
+        s.add_project_dialog = Some(crate::state::AddProjectDialog::default());
+        cases.push(("AddProject", s, Layer::AddProject));
+
+        let mut s = base_state();
+        s.workspace_mgr.create_dialog = Some(crate::state::workspace_mgr::CreateWorkspaceDialog {
+            name: String::new(),
+            error: None,
+        });
+        cases.push(("WorkspaceCreate", s, Layer::WorkspaceCreate));
+
+        let mut s = base_state();
+        s.workspace_mgr.rename_dialog = Some(crate::state::workspace_mgr::RenameWorkspaceDialog {
+            workspace_id: knotra_vcs::model::workspace::WorkspaceId::new(),
+            new_name: "x".to_owned(),
+            error: None,
+        });
+        cases.push(("WorkspaceRename", s, Layer::WorkspaceRename));
+
+        let mut s = base_state();
+        s.workspace_mgr.confirm_delete = Some(crate::state::workspace_mgr::DeleteWorkspaceDialog {
+            workspace_id: knotra_vcs::model::workspace::WorkspaceId::new(),
+            workspace_name: "Main".to_owned(),
+            project_count: 0,
+            error: None,
+        });
+        cases.push(("WorkspaceDelete", s, Layer::WorkspaceDelete));
+
+        let mut s = base_state();
+        s.confirm_remove_dialog = Some(crate::state::ConfirmRemoveDialog {
+            project_id: ProjectId::new(),
+            project_name: "Alpha".to_owned(),
+        });
+        cases.push(("RemoveProject", s, Layer::RemoveProject));
+
+        let mut s = base_state();
+        s.workspace_mgr.switcher_open = true;
+        cases.push(("WorkspaceMenu", s, Layer::WorkspaceMenu));
+
+        let mut s = base_state();
+        s.palette.open = true;
+        cases.push(("Palette", s, Layer::Palette));
+
+        cases.push(("ShortcutsSheet", base_state(), Layer::ShortcutsSheet));
+
+        let mut s = base_state();
+        s.active_modal = crate::state::ActiveModal::Pull;
+        cases.push(("GetLatest", s, Layer::GetLatest));
+
+        let mut s = base_state();
+        s.active_modal = crate::state::ActiveModal::Tag;
+        cases.push(("SaveReleasePoint", s, Layer::SaveReleasePoint));
+
+        let mut s = base_state();
+        s.active_modal = crate::state::ActiveModal::Changelog;
+        cases.push(("GenerateNotes", s, Layer::GenerateNotes));
+
+        let mut s = base_state();
+        s.active_modal = crate::state::ActiveModal::Switch;
+        cases.push(("ChangeWorkArea", s, Layer::ChangeWorkArea));
+
+        // Resolve: files left (Git, no editor/merge tool configured).
+        let (mut s, project_id) = one_project_state_with_vcs_kind(VcsKind::Git);
+        s.conflict_ops.phase = ConflictPhase::Browsing {
+            project_id: project_id.clone(),
+            detail: ProjectConflictDetail {
+                project_id: project_id.clone(),
+                project_name: "Alpha".to_owned(),
+                conflicted_files: vec![ConflictedFile {
+                    path: "src/lib.rs".to_owned(),
+                    marker: ConflictMarker::BothModified,
+                }],
+                read_error: None,
+            },
+        };
+        s.active_modal = crate::state::ActiveModal::Resolve(project_id.clone());
+        cases.push(("Resolve/files-left", s, Layer::Resolve(project_id)));
+
+        // Resolve: Ready to finish, exactly one operation, at its step.
+        let (mut s, project_id) =
+            ready_to_finish_state(vec![knotra_vcs::OperationInProgress::new(
+                knotra_vcs::GitOperation::Rebase,
+                knotra_vcs::OperationStage::AtStep,
+            )]);
+        s.active_modal = crate::state::ActiveModal::Resolve(project_id.clone());
+        cases.push((
+            "Resolve/ready-to-finish-one-operation",
+            s,
+            Layer::Resolve(project_id),
+        ));
+
+        // Resolve: Ready to finish, between that operation's own steps (A1).
+        let (mut s, project_id) =
+            ready_to_finish_state(vec![knotra_vcs::OperationInProgress::new(
+                knotra_vcs::GitOperation::CherryPick,
+                knotra_vcs::OperationStage::BetweenSteps,
+            )]);
+        s.active_modal = crate::state::ActiveModal::Resolve(project_id.clone());
+        cases.push(("Resolve/between-steps", s, Layer::Resolve(project_id)));
+
+        // Resolve: more than one operation in progress.
+        let (mut s, project_id) = ready_to_finish_state(vec![
+            knotra_vcs::OperationInProgress::new(
+                knotra_vcs::GitOperation::Rebase,
+                knotra_vcs::OperationStage::AtStep,
+            ),
+            knotra_vcs::OperationInProgress::new(
+                knotra_vcs::GitOperation::CherryPick,
+                knotra_vcs::OperationStage::AtStep,
+            ),
+        ]);
+        s.active_modal = crate::state::ActiveModal::Resolve(project_id.clone());
+        cases.push(("Resolve/multiple-operations", s, Layer::Resolve(project_id)));
+
+        for (label, state, layer) in cases {
+            let entry = crate::app::entry_id(&state, &layer);
+            assert!(
+                !entry.as_ref().is_some_and(|id| danger.contains(id)),
+                "{label}'s own entry, {entry:?}, is a danger-styled control"
+            );
+        }
+    }
 }
 
 /// Amendment A1 §1/§5 — the mechanism itself: focus follows its control's

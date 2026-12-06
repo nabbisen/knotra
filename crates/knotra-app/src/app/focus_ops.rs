@@ -37,11 +37,15 @@ use crate::{
 /// RFC-075 stage 3 §3: `layer`'s own entry control, for whichever phase it
 /// is in right now — the one place every window's own `entry_id` is looked
 /// up, so [`settle_layer_focus`] always asks the same question every
-/// window's own view module answers for itself. `pub(super)`: `app::update`
-/// also calls this directly, *before* dispatching, to snapshot the entry
-/// the layer on top had before the message — see [`settle_layer_focus`]'s
-/// own doc comment for why.
-pub(super) fn entry_id(state: &AppState, layer: &Layer) -> Option<iced::widget::Id> {
+/// window's own view module answers for itself. `app::update` also calls
+/// this directly, *before* dispatching, to snapshot the entry the layer on
+/// top had before the message — see [`settle_layer_focus`]'s own doc
+/// comment for why. `pub(crate)`, re-exported by `app.rs` under
+/// `#[cfg(test)]`: RFC-077 handoff §4's own dialog-enumeration test
+/// (`keyboard_acceptance.rs`) calls this exact function, exhaustive over
+/// every [`Layer`] variant already, rather than re-deriving the same match
+/// a second time where it could drift from this one.
+pub(crate) fn entry_id(state: &AppState, layer: &Layer) -> Option<iced::widget::Id> {
     match layer {
         Layer::WorkspaceCreate | Layer::WorkspaceRename | Layer::WorkspaceDelete => {
             workspace_manager::entry_id(state)
