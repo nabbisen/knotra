@@ -8,6 +8,7 @@
 # User Guide
 
 - [Dashboard](guide/dashboard.md)
+- [Resolve conflicts](guide/resolve_conflicts.md)
 - [Get latest safely](guide/get_latest_safely.md)
 - [Save release point](guide/save_release_point.md)
 - [Change work area](guide/change_work_area.md)

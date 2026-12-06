@@ -40,8 +40,9 @@ Each status indicator uses both colour and text (WCAG AA compliant). The
 chips at the top of the Dashboard are plain-language: **Needs help** /
 **Unsaved work** / **Updates available** / **Local commits** / **All set**.
 A project that needs help says why — commonly "A resolution choice is
-needed" or "Project folder is missing" — in its own row and in the detail
-panel.
+needed", "Ready to finish", or "Project folder is missing" — in its own row
+and in the detail panel. See [Resolve conflicts](resolve_conflicts.md) for
+the first two.
 
 ## Filter chips, search, and grouping
 

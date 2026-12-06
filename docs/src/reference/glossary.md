@@ -6,7 +6,8 @@
 | **Updates available** | Remote has commits not yet pulled |
 | **Local commits** | Local has commits not yet pushed |
 | **Unsaved files** | Modified or staged tracked files |
-| **Needs a choice** | Repository in a merge/rebase/cherry-pick conflict state |
+| **Needs a choice** | Merge/rebase/cherry-pick/revert/am conflict, with at least one file still unmerged |
+| **Ready to finish** | Same conflict, every file now marked done — one command away, in your own Git tool |
 | **Unknown** | Status read failed |
 | **Skipped** | Skipped for the current bulk operation |
 | **Rolled back** | Partial failure; previously applied changes undone |
