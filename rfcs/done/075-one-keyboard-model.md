@@ -232,3 +232,29 @@ refinements above follow from it:
     `escape_first` must allow.
 - **The shortcuts sheet:** "↑ / ↓: in lists". The exact English and Japanese text goes to the
   owner with stage 3.
+
+## Amendment A2 (proposed 2026-12-08): switching the screen keeps focus on the tab
+
+Found in the review of RFC-078 (Review 352).
+
+**Today:** the current screen's tab (Dashboard or History) has no press action, so it is not a
+focus stop (D4 b). Press Enter on History, and History becomes the current tab, loses focus, and
+focus moves to its neighbour: **Refresh**. A second Enter, the natural way to check what happened,
+refreshes every project. A user who pressed one tab finds their focus on a different control
+they never chose.
+
+**The rule:** after a tab switches the screen, **focus stays on that tab.**
+
+- The current tab stays a Tab stop. It still looks current (RFC-012 R12), and pressing it again
+  does nothing.
+- This is not D4 b's "disabled control": the current tab is not unavailable, it is where you are.
+- Tab order is unchanged.
+- The mechanism is the handoff's: knotra's own, or snora 0.69's `Control::keeps_focus`, whichever
+  holds the rule with less code. The handoff says which, and why.
+
+**Tests:** Enter on History leaves focus on History, and Enter again changes nothing. The same for
+Dashboard. The current test that asserts focus moves to Refresh
+(`enter_on_the_history_tab_switches_the_screen_and_moves_focus_to_its_neighbour`) is replaced, not
+kept: it pins the defect.
+
+**Accepting A2** accepts this rule. No text changes.

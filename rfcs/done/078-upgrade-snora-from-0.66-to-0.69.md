@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Implemented (main: 928a3f1, c01aeec). D4: knotra shows one kind of keyboard focus ring, snora's (Review 352 §2) |
 | Decided by | project owner, 2026-12-07 - "Accepted." |
 | Priority | Medium - no defect of knotra's waits on it, but each minor left behind makes the next move larger, and 0.70 breaks compiling for some callers |
 | Effort | Small - the version, one match arm and its guard, a test-harness check, measurements and captures |
