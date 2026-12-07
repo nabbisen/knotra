@@ -214,9 +214,32 @@ impl<Message: 'static> Harness<Message> {
         let Some(iced_test::runtime::Action::Widget(op)) =
             iced::futures::executor::block_on(stream.next())
         else {
-            panic!("snora::keyboard::traverse did not produce a widget operation");
+            panic!("snora::keyboard::traverse did not produce a widget operation first");
         };
         self.run_operation(op);
+
+        // snora 0.69 (RFC-147): the task chains a redraw after the focus
+        // operation above — a fixed order, not incidental. Asserted
+        // explicitly here, rather than leaving `stream` unpolled past the
+        // first action, so a future reordering, or a dropped redraw, fails
+        // this harness loudly instead of passing unnoticed. Headless, there
+        // is no window to actually redraw, so confirming it is there is all
+        // this harness does with it.
+        match iced::futures::executor::block_on(stream.next()) {
+            Some(iced_test::runtime::Action::Window(
+                iced_test::runtime::window::Action::RedrawAll,
+            )) => {}
+            Some(_) => panic!(
+                "snora::keyboard::traverse's task produced a second action, but it was not RedrawAll"
+            ),
+            None => panic!(
+                "snora::keyboard::traverse's task produced only the focus operation, no redraw"
+            ),
+        }
+        assert!(
+            iced::futures::executor::block_on(stream.next()).is_none(),
+            "snora::keyboard::traverse's task produced more than the focus operation and its redraw"
+        );
     }
 
     /// Runs one widget operation, as taken out of an `Action::Widget`, to

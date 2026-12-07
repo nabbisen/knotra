@@ -610,6 +610,59 @@ mod tests {
             Some(ids::empty::clear_filters())
         );
     }
+
+    /// RFC-078 §3c: snora 0.69's own "a tab that switches the view keeps
+    /// focus" is `Control::keeps_focus(id)` (RFC-137/147,
+    /// `snora-interaction`'s `control.rs`), an opt-in a control's own
+    /// builder must call — not automatic for every control. knotra's own
+    /// `nav_control` closure (`shell.rs`) never calls it, and
+    /// `Message::Navigate`'s handler (`app.rs`) only sets `state.screen`
+    /// and returns `Task::none()`, with no focus call of its own —
+    /// confirmed by reading both directly. So knotra's code neither works
+    /// against snora's own mechanism nor duplicates it: it simply never
+    /// opts in, and nothing here needs removing.
+    ///
+    /// Without `keeps_focus`, a pressed control that goes away (disabled,
+    /// once it is the active destination — `nav_control`'s own
+    /// `on_press_maybe((!active).then_some(...))`) falls back to the
+    /// documented default: "focus moves to its nearest neighbour in the
+    /// same group: the next one, or else the previous one." This test is
+    /// the live check of exactly that, not the reading alone: Tab to
+    /// History, press Enter, and confirm where focus actually lands.
+    ///
+    /// **Reported, not fixed here (RFC-078 §3f):** adopting
+    /// `.keeps_focus(id)` on the nav tabs, so pressing one keeps focus on
+    /// itself rather than its neighbour, is a real option this upgrade
+    /// makes available — a design choice for its own task, not a defect
+    /// this measurement commit fixes.
+    #[test]
+    fn enter_on_the_history_tab_switches_the_screen_and_moves_focus_to_its_neighbour() {
+        let (mut state, _alpha_id) = one_project_state();
+        let mut rig = Rig::new(SIZE);
+
+        tab(&mut rig, &mut state);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::nav_history())
+        );
+
+        key(&mut rig, &state, Named::Enter);
+        assert!(
+            matches!(rig.messages(), [Message::Navigate(Screen::History)]),
+            "Enter on the History tab must publish Navigate(History); got {:?}",
+            rig.messages()
+        );
+        let published = rig.messages()[0].clone();
+        drive(&mut rig, &mut state, published);
+
+        assert_eq!(state.screen, Screen::History);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::refresh()),
+            "without Control::keeps_focus, focus must move to nav_history's own \
+             neighbour in Tab order once nav_history itself becomes disabled"
+        );
+    }
 }
 
 #[cfg(test)]
