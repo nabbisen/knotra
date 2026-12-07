@@ -29,6 +29,8 @@ mod headless_backend_guard;
 #[cfg(test)]
 mod headless_probe;
 #[cfg(test)]
+mod icon_variant_guard;
+#[cfg(test)]
 mod keyboard_acceptance;
 #[cfg(test)]
 mod label_overflow_guard;

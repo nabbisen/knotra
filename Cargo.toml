@@ -27,7 +27,7 @@ endringer-jj                = "0.34"
 
 iced                        = { version = "0.14", features = ["tokio", "image", "svg", "advanced"] }
 iced_test                   = { version = "0.14" }
-snora                       = { version = "0.66", features = ["design", "lucide-icons"] }
+snora                       = { version = "0.69", features = ["design", "lucide-icons"] }
 
 jiff                        = { version = "0.2", features = ["serde"] }
 dirs                        = "5"

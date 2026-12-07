@@ -19,10 +19,15 @@ pub use snora::widget::icon::{icon_element, icon_element_sized};
 /// reproduces `icon_element_sized`'s own glyph construction here, once,
 /// with `.color(...)` added.
 ///
-/// Exhaustive over `Icon`'s two variants this workspace's `snora` feature
-/// set can ever produce (`Text`, `Lucide`; `svg-icons` is not enabled) —
-/// not a guarded match, so a third variant becoming reachable fails to
-/// compile here rather than silently falling through.
+/// The match draws `Text` and `Lucide`, the only variants knotra builds.
+/// `Icon` is `#[non_exhaustive]` (snora 0.67, RFC-142), so the match needs
+/// the wildcard arm below, which draws `"?"`: a visible mark, not a blank,
+/// and no guessed meaning. What guards it: `icon_variant_guard` fails if
+/// knotra's code **spells** a variant this match has no arm for — that is
+/// the only way to build `Svg`, which has no `From` impl. What does not:
+/// a variant that snora adds together with a `From` impl would arrive
+/// through `.into()`, unseen by the guard; reading each snora minor's
+/// guide, `Icon`'s `From` impls included, covers that.
 pub fn colored_icon_element<'a>(
     icon: &snora::Icon,
     size: f32,
@@ -37,6 +42,7 @@ pub fn colored_icon_element<'a>(
                 .color(color)
         }
         snora::Icon::Text(s) => iced::widget::text(s.clone()).size(size).color(color),
+        _ => iced::widget::text("?").size(size).color(color),
     }
 }
 
