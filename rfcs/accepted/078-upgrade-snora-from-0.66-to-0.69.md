@@ -2,7 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
+| Decided by | project owner, 2026-12-07 - "Accepted." |
 | Priority | Medium - no defect of knotra's waits on it, but each minor left behind makes the next move larger, and 0.70 breaks compiling for some callers |
 | Effort | Small - the version, one match arm and its guard, a test-harness check, measurements and captures |
 | Target | 0.38.0 |
@@ -80,7 +81,6 @@ nothing itself, and its ids are named, not `Id::unique`).
 
 One stage. Handoff: `rfcs/handoffs/078-upgrade-snora-from-0.66-to-0.69/`.
 
-## Owner input
+## Owner decision
 
-**Accept** to start the upgrade. The ring fix, if one is needed, comes back to you as a separate
-decision.
+Accepted on 2026-12-07 ("Accepted."). The ring fix, if one is needed, is a separate decision.
