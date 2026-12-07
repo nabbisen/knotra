@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Implemented (main: 8be80ae, 2833b5d, 42ec976, bc33b34, 1489cf4, 0bd5ffc; Task 147: e7162d4, 0190bca, 3898039, a0b1641), with Amendment A1 |
 | Priority | High - a user doing the right thing reaches a dead end, and the one prominent action left throws their work away (Review 347 W1) |
 | Effort | Medium - one status distinction, one end state for the Resolve sheet, one guide page |
 | Target | 0.38.0 |
