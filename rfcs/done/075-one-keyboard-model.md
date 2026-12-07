@@ -233,7 +233,7 @@ refinements above follow from it:
 - **The shortcuts sheet:** "↑ / ↓: in lists". The exact English and Japanese text goes to the
   owner with stage 3.
 
-## Amendment A2 (proposed 2026-12-08): switching the screen keeps focus on the tab
+## Amendment A2 (accepted 2026-12-08): switching the screen keeps focus on the tab
 
 Found in the review of RFC-078 (Review 352).
 
@@ -257,4 +257,4 @@ Dashboard. The current test that asserts focus moves to Refresh
 (`enter_on_the_history_tab_switches_the_screen_and_moves_focus_to_its_neighbour`) is replaced, not
 kept: it pins the defect.
 
-**Accepting A2** accepts this rule. No text changes.
+**Accepted by the owner on 2026-12-08** ("Accepted. Proceed."). No text changes.

@@ -2,7 +2,7 @@
 
 RFC: `rfcs/done/075-one-keyboard-model.md`, Amendment A2. Read it first, then Review 352 §2 F3.
 
-**Start now.** Baseline: `origin/main` (`c01aeec` or later). **One commit,** one review request. No
+**Start now.** Baseline: `origin/main` (`a00a4a4` or later). **One commit,** one review request. No
 version change. No CHANGELOG entry: I word it at release preparation.
 
 **The checkout rules hold:** no `git stash`, `git reset`, `commit --amend` or file moves in the
