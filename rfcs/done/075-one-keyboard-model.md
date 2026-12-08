@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented (main: 6373d73, 1144026, 279c0ee, c913ffa, 8ed8815, fb0282f, e534683, c97883b, 43c6646, 3d73e79, e5c1ce2), with Amendment A1 and handoff amendments across stages 2-4 |
+| Status | Implemented (main: 6373d73, 1144026, 279c0ee, c913ffa, 8ed8815, fb0282f, e534683, c97883b, 43c6646, 3d73e79, e5c1ce2), with Amendment A1 and handoff amendments across stages 2-4; Amendment A2 implemented in ec6a7c9 |
 | Priority | High - Settings and History cannot be used from the keyboard at all, and a select cannot be opened from it anywhere |
 | Effort | Large - every control knotra draws, every window's focus, five stages |
 | Target | 0.35.0 (after 0.34.0, which ships snora 0.65 through Task 112) |
@@ -258,3 +258,8 @@ Dashboard. The current test that asserts focus moves to Refresh
 kept: it pins the defect.
 
 **Accepted by the owner on 2026-12-08** ("Accepted. Proceed."). No text changes.
+
+**Correction (Review 354 F1), not a decision change:** under D4 b the current tab was disabled, so
+it was **not** a Tab stop. "Stays a Tab stop" above should read "becomes a Tab stop". Tab
+*order*, meaning reading order and wrap, is unchanged; the number of stops grows by one, the
+current tab. **Implemented** in `ec6a7c9` (Review 354).
