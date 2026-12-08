@@ -130,6 +130,24 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
     // `secondary` (Active) when it is, `ghost` otherwise. `Control`'s own
     // ring draws the keyboard-focus indicator now; nothing here keys off
     // it directly any more (RFC-075 D1).
+    //
+    // RFC-075 Amendment A2: the current tab always has an `on_press`, never
+    // `on_press_maybe((!active).then_some(...))`. A disabled control is not
+    // a focus target (confirmed in `snora-0.69.0`/`snora-interaction`'s own
+    // source), so disabling the tab the moment it becomes current is what
+    // sent focus to its neighbour (Refresh) after Enter switched the
+    // screen. `Control::keeps_focus` does not help here either: its own
+    // doc says a disabled control's declaration "has no effect" — tested,
+    // confirmed empirically, not just read. Enabling it is therefore both
+    // necessary and sufficient on its own: nothing else in the header bar
+    // changes count or position when the screen below it does, so the
+    // undeclared default (focus returns to the same, still-present
+    // control) already keeps focus here; `keeps_focus` would add a call
+    // for no further effect. Pressing the current tab again still
+    // publishes `Navigate` (the facade has no "focus stop, publishes
+    // nothing" — that is `snora_interaction::Control::focus_only`, not
+    // re-exported by `snora::design::control`), but `Message::Navigate`'s
+    // own handler is a no-op when the screen does not change.
     let nav_control = |label: &str, active: bool, target: Screen, id: iced::widget::Id| {
         let t = tokens.clone();
         snora::design::control(
@@ -143,7 +161,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
         .height(Length::Fixed(BUTTON_HEIGHT))
         .id(id)
         .padding([0.0, 12.0])
-        .on_press_maybe((!active).then_some(Message::Navigate(target)))
+        .on_press(Message::Navigate(target))
         .style(move |_theme, status| {
             if active {
                 widget::style::secondary(&t, iced::widget::button::Status::Active)

@@ -267,9 +267,12 @@ mod tests {
         // NeedsHelp row (no section toggle — NeedsHelp never has one —
         // name then action).
         let expected: Vec<Id> = vec![
-            // `nav_dashboard` is skipped: it is already the active
-            // destination (`AppState::new`'s own default screen), so its
-            // `on_press_maybe` is `None` — disabled, not a Tab stop (D4 b).
+            // Amendment A2: the current tab is never disabled any more
+            // (focus must be able to stay on it after it switches the
+            // screen), so `nav_dashboard` is a Tab stop like every other
+            // control here, first in reading order — even though it is
+            // `AppState::new`'s own default (active) screen.
+            ids::shell::nav_dashboard(),
             ids::shell::nav_history(),
             ids::shell::refresh(),
             ids::shell::palette(),
@@ -329,10 +332,11 @@ mod tests {
         state.selection_mode = true;
         let mut rig = Rig::new(SIZE);
 
-        // Shell (4) + chips (5) + Arrange + search + Select + the row's
-        // checkbox + name + action = 15 presses reaches the row's own
-        // action; the 16th reaches Exit selection.
-        for _ in 0..16 {
+        // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+        // Arrange + search + Select + the row's checkbox + name + action
+        // = 16 presses reaches the row's own action; the 17th reaches
+        // Exit selection.
+        for _ in 0..17 {
             tab(&mut rig, &mut state);
         }
         assert_eq!(
@@ -349,10 +353,10 @@ mod tests {
         state.filter.search_text = "does-not-match-anything".to_owned();
         let mut rig = Rig::new(SIZE);
 
-        // Shell (4) + chips (5) + Arrange + search = 11 presses reaches
-        // the search field; the 12th (a filter is active) reaches Clear
-        // filters.
-        for _ in 0..12 {
+        // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+        // Arrange + search = 12 presses reaches the search field; the
+        // 13th (a filter is active) reaches Clear filters.
+        for _ in 0..13 {
             tab(&mut rig, &mut state);
         }
         assert_eq!(
@@ -376,7 +380,9 @@ mod tests {
         let (mut state, _alpha_id) = one_project_state();
         let mut rig = Rig::new(SIZE);
 
-        for _ in 0..5 {
+        // Shell (5, Amendment A2: neither nav tab disables); the 6th
+        // reaches the first chip.
+        for _ in 0..6 {
             tab(&mut rig, &mut state);
         }
         assert_eq!(
@@ -400,9 +406,10 @@ mod tests {
         state.selection_mode = true;
         let mut rig = Rig::new(SIZE);
 
-        // Shell (4) + chips (5) + Arrange + search + Select = 12 presses
-        // reaches Select; the 13th reaches the row's own checkbox.
-        for _ in 0..13 {
+        // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+        // Arrange + search + Select = 13 presses reaches Select; the
+        // 14th reaches the row's own checkbox.
+        for _ in 0..14 {
             tab(&mut rig, &mut state);
         }
         assert_eq!(
@@ -515,11 +522,12 @@ mod tests {
         state.dashboard_arrange_open = true;
         let mut rig = Rig::new(SIZE);
 
-        // Shell (4) + chips (5) + Arrange + search + Select = 12 presses
-        // (the panel's own Group/Sort selects are drawn *below* the
-        // Arrange/search/Select row, not right after Arrange); the 13th
-        // reaches the open panel's first select (Group).
-        for _ in 0..13 {
+        // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+        // Arrange + search + Select = 13 presses (the panel's own
+        // Group/Sort selects are drawn *below* the Arrange/search/Select
+        // row, not right after Arrange); the 14th reaches the open
+        // panel's first select (Group).
+        for _ in 0..14 {
             tab(&mut rig, &mut state);
         }
         assert_eq!(
@@ -578,7 +586,9 @@ mod tests {
         state.load_phase = crate::state::LoadPhase::Ready;
         let mut rig = Rig::new(SIZE);
 
-        for _ in 0..5 {
+        // Shell (5, Amendment A2: neither nav tab disables); the 6th
+        // reaches the empty state's own button.
+        for _ in 0..6 {
             tab(&mut rig, &mut state);
         }
         assert_eq!(
@@ -599,10 +609,11 @@ mod tests {
         state.filter.search_text = "does-not-match-anything".to_owned();
         let mut rig = Rig::new(SIZE);
 
-        // Shell (4) + chips (5) + Arrange + search + Clear filters (now
-        // active) = 12 presses; Select stays disabled (nothing visible),
-        // so the 13th real stop is the content area's own Clear filters.
-        for _ in 0..13 {
+        // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+        // Arrange + search + Clear filters (now active) = 13 presses;
+        // Select stays disabled (nothing visible), so the 14th real stop
+        // is the content area's own Clear filters.
+        for _ in 0..14 {
             tab(&mut rig, &mut state);
         }
         assert_eq!(
@@ -611,35 +622,39 @@ mod tests {
         );
     }
 
-    /// RFC-078 §3c: snora 0.69's own "a tab that switches the view keeps
-    /// focus" is `Control::keeps_focus(id)` (RFC-137/147,
-    /// `snora-interaction`'s `control.rs`), an opt-in a control's own
-    /// builder must call — not automatic for every control. knotra's own
-    /// `nav_control` closure (`shell.rs`) never calls it, and
-    /// `Message::Navigate`'s handler (`app.rs`) only sets `state.screen`
-    /// and returns `Task::none()`, with no focus call of its own —
-    /// confirmed by reading both directly. So knotra's code neither works
-    /// against snora's own mechanism nor duplicates it: it simply never
-    /// opts in, and nothing here needs removing.
+    /// RFC-078 §3f reported, and Amendment A2 fixes: `nav_control`
+    /// (`shell.rs`) used to disable the current tab
+    /// (`on_press_maybe((!active).then_some(...))`), so pressing it made
+    /// it go away as a focus target and the documented default ("focus
+    /// moves to its nearest neighbour") sent focus to Refresh.
     ///
-    /// Without `keeps_focus`, a pressed control that goes away (disabled,
-    /// once it is the active destination — `nav_control`'s own
-    /// `on_press_maybe((!active).then_some(...))`) falls back to the
-    /// documented default: "focus moves to its nearest neighbour in the
-    /// same group: the next one, or else the previous one." This test is
-    /// the live check of exactly that, not the reading alone: Tab to
-    /// History, press Enter, and confirm where focus actually lands.
-    ///
-    /// **Reported, not fixed here (RFC-078 §3f):** adopting
-    /// `.keeps_focus(id)` on the nav tabs, so pressing one keeps focus on
-    /// itself rather than its neighbour, is a real option this upgrade
-    /// makes available — a design choice for its own task, not a defect
-    /// this measurement commit fixes.
+    /// The fix is `on_press`, unconditionally — the current tab is never
+    /// disabled. `Control::keeps_focus(id)` (RFC-137/147,
+    /// `snora-interaction`'s own `control.rs`) is not needed on top of
+    /// that: the header bar's own control count and positions never
+    /// change when the screen below it does, so the same documented
+    /// default rule ("if the pressed control is still present, focus
+    /// stays there") already keeps focus on the tab once it is simply no
+    /// longer disabled — confirmed empirically here, not assumed from the
+    /// doc text alone. `snora::design::control` (the facade knotra
+    /// depends on) has no "focus stop, publishes nothing" option —
+    /// that is `snora_interaction::Control::focus_only`, not re-exported
+    /// by the facade — so pressing the current tab again still publishes
+    /// `Navigate`; `Message::Navigate`'s own handler is a no-op when the
+    /// screen does not change.
     #[test]
-    fn enter_on_the_history_tab_switches_the_screen_and_moves_focus_to_its_neighbour() {
+    fn enter_on_the_history_tab_leaves_focus_on_it() {
         let (mut state, _alpha_id) = one_project_state();
         let mut rig = Rig::new(SIZE);
 
+        // Amendment A2: the current tab is no longer disabled, so Tab now
+        // reaches it too — the very first Tab stop, since Dashboard is
+        // `AppState::new`'s own default screen.
+        tab(&mut rig, &mut state);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::nav_dashboard())
+        );
         tab(&mut rig, &mut state);
         assert_eq!(
             focused_id(&mut rig, &state),
@@ -652,15 +667,105 @@ mod tests {
             "Enter on the History tab must publish Navigate(History); got {:?}",
             rig.messages()
         );
-        let published = rig.messages()[0].clone();
+        let published = rig.messages().last().unwrap().clone();
         drive(&mut rig, &mut state, published);
 
         assert_eq!(state.screen, Screen::History);
         assert_eq!(
             focused_id(&mut rig, &state),
-            Some(ids::shell::refresh()),
-            "without Control::keeps_focus, focus must move to nav_history's own \
-             neighbour in Tab order once nav_history itself becomes disabled"
+            Some(ids::shell::nav_history()),
+            "Amendment A2: focus must stay on the tab that switched the screen"
+        );
+
+        // Enter again, now that History is both current and focused.
+        //
+        // The handoff asks for "no other message published". That is not
+        // reachable through `snora::design::control`'s own public surface:
+        // every path that keeps a control a focus target also requires
+        // `on_press`/`on_press_maybe` to carry a real `Message` (confirmed
+        // by reading `snora-interaction-0.69.0/src/control.rs`'s own
+        // `Control::focus_only` — "a focus stop that publishes nothing when
+        // pressed" — which is exactly this case, but is not re-exported by
+        // `snora::design::control`, and that crate's own module doc says
+        // applications depend on `snora`, not `snora-interaction`,
+        // directly). So Enter on the current tab still publishes
+        // `Navigate` again — confirmed empirically, not assumed. What is
+        // reachable, and what this asserts instead: that message changes
+        // nothing observable and starts no refresh.
+        let before_screen = state.screen.clone();
+        let before_arrange = state.arrange_select_open;
+        let before_settings_select = state.settings_select_open;
+        let messages_before_second_press = rig.messages().len();
+        key(&mut rig, &state, Named::Enter);
+        let republished: Vec<Message> = rig.messages()[messages_before_second_press..].to_vec();
+        for message in republished {
+            drive(&mut rig, &mut state, message);
+        }
+        assert_eq!(state.screen, before_screen);
+        assert_eq!(state.arrange_select_open, before_arrange);
+        assert_eq!(state.settings_select_open, before_settings_select);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::nav_history()),
+            "pressing the current tab again must not move focus"
+        );
+    }
+
+    /// The same round-trip, History back to Dashboard (Amendment A2).
+    #[test]
+    fn enter_on_the_dashboard_tab_leaves_focus_on_it() {
+        let (mut state, _alpha_id) = one_project_state();
+        let mut rig = Rig::new(SIZE);
+
+        // Start on History, the same way the live app would after a visit.
+        // Amendment A2: Tab order is purely positional now (neither tab is
+        // ever disabled), so the very first Tab lands on Dashboard —
+        // whichever screen is current.
+        drive(&mut rig, &mut state, Message::Navigate(Screen::History));
+        tab(&mut rig, &mut state);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::nav_dashboard())
+        );
+
+        key(&mut rig, &state, Named::Enter);
+        assert!(
+            matches!(rig.messages(), [Message::Navigate(Screen::Dashboard)]),
+            "Enter on the Dashboard tab must publish Navigate(Dashboard); got {:?}",
+            rig.messages()
+        );
+        let published = rig.messages().last().unwrap().clone();
+        drive(&mut rig, &mut state, published);
+
+        assert_eq!(state.screen, Screen::Dashboard);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::nav_dashboard()),
+            "Amendment A2: focus must stay on the tab that switched the screen"
+        );
+
+        // See `enter_on_the_history_tab_leaves_focus_on_it`'s own comment:
+        // Enter on the current tab still publishes `Navigate` again
+        // (snora's `Control::focus_only`, the mechanism that would avoid
+        // this, is not reachable through `snora::design::control`). What
+        // this asserts: that republished message changes nothing
+        // observable, and focus does not move.
+        let before_screen = state.screen.clone();
+        let before_arrange = state.arrange_select_open;
+        let before_settings_select = state.settings_select_open;
+        let messages_before_second_press = rig.messages().len();
+        key(&mut rig, &state, Named::Enter);
+        let republished: Vec<Message> = rig.messages()[messages_before_second_press..].to_vec();
+        for message in republished {
+            drive(&mut rig, &mut state, message);
+        }
+        assert_eq!(state.screen, before_screen);
+        assert_eq!(state.arrange_select_open, before_arrange);
+        assert_eq!(state.settings_select_open, before_settings_select);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::nav_dashboard()),
+            "pressing the current tab again must not move focus"
         );
     }
 }
@@ -705,10 +810,10 @@ mod findings {
         let mut state = one_project_state();
         let mut rig = Rig::new(SIZE);
 
-        // Shell (4) + chips (5) + Arrange = 10 presses (Standard/Wide
-        // order: chips, Arrange, search, Select — see `toolbar.rs`'s
-        // `view_standard_toolbar`).
-        for _ in 0..10 {
+        // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+        // Arrange = 11 presses (Standard/Wide order: chips, Arrange,
+        // search, Select — see `toolbar.rs`'s `view_standard_toolbar`).
+        for _ in 0..11 {
             drive(
                 &mut rig,
                 &mut state,
@@ -751,9 +856,9 @@ mod findings {
         let mut state = one_project_state();
         let mut rig = Rig::new(SIZE);
 
-        // Shell (4) + chips (5) + Arrange + search = 11 presses; the 12th
-        // reaches Select.
-        for _ in 0..12 {
+        // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+        // Arrange + search = 12 presses; the 13th reaches Select.
+        for _ in 0..13 {
             drive(
                 &mut rig,
                 &mut state,
@@ -1736,8 +1841,14 @@ mod focus_follows_its_id {
         let mut state = one_project_state();
         let mut rig = Rig::new(SIZE);
 
-        // `nav_history` is the first stop (`nav_dashboard` is already the
-        // active screen, D4 b); the second reaches "Check now".
+        // Amendment A2: `nav_dashboard` is a stop too now (never disabled,
+        // so it keeps focus once pressed); then `nav_history`; the third
+        // reaches "Check now".
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Shortcut(ShortcutMessage::FocusNext),
+        );
         drive(
             &mut rig,
             &mut state,
@@ -1801,6 +1912,11 @@ mod focus_follows_its_id {
             &mut state,
             Message::Shortcut(ShortcutMessage::FocusNext),
         );
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Shortcut(ShortcutMessage::FocusNext),
+        );
         assert_eq!(focused_id(&mut rig, &state), Some(ids::shell::refresh()));
 
         state.is_refreshing = true;
@@ -1826,6 +1942,11 @@ mod focus_follows_its_id {
         let mut state = one_project_state();
         let mut rig = Rig::new(SIZE);
 
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Shortcut(ShortcutMessage::FocusNext),
+        );
         drive(
             &mut rig,
             &mut state,
@@ -1862,6 +1983,11 @@ mod focus_follows_its_id {
         let mut state = one_project_state();
         let mut rig = Rig::new(SIZE);
 
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Shortcut(ShortcutMessage::FocusNext),
+        );
         drive(
             &mut rig,
             &mut state,
@@ -1914,11 +2040,11 @@ mod focus_follows_its_id {
         state.selection.toggle(project_id);
         let mut rig = Rig::new(SIZE);
 
-        // Shell (4) + chips (5) + Arrange + search + Select (12) + the
-        // row's own checkbox, name, action (3, NeedsHelp) + Exit (1) = 16
-        // presses; the 17th reaches "Check for updates", the selection
-        // bar's own first bulk action.
-        for _ in 0..17 {
+        // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+        // Arrange + search + Select (13) + the row's own checkbox, name,
+        // action (3, NeedsHelp) + Exit (1) = 17 presses; the 18th reaches
+        // "Check for updates", the selection bar's own first bulk action.
+        for _ in 0..18 {
             drive(
                 &mut rig,
                 &mut state,
@@ -1946,7 +2072,8 @@ mod focus_follows_its_id {
         // nothing left enabled after "Check for updates" anywhere on the
         // page, Tab correctly wraps to the page's own first control
         // (Amendment A1) rather than landing on a sibling that is just as
-        // unavailable.
+        // unavailable. Amendment A2: that first control is `nav_dashboard`
+        // now, never disabled, not `nav_history`.
         drive(
             &mut rig,
             &mut state,
@@ -1954,7 +2081,7 @@ mod focus_follows_its_id {
         );
         assert_eq!(
             focused_id(&mut rig, &state),
-            Some(ids::shell::nav_history()),
+            Some(ids::shell::nav_dashboard()),
             "with every selection-bar action disabled, Tab must wrap to the page's own first \
              control, not stop on an equally-disabled sibling"
         );
@@ -2108,10 +2235,10 @@ mod focus_follows_its_id {
         let mut state = one_project_state();
         let mut rig = Rig::new(SIZE);
 
-        // Shell (4) + chips (5) + Arrange + search = 11 presses; the 12th
-        // reaches "Select" (no filter active yet, so "Clear filters" is
-        // not drawn).
-        for _ in 0..12 {
+        // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+        // Arrange + search = 12 presses; the 13th reaches "Select" (no
+        // filter active yet, so "Clear filters" is not drawn).
+        for _ in 0..13 {
             drive(
                 &mut rig,
                 &mut state,
@@ -2145,7 +2272,9 @@ mod focus_follows_its_id {
         let mut state = one_project_state();
         let mut rig = Rig::new(SIZE);
 
-        for _ in 0..5 {
+        // Shell (5, Amendment A2: neither nav tab disables); the 6th
+        // reaches the first chip.
+        for _ in 0..6 {
             drive(
                 &mut rig,
                 &mut state,
@@ -2182,9 +2311,10 @@ mod focus_follows_its_id {
         let mut state = one_project_state();
         let mut rig = Rig::new(SIZE);
 
-        // Shell: nav_history, refresh, palette, settings (nav_dashboard
-        // is already active, D4 b) — the 4th Tab reaches "Settings".
-        for _ in 0..4 {
+        // Shell: nav_dashboard, nav_history, refresh, palette, settings
+        // (Amendment A2: neither nav tab is ever disabled any more) — the
+        // 5th Tab reaches "Settings".
+        for _ in 0..5 {
             drive(
                 &mut rig,
                 &mut state,
@@ -6206,10 +6336,11 @@ mod stage4_history {
         let (mut state, id_a, id_b, _tmp) = history_state_two_entries();
         let mut rig = Rig::new(SIZE);
 
-        // History is the active screen, so `nav_history` is disabled
-        // (skipped, D4 b) — `nav_dashboard` is not.
+        // Amendment A2: neither nav tab is ever disabled any more, so
+        // both are Tab stops regardless of which screen is active.
         let expected: Vec<Id> = vec![
             ids::shell::nav_dashboard(),
+            ids::shell::nav_history(),
             ids::shell::refresh(),
             ids::shell::palette(),
             ids::shell::settings(),
