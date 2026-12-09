@@ -41,13 +41,13 @@
 //! call site now calls the shared primitive directly.
 
 use iced::{
-    Alignment, Element, Length,
-    widget::{Space, column, row, text},
+    Element,
+    widget::{Space, column, text},
 };
 
 use knotra_ui::widget::{
     Tokens, ghost_control, ghost_control_maybe, guided_field_focused,
-    overlay::{OverlayWidth, SurfaceSize, surface},
+    overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     reasoned_control_maybe, style,
 };
 
@@ -89,7 +89,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
 
     let project_picker = changelog_project_picker(tokens, state, is_collecting);
 
-    let content: Element<'_, Message> = match &cl.phase {
+    let (content, footer): (Element<'_, Message>, Element<'_, Message>) = match &cl.phase {
         ChangelogPhase::Idle => {
             let reason = if cl.since_ref.trim().is_empty() {
                 Some(state.t("plain.changelog.reason_empty"))
@@ -98,7 +98,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
             } else {
                 None
             };
-            reasoned_control_maybe(
+            let generate = reasoned_control_maybe(
                 tokens,
                 state.t("plain.changelog.generate"),
                 cl.is_ready_to_collect()
@@ -106,13 +106,47 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
                 reason,
                 style::primary,
                 crate::view::ids::changelog::generate(),
-            )
+            );
+            // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
+            // (`generate`) sit together on the footer's right, Cancel
+            // first — moved out of `content` into `surface()`'s own
+            // footer slot (previously an empty `Space`, with this button
+            // left inside the body).
+            let footer = dialog_footer(
+                vec![],
+                ghost_control(
+                    tokens,
+                    state.t("action.cancel"),
+                    Message::Changelog(ChangelogMessage::ModalClosed),
+                    crate::view::ids::changelog::cancel(),
+                ),
+                Some(generate),
+            );
+            (Space::new().into(), footer)
         }
 
-        ChangelogPhase::Collecting => text(state.t("plain.changelog.collecting"))
-            .size(snora::design::style::text::body_size(tokens))
-            .line_height(snora::design::style::text::body_line_height(tokens))
-            .into(),
+        ChangelogPhase::Collecting => {
+            // RFC-033 Amendment A1: Cancel alone, on the right — R2/§2
+            // keeps closing allowed while collecting, and there is no
+            // Primary to press until it finishes.
+            let footer = dialog_footer(
+                vec![],
+                ghost_control(
+                    tokens,
+                    state.t("action.cancel"),
+                    Message::Changelog(ChangelogMessage::ModalClosed),
+                    crate::view::ids::changelog::cancel(),
+                ),
+                None,
+            );
+            (
+                text(state.t("plain.changelog.collecting"))
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens))
+                    .into(),
+                footer,
+            )
+        }
 
         ChangelogPhase::Ready(draft) => {
             let counts = changelog_result_counts(draft);
@@ -140,28 +174,27 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
                 result_col = result_col.push(text(state.t("plain.changelog.no_projects")));
             }
 
-            column![
-                result_col,
-                row![
-                    knotra_ui::widget::primary_control(
-                        tokens,
-                        state.t("plain.changelog.copy"),
-                        Message::Changelog(ChangelogMessage::CopyRequested),
-                        crate::view::ids::changelog::copy(),
-                    ),
-                    Space::new().width(Length::Fill),
-                    ghost_control(
-                        tokens,
-                        state.t("action.close"),
-                        Message::Changelog(ChangelogMessage::ModalClosed),
-                        crate::view::ids::changelog::done_close(),
-                    ),
-                ]
-                .align_y(Alignment::Center)
-                .spacing(8),
-            ]
-            .spacing(10)
-            .into()
+            // RFC-033 Amendment A1: "Copy" is another action, on the
+            // left (the handoff's own example); this dialog only reports
+            // now, so Close sits alone on the right — moved out of
+            // `content` into `surface()`'s own footer slot.
+            let footer = dialog_footer(
+                vec![knotra_ui::widget::primary_control(
+                    tokens,
+                    state.t("plain.changelog.copy"),
+                    Message::Changelog(ChangelogMessage::CopyRequested),
+                    crate::view::ids::changelog::copy(),
+                )],
+                ghost_control(
+                    tokens,
+                    state.t("action.close"),
+                    Message::Changelog(ChangelogMessage::ModalClosed),
+                    crate::view::ids::changelog::done_close(),
+                ),
+                None,
+            );
+
+            (result_col.into(), footer)
         }
     };
 
@@ -174,11 +207,10 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
     // by phase the way `conflict.rs`'s `close_msg` is.
     let close_msg = Some(Message::Changelog(ChangelogMessage::ModalClosed));
 
-    // This file has no single pre-existing "footer row" the way
-    // `conflict.rs` did (Copy/Close lived inside the Ready-phase `content`
-    // branch, not a page-level footer) — so rather than relocate them into
-    // `surface()`'s footer slot, an empty `Space` is passed here and Copy/
-    // Close stay exactly where they were, preserving the original layout.
+    // RFC-033 Amendment A1: every phase now builds its own footer above
+    // and passes it through `surface()`'s own footer slot, the same
+    // mapping every other dialog in this crate uses — Generate/Copy and
+    // Cancel/Close no longer live inside `content`.
     knotra_ui::widget::focus_by_id_window(
         surface(
             tokens,
@@ -190,7 +222,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
             close_msg,
             crate::view::ids::changelog::close(),
             body,
-            Space::new(),
+            footer,
         ),
         &[],
     )

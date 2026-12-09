@@ -329,6 +329,97 @@ pub fn raised_card<'a, Message: 'a>(
     snora::design::card::raised(tokens, content)
 }
 
+/// RFC-033 Amendment A1: one footer order, for every dialog.
+///
+/// `leading` actions (Show details, Copy, Back, …) sit on the left.
+/// `cancel` and `primary` sit together on the right, Cancel first — the
+/// same order in both languages, since knotra has no right-to-left
+/// language (Amendment A1). `primary: None` draws `cancel` alone on the
+/// right, for a dialog that only reports — its "Cancel"-shaped slot is
+/// then really a Close, built by the caller with its own close message
+/// and `ghost_control`/`ghost_control_maybe` (Amendment A1: Cancel, and
+/// Close in a dialog that only reports, are both plain text/ghost).
+///
+/// This function only places the controls the caller already built — it
+/// has no opinion on their style beyond their position, so a `leading`
+/// action keeps whatever style (`primary_control`, `ghost_control`, …)
+/// its own call site chose; only `cancel`'s style is prescribed, by the
+/// caller's own choice of helper, not by this function.
+///
+/// The right-hand group (Cancel, then Primary) is built as its own
+/// `.wrap()`-ed row (iced 0.14's `Row::wrap`, right-aligned via its own
+/// `align_x`), nested inside a regular, `Length::Fill`-width outer row —
+/// never the other way around. A single outer `.wrap()` was tried first
+/// and rejected: `Wrapping::layout` (`iced_widget::row`) gives every
+/// child `limits.loose()` — the *natural* size, deliberately never more
+/// — so a `Space::new().width(Length::Fill)` inside a wrapping row never
+/// receives any space to expand into and collapses to zero, leaving
+/// Cancel and Primary sitting flush left, right after `leading`, in the
+/// ordinary (non-overflow) case — caught directly, not assumed, by this
+/// amendment's own `dialog_footer_places_cancel_left_of_primary_both_
+/// in_the_right_half` below, before anything built on that shape was
+/// committed. The regular outer row has no such problem — a plain `Row`
+/// (`iced_widget::row`'s own `Widget::layout`, `layout::flex::resolve`)
+/// *does* give a `Length::Fill` child the real remaining space, exactly
+/// what pushes `leading` left and the right-hand group right.
+///
+/// The right-hand group still needs its own wrap, independent of the
+/// outer row's: at the dialog's own narrowest real width, a long dynamic
+/// `primary` label (e.g. "Add projects (N)", whose count can push it
+/// past a short "Cancel") can need more room than is left after
+/// `leading`'s own width — found directly, not assumed, by
+/// `label_overflow_guard.rs`'s pre-existing
+/// `add_project_search_controls_never_wrap_or_clamp`, which this
+/// amendment's own reorder made fail without it. Its own `align_x`
+/// (`Horizontal::Right`) keeps it flush against the right edge on
+/// *every* line it wraps to, not just its first — Cancel and Primary
+/// still never split onto different lines from each other, since a
+/// `Wrapping` row only breaks a line *between* children, and this one
+/// has only the two.
+#[must_use]
+pub fn dialog_footer<'a, Message: Clone + 'a>(
+    leading: Vec<Element<'a, Message>>,
+    cancel: Element<'a, Message>,
+    primary: Option<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    use iced::widget::row;
+
+    let mut right = row![cancel].spacing(8).align_y(iced::Alignment::Center);
+    if let Some(primary) = primary {
+        right = right.push(primary);
+    }
+    // `Length::Fill` set on the `Row` itself, before `.wrap()` — the
+    // only way to reach it: `Wrapping` exposes no `.width()` of its
+    // own, and its `layout()` reads `self.row.width` directly
+    // (`iced_widget::row::Wrapping`). This is what makes the *outer*
+    // row's own `flex::resolve` (a plain `Row`, never wrapped) give
+    // this whole group the real remaining space, exactly like any
+    // other `Length::Fill` child — `right`'s own `align_x(Right)` then
+    // places Cancel/Primary flush against the far edge of *that*
+    // space, on every line they wrap to if that space is ever too
+    // narrow for both on one line.
+    let right: Element<'a, Message> = right
+        .width(Length::Fill)
+        .wrap()
+        .align_x(iced::alignment::Horizontal::Right)
+        .into();
+
+    // `outer` itself must be `Length::Fill` too, for the same reason
+    // `right` is: `layout::flex::resolve` treats a `Shrink` row's own
+    // `Fill` children as compressible (`Limits::width(Shrink)` sets
+    // `compression.width = true`), collapsing `right`'s own allocation
+    // right back to nothing — confirmed directly, the same way the
+    // `Wrapping`-outer attempt above was.
+    let mut outer = row![]
+        .spacing(8)
+        .align_y(iced::Alignment::Center)
+        .width(Length::Fill);
+    for action in leading {
+        outer = outer.push(action);
+    }
+    outer.push(right).into()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -641,6 +732,108 @@ mod tests {
             "with a reason line under the footer action, the action's \
              bottom ({}) must not exceed window_height (400.0)",
             bounds.y + bounds.height
+        );
+    }
+
+    /// RFC-033 Amendment A1 §1: `dialog_footer`'s own position
+    /// guarantee, checked once here rather than once per caller, since
+    /// every one of the real call sites (`dialog_footer_guard.rs`'s own
+    /// enumeration) only ever assembles its footer through this one
+    /// function (D3 item 3's "do it once, where the footer is built").
+    /// A `leading` action sits on the left; Cancel and Primary sit
+    /// together on the right, Cancel first and never past Primary's own
+    /// left edge; both land in the footer's own right half.
+    ///
+    /// Proven to fail on the pre-amendment shape: temporarily swapping
+    /// the two pushes in this function's own `right` row (`primary` then
+    /// `cancel`, instead of the reverse) made this test's first
+    /// assertion fail — `cancel`'s left edge landed right of, not left
+    /// of, `primary`'s — confirmed directly, then reverted (never `git
+    /// stash`/`reset` in the shared checkout).
+    #[test]
+    fn dialog_footer_places_cancel_left_of_primary_both_in_the_right_half() {
+        let tokens = crate::theme::KnotraTheme::light().tokens;
+
+        let leading_id = iced::widget::Id::new("probe.leading");
+        let cancel_id = iced::widget::Id::new("probe.cancel");
+        let primary_id = iced::widget::Id::new("probe.primary");
+
+        let leading: Element<'_, ()> =
+            super::super::buttons::ghost_control(&tokens, "Show details", (), leading_id.clone());
+        let cancel: Element<'_, ()> =
+            super::super::buttons::ghost_control(&tokens, "Cancel", (), cancel_id.clone());
+        let primary: Element<'_, ()> = super::super::buttons::primary_control(
+            &tokens,
+            "Add projects (12)",
+            (),
+            primary_id.clone(),
+        );
+
+        // Through the real `surface()`, not a bare synthetic container —
+        // a `dialog_footer` row given to a plain `container`/`column` at
+        // this test's own direct width never receives that width at
+        // layout (confirmed directly: both wrappings left `Space::Fill`
+        // with nothing to expand into, Cancel sitting at x=0 right after
+        // `leading`). `surface()`'s own header row is what actually
+        // carries a real `Length::Fill` down through `content`'s column
+        // to every sibling, footer included — the same structure every
+        // real dialog in this crate renders through.
+        let footer_width = 900.0;
+        let footer = dialog_footer(vec![leading], cancel, Some(primary));
+        let element: Element<'_, ()> = surface(
+            &tokens,
+            SurfaceSize {
+                width: OverlayWidth::Standard.resolve(footer_width),
+                window_height: 400.0,
+            },
+            "Probe",
+            None,
+            iced::widget::Id::new("probe.close"),
+            iced::widget::text("Body"),
+            footer,
+        );
+
+        let mut ui = iced_test::Simulator::with_size(
+            iced_test::core::Settings::default(),
+            iced::Size::new(footer_width, 700.0),
+            element,
+        );
+        let _ = ui
+            .find(leading_id)
+            .expect("the leading action must still be in the tree");
+        let cancel_bounds = ui
+            .find(cancel_id)
+            .expect("Cancel must still be in the tree")
+            .bounds();
+        let primary_bounds = ui
+            .find(primary_id)
+            .expect("Primary must still be in the tree")
+            .bounds();
+
+        assert!(
+            cancel_bounds.x + cancel_bounds.width <= primary_bounds.x + 0.5,
+            "Cancel's right edge ({}) must lie at or left of Primary's \
+             left edge ({}), got cancel={cancel_bounds:?} primary={primary_bounds:?}",
+            cancel_bounds.x + cancel_bounds.width,
+            primary_bounds.x
+        );
+        // The card itself, not the probe window — `surface()` draws the
+        // card at the window's own left edge here (the real `Dialog`
+        // host, not exercised by this probe, is what centers it) — so
+        // "the footer's own right half" is the card's own width.
+        // "Both" names the same two points the assertion just above
+        // does (Cancel's right edge, Primary's left edge), not Cancel's
+        // own *left* edge — a wide two-button group can legitimately
+        // start left of the card's midpoint while still sitting flush
+        // against its right edge as a whole.
+        let card_width = OverlayWidth::Standard.resolve(footer_width).0;
+        let midpoint = card_width / 2.0;
+        let cancel_right_edge = cancel_bounds.x + cancel_bounds.width;
+        assert!(
+            cancel_right_edge >= midpoint && primary_bounds.x >= midpoint,
+            "both Cancel's right edge ({cancel_right_edge}) and Primary's left edge ({}) must lie in the footer's \
+             own right half (midpoint {midpoint})",
+            primary_bounds.x
         );
     }
 }

@@ -18,7 +18,7 @@ use iced::{
 
 use knotra_ui::widget::{
     NoticeTone, Tokens, Tone, body_badge_diameter, danger_control, ghost_control, list, notice,
-    overlay::{OverlayWidth, SurfaceSize, surface},
+    overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     reasoned_control_maybe, status_badge, status_symbol, style,
 };
 use knotra_vcs::{ProjectId, VcsKind};
@@ -184,23 +184,24 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
         ]
         .spacing(14);
 
-        let footer = row![
-            Space::new().width(Length::Fill),
+        // RFC-033 Amendment A1: "Keep fixing" is this dialog's Cancel-by-
+        // another-name; the danger action is its one Primary — together
+        // on the right, Cancel first.
+        let footer = dialog_footer(
+            vec![],
             ghost_control(
                 tokens,
                 state.t("plain.resolve.stop_confirm_keep"),
                 Message::ConflictOps(ConflictOpsMessage::StopCancelled),
                 crate::view::ids::resolve::keep_fixing(),
             ),
-            danger_control(
+            Some(danger_control(
                 tokens,
                 state.t("plain.resolve.stop_confirm_stop"),
                 Message::ConflictOps(ConflictOpsMessage::AbortMergeRequested(project_id.clone())),
                 crate::view::ids::resolve::stop(),
-            ),
-        ]
-        .align_y(Alignment::Center)
-        .spacing(8);
+            )),
+        );
 
         return knotra_ui::widget::focus_by_id_window(
             surface(
@@ -549,17 +550,19 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
             Space::new().width(Length::Fixed(0.0)).into()
         };
 
-    let footer = row![
-        stop_control,
-        Space::new().width(Length::Fill),
+    // RFC-033 Amendment A1: "Stop this fix attempt" is another action on
+    // the left — it opens `ConfirmStop` above, it is not this panel's own
+    // Cancel/Primary pair. Close sits alone on the right.
+    let footer = dialog_footer(
+        vec![stop_control],
         knotra_ui::widget::ghost_control_maybe(
             tokens,
             state.t("action.close"),
             close_msg.clone(),
             crate::view::ids::resolve::done_close(),
         ),
-    ]
-    .align_y(Alignment::Center);
+        None,
+    );
 
     // RFC-077 D2: "Open each file, choose the final version, then mark it
     // done." describes a step "Ready to finish" is not in — there is no

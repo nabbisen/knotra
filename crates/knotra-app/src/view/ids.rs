@@ -304,6 +304,12 @@ pub mod changelog {
     pub fn generate() -> Id {
         Id::new("changelog.generate")
     }
+    /// RFC-033 Amendment A1: the footer's own Cancel, while `Idle`/
+    /// `Collecting` (the `Ready` phase's footer uses [`done_close`] instead
+    /// — this dialog's own "report only" state, D2's named exception).
+    pub fn cancel() -> Id {
+        Id::new("changelog.cancel")
+    }
     pub fn copy() -> Id {
         Id::new("changelog.copy")
     }

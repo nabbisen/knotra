@@ -21,7 +21,7 @@ use iced::{
 use knotra_ui::widget::{
     SMALL_BUTTON_HEIGHT, Tokens, body_badge_diameter, centered_button_label, current_or_control,
     ghost_control, list,
-    overlay::{OverlayWidth, SurfaceSize, surface},
+    overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     primary_control_maybe, status_badge,
 };
 use knotra_vcs::{
@@ -131,22 +131,25 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                 )),
                 _ => None,
             };
-            let footer = row![
-                primary_control_maybe(
-                    tokens,
-                    state.t("plain.activity.review_retry"),
-                    retry_message,
-                    crate::view::ids::smart_pull::review_retry(),
-                ),
-                Space::new().width(Length::Fill),
+            // RFC-033 Amendment A1: Close is this dialog's Cancel-by-
+            // another-name; it and the one Primary ("Review retry") sit
+            // together on the right, Close first — `[Close] [Review
+            // retry]`, the handoff's own example.
+            let footer = dialog_footer(
+                vec![],
                 ghost_control(
                     tokens,
                     state.t("action.close"),
                     Message::Sync(SyncMessage::ModalClosed),
                     crate::view::ids::smart_pull::retry_failed_close(),
                 ),
-            ]
-            .align_y(Alignment::Center);
+                Some(primary_control_maybe(
+                    tokens,
+                    state.t("plain.activity.review_retry"),
+                    retry_message,
+                    crate::view::ids::smart_pull::review_retry(),
+                )),
+            );
 
             (
                 column![
@@ -155,7 +158,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                         .line_height(snora::design::style::text::body_line_height(tokens))
                 ]
                 .into(),
-                footer.into(),
+                footer,
             )
         }
 
@@ -331,17 +334,18 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
             } else {
                 start_btn
             };
-            let footer = row![
-                start,
-                Space::new().width(Length::Fill),
+            // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
+            // (`start`) sit together on the right, Cancel first.
+            let footer = dialog_footer(
+                vec![],
                 ghost_control(
                     tokens,
                     state.t("action.cancel"),
                     Message::Sync(SyncMessage::Cancelled),
                     crate::view::ids::smart_pull::cancel(),
                 ),
-            ]
-            .align_y(Alignment::Center);
+                Some(start),
+            );
 
             // No inner `scrollable` around the plan list (unlike the
             // pre-migration `.height(Length::Fixed(240.0))` box) —
@@ -362,7 +366,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                 ]
                 .spacing(12)
                 .into(),
-                footer.into(),
+                footer,
             )
         }
 
@@ -683,22 +687,24 @@ fn pull_result_view<'a>(
         state.t("plain.show_details")
     };
 
-    let footer = row![
-        ghost_control(
+    // RFC-033 Amendment A1: "Show details" is another action, on the
+    // left; this dialog only reports now, so Close sits alone on the
+    // right.
+    let footer = dialog_footer(
+        vec![ghost_control(
             tokens,
             details_label,
             Message::ToggleOpDetails,
             crate::view::ids::smart_pull::show_details(),
-        ),
-        Space::new().width(Length::Fill),
+        )],
         ghost_control(
             tokens,
             state.t("action.close"),
             Message::Sync(SyncMessage::ModalClosed),
             crate::view::ids::smart_pull::done_close(),
         ),
-    ]
-    .align_y(Alignment::Center);
+        None,
+    );
 
     // No inner `scrollable` around the row list — same reasoning as
     // `AwaitingConfirm` above.
@@ -712,7 +718,7 @@ fn pull_result_view<'a>(
     ]
     .spacing(12);
 
-    (body.into(), footer.into())
+    (body.into(), footer)
 }
 
 /// Small inline toggle control for disposition choice in the plan view —

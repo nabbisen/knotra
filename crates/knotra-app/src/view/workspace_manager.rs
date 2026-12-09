@@ -7,14 +7,14 @@
 //! blocking) changed.
 
 use iced::{
-    Alignment, Element, Length,
-    widget::{Space, column, row, text},
+    Element,
+    widget::{column, text},
 };
 
 use knotra_ui::widget::{
-    danger_control_maybe, guided_field_focused,
-    overlay::{OverlayWidth, SurfaceSize, surface},
-    primary_control_maybe, secondary_control,
+    danger_control_maybe, ghost_control, guided_field_focused,
+    overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
+    primary_control_maybe,
 };
 
 use crate::{
@@ -138,15 +138,16 @@ fn workspace_name_dialog<'a>(state: &'a AppState, dialog: NameDialog<'a>) -> Ele
         confirm_btn
     };
 
-    let cancel_btn = secondary_control(
+    // RFC-033 Amendment A1: Cancel is plain text (`ghost`), together with
+    // the one Primary (`confirm`) on the footer's right, Cancel first.
+    let cancel_btn = ghost_control(
         tokens,
         state.t("action.cancel"),
         Message::Workspace(cancel.clone()),
         crate::view::ids::workspace_manager::cancel(),
     );
 
-    let footer =
-        row![confirm, Space::new().width(Length::Fill), cancel_btn].align_y(Alignment::Center);
+    let footer = dialog_footer(vec![], cancel_btn, Some(confirm));
 
     knotra_ui::widget::focus_by_id_window(
         surface(
@@ -223,15 +224,17 @@ fn delete_dialog<'a>(
         confirm_btn
     };
 
-    let cancel_btn = secondary_control(
+    // RFC-033 Amendment A1: Cancel is plain text (`ghost`); the danger
+    // `confirm` is this dialog's one Primary — together on the right,
+    // Cancel first.
+    let cancel_btn = ghost_control(
         tokens,
         state.t("action.cancel"),
         Message::Workspace(WorkspaceMessage::DeleteWorkspaceCancelled),
         crate::view::ids::workspace_manager::delete_cancel(),
     );
 
-    let footer =
-        row![confirm, Space::new().width(Length::Fill), cancel_btn].align_y(Alignment::Center);
+    let footer = dialog_footer(vec![], cancel_btn, Some(confirm));
 
     let body = column![
         text(body_text)

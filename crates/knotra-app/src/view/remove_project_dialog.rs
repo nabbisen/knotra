@@ -8,13 +8,13 @@
 //! the engine's own scrim and input blocking.
 
 use iced::{
-    Alignment, Element,
-    widget::{Space, column, row, text},
+    Element,
+    widget::{column, text},
 };
 
 use knotra_ui::widget::{
     danger_control, ghost_control,
-    overlay::{OverlayWidth, SurfaceSize, surface},
+    overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
 };
 
 use crate::{
@@ -49,27 +49,28 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     ]
     .spacing(8);
 
-    // "Keep" is `ghost`-weight; "Remove from list" is `danger` (RFC D6) —
-    // an irreversible action, the same reasoning `buttons.rs`'s own
-    // `danger`/`danger_maybe` doc comment gives.
-    let footer = row![
+    // RFC-033 Amendment A1: "Keep" is this dialog's Cancel (`ghost`);
+    // "Remove from list" is `danger` (RFC D6, an irreversible action, the
+    // same reasoning `buttons.rs`'s own `danger`/`danger_maybe` doc
+    // comment gives) and is this dialog's one Primary — Cancel and
+    // Primary sit together on the right, Cancel first.
+    let footer = dialog_footer(
+        vec![],
         ghost_control(
             tokens,
             state.t("confirm.remove_no"),
             Message::Workspace(WorkspaceMessage::RemoveProjectCancelled),
             crate::view::ids::remove_project::keep(),
         ),
-        Space::new().width(iced::Length::Fill),
-        danger_control(
+        Some(danger_control(
             tokens,
             state.t("plain.remove.confirm"),
             Message::Workspace(WorkspaceMessage::RemoveProjectConfirmed(
                 dialog.project_id.clone(),
             )),
             crate::view::ids::remove_project::remove(),
-        ),
-    ]
-    .align_y(Alignment::Center);
+        )),
+    );
 
     Some(knotra_ui::widget::focus_by_id_window(
         surface(

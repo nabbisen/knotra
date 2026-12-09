@@ -18,6 +18,8 @@ mod dependencies_licences_guard;
 #[cfg(test)]
 mod dialog_footer_guard;
 #[cfg(test)]
+mod dialog_footer_order_guard;
+#[cfg(test)]
 mod docs_ui_names_guard;
 #[cfg(test)]
 mod escape_verification;

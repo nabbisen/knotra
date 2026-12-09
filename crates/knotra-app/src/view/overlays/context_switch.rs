@@ -19,7 +19,7 @@ use iced::{
 
 use knotra_ui::widget::{
     Tone, body_badge_diameter, ghost_control, guided_field_entry, list,
-    overlay::{OverlayWidth, SurfaceSize, surface},
+    overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     reasoned_control_maybe, status_badge, status_symbol, style,
 };
 use knotra_vcs::ContextTarget;
@@ -187,17 +187,20 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                 rows = rows.push(list(tokens, candidate_rows));
             }
 
-            let footer = row![
-                Space::new().width(Length::Fill),
+            // RFC-033 Amendment A1: Cancel alone, on the right — a
+            // candidate choice dispatches the switch directly, so there is
+            // no separate Primary here.
+            let footer = dialog_footer(
+                vec![],
                 ghost_control(
                     tokens,
                     state.t("action.cancel"),
                     Message::Context(ContextMessage::BulkModalClosed),
                     crate::view::ids::context_switch::cancel(),
                 ),
-            ]
-            .align_y(Alignment::Center);
-            (rows.into(), footer.into())
+                None,
+            );
+            (rows.into(), footer)
         }
 
         ContextPhase::ConfirmSwitch {
@@ -229,17 +232,18 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                 style::primary,
                 crate::view::ids::context_switch::confirm(),
             );
-            let footer = row![
-                switch,
-                Space::new().width(Length::Fill),
+            // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
+            // (`switch`) sit together on the right, Cancel first.
+            let footer = dialog_footer(
+                vec![],
                 ghost_control(
                     tokens,
                     state.t("action.cancel"),
                     Message::Context(ContextMessage::SwitchCancelled),
                     crate::view::ids::context_switch::cancel(),
                 ),
-            ]
-            .align_y(Alignment::Center);
+                Some(switch),
+            );
 
             (
                 column![
@@ -262,7 +266,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                 ]
                 .spacing(12)
                 .into(),
-                footer.into(),
+                footer,
             )
         }
 
@@ -359,24 +363,26 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                 state.t("plain.show_details")
             };
 
-            let footer = row![
-                ghost_control(
+            // RFC-033 Amendment A1: "Show details"/"Hide details" is
+            // another action, on the left; this dialog only reports now,
+            // so Close sits alone on the right.
+            let footer = dialog_footer(
+                vec![ghost_control(
                     tokens,
                     details_label,
                     Message::ToggleOpDetails,
                     crate::view::ids::context_switch::show_details(),
-                ),
-                Space::new().width(Length::Fill),
+                )],
                 ghost_control(
                     tokens,
                     state.t("action.close"),
                     Message::Context(ContextMessage::BulkModalClosed),
                     crate::view::ids::context_switch::done_close(),
                 ),
-            ]
-            .align_y(Alignment::Center);
+                None,
+            );
 
-            (detail_col.into(), footer.into())
+            (detail_col.into(), footer)
         }
     };
 

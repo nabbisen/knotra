@@ -12,12 +12,12 @@
 
 use iced::{
     Alignment, Element, Length,
-    widget::{Space, column, container, row, text},
+    widget::{column, container, row, text},
 };
 
 use knotra_ui::widget::{
     checkbox_control, ghost_control, guided_field_focused,
-    overlay::{OverlayWidth, SurfaceSize, surface},
+    overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     reasoned_control_maybe, strong, style,
 };
 
@@ -140,17 +140,18 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                 crate::view::ids::add_project::next(),
             );
 
-            let footer = row![
-                next,
-                Space::new().width(Length::Fill),
+            // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
+            // (`next`) sit together on the footer's right, Cancel first.
+            let footer = dialog_footer(
+                vec![],
                 ghost_control(
                     tokens,
                     state.t("action.cancel"),
                     Message::Workspace(WorkspaceMessage::AddProjectCancelled),
                     crate::view::ids::add_project::cancel(),
                 ),
-            ]
-            .align_y(Alignment::Center);
+                Some(next),
+            );
 
             (
                 column![
@@ -163,7 +164,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                 ]
                 .spacing(14)
                 .into(),
-                footer.into(),
+                footer,
             )
         }
 
@@ -195,16 +196,19 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             // "Add project" at all — the name field never even appears,
             // since there is nothing left to name.
             if dialog.already_in_workspace {
-                let footer = row![
-                    Space::new().width(Length::Fill),
+                // RFC-033 Amendment A1: "Back" is this step's Cancel —
+                // alone on the right, no Primary to pair with (there is
+                // nothing left to name).
+                let footer = dialog_footer(
+                    vec![],
                     ghost_control(
                         tokens,
                         state.t("plain.add_project.back"),
                         Message::Workspace(WorkspaceMessage::AddProjectBack),
                         crate::view::ids::add_project::back(),
                     ),
-                ]
-                .align_y(Alignment::Center);
+                    None,
+                );
 
                 (
                     column![
@@ -217,7 +221,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     ]
                     .spacing(14)
                     .into(),
-                    footer.into(),
+                    footer,
                 )
             } else {
                 let name_field = guided_field_focused(
@@ -245,17 +249,19 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     crate::view::ids::add_project::add(),
                 );
 
-                let footer = row![
-                    add,
-                    Space::new().width(Length::Fill),
+                // RFC-033 Amendment A1: "Back" is this step's Cancel
+                // (`ghost`); "Add" is its one Primary — together on the
+                // right, Cancel first.
+                let footer = dialog_footer(
+                    vec![],
                     ghost_control(
                         tokens,
                         state.t("plain.add_project.back"),
                         Message::Workspace(WorkspaceMessage::AddProjectBack),
                         crate::view::ids::add_project::back(),
                     ),
-                ]
-                .align_y(Alignment::Center);
+                    Some(add),
+                );
 
                 (
                     column![
@@ -266,7 +272,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     ]
                     .spacing(14)
                     .into(),
-                    footer.into(),
+                    footer,
                 )
             }
         }
@@ -300,8 +306,9 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         crate::view::ids::add_project::stop(),
                     );
 
-                    let footer = row![Space::new().width(Length::Fill), cancel_btn]
-                        .align_y(Alignment::Center);
+                    // RFC-033 Amendment A1: Cancel alone, on the right —
+                    // no Primary while the search is still running.
+                    let footer = dialog_footer(vec![], cancel_btn, None);
 
                     (
                         column![
@@ -316,7 +323,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         ]
                         .spacing(14)
                         .into(),
-                        footer.into(),
+                        footer,
                     )
                 }
 
@@ -327,8 +334,10 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         Message::Workspace(WorkspaceMessage::AddProjectSearchBack),
                         crate::view::ids::add_project::back(),
                     );
-                    let footer = row![back_btn, Space::new().width(Length::Fill), cancel_btn]
-                        .align_y(Alignment::Center);
+                    // RFC-033 Amendment A1: "Back" is another action, on
+                    // the left; Cancel sits alone on the right — nothing
+                    // was found, so there is no Primary.
+                    let footer = dialog_footer(vec![back_btn], cancel_btn, None);
 
                     (
                         column![
@@ -339,7 +348,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         ]
                         .spacing(14)
                         .into(),
-                        footer.into(),
+                        footer,
                     )
                 }
 
@@ -521,20 +530,16 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         crate::view::ids::add_project::back(),
                     );
 
-                    let footer = row![
-                        add_btn,
-                        Space::new().width(Length::Fill),
-                        back_btn,
-                        cancel_btn,
-                    ]
-                    .spacing(8)
-                    .align_y(Alignment::Center);
+                    // RFC-033 Amendment A1: "Back" is another action, on
+                    // the left; Cancel and the one Primary (`add_btn`) sit
+                    // together on the right, Cancel first.
+                    let footer = dialog_footer(vec![back_btn], cancel_btn, Some(add_btn));
 
                     (
                         column![title_line, reassurance, all_checkbox, rows_col, extra_lines]
                             .spacing(14)
                             .into(),
-                        footer.into(),
+                        footer,
                     )
                 }
             }

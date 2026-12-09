@@ -127,11 +127,27 @@ fn focus_entry(state: &AppState, layer: &Layer) -> Task<Message> {
 ///   own `entry_id` is phase-keyed) — a plain edit inside an unchanged
 ///   phase (typing in a field, toggling a disposition `reserved` already
 ///   kept focus on) never does. Only on a genuine change does this step
-///   check whether anything is really focused right now and, if not, move
-///   focus to the new entry — never unconditionally, so a window with
-///   nothing focused is never silently re-focused by some *later*,
-///   unrelated message (a background tick, say) finding the same "nothing
-///   focused" state and mistaking it for a phase change.
+///   run at all; once it does, it focuses the new entry
+///   **unconditionally** — RFC-075 stage-3's own rule
+///   (`rfcs/handoffs/075-one-keyboard-model/stage-3-windows.md`, §3): "the
+///   phase changes inside a window that holds keyboard focus: focus goes
+///   to the new phase's entry." An earlier version of this step first
+///   asked whether anything was *already* really focused, and skipped the
+///   move if so — a condition the rule above never had. iced's own
+///   diffing matches widgets by tree position, not id, so after a phase
+///   change "something is focused" could mean only that a different
+///   control had silently inherited the old one's focus by sitting where
+///   it used to sit; `knotra_ui::widget::keyed::FollowsId`'s own Review
+///   305 F1 check then handed that focus to a neighbour by old id order,
+///   and the real entry was skipped — found when RFC-033 Amendment A1's
+///   footer reorder moved a dialog's Cancel to the same tracked position
+///   its next phase's own entry occupies, but true of any window whose
+///   phases ever put different controls at the same position
+///   (`rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/
+///   footers-and-reasons-amendment-a1-phase-change-focus.md`). The
+///   `entry_now == before_entry` guard just above is still what stops a
+///   later, unrelated message from re-focusing anything: nothing here
+///   ever fires except on a genuine phase change.
 pub(super) fn settle_layer_focus(
     state: &mut AppState,
     before: Option<Layer>,
@@ -195,16 +211,10 @@ pub(super) fn settle_layer_focus(
     if entry_now == before_entry {
         return Task::none();
     }
-    knotra_ui::widget::keyboard::focused_id().then(move |focused| {
-        if focused.is_none() {
-            match &entry_now {
-                Some(id) => operation::focus(id.clone()),
-                None => Task::none(),
-            }
-        } else {
-            Task::none()
-        }
-    })
+    match entry_now {
+        Some(id) => operation::focus(id),
+        None => Task::none(),
+    }
 }
 
 /// RFC-075 stage 3 §1: the detail panel's own entry and return — it is

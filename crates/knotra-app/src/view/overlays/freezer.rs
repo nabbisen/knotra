@@ -3,12 +3,11 @@
 //! `modal_shell` replaced with `knotra_ui::widget::overlay::surface`.
 //! `guided_field`/`guided_field_focused`/`guided_button` call sites are
 //! untouched (D6/R11, D7/R12 — both are still-current vocabulary, not
-//! legacy helpers to migrate off this stage). Each phase's own local
-//! `footer` row (`ValidationReady`, `Done`) maps directly onto `surface()`'s
-//! `footer` parameter, the same mapping Stage 2 used for `conflict.rs`;
-//! phases with no such row (`Idle`/`Validating`, `Executing`) pass an empty
-//! `Space` instead, the same choice Stage 3 made for `changelog.rs`'s
-//! footer-less phases.
+//! legacy helpers to migrate off this stage). Every phase's own local
+//! `footer` row (`Idle`/`Validating`, `ValidationReady`, `Done`) maps
+//! directly onto `surface()`'s `footer` parameter, the same mapping Stage 2
+//! used for `conflict.rs`; only `Executing` (nothing to act on, and this
+//! phase disables Close too) passes an empty `Space` instead.
 
 use iced::{
     Alignment, Element, Length,
@@ -18,7 +17,7 @@ use iced::{
 use knotra_ui::widget::{
     Tokens, Tone, body_badge_diameter, ghost_control, ghost_control_maybe, guided_field_focused,
     list,
-    overlay::{OverlayWidth, SurfaceSize, surface},
+    overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     primary_control_maybe, reasoned_control_maybe, status_badge, status_symbol, style,
 };
 use knotra_vcs::model::operation::{FreezeBlocker, FreezeNote, FreezeOutcome};
@@ -149,14 +148,24 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
             // (Task 143 §4's own disabled state and reasons, from commit
             // `7ad8cfc`, are untouched above -- only where the resulting
             // element is placed changes).
-            let footer = row![validate_or_spinner, Space::new().width(Length::Fill)]
-                .spacing(8)
-                .align_y(Alignment::Center);
+            //
+            // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
+            // (`validate_or_spinner`) sit together on the right, Cancel
+            // first — this footer had no Cancel of its own before, relying
+            // only on the header's close control; every dialog's footer
+            // now owns one (D3 item 3).
+            let footer = dialog_footer(
+                vec![],
+                ghost_control(
+                    tokens,
+                    state.t("action.cancel"),
+                    Message::Freezer(FreezerMessage::BulkModalClosed),
+                    crate::view::ids::freezer::cancel(),
+                ),
+                Some(validate_or_spinner),
+            );
 
-            (
-                column![name_field, msg_field].spacing(14).into(),
-                footer.into(),
-            )
+            (column![name_field, msg_field].spacing(14).into(), footer)
         }
 
         // ── Validation result + execute ───────────────────────────────────
@@ -287,17 +296,20 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 crate::view::ids::freezer::save(),
             );
 
-            let mut footer_row = row![save, Space::new().width(Length::Fill),]
-                .spacing(8)
-                .align_y(Alignment::Center);
-
+            // RFC-033 Amendment A1: "Show details" (when it appears) is
+            // another action, on the left; Cancel and the one Primary
+            // (`save`) sit together on the right, Cancel first — neither
+            // moves or changes size when "Show details" appears, the same
+            // as before this change (R9's own guarantee, unaffected by the
+            // reorder).
+            let mut leading = Vec::new();
             if has_unreadable {
                 let details_label = if state.show_op_details {
                     state.t("plain.hide_details")
                 } else {
                     state.t("plain.show_details")
                 };
-                footer_row = footer_row.push(ghost_control(
+                leading.push(ghost_control(
                     tokens,
                     details_label,
                     Message::ToggleOpDetails,
@@ -305,12 +317,16 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 ));
             }
 
-            let footer = footer_row.push(ghost_control(
-                tokens,
-                state.t("action.cancel"),
-                Message::Freezer(FreezerMessage::BulkModalClosed),
-                crate::view::ids::freezer::cancel(),
-            ));
+            let footer = dialog_footer(
+                leading,
+                ghost_control(
+                    tokens,
+                    state.t("action.cancel"),
+                    Message::Freezer(FreezerMessage::BulkModalClosed),
+                    crate::view::ids::freezer::cancel(),
+                ),
+                Some(save),
+            );
 
             // No inner `scrollable` around the row list (unlike the
             // pre-migration `.height(Length::Fixed(200.0))` box) —
@@ -328,7 +344,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 ]
                 .spacing(12)
                 .into(),
-                footer.into(),
+                footer,
             )
         }
 
@@ -464,22 +480,24 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 _ => Space::new().height(Length::Fixed(0.0)).into(),
             };
 
-            let footer = row![
-                ghost_control(
+            // RFC-033 Amendment A1: "Show details" is another action, on
+            // the left; this dialog only reports now, so Close sits alone
+            // on the right.
+            let footer = dialog_footer(
+                vec![ghost_control(
                     tokens,
                     details_label,
                     Message::ToggleOpDetails,
                     crate::view::ids::freezer::show_details(),
-                ),
-                Space::new().width(Length::Fill),
+                )],
                 ghost_control_maybe(
                     tokens,
                     state.t("action.close"),
                     (!push_is_running).then_some(Message::Freezer(FreezerMessage::BulkModalClosed)),
                     crate::view::ids::freezer::done_close(),
                 ),
-            ]
-            .align_y(Alignment::Center);
+                None,
+            );
 
             // No inner `scrollable` around the row list — same reasoning as
             // the `ValidationReady` branch above.
@@ -495,7 +513,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 ]
                 .spacing(12)
                 .into(),
-                footer.into(),
+                footer,
             )
         }
     };
