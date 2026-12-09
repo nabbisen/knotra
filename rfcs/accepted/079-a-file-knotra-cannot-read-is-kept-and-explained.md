@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
-| Decided by | (the owner) |
+| Status | Accepted |
+| Decided by | project owner, 2026-12-09 - D1-D4 and the texts accepted, with 「既定の設定」 changed to 「デフォルト設定」 (and 「既定値」 to 「デフォルト値」) |
 | Priority | High - one typo in `config.toml` loses every setting in it, silently, the first time the user adds a project |
 | Effort | Medium - per-key reading, one rule at the write, Read again, one banner with catalog texts, tests, captures |
 | Target | 0.38.0 |
@@ -118,12 +118,12 @@ language. It is laid out like any other row: it pushes the list down and never d
 
 | Key | English | Japanese |
 |---|---|---|
-| `startup.settings_partly_unread` | knotra could not use some values in its settings file, so these use their defaults: {names}. | 設定ファイルの一部の値を使えなかったため、次の項目は既定値になっています：{names} |
-| `startup.settings_unreadable` | knotra could not read its settings file, so it is using the default settings for now. Your file has not been changed. | 設定ファイルを読み込めなかったため、いまは既定の設定を使っています。ファイルは変更していません。 |
+| `startup.settings_partly_unread` | knotra could not use some values in its settings file, so these use their defaults: {names}. | 設定ファイルの一部の値を使えなかったため、次の項目はデフォルト値になっています：{names} |
+| `startup.settings_unreadable` | knotra could not read its settings file, so it is using the default settings for now. Your file has not been changed. | 設定ファイルを読み込めなかったため、いまはデフォルト設定を使っています。ファイルは変更していません。 |
 | `startup.settings_session_only` | Settings you change now last until knotra closes. | いま変更した設定は、knotra を閉じるまで有効です。 |
 | `startup.settings_kept` | Your earlier file was kept as {path}. | 元のファイルは {path} として残してあります。 |
 | `startup.read_again` | Read again | もう一度読み込む |
-| `startup.use_defaults` | Use default settings | 既定の設定を使う |
+| `startup.use_defaults` | Use default settings | デフォルト設定を使う |
 | `startup.internal_value` | an internal value | 内部の値 |
 | `startup.workspace_unreadable` | knotra could not read some workspace files ({n}). They are left as they are; see the details. | {n} 件のワークスペースファイルを読み込めませんでした。ファイルはそのまま残っています。詳細を確認してください。 |
 | `startup.folders_unresolved` | knotra could not find its usual folders, so it is keeping its data in {path}. | 通常のフォルダーが見つからないため、データを {path} に保存しています。 |
@@ -185,3 +185,7 @@ language. It is laid out like any other row: it pushes the list down and never d
 *Revised 2026-12-09 after the owner's note ("both safety and easiness are important to users").
 The first draft's single rule, always rename then write, is replaced by D1 and D2 above, for the
 reasons under D2.*
+
+**Accepted by the owner on 2026-12-09** ("All except it are accepted"). One change in the texts:
+「既定の設定」 became 「デフォルト設定」, and so 「既定値」 became 「デフォルト値」, in the owner's
+words. The handoff is `rfcs/handoffs/079-a-file-knotra-cannot-read-is-kept-and-explained/implementation-handoff.md`.
