@@ -807,3 +807,17 @@ predicates; `StatusColor` values; anything in `knotra-vcs`.
 - Automated pixel-diff regression testing; the D8 matrix is manual inspection.
 - Locale-aware collation, still deferred from RFC-032.
 - User-configurable theming or token overrides.
+
+## Amendment A1 (decided by the owner 2026-12-09): one footer, one Cancel
+
+Found in Review 347 W6 and Review 355 W10: dialogs disagree on footer order, and draw Cancel two
+ways.
+
+- **The order is D3 item 3's, unchanged:** `[Cancel] [Primary]`, together on the right of the
+  footer, as RFC-034 draws it. knotra has no right-to-left language, so "locale-aware" gives the
+  same order in English and Japanese. Any other footer action, such as Show details or Copy, sits
+  on the left.
+- **Cancel, and Close in a dialog that only reports, are plain text** (ghost), never outlined.
+  Decided by the owner on 2026-12-09 (from two choices, "Plain text (Recommended)" against
+  "Outlined").
+- The handoff is `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons.md`.
