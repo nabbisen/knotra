@@ -14,7 +14,7 @@
 
 use snora::design::Tokens;
 
-use super::buttons::centered_button_row;
+use super::buttons::{REASON_SPACING, centered_button_row};
 use super::icon;
 use super::layout::{BUTTON_HEIGHT, Element, Length, strong};
 
@@ -87,17 +87,61 @@ pub struct ResolvedWidth(f32);
 /// any more -- see [`surface`]'s own body.
 const OUTER_MARGIN: f32 = 48.0;
 
-/// A floor under [`max_dialog_height`], so an extreme window/zoom
-/// combination is never asked to lay out a negative or zero height.
-const MIN_DIALOG_HEIGHT: f32 = 160.0;
+/// The gap `surface()`'s own `column![header, bounded_body, footer]` puts
+/// between each of its three children (Task 145 §2) -- named so
+/// [`max_body_height`] subtracts the exact value the column itself uses,
+/// rather than a second, independently-drifting literal.
+const CONTENT_SPACING: f32 = 16.0;
 
-/// The dialog's own column never grows taller than this: the window's
-/// current height in logical pixels, less [`OUTER_MARGIN`], floored at
-/// [`MIN_DIALOG_HEIGHT`]. `window_height` is already zoom-divided before
+/// A floor under [`max_body_height`], so an extreme window/zoom
+/// combination is never asked to lay out a negative or zero body height.
+const MIN_BODY_HEIGHT: f32 = 80.0;
+
+/// The header row's own natural height: the title's line height, or
+/// [`BUTTON_HEIGHT`] when a close control is also in the row (the taller of
+/// the two governs, since `header` aligns both at `Alignment::Center`
+/// without a fixed height of its own).
+fn header_height(tokens: &Tokens, has_close: bool) -> f32 {
+    let title = tokens.typography.title;
+    let title_px = title.size * title.line_height;
+    if has_close {
+        title_px.max(BUTTON_HEIGHT)
+    } else {
+        title_px
+    }
+}
+
+/// The footer row's own worst-case height: [`BUTTON_HEIGHT`] plus room for
+/// one `reasoned_control_maybe` reason line beneath it ([`REASON_SPACING`]
+/// plus the `body` role's line height), reserved whether or not the footer
+/// actually has a reason line. Reserving it unconditionally keeps this
+/// function the same for every dialog -- `surface()` has no way to inspect
+/// the footer `Element` a caller already built -- at the cost of a little
+/// slack on footers that never show a reason; that slack never breaks a
+/// test, because the body is capped at a ceiling, not stretched to fill it
+/// (see [`max_body_height`]).
+fn footer_height(tokens: &Tokens) -> f32 {
+    let body = tokens.typography.body;
+    let reason_px = body.size * body.line_height;
+    BUTTON_HEIGHT + REASON_SPACING + reason_px
+}
+
+/// The ceiling on the dialog **body**'s own height (Task 145 §2, Review 352
+/// F1 -- real measurement replaced a `Length::Fixed` on the whole column
+/// that made every dialog as tall as the window, short content included):
+/// the window's current height in logical pixels, less [`OUTER_MARGIN`],
+/// the header ([`header_height`]), the footer ([`footer_height`]), and the
+/// two [`CONTENT_SPACING`] gaps the column puts around the body -- floored
+/// at [`MIN_BODY_HEIGHT`]. `window_height` is already zoom-divided before
 /// `surface()` ever sees it -- see `AppState::window_height`'s own doc
 /// comment for the instrument that confirmed this (Task 143 §2).
-fn max_dialog_height(window_height: f32) -> f32 {
-    (window_height - OUTER_MARGIN).max(MIN_DIALOG_HEIGHT)
+fn max_body_height(tokens: &Tokens, window_height: f32, has_close: bool) -> f32 {
+    let budget = window_height
+        - OUTER_MARGIN
+        - header_height(tokens, has_close)
+        - footer_height(tokens)
+        - CONTENT_SPACING * 2.0;
+    budget.max(MIN_BODY_HEIGHT)
 }
 
 /// `surface()`'s width and the window's own height, bundled into one
@@ -112,6 +156,22 @@ pub struct SurfaceSize {
 
 /// Build the opaque overlay surface: header (title + optional close) /
 /// scrollable body / footer.
+///
+/// **The dialog's own height follows its content (Task 145 §2, Review 352
+/// F1), never the other way round.** The column (`header`/`bounded_body`/
+/// `footer`) is `Shrink`, and only `bounded_body`'s own container carries a
+/// `max_height`, from [`max_body_height`] — never `Fill` and never
+/// `Fixed` anywhere in this function. A `Fixed`/`Fill` column, or a `Fill`
+/// body, both failed in practice: `Fixed` at the window's height stretched
+/// every dialog to the window regardless of content (the defect Review 352
+/// F1 found — a two-line confirmation filled the window); `Fill` would
+/// have reintroduced exactly that for the body alone, since `Fill` always
+/// claims its parent's whole available space rather than only as much as
+/// its content needs. `Shrink` with a capped `max_height` avoids both: a
+/// short body renders at its own natural size, and only a body taller than
+/// the ceiling is clipped into a scrolling viewport — the header and
+/// footer, both plain `Shrink` with no cap of their own, always render in
+/// full either way.
 ///
 /// `on_close` is `None` when the surface has no independent close affordance
 /// beyond the caller's own footer buttons — e.g. a non-cancellable
@@ -186,6 +246,7 @@ pub fn surface<'a, Message: Clone + 'a>(
     .spacing(8)
     .push(Space::new().width(Length::Fill));
 
+    let has_close = on_close.is_some();
     if let Some(close_msg) = on_close {
         let t = tokens.clone();
         // RFC-073 D8: `BUTTON_HEIGHT`, the standard icon-only control
@@ -217,22 +278,38 @@ pub fn surface<'a, Message: Clone + 'a>(
     // inside the body is exactly what exposes it, since `Shrink` reports
     // the content's own unconstrained preferred width rather than the
     // real width this dialog actually resolved to.
-    // Task 143 (Review 347 W2): the body's own bound used to be
+    // Task 143 (Review 347 W2) first bounded the body with
     // `max_height(BODY_MAX_HEIGHT)`, a single guessed pixel value that
-    // only held at 100% zoom. Now the OUTER column below is
-    // `Length::Fixed` at the window's own actual height, and this
-    // container takes `Length::Fill` of that fixed budget — iced's flex
-    // layout gives `header`/`footer` (both `Shrink`) their natural size
-    // first, so they always render in full, and whatever is left over
-    // goes to this container, clipping (and letting `scrollable` scroll)
-    // only the body. `scrollable`'s own `.height(Shrink)` is unrelated and
-    // untouched — see the comment above it.
-    let bounded_body =
-        container(scrollable(body).height(Length::Shrink).width(Length::Fill)).height(Length::Fill);
+    // only held at 100% zoom; it was then replaced with `Length::Fill`
+    // inside an outer column fixed to the window's own height — which
+    // fixed the guessed-pixel defect but introduced a new one (Review 352
+    // F1, Task 145 §2): a dialog whose content is far shorter than the
+    // window was stretched to the window's height anyway, since the outer
+    // column's height was `Fixed`, not merely bounded.
+    //
+    // This container caps the body instead of filling it:
+    // `max_height(max_body_height(...))`, a real ceiling computed from
+    // design tokens (never measured by eye — see that function's own doc
+    // comment). A container with a `max_height` but no explicit `.height()`
+    // defaults to `Length::Shrink` for its content's own hint, so a body
+    // shorter than the ceiling renders at its own natural size — avoiding
+    // the "body stretches to the ceiling" failure mode a `Fill` body would
+    // have reintroduced here. `scrollable`'s own `.height(Shrink)` is
+    // unrelated and untouched — see the comment above it; it is what lets
+    // this container's `max_height` actually create a scrolling viewport
+    // once the body's natural size exceeds the ceiling, rather than a cap
+    // iced can silently ignore.
+    let bounded_body = container(scrollable(body).height(Length::Shrink).width(Length::Fill))
+        .max_height(max_body_height(tokens, size.window_height, has_close));
 
-    let content = column![header, bounded_body, footer.into()]
-        .spacing(16)
-        .height(Length::Fixed(max_dialog_height(size.window_height)));
+    // The column is `Shrink` (iced's own default — no `.height()` call),
+    // never `Fill` and never `Fixed`: with the body already capped above,
+    // the whole dialog now shrinks to its own content and only grows as
+    // large as that content, up to the window. A `Fill`/`Fixed` column
+    // here would reintroduce exactly the "short content still fills the
+    // window" defect `bounded_body`'s cap exists to avoid, just one level
+    // up — see the module-level failure-mode note above.
+    let content = column![header, bounded_body, footer.into()].spacing(CONTENT_SPACING);
 
     let sized = container(content).width(Length::Fixed(size.width.0));
 
@@ -407,5 +484,163 @@ mod tests {
                 bounds.y + bounds.height
             );
         }
+    }
+
+    /// Builds a `surface()` with the given body and a plain, reason-less
+    /// footer (an action row, same shape `footer_stays_inside_window_
+    /// height_regardless_of_body_length` uses), simulated at `window_height`
+    /// with a generous window width so wrapping never confounds height.
+    fn probe_surface_height(body: Element<'_, ()>, window_height: f32) -> f32 {
+        use iced::widget::{Space, row};
+
+        let tokens = crate::theme::KnotraTheme::light().tokens;
+        let action_id = iced::widget::Id::new("probe.action");
+        let footer = row![
+            crate::widget::ghost_control(&tokens, "Action", (), action_id.clone()),
+            Space::new().width(Length::Fill),
+        ];
+
+        let element: Element<'_, ()> = surface(
+            &tokens,
+            SurfaceSize {
+                width: OverlayWidth::Standard.resolve(900.0),
+                window_height,
+            },
+            "Probe",
+            None,
+            iced::widget::Id::new("probe.close"),
+            body,
+            footer,
+        );
+
+        let mut ui = iced_test::Simulator::with_size(
+            iced_test::core::Settings::default(),
+            iced::Size::new(900.0, window_height.max(1300.0)),
+            element,
+        );
+        let bounds = ui
+            .find(action_id)
+            .expect("the footer action must still be in the tree")
+            .bounds();
+        bounds.y + bounds.height
+    }
+
+    /// **New (Task 145 §2): a short body.** A two-line body must not stretch
+    /// the dialog to the window — the defect Review 352 F1 found, where
+    /// `overlay.rs`'s old `Length::Fixed(window_height - 48)` column made a
+    /// two-line confirmation fill the window. The dialog's total height
+    /// (header bottom to footer bottom, read off the footer action's own
+    /// bounds, same as the test above) must be the *same* at window heights
+    /// 400 and 1200 — a body this short never reaches either window's
+    /// ceiling, so only the content, never the window, should decide the
+    /// result — and that height must be well under the 400 window's own
+    /// ceiling (`window_height - OUTER_MARGIN` = 352.0), not merely under
+    /// 400 itself.
+    ///
+    /// Proven to fail against the pre-fix `Length::Fixed` column in a
+    /// temporary, reverted-and-restored `overlay.rs` edit (never `git
+    /// stash`/`reset` in this shared checkout): pre-fix, the two heights
+    /// differ (352.0 at window_height=400 vs. 1152.0 at window_height=1200
+    /// — each case fills `window_height - OUTER_MARGIN` exactly, regardless
+    /// of the two-line body); post-fix, both report the same, short, real
+    /// content height. See the review request for both transcripts.
+    #[test]
+    fn a_short_body_does_not_stretch_the_dialog_to_the_window() {
+        use iced::widget::{column, text};
+
+        let short_body =
+            || -> Element<'static, ()> { column![text("Line one."), text("Line two.")].into() };
+
+        let at_400 = probe_surface_height(short_body(), 400.0);
+        let at_1200 = probe_surface_height(short_body(), 1200.0);
+
+        assert!(
+            (at_400 - at_1200).abs() <= 0.5,
+            "a two-line body must give the same dialog height at window \
+             heights 400 and 1200, got {at_400} vs {at_1200}"
+        );
+
+        let window_400_ceiling = 400.0 - OUTER_MARGIN;
+        assert!(
+            at_400 < window_400_ceiling,
+            "a two-line body's dialog height ({at_400}) must be less than \
+             the 400 window's own ceiling ({window_400_ceiling})"
+        );
+    }
+
+    /// **New (Task 145 §2): the ceiling follows the footer.** A footer with
+    /// a reason line beneath its action (the real
+    /// `knotra_ui::widget::buttons::reasoned_control_maybe` composition —
+    /// built directly here since this module cannot depend on
+    /// `knotra-app`'s call sites) must still leave the action wholly inside
+    /// the window at `window_height: 400.0` — proving [`footer_height`]'s
+    /// reserved room for the reason line is real, not merely declared.
+    ///
+    /// Found by its own label text, `"Action"`, not its `Id`: a disabled
+    /// control (`reasoned_control_maybe` only shows its reason when
+    /// `on_press` is `None`, i.e. disabled) is not reachable by `Id`-based
+    /// `find` at all — confirmed directly here first (it reports
+    /// `SelectorNotFound`), matching `dialog_footer_guard.rs`'s own
+    /// documented gotcha ("the button is still in the tree and still fully
+    /// drawn, disabled... `ui.find` on the button's own `Id` report[s]
+    /// `SelectorNotFound`"). The text selector walks the rendered tree by
+    /// content instead, unaffected by focusability.
+    #[test]
+    fn the_ceiling_follows_the_footer_reason_line() {
+        use iced::widget::{Space, column, row, text};
+
+        let tokens = crate::theme::KnotraTheme::light().tokens;
+
+        let footer = row![
+            super::super::buttons::reasoned_control_maybe::<()>(
+                &tokens,
+                "Action",
+                None,
+                Some("Disabled for a short, one-line reason."),
+                super::super::buttons::style::ghost,
+                iced::widget::Id::new("probe.action.reasoned"),
+            ),
+            Space::new().width(Length::Fill),
+        ];
+
+        let mut body = column![];
+        for i in 0..40 {
+            body = body.push(text(format!("row {i}")));
+        }
+
+        let element: Element<'_, ()> = surface(
+            &tokens,
+            SurfaceSize {
+                width: OverlayWidth::Standard.resolve(900.0),
+                window_height: 400.0,
+            },
+            "Probe",
+            None,
+            iced::widget::Id::new("probe.close"),
+            body,
+            footer,
+        );
+
+        let mut ui = iced_test::Simulator::with_size(
+            iced_test::core::Settings::default(),
+            iced::Size::new(900.0, 700.0),
+            element,
+        );
+        let bounds = ui
+            .find("Action")
+            .expect("the footer action's own label must still be in the tree")
+            .bounds();
+
+        assert!(
+            bounds.width > 0.0 && bounds.height > 0.0,
+            "the reasoned footer action must have real, non-degenerate \
+             bounds, got {bounds:?}"
+        );
+        assert!(
+            bounds.y + bounds.height <= 400.0 + 0.5,
+            "with a reason line under the footer action, the action's \
+             bottom ({}) must not exceed window_height (400.0)",
+            bounds.y + bounds.height
+        );
     }
 }

@@ -66,6 +66,12 @@ pub fn centered_button_row<'a, Message: 'a>(
         .align_y(iced::alignment::Vertical::Center)
 }
 
+/// The gap `reasoned_control_maybe` puts between its control and the reason
+/// line beneath it. `pub(crate)` so `overlay.rs`'s body-ceiling arithmetic
+/// (Task 145 §2) can reserve exactly this much room for a footer reason
+/// line, rather than a second, independently-drifting `6.0` literal.
+pub(crate) const REASON_SPACING: f32 = 6.0;
+
 /// A token-aware, focus-ring-capable button that shows a plain-text reason
 /// beneath it when disabled — the composition the deleted `guided_button`
 /// used to provide, built on the semantic style vocabulary instead of the
@@ -96,7 +102,7 @@ pub fn reasoned_control_maybe<'a, Message: Clone + 'a>(
                 .size(snora::design::style::text::body_size(tokens))
                 .line_height(snora::design::style::text::body_line_height(tokens))
         ]
-        .spacing(6)
+        .spacing(REASON_SPACING)
         .into(),
         _ => btn,
     }

@@ -291,6 +291,20 @@ fn every_dialogs_footer_action_stays_inside_the_window_at_every_zoom_and_size() 
                 match ui.find(case.action_id.clone()) {
                     Ok(target) => {
                         let b = target.bounds();
+                        // Task 145 §2 (F2): a degenerate zero-size bounds
+                        // (the Dialog host's own centering reported exactly
+                        // this, `height: 0.0`, for the old pre-fix shape in
+                        // one real configuration) must fail here, not pass
+                        // the "fits" check below vacuously — asserted first
+                        // and separately so its own failure message names
+                        // the real defect, not a coordinate mismatch.
+                        let non_degenerate = b.width > 0.0 && b.height > 0.0;
+                        if !non_degenerate {
+                            failures.push(format!(
+                                "{context}: action bounds {b:?} are degenerate (zero width or height)"
+                            ));
+                            continue;
+                        }
                         let fits = b.x >= -0.5
                             && b.y >= -0.5
                             && b.x + b.width <= logical.width + 0.5
@@ -319,25 +333,20 @@ fn every_dialogs_footer_action_stays_inside_the_window_at_every_zoom_and_size() 
 /// Review 347 W2 actually reports: "Get latest safely's plan" at 150%
 /// zoom in an 800×600 window.
 ///
-/// This test, run through the real `app_view`/`Dialog` host, **passes
-/// against both the fix and a reverted pre-fix `overlay.rs`** — reverting
-/// `overlay.rs`'s body/content construction to the old
-/// `BODY_MAX_HEIGHT`/no-outer-bound shape (a plain, temporary `Edit`,
-/// restored immediately after — never `git stash`/`reset` in this shared
-/// checkout) and rerunning it still reports the button inside the window.
-/// The Dialog host's own centering measured the button at `height: 0.0`
-/// in that configuration during this investigation — a degenerate,
-/// unrelated layout result this guard's bounds check cannot distinguish
-/// from "really fits" — so this test cannot be trusted to prove the fix by
-/// itself; it stays only as app-level coverage that the real mounting path
-/// still resolves this id. The actual before/after proof — the one
-/// mechanism this task changes, `surface()`'s own body/content
-/// construction, isolated from the Dialog host — is
-/// `footer_stays_inside_window_height_regardless_of_body_length` in
-/// `knotra-ui/src/widget/overlay.rs`'s own test module: reverted, it fails
-/// at `window_height: 400.0` with the footer's bottom at `531.4`; restored,
-/// it passes at every one of its four window heights. See the review
-/// request for both transcripts.
+/// **Task 145 §2 (F2):** before this task, this test (and the matrix test
+/// above) passed against both the fix and a reverted pre-fix `overlay.rs`,
+/// because neither checked for a degenerate zero-size result — the Dialog
+/// host's own centering measured this exact button at `height: 0.0` in this
+/// exact configuration during the original investigation, and a zero-height
+/// box at any position still satisfies "inside the window" vacuously. Both
+/// tests now assert non-degenerate bounds (`width > 0.0 && height > 0.0`)
+/// before the "inside the window" check, so that failure mode fails here
+/// directly. Confirmed in a temporary, reverted-and-restored `overlay.rs`
+/// edit (never `git stash`/`reset` in this shared checkout): with the old
+/// `BODY_MAX_HEIGHT`/no-outer-bound shape restored, this test now fails on
+/// the non-degenerate assertion rather than passing; with this task's fix,
+/// it passes on real, non-zero bounds. See the review request for both
+/// transcripts.
 #[test]
 fn get_latest_safely_plan_start_button_stays_inside_the_window_at_150_percent_800x600() {
     let mut state = case_get_latest_safely_plan();
@@ -351,6 +360,14 @@ fn get_latest_safely_plan_start_button_stays_inside_the_window_at_150_percent_80
         .find(crate::view::ids::smart_pull::start())
         .expect("the button must still exist in the tree")
         .bounds();
+    // Task 145 §2 (F2): non-degenerate first, so a `height: 0.0` result (as
+    // this exact case produced pre-fix, per the doc comment above) fails
+    // here rather than passing the "inside the window" check vacuously.
+    assert!(
+        bounds.width > 0.0 && bounds.height > 0.0,
+        "\"Start getting latest\" must have real, non-degenerate bounds at \
+         150% zoom in an 800x600 window (logical {logical:?}), bounds={bounds:?}"
+    );
     assert!(
         bounds.y >= -0.5
             && bounds.x >= -0.5

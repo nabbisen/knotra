@@ -1009,7 +1009,24 @@ mod tests {
                         } else {
                             done_state(locale)
                         };
+                        // Task 145 §2: `window_width` alone used to be set
+                        // here, leaving `window_height` at `AppState::new`'s
+                        // default (720) regardless of `zoom_percent` — a
+                        // state no real resize ever reaches (both fields
+                        // always move together). Harmless before this task:
+                        // `overlay.rs`'s old `Length::Fixed` column used
+                        // `window_height` the same inconsistent way the old
+                        // mechanism always had. It stopped being harmless
+                        // once the body's own ceiling started depending on
+                        // `window_height` precisely enough to matter for
+                        // this case's tall, 13-row multi-column list at
+                        // zoom 150% — the real simulated canvas is 600px
+                        // tall (`logical.height`) while the unset field
+                        // claimed 720, and the add button collapsed to
+                        // `height: 0.0`. Setting both together is what the
+                        // real application always does.
                         state.window_width = logical.width;
+                        state.window_height = logical.height;
 
                         let context = format!(
                             "locale={locale:?} zoom={zoom_percent}% width={width} label={label:?}"
