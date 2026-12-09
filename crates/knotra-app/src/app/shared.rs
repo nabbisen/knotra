@@ -9,6 +9,7 @@ use iced::Task;
 use knotra_vcs::VcsAdapter;
 
 use crate::{
+    config::{ConfigRead, keep_unreadable_copy, save_config},
     message::{BackgroundMessage, Message},
     state::{
         AppState, OperationLeaseId, OperationOwner, freezer::FreezerPhase, sync::SyncPhase,
@@ -130,5 +131,207 @@ pub(super) fn invalidate_retry_preparation(state: &mut AppState) {
         if matches!(state.sync.phase, SyncPhase::RetryPreparing) {
             state.sync.phase = SyncPhase::Idle;
         }
+    }
+}
+
+/// RFC-079 D2: the one function every setting- and workspace-changing path
+/// calls to persist `state.config` — folds together the two separate
+/// `persist_config` functions `workspace.rs` and `misc.rs` each used to
+/// keep of their own (RFC-040 Stage 4 left them unmerged; this RFC gives
+/// them a reason to merge: the write path cannot differ by *caller*, only
+/// by what `load_config` found this session, so a second copy of the gate
+/// below would drift from this one).
+///
+/// D2's write gate, read from `state.config_read`:
+/// - `AllRead`: writes normally, as this always has.
+/// - `PartlyFellBack`: keeps one byte-for-byte copy of `config.toml` under
+///   `config.toml.unreadable[-N]` the first time this episode writes
+///   (never again, once [`AppState::config_kept_copy_path`] is `Some`),
+///   then writes normally. If keeping that copy fails, this write (and
+///   every later one, via [`AppState::config_session_only`]) is skipped —
+///   the file is never written without that copy existing first.
+/// - `Unreadable`: never writes at all; `state.config` only changes in
+///   memory until the user picks Read again or Use default settings
+///   (`app/startup_banner.rs`, RFC-079 Commit 3).
+pub(super) fn persist_config(state: &mut AppState) {
+    match &state.config_read {
+        ConfigRead::Unreadable(_) => return,
+        ConfigRead::PartlyFellBack(_) => {
+            if state.config_session_only {
+                return;
+            }
+            if state.config_kept_copy_path.is_none() {
+                match keep_unreadable_copy(&state.paths.config_file) {
+                    Ok(path) => state.config_kept_copy_path = Some(path),
+                    Err(error) => {
+                        tracing::warn!("failed to keep a copy of config.toml: {error}");
+                        state.config_session_only = true;
+                        return;
+                    }
+                }
+            }
+        }
+        ConfigRead::AllRead => {}
+    }
+    write_config_now(state);
+}
+
+/// The actual write, once the D2 gate above has decided it may happen.
+/// RFC-079 Commit 3's "Use default settings" action calls this same
+/// function directly (`app/startup_banner.rs`), after keeping its own
+/// copy first and setting `config_read` to `AllRead` — deliberately not
+/// through [`persist_config`]'s gate a second time, since by then there
+/// is nothing left for that gate to decide.
+pub(super) fn write_config_now(state: &mut AppState) {
+    match save_config(&state.config, &state.paths) {
+        Ok(()) => state.settings_save_msg = None,
+        Err(error) => {
+            tracing::warn!("failed to persist settings: {error}");
+            let msg = format!("{} {error}", state.t("settings.save_error"));
+            state.settings_save_msg = Some(msg.clone());
+            state.status_bar = Some(msg);
+        }
+    }
+}
+
+// RFC-079 D2: `persist_config`'s write gate, exercised directly (not
+// through any handler) against a real `tempfile::TempDir`, asserting on
+// raw bytes on disk — not just the in-memory `AppConfig` a mock could get
+// away with returning unchanged.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{AppConfig, AppPaths, ConfigRead, load_config};
+
+    fn state_with_read(read: ConfigRead, tmp: &std::path::Path) -> AppState {
+        let mut state =
+            AppState::new_with_paths(AppConfig::default(), AppPaths::under(tmp.to_path_buf()));
+        state.config_read = read;
+        state
+    }
+
+    fn write_config_file(paths: &AppPaths, bytes: &[u8]) {
+        std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
+        std::fs::write(&paths.config_file, bytes).expect("write config.toml");
+    }
+
+    #[test]
+    fn persist_config_with_all_read_writes_normally_and_keeps_no_copy() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let mut state = state_with_read(ConfigRead::AllRead, tmp.path());
+        state.config.max_log_entries = 200;
+
+        persist_config(&mut state);
+
+        let (loaded, read) = load_config(&state.paths);
+        assert_eq!(read, ConfigRead::AllRead, "{read:?}");
+        assert_eq!(loaded.max_log_entries, 200);
+        assert!(
+            state.config_kept_copy_path.is_none(),
+            "AllRead must never keep a copy"
+        );
+    }
+
+    #[test]
+    fn persist_config_with_partly_fell_back_keeps_one_copy_then_writes() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let mut state = state_with_read(ConfigRead::PartlyFellBack(vec!["theme"]), tmp.path());
+        let original = b"theme = 123\nmax_log_entries = 500\n".to_vec();
+        write_config_file(&state.paths, &original);
+        state.config.max_log_entries = 100;
+
+        persist_config(&mut state);
+
+        let kept_path = state
+            .config_kept_copy_path
+            .clone()
+            .expect("a copy must be kept");
+        assert_eq!(
+            kept_path,
+            state
+                .paths
+                .config_file
+                .with_file_name("config.toml.unreadable")
+        );
+        assert_eq!(
+            std::fs::read(&kept_path).expect("read kept copy"),
+            original,
+            "the kept copy must match the original byte for byte"
+        );
+        let (loaded, _) = load_config(&state.paths);
+        assert_eq!(
+            loaded.max_log_entries, 100,
+            "the real write must still happen, right after the copy"
+        );
+
+        // D2 "one copy per episode": a second save in the same episode
+        // must not make a second copy, nor refuse to write.
+        state.config.max_log_entries = 200;
+        persist_config(&mut state);
+        assert_eq!(state.config_kept_copy_path, Some(kept_path.clone()));
+        assert!(
+            !kept_path
+                .with_file_name("config.toml.unreadable-2")
+                .exists(),
+            "no second copy within the same episode"
+        );
+        let (loaded_again, _) = load_config(&state.paths);
+        assert_eq!(loaded_again.max_log_entries, 200);
+    }
+
+    #[test]
+    fn persist_config_with_unreadable_never_writes() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let mut state = state_with_read(ConfigRead::Unreadable("boom".to_owned()), tmp.path());
+        let original = b"theme = [this is not valid toml\n".to_vec();
+        write_config_file(&state.paths, &original);
+        state.config.max_log_entries = 12345;
+
+        persist_config(&mut state);
+
+        let on_disk = std::fs::read(&state.paths.config_file).expect("read config.toml");
+        assert_eq!(
+            on_disk, original,
+            "Unreadable must never write — changes stay in memory only"
+        );
+        assert!(state.config_kept_copy_path.is_none());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn persist_config_with_partly_fell_back_never_writes_if_the_copy_fails() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let mut state = state_with_read(ConfigRead::PartlyFellBack(vec!["theme"]), tmp.path());
+        let original = b"theme = 123\nmax_log_entries = 500\n".to_vec();
+        write_config_file(&state.paths, &original);
+        let config_dir = state.paths.config_file.parent().unwrap().to_path_buf();
+        std::fs::set_permissions(&config_dir, std::fs::Permissions::from_mode(0o555))
+            .expect("remove write permission");
+
+        state.config.max_log_entries = 900;
+        persist_config(&mut state);
+
+        // Restore permissions before the tempdir is dropped, or cleanup fails.
+        std::fs::set_permissions(&config_dir, std::fs::Permissions::from_mode(0o755))
+            .expect("restore permission for cleanup");
+
+        assert!(
+            state.config_session_only,
+            "a failed copy must latch session-only, never retried silently"
+        );
+        assert!(state.config_kept_copy_path.is_none());
+        let on_disk = std::fs::read(&state.paths.config_file).expect("read config.toml");
+        assert_eq!(
+            on_disk, original,
+            "must never write without a kept copy existing first"
+        );
+
+        // The latch must hold on a later call too, without retrying the copy.
+        state.config.max_log_entries = 901;
+        persist_config(&mut state);
+        let on_disk_again = std::fs::read(&state.paths.config_file).expect("read config.toml");
+        assert_eq!(on_disk_again, original);
     }
 }

@@ -15,7 +15,7 @@ use knotra_vcs::model::{
 
 use super::shared;
 use crate::{
-    config::{AppPaths, save_config},
+    config::AppPaths,
     message::{Message, WorkspaceMessage},
     persistence::{delete_workspace_file, save_workspace},
     state::{
@@ -30,12 +30,6 @@ use crate::{
 fn persist_workspace(paths: &AppPaths, ws: &Workspace) {
     if let Err(e) = save_workspace(ws, paths) {
         tracing::warn!("failed to save workspace: {e}");
-    }
-}
-
-fn persist_config(state: &AppState) {
-    if let Err(e) = save_config(&state.config, &state.paths) {
-        tracing::warn!("failed to save config: {e}");
     }
 }
 
@@ -402,7 +396,7 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
                 ws.add_project(project);
                 persist_workspace(&paths, ws);
                 state.config.last_project_parent = parent;
-                persist_config(state);
+                shared::persist_config(state);
             }
             state.is_refreshing = true;
             state.load_phase = LoadPhase::Refreshing;
@@ -575,7 +569,7 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
             // single add, which remembers a project's own *parent*, the
             // chosen folder here was never itself a project.
             state.config.last_project_parent = Some(root);
-            persist_config(state);
+            shared::persist_config(state);
             state.is_refreshing = true;
             state.load_phase = LoadPhase::Refreshing;
             Task::batch([

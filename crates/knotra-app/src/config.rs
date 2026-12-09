@@ -563,6 +563,39 @@ pub fn save_config(config: &AppConfig, paths: &AppPaths) -> Result<(), String> {
         .map_err(|e| format!("cannot write config.toml: {e}"))
 }
 
+/// RFC-079 D2: the first `config.toml.unreadable` name beside
+/// `config_file` that nothing currently occupies — `config.toml.unreadable`
+/// itself, then `-2`, `-3`, … (D2's "one copy per episode, never one per
+/// start": a name already on disk is never overwritten, since it is some
+/// earlier episode's own kept copy).
+fn next_unreadable_copy_path(config_file: &std::path::Path) -> PathBuf {
+    let base = config_file.with_file_name("config.toml.unreadable");
+    if !base.exists() {
+        return base;
+    }
+    let mut n: u32 = 2;
+    loop {
+        let candidate = config_file.with_file_name(format!("config.toml.unreadable-{n}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+        n += 1;
+    }
+}
+
+/// RFC-079 D2 a/b: keeps `config_file`'s current bytes, byte for byte, at
+/// the next available [`next_unreadable_copy_path`] beside it, and returns
+/// that path. `std::fs::copy` rather than a read-then-write round trip —
+/// copies the bytes directly, with no serialization step that could itself
+/// fail or normalize anything in a file this function must leave exactly as
+/// it was.
+pub(crate) fn keep_unreadable_copy(config_file: &std::path::Path) -> Result<PathBuf, String> {
+    let dest = next_unreadable_copy_path(config_file);
+    std::fs::copy(config_file, &dest)
+        .map_err(|e| format!("cannot keep a copy of config.toml: {e}"))?;
+    Ok(dest)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1196,5 +1229,68 @@ mod tests {
             assert_eq!(read, ConfigRead::AllRead, "{step}: {read:?}");
             assert_eq!(loaded.fs_debounce_secs, step);
         }
+    }
+
+    // RFC-079 D2: `keep_unreadable_copy`'s own naming and byte-fidelity.
+
+    #[test]
+    fn keep_unreadable_copy_preserves_the_original_bytes_exactly() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
+        let original = b"theme = [this is not valid toml\n".to_vec();
+        std::fs::write(&paths.config_file, &original).expect("write original");
+
+        let kept = keep_unreadable_copy(&paths.config_file).expect("keep_unreadable_copy");
+
+        assert_eq!(
+            kept,
+            paths.config_file.with_file_name("config.toml.unreadable")
+        );
+        let kept_bytes = std::fs::read(&kept).expect("read kept copy");
+        assert_eq!(
+            kept_bytes, original,
+            "the kept copy must match the original byte for byte"
+        );
+        let original_still_there =
+            std::fs::read(&paths.config_file).expect("original must still be there");
+        assert_eq!(
+            original_still_there, original,
+            "the original file must be untouched"
+        );
+    }
+
+    /// D2's "one copy per episode, never one per start": a name already
+    /// taken on disk (an earlier episode's own kept copy) is never
+    /// overwritten — the next call gets `-2`, then `-3`.
+    #[test]
+    fn keep_unreadable_copy_numbers_a_taken_name() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
+        std::fs::write(&paths.config_file, b"first episode\n").expect("write first");
+        let first = keep_unreadable_copy(&paths.config_file).expect("first keep");
+        assert_eq!(
+            first,
+            paths.config_file.with_file_name("config.toml.unreadable")
+        );
+
+        std::fs::write(&paths.config_file, b"second episode\n").expect("write second");
+        let second = keep_unreadable_copy(&paths.config_file).expect("second keep");
+        assert_eq!(
+            second,
+            paths.config_file.with_file_name("config.toml.unreadable-2")
+        );
+
+        std::fs::write(&paths.config_file, b"third episode\n").expect("write third");
+        let third = keep_unreadable_copy(&paths.config_file).expect("third keep");
+        assert_eq!(
+            third,
+            paths.config_file.with_file_name("config.toml.unreadable-3")
+        );
+
+        assert_eq!(std::fs::read(&first).unwrap(), b"first episode\n");
+        assert_eq!(std::fs::read(&second).unwrap(), b"second episode\n");
+        assert_eq!(std::fs::read(&third).unwrap(), b"third episode\n");
     }
 }

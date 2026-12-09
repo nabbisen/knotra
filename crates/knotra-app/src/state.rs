@@ -27,7 +27,7 @@ use knotra_vcs::{
 };
 
 use crate::{
-    config::{AppConfig, AppPaths},
+    config::{AppConfig, AppPaths, ConfigRead},
     message::{FilterMessage, StatusFilter},
     view::dashboard::WidthMode,
 };
@@ -511,6 +511,23 @@ pub struct AppState {
     pub paths: AppPaths,
     pub catalog: Catalog,
     pub theme: KnotraTheme,
+    /// RFC-079 D1: what the most recent `load_config` found — at startup,
+    /// or after Read again/Use default settings (RFC-079 Commit 3).
+    /// `app/shared.rs::persist_config` reads this to decide whether, and
+    /// how, a setting change may write `config.toml` (D2); the startup
+    /// banner (Commit 3) reads it to compose its own sentence.
+    pub config_read: ConfigRead,
+    /// RFC-079 D2: once `Some`, the path `config.toml`'s original bytes
+    /// were kept under this session (`config::keep_unreadable_copy`) —
+    /// `persist_config`'s own write gate makes this copy at most once per
+    /// distinct [`Self::config_read`] episode, never again once it is
+    /// `Some`.
+    pub config_kept_copy_path: Option<std::path::PathBuf>,
+    /// RFC-079 D2: `true` once keeping that copy has failed — `config.toml`
+    /// is never written for the rest of this run, and the banner shows
+    /// `startup.settings_session_only` instead of saving silently failing
+    /// over and over.
+    pub config_session_only: bool,
     pub workspace: Option<Workspace>,
     pub workspace_status: Option<WorkspaceStatus>,
     pub load_phase: LoadPhase,
@@ -693,6 +710,9 @@ impl AppState {
             screen: Screen::Dashboard,
             catalog: Catalog::for_locale(locale),
             theme: KnotraTheme::from_choice(config.theme),
+            config_read: ConfigRead::AllRead,
+            config_kept_copy_path: None,
+            config_session_only: false,
             workspace: None,
             workspace_status: None,
             load_phase: LoadPhase::Startup,

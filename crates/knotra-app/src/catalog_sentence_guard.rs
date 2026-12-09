@@ -265,10 +265,12 @@ mod tests {
              catalog-authoring time, followed by the OS's own raw error text",
         ),
         (
-            "app/misc.rs",
+            "app/shared.rs",
             "{} {error}",
             "`settings.save_error` already ends in ':'; joined with the OS's own raw \
-             error text",
+             error text -- RFC-079 D2 unified the two `persist_config` functions \
+             `app/misc.rs` and `app/workspace.rs` each kept into this one, moving \
+             this template with it",
         ),
         (
             "app/workspace.rs",

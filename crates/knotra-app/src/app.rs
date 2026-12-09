@@ -54,13 +54,14 @@ pub fn init() -> (AppState, Task<Message>) {
     let (paths, paths_warning) = AppPaths::resolve();
     let (config, config_read) = load_config(&paths);
     let mut state = AppState::new_with_paths(config.clone(), paths.clone());
+    state.config_read = config_read;
 
-    // RFC-079 D1: `load_config` no longer returns one formatted warning
-    // string — temporarily re-formatted here, matching the text this
-    // produced before this RFC, so `init()` compiles and behaves the same
-    // pending Commit 3, which gives `config_read` a real `AppState` home
-    // and a proper banner (`view::startup_banner`) instead of this text.
-    let config_warning: Option<String> = match &config_read {
+    // RFC-079 D1/D2: `config_read` now lives on `AppState` (D2's write gate
+    // reads it from there on every save). Temporarily re-formatted into
+    // `status_bar` here too, matching the text this produced before this
+    // RFC, pending Commit 3's real banner (`view::startup_banner`), which
+    // removes this text entirely.
+    let config_warning: Option<String> = match &state.config_read {
         ConfigRead::AllRead => None,
         ConfigRead::PartlyFellBack(names) => Some(format!(
             "config.toml: some values could not be used (using defaults): {}",
