@@ -4,20 +4,19 @@
 //! view`), as a row like any other: it pushes the list down and never
 //! draws over it (P2's own defect, at 150% in particular).
 //!
-//! `Notice` (RFC-032) already models a toned banner with a shape-based
-//! warning mark (RFC-143) and a built-in `×` dismiss — `knotra_ui::widget::
-//! notice`'s own doc comment already anticipated more than one action
-//! needing composition *around* it (RFC-032 R7's Retry + Show/Hide
-//! details), which this banner's own up-to-three actions (Show details,
-//! and in case b, Read again and Use default settings) are one more case
-//! of, following `view::overlays::conflict`'s own precedent exactly.
+//! RFC-079 Amendment A1 (F6): this banner's up-to-three actions (Show
+//! details, and in case b, Read again and Use default settings) are drawn
+//! *inside* `notice`'s own box now, under its sentences, rather than
+//! composed in a row underneath it — they are the banner's own way
+//! forward, not a row of page controls. `knotra_ui::widget::notice` grew
+//! an `actions`/`details` parameter for exactly this.
 
 use iced::{
-    Alignment, Element, Length,
-    widget::{Space, column, container, row},
+    Element, Length,
+    widget::{column, container},
 };
 
-use knotra_ui::widget::{NoticeTone, ghost_control, notice, secondary_control, styled_text_input};
+use knotra_ui::widget::{NoticeAction, NoticeTone, notice, styled_text_input};
 
 use crate::{
     config::ConfigRead,
@@ -25,29 +24,61 @@ use crate::{
     state::AppState,
 };
 
+/// `AppConfig` fields Settings never shows directly: dashboard view state
+/// `AppConfig` field name -> its own Settings label key. Every field
+/// Settings shows directly, named explicitly (Review 357 F4) -- not a
+/// `match` with a wildcard arm, so `settings_label_key_covers_every_
+/// appconfig_field` below can check membership in this list and
+/// [`FIELDS_WITH_NO_SETTINGS_LABEL`] directly, rather than through
+/// `settings_label_key`'s own return value: a wildcard arm folded back in
+/// there would still make that test fail for an unlisted key, since the
+/// test does not call the function at all.
+const FIELDS_WITH_SETTINGS_LABEL: &[(&str, &str)] = &[
+    ("locale", "settings.locale_label"),
+    ("theme", "settings.theme_label"),
+    ("zoom_percent", "settings.zoom_label"),
+    ("refresh_interval_secs", "settings.refresh_auto_label"),
+    ("max_concurrent_reads", "settings.max_concurrent_label"),
+    ("external_editor", "settings.editor_label"),
+    ("external_merge_tool", "settings.merge_tool_label"),
+    ("max_log_entries", "settings.max_logs_label"),
+    ("fs_watch_enabled", "settings.fs_watch_enable_label"),
+    ("fs_debounce_secs", "settings.fs_watch_interval_label"),
+];
+
+/// `AppConfig` fields Settings never shows directly: dashboard view state
+/// and the last-opened-folder memory, not a setting a user edits. Named
+/// explicitly, with that reason, rather than caught by a silent `_ =>
+/// None` the way `settings_label_key` once did (Review 357 F4) --
+/// `settings_label_key_covers_every_appconfig_field` below enumerates
+/// every real field with the same TOML-serialization instrument D1's own
+/// `every_appconfig_field_falls_back_on_its_own_when_malformed` uses, and
+/// fails if a new field is in neither this list nor
+/// [`FIELDS_WITH_SETTINGS_LABEL`]. `#[cfg(test)]`: nothing in production
+/// code reads it, since `settings_label_key` only needs
+/// `FIELDS_WITH_SETTINGS_LABEL` -- this list exists purely so the test can
+/// check the gap directly.
+#[cfg(test)]
+const FIELDS_WITH_NO_SETTINGS_LABEL: &[&str] = &[
+    "dashboard_grouping",
+    "dashboard_sort",
+    "dashboard_in_progress_collapsed",
+    "dashboard_all_set_collapsed",
+    "last_project_parent",
+];
+
 /// `AppConfig` field name -> its own Settings label key, or `None` for a
 /// field Settings never shows directly (D3: "a key with no Settings label
-/// is named 'an internal value'"). Commit 1's own
-/// `every_appconfig_field_falls_back_on_its_own_when_malformed` enumerates
-/// every field by instrument; this table has no such instrument on the
-/// display side, so a new `AppConfig` field silently falls into the
-/// `None` arm here until someone notices and gives it a real label —
-/// flagged in the review request rather than solved, since no reasonable
-/// instrument can invent a label this table does not have.
+/// is named 'an internal value'"). The final `_ => None` only degrades a
+/// genuinely unanticipated field gracefully at runtime -- it is not what
+/// catches a new field; `settings_label_key_covers_every_appconfig_field`
+/// is, and it checks the two lists above directly, so a wildcard arm here
+/// cannot hide a gap from it.
 fn settings_label_key(field: &str) -> Option<&'static str> {
-    match field {
-        "locale" => Some("settings.locale_label"),
-        "theme" => Some("settings.theme_label"),
-        "zoom_percent" => Some("settings.zoom_label"),
-        "refresh_interval_secs" => Some("settings.refresh_auto_label"),
-        "max_concurrent_reads" => Some("settings.max_concurrent_label"),
-        "external_editor" => Some("settings.editor_label"),
-        "external_merge_tool" => Some("settings.merge_tool_label"),
-        "max_log_entries" => Some("settings.max_logs_label"),
-        "fs_watch_enabled" => Some("settings.fs_watch_enable_label"),
-        "fs_debounce_secs" => Some("settings.fs_watch_interval_label"),
-        _ => None,
-    }
+    FIELDS_WITH_SETTINGS_LABEL
+        .iter()
+        .find(|(f, _)| *f == field)
+        .map(|(_, key)| *key)
 }
 
 pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
@@ -96,7 +127,11 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             details.push(message.as_str());
         }
     }
-    if state.config_session_only {
+    // RFC-079 Amendment A1 (F2): case b (`Unreadable`) never writes until
+    // Read again or Use default settings succeeds -- whatever is in
+    // effect meanwhile is session-only every time, not only once the
+    // kept-copy write has already failed once (`config_session_only`).
+    if state.config_session_only || matches!(state.config_read, ConfigRead::Unreadable(_)) {
         sentences.push(state.t("startup.settings_session_only").to_owned());
     }
     if let Some(path) = &state.paths_unresolved_warning {
@@ -118,79 +153,73 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     }
 
     let tokens = &state.theme.tokens;
-    // D3: "one or two plain sentences" -- joined by a space into the one
-    // `body` `Notice` renders, rather than each on its own `text` line:
-    // almost always exactly one applies, and the rare second (session-
-    // only, or a kept-copy path, alongside the main cause) reads as one
-    // more clause of the same notice, not a second banner stacked under
-    // the first.
-    let body = sentences.join(" ");
-
-    let banner = notice(
-        tokens,
-        NoticeTone::Warning,
-        None,
-        body,
-        None,
-        Some(Message::StartupBanner(StartupBannerMessage::Dismissed)),
-    );
 
     let has_details = !details.is_empty();
-    let mut actions = row![].spacing(8).align_y(Alignment::Center);
+    let mut actions: Vec<NoticeAction<Message>> = Vec::new();
     if has_details {
-        actions = actions.push(ghost_control(
-            tokens,
-            state.t(if state.startup_banner_details_open {
-                "plain.hide_details"
-            } else {
-                "plain.show_details"
-            }),
-            Message::StartupBanner(StartupBannerMessage::ShowDetailsToggled),
-            crate::view::ids::startup_banner::show_details(),
-        ));
+        actions.push(NoticeAction {
+            label: state
+                .t(if state.startup_banner_details_open {
+                    "plain.hide_details"
+                } else {
+                    "plain.show_details"
+                })
+                .to_owned(),
+            on_press: Message::StartupBanner(StartupBannerMessage::ShowDetailsToggled),
+            id: crate::view::ids::startup_banner::show_details(),
+        });
     }
     // RFC-033 Amendment A1: every control available or says why -- Read
     // again and Use default settings exist only in case b (D2 b), so they
     // are simply not drawn otherwise, the same as `has_details` above,
     // rather than drawn disabled with no reason to show for it.
     if can_read_again {
-        actions = actions.push(secondary_control(
-            tokens,
-            state.t("startup.read_again"),
-            Message::StartupBanner(StartupBannerMessage::ReadAgainRequested),
-            crate::view::ids::startup_banner::read_again(),
-        ));
+        actions.push(NoticeAction {
+            label: state.t("startup.read_again").to_owned(),
+            on_press: Message::StartupBanner(StartupBannerMessage::ReadAgainRequested),
+            id: crate::view::ids::startup_banner::read_again(),
+        });
     }
     if can_use_defaults {
-        actions = actions.push(secondary_control(
-            tokens,
-            state.t("startup.use_defaults"),
-            Message::StartupBanner(StartupBannerMessage::UseDefaultSettingsRequested),
-            crate::view::ids::startup_banner::use_defaults(),
-        ));
+        actions.push(NoticeAction {
+            label: state.t("startup.use_defaults").to_owned(),
+            on_press: Message::StartupBanner(StartupBannerMessage::UseDefaultSettingsRequested),
+            id: crate::view::ids::startup_banner::use_defaults(),
+        });
     }
 
-    let mut banner_col = column![banner].spacing(6);
-    if has_details || can_read_again || can_use_defaults {
-        banner_col = banner_col.push(row![Space::new().width(Length::Fixed(12.0)), actions]);
-    }
-
-    if has_details && state.startup_banner_details_open {
+    let details_element = if has_details && state.startup_banner_details_open {
         // D3: "the parser's own text... appears only under Show details,
         // in a selectable block, unchanged" -- a `text_input` with no
         // `.on_input` is iced's own read-only-but-selectable shape (it
         // disables editing and pasting, not selection or copying), one
         // row per line so a multi-line parser diagnostic (its own `|`/`^`
         // column diagram) is not forced onto one scrolling line.
-        let mut detail_block = column![].spacing(2).padding([0, 12]);
+        let mut detail_block = column![].spacing(2);
         for block in &details {
             for line in block.lines() {
                 detail_block =
                     detail_block.push(styled_text_input(tokens, "", line).width(Length::Fill));
             }
         }
-        banner_col = banner_col.push(detail_block);
-    }
+        Some(detail_block.into())
+    } else {
+        None
+    };
+
+    let banner_col = column![notice(
+        tokens,
+        NoticeTone::Warning,
+        None,
+        sentences,
+        actions,
+        Some(NoticeAction {
+            label: "×".to_owned(),
+            on_press: Message::StartupBanner(StartupBannerMessage::Dismissed),
+            id: crate::view::ids::startup_banner::dismiss(),
+        }),
+        details_element,
+    )];
 
     Some(
         container(banner_col)
@@ -206,6 +235,45 @@ mod tests {
     use crate::config::AppConfig;
     use iced_test::core::Size;
     use knotra_ui::i18n::Locale;
+
+    /// RFC-079 Amendment A1 (F4): every real `AppConfig` field is in
+    /// `FIELDS_WITH_SETTINGS_LABEL` or `FIELDS_WITH_NO_SETTINGS_LABEL` --
+    /// checked against those two lists directly (not through
+    /// `settings_label_key`'s return value), the same TOML-serialization
+    /// instrument D1's own `every_appconfig_field_falls_back_on_its_own_
+    /// when_malformed` uses to list every key. Because this checks the
+    /// lists and not the function, a `_ => None` wildcard left in
+    /// `settings_label_key` cannot hide a gap from it.
+    #[test]
+    fn settings_label_key_covers_every_appconfig_field() {
+        // `non_default_config`, not `AppConfig::default()`: an `Option`
+        // field left at its own `None` default is omitted from the
+        // serialized table entirely, undercounting the real field list
+        // (`AppConfig::default()` alone serializes to only 12 keys, not
+        // the real 15 -- found by running this exact test).
+        let table = toml::Value::try_from(crate::config::tests::non_default_config())
+            .expect("non_default_config always serializes")
+            .as_table()
+            .expect("AppConfig serializes to a table")
+            .clone();
+        let keys: Vec<String> = table.keys().cloned().collect();
+        assert!(
+            keys.len() >= 14,
+            "found only {} AppConfig keys -- serialization is broken",
+            keys.len()
+        );
+
+        for key in &keys {
+            let has_label = FIELDS_WITH_SETTINGS_LABEL.iter().any(|(f, _)| f == key);
+            let is_internal = FIELDS_WITH_NO_SETTINGS_LABEL.contains(&key.as_str());
+            assert!(
+                has_label || is_internal,
+                "AppConfig field {key:?} is in neither FIELDS_WITH_SETTINGS_LABEL nor \
+                 FIELDS_WITH_NO_SETTINGS_LABEL -- give it a real Settings label or name it \
+                 internal explicitly (Review 357 F4)"
+            );
+        }
+    }
 
     fn state_with(locale: Locale, read: ConfigRead) -> AppState {
         let mut state = AppState::new(AppConfig::default());
@@ -257,6 +325,31 @@ mod tests {
             ui.find(expected.as_str()).is_ok(),
             "expected to find {expected:?}"
         );
+    }
+
+    /// RFC-079 Amendment A1 (F2): case b (`ConfigRead::Unreadable`) never
+    /// writes until Read again or Use default settings succeeds, so the
+    /// session-only sentence belongs there every time -- not only once
+    /// `config_session_only` has separately become true. On the baseline
+    /// (`6024fe7`) this failed: `config_session_only` defaults to `false`,
+    /// and nothing in case b ever set it.
+    #[test]
+    fn case_b_always_shows_the_session_only_sentence_in_both_languages() {
+        for locale in [Locale::En, Locale::Ja] {
+            let state = state_with(locale, ConfigRead::Unreadable("boom".to_owned()));
+            assert!(
+                !state.config_session_only,
+                "this test must not rely on config_session_only being set"
+            );
+            let expected = state.t("startup.settings_session_only");
+
+            let mut ui =
+                crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+            assert!(
+                ui.find(expected).is_ok(),
+                "{locale:?}: expected to find the session-only sentence {expected:?}"
+            );
+        }
     }
 
     #[test]
@@ -370,6 +463,13 @@ mod tests {
             .find(use_defaults)
             .expect("Use default settings")
             .bounds();
+        // RFC-079 Amendment A1 (F6): the actions are drawn inside the
+        // banner's own box now, not in a row underneath it -- measured
+        // against the box's own bounds (`BOXED_NOTICE_ID`), not inferred.
+        let banner_bounds = ui
+            .find(iced_test::selector::id(knotra_ui::widget::BOXED_NOTICE_ID))
+            .expect("the banner's own boxed container")
+            .bounds();
 
         let banner_bottom = read_again_bounds.y.max(use_defaults_bounds.y)
             + read_again_bounds.height.max(use_defaults_bounds.height);
@@ -390,6 +490,13 @@ mod tests {
             assert!(
                 b.y >= 0.0 && b.y + b.height <= logical.height,
                 "{name} must lie wholly inside the window's height ({logical:?}): {b:?}"
+            );
+            assert!(
+                b.x >= banner_bounds.x
+                    && b.x + b.width <= banner_bounds.x + banner_bounds.width
+                    && b.y >= banner_bounds.y
+                    && b.y + b.height <= banner_bounds.y + banner_bounds.height,
+                "{name} ({b:?}) must lie wholly inside the banner's own box ({banner_bounds:?})"
             );
         }
     }

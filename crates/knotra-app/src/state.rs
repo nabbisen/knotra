@@ -202,6 +202,33 @@ impl SettingsEdit {
     }
 }
 
+/// Everything a loaded [`AppConfig`] drives in [`AppState`]: the config
+/// itself, the theme, the catalog, and [`SettingsEdit`] -- computed in
+/// this one place (RFC-079 Amendment A1 F1). Before this, `AppState::
+/// new_with_paths` (start-up) and `app::startup_banner::read_config_again`
+/// each rebuilt `theme`/`catalog` independently, and only `new_with_paths`
+/// also rebuilt `settings_edit` -- so after Read again, Settings' own
+/// editor/merge-tool text fields kept showing whatever was in effect
+/// before, not the file's new values (Review 357 F1). A pure function
+/// returning the four values, rather than an `&mut AppState` method,
+/// because `new_with_paths` builds the whole struct as one literal and
+/// cannot call a mutating method mid-construction.
+pub struct ConfigApplied {
+    pub theme: KnotraTheme,
+    pub catalog: Catalog,
+    pub settings_edit: SettingsEdit,
+    pub config: AppConfig,
+}
+
+pub fn config_applied(config: AppConfig) -> ConfigApplied {
+    ConfigApplied {
+        theme: KnotraTheme::from_choice(config.theme),
+        catalog: Catalog::for_locale(config.locale),
+        settings_edit: SettingsEdit::from_config(&config),
+        config,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Tag push pending state
 // ---------------------------------------------------------------------------
@@ -725,11 +752,11 @@ impl AppState {
     }
 
     pub fn new_with_paths(config: AppConfig, paths: AppPaths) -> Self {
-        let locale = config.locale;
+        let applied = config_applied(config);
         AppState {
             screen: Screen::Dashboard,
-            catalog: Catalog::for_locale(locale),
-            theme: KnotraTheme::from_choice(config.theme),
+            catalog: applied.catalog,
+            theme: applied.theme,
             config_read: ConfigRead::AllRead,
             config_kept_copy_path: None,
             config_session_only: false,
@@ -751,7 +778,7 @@ impl AppState {
             fetching_projects: HashSet::new(),
             is_refreshing: false,
             history_expanded: std::collections::HashSet::new(),
-            settings_edit: SettingsEdit::from_config(&config),
+            settings_edit: applied.settings_edit,
             settings_save_msg: None,
             sync: sync::SyncCenterState::default(),
             context_ops: context::ContextOpsState::default(),
@@ -784,7 +811,7 @@ impl AppState {
             window_width: INITIAL_WINDOW_SIZE.width,
             window_height: INITIAL_WINDOW_SIZE.height,
             paths,
-            config,
+            config: applied.config,
         }
     }
 

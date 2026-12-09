@@ -111,3 +111,17 @@ pub fn rename() -> snora::Icon {
 pub fn delete() -> snora::Icon {
     snora::lucide::Trash2.into()
 }
+
+/// Warning status mark (RFC-079 Amendment A1 F6): `snora_interaction::
+/// StatusMark`'s own shape-based tone mark (RFC-143) is drawn by
+/// `snora_widgets::design::notice::Notice` internally, through
+/// `snora-interaction` types that module never re-exports -- and
+/// knotra depends on `snora`, not `snora-interaction`, directly (RFC-075
+/// A2's own rule). A notice composed with actions/details (this amendment)
+/// cannot delegate its whole box to `Notice::render()` any more (that
+/// builder has one action slot and no room for a details block after it),
+/// so it draws its own mark instead, with knotra's existing Lucide
+/// vocabulary rather than a new dependency.
+pub fn warning() -> snora::Icon {
+    snora::lucide::AlertTriangle.into()
+}

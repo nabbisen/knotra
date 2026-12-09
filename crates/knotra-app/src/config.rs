@@ -597,7 +597,7 @@ pub(crate) fn keep_unreadable_copy(config_file: &std::path::Path) -> Result<Path
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// The regression this whole task exists to prevent from becoming
@@ -823,7 +823,7 @@ mod tests {
     /// names every field), the same way [`read_config_table`] does — the
     /// one spot a new field must still touch, since inventing "a different
     /// valid value" for an arbitrary type has no instrument to drive it.
-    fn non_default_config() -> AppConfig {
+    pub(crate) fn non_default_config() -> AppConfig {
         AppConfig {
             locale: Locale::Ja,
             theme: ThemeChoice::Dark,

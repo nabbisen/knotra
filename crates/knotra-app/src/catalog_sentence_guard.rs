@@ -391,6 +391,14 @@ mod tests {
     /// this same scan -- a future call site must route through it (or earn
     /// its own allow-list entry with a reason) rather than writing a new
     /// literal separator.
+    ///
+    /// RFC-079 Amendment A1 (F3) extends the same scan to a bare `.join("
+    /// ")`: `view::startup_banner`'s own `sentences.join(" ")` joined two
+    /// whole catalog *sentences* (not list items) with a literal space,
+    /// wrong in Japanese ("…変更していません。 いま変更した…"), and this
+    /// scan missed it since a plain space is none of `,`, `、` or `;`.
+    /// Removed in that amendment's commit; this extension is the guard
+    /// that keeps it from coming back.
     #[test]
     fn no_join_separates_a_displayed_list_with_a_literal_outside_the_catalog() {
         let dir = src_dir();
@@ -432,7 +440,18 @@ mod tests {
                 let Some(literal) = first_string_literal(call, 0) else {
                     continue;
                 };
-                if !literal.contains(',') && !literal.contains('、') && !literal.contains(';') {
+                // RFC-079 Amendment A1 (F3): a bare `" "` is banned too --
+                // the startup banner's own `sentences.join(" ")` joined
+                // two whole catalog *sentences*, not list items, and the
+                // guard above missed it since a plain space is none of
+                // ',', '、' or ';'. Checked as its own case (`==`, not
+                // `.contains`) so an ordinary space-separated phrase built
+                // from one template and named placeholders -- most of
+                // this crate's own `format!` calls -- is not implicated.
+                let is_list_separator_literal =
+                    literal.contains(',') || literal.contains('、') || literal.contains(';');
+                let is_bare_space_literal = literal == " ";
+                if !is_list_separator_literal && !is_bare_space_literal {
                     continue;
                 }
 
@@ -444,10 +463,15 @@ mod tests {
                     continue;
                 }
 
+                let reason = if is_bare_space_literal {
+                    "a bare \" \" between catalog sentences (Task 144's own rule: one whole \
+                     template per sentence)"
+                } else {
+                    "a literal containing ',', '、' or ';', not the catalog's own \
+                     `plain.list_separator` (via `placeholders::join_list`)"
+                };
                 violations.push(format!(
-                    "{rel}:{} -- .join({literal:?}) separates a list with a literal \
-                     containing ',', '、' or ';', not the catalog's own \
-                     `plain.list_separator` (via `placeholders::join_list`)",
+                    "{rel}:{} -- .join({literal:?}) separates catalog text with {reason}",
                     line_number(&source, open_paren),
                 ));
             }

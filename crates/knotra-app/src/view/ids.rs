@@ -582,4 +582,11 @@ pub mod startup_banner {
     pub fn use_defaults() -> Id {
         Id::new("startup_banner.use_defaults")
     }
+    /// RFC-079 Amendment A1 (F6): the banner's own `×`, now drawn as a
+    /// knotra `ghost_control` inside the box rather than `Notice`'s own
+    /// internal dismiss glyph -- it needs an id of its own for the same
+    /// reason Show details/Read again/Use default settings already do.
+    pub fn dismiss() -> Id {
+        Id::new("startup_banner.dismiss")
+    }
 }

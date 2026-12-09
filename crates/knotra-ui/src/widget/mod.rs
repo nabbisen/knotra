@@ -45,7 +45,7 @@ pub use layout::{
 };
 pub use link::name_link;
 pub use list::{list, list_keyed};
-pub use notice::{NoticeAction, NoticeTone, notice};
+pub use notice::{BOXED_NOTICE_ID, NoticeAction, NoticeTone, notice};
 pub use record::record_row;
 /// Focus-ring tokens (RFC-033 D7). Re-exported for the same reason as
 /// `Tokens` above — RFC-036 R11 is the first consumer.

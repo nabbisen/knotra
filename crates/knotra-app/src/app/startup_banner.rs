@@ -8,7 +8,7 @@ use super::shared;
 use crate::{
     config::{ConfigRead, keep_unreadable_copy, load_config},
     message::{Message, StartupBannerMessage},
-    state::AppState,
+    state::{AppState, config_applied},
 };
 
 pub(super) fn handle_startup_banner(
@@ -37,9 +37,11 @@ pub(super) fn handle_startup_banner(
 /// no longer applies to this one.
 fn read_config_again(state: &mut AppState) {
     let (config, read) = load_config(&state.paths);
-    state.config = config;
-    state.theme = knotra_ui::KnotraTheme::from_choice(state.config.theme);
-    state.catalog = knotra_ui::i18n::Catalog::for_locale(state.config.locale);
+    let applied = config_applied(config);
+    state.config = applied.config;
+    state.theme = applied.theme;
+    state.catalog = applied.catalog;
+    state.settings_edit = applied.settings_edit;
     state.config_read = read;
     state.config_kept_copy_path = None;
     state.config_session_only = false;
@@ -49,9 +51,12 @@ fn read_config_again(state: &mut AppState) {
 /// bytes (the same `keep_unreadable_copy` the `PartlyFellBack` gate uses,
 /// just invoked directly rather than waiting for a first ordinary save,
 /// since nothing was read at all), then writes the in-memory settings —
-/// `AppConfig::default()`'s own values, since `load_config` fell all the
-/// way back to them. `config_read` becomes `AllRead`: from here on this
-/// session saves normally, like any other config.toml that read cleanly.
+/// whatever is currently in `state.config`, in-session changes included
+/// (not `AppConfig::default()`'s own values -- Review 357's "noted, not
+/// a finding": `load_config` fell back to the defaults, but anything
+/// changed in this session since then is what gets written). `config_
+/// read` becomes `AllRead`: from here on this session saves normally,
+/// like any other config.toml that read cleanly.
 fn use_default_settings(state: &mut AppState) {
     match keep_unreadable_copy(&state.paths.config_file) {
         Ok(path) => state.config_kept_copy_path = Some(path),
@@ -63,4 +68,38 @@ fn use_default_settings(state: &mut AppState) {
     }
     state.config_read = ConfigRead::AllRead;
     shared::write_config_now(state);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppPaths;
+
+    /// RFC-079 Amendment A1 (F1): Read again must rebuild `settings_edit`
+    /// too, not just `config`/`theme`/`catalog` -- on the baseline
+    /// (`6024fe7`) `read_config_again` assigned those three directly and
+    /// never touched `settings_edit` at all, so this failed with
+    /// `external_editor == "/tmp/a"` (Settings still showing the old
+    /// value) until `config_applied` folded it in.
+    #[test]
+    fn read_again_updates_settings_edit_to_the_new_external_editor() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
+        std::fs::write(&paths.config_file, "external_editor = \"/tmp/a\"\n")
+            .expect("write initial config.toml");
+
+        let (config, _) = load_config(&paths);
+        let mut state = AppState::new_with_paths(config, paths.clone());
+        assert_eq!(state.settings_edit.external_editor, "/tmp/a");
+
+        std::fs::write(&paths.config_file, "external_editor = \"/tmp/b\"\n")
+            .expect("write changed config.toml");
+        read_config_again(&mut state);
+
+        assert_eq!(
+            state.settings_edit.external_editor, "/tmp/b",
+            "Read again must rebuild settings_edit from the newly loaded config"
+        );
+    }
 }
