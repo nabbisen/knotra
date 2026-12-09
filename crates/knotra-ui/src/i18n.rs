@@ -1111,6 +1111,34 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("shortcut.action_zoom_in", "Zoom in");
     m.insert("shortcut.action_zoom_out", "Zoom out");
     m.insert("shortcut.action_zoom_reset", "Reset zoom");
+    // RFC-079 D3: the startup banner's own catalog sentences.
+    m.insert(
+        "startup.settings_partly_unread",
+        "knotra could not use some values in its settings file, so these use their defaults: {names}.",
+    );
+    m.insert(
+        "startup.settings_unreadable",
+        "knotra could not read its settings file, so it is using the default settings for now. Your file has not been changed.",
+    );
+    m.insert(
+        "startup.settings_session_only",
+        "Settings you change now last until knotra closes.",
+    );
+    m.insert(
+        "startup.settings_kept",
+        "Your earlier file was kept as {path}.",
+    );
+    m.insert("startup.read_again", "Read again");
+    m.insert("startup.use_defaults", "Use default settings");
+    m.insert("startup.internal_value", "an internal value");
+    m.insert(
+        "startup.workspace_unreadable",
+        "knotra could not read some workspace files ({n}). They are left as they are; see the details.",
+    );
+    m.insert(
+        "startup.folders_unresolved",
+        "knotra could not find its usual folders, so it is keeping its data in {path}.",
+    );
     m
 }
 
@@ -2041,6 +2069,34 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("shortcut.action_zoom_out", "縮小");
     m.insert("shortcut.action_zoom_reset", "倍率を元に戻す");
     m.insert("shortcut.or", "または");
+    // RFC-079 D3: the startup banner's own catalog sentences.
+    m.insert(
+        "startup.settings_partly_unread",
+        "設定ファイルの一部の値を使えなかったため、次の項目はデフォルト値になっています：{names}",
+    );
+    m.insert(
+        "startup.settings_unreadable",
+        "設定ファイルを読み込めなかったため、いまはデフォルト設定を使っています。ファイルは変更していません。",
+    );
+    m.insert(
+        "startup.settings_session_only",
+        "いま変更した設定は、knotra を閉じるまで有効です。",
+    );
+    m.insert(
+        "startup.settings_kept",
+        "元のファイルは {path} として残してあります。",
+    );
+    m.insert("startup.read_again", "もう一度読み込む");
+    m.insert("startup.use_defaults", "デフォルト設定を使う");
+    m.insert("startup.internal_value", "内部の値");
+    m.insert(
+        "startup.workspace_unreadable",
+        "{n} 件のワークスペースファイルを読み込めませんでした。ファイルはそのまま残っています。詳細を確認してください。",
+    );
+    m.insert(
+        "startup.folders_unresolved",
+        "通常のフォルダーが見つからないため、データを {path} に保存しています。",
+    );
     m
 }
 

@@ -79,7 +79,13 @@ pub struct NoticeAction<Message> {
     pub on_press: Message,
 }
 
-/// A toned status banner: optional title, body, and at most one action.
+/// A toned status banner: optional title, body, at most one action, and
+/// an optional dismiss (RFC-079 Commit 3: the startup banner's own `×` —
+/// `Notice::dismiss`'s built-in `"×"` glyph, with its own focus/RFC-120
+/// handling, rather than a hand-drawn close control composed beside this
+/// wrapper's output the way Show details/Read again/Use default settings
+/// are, since `Notice` already models dismiss and this wrapper had simply
+/// never had a caller that needed it before).
 #[must_use]
 pub fn notice<'a, Message: Clone + 'a>(
     tokens: &'a Tokens,
@@ -87,6 +93,7 @@ pub fn notice<'a, Message: Clone + 'a>(
     title: Option<String>,
     body: impl Into<String>,
     action: Option<NoticeAction<Message>>,
+    dismiss: Option<Message>,
 ) -> Element<'a, Message> {
     let mut builder =
         snora::design::notice::Notice::new(tokens, tone.to_snora(), body, super::APP_DIRECTION);
@@ -95,6 +102,9 @@ pub fn notice<'a, Message: Clone + 'a>(
     }
     if let Some(action) = action {
         builder = builder.action(action.label, action.on_press);
+    }
+    if let Some(on_dismiss) = dismiss {
+        builder = builder.dismiss(on_dismiss);
     }
     builder.render()
 }

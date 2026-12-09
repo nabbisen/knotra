@@ -53,6 +53,23 @@ pub enum Message {
     /// the anchor, so this round-trips the answer back in. Never produced
     /// anywhere else.
     WindowFocusModeResolved(crate::state::layer::WindowFocusMode),
+    StartupBanner(StartupBannerMessage),
+}
+
+/// RFC-079 D2/D3: the startup banner's own actions.
+#[derive(Debug, Clone)]
+pub enum StartupBannerMessage {
+    /// Case b only: re-reads `config.toml` from disk.
+    ReadAgainRequested,
+    /// Case b only: keeps the broken file's own bytes, then starts saving
+    /// the in-memory (default) settings normally.
+    UseDefaultSettingsRequested,
+    /// Toggles the parser's own raw message / each unreadable workspace
+    /// file's path and error, both otherwise hidden.
+    ShowDetailsToggled,
+    /// `×`: closes the banner for this run (D3 — it returns on the next
+    /// start while the cause remains).
+    Dismissed,
 }
 
 // --- Workspace ---

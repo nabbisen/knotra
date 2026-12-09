@@ -528,6 +528,26 @@ pub struct AppState {
     /// `startup.settings_session_only` instead of saving silently failing
     /// over and over.
     pub config_session_only: bool,
+    /// RFC-079 D3: `×` closed the startup banner for this run — it comes
+    /// back only on the next start, per D3's own text, so this is never
+    /// reset mid-session once set.
+    pub config_banner_closed: bool,
+    /// RFC-079 D3: "Show details" is open — the parser's own raw message
+    /// (case b) and/or each unreadable workspace file's path and error
+    /// (Commit 4), both otherwise hidden.
+    pub startup_banner_details_open: bool,
+    /// RFC-079 D3's "Unresolvable folders" case: `AppPaths::resolve`'s own
+    /// warning, when the usual config/data directories could not be
+    /// determined — the startup banner's `startup.folders_unresolved`
+    /// sentence, read alongside [`Self::config_read`] rather than through
+    /// `status_bar`.
+    pub paths_unresolved_warning: Option<String>,
+    /// RFC-079 D4: `persistence::load_workspaces`'s own per-file errors
+    /// (each entry already combines that file's path and its own read/
+    /// parse error) — reported by the startup banner's `startup.workspace_
+    /// unreadable`, under Show details, rather than only `tracing::warn!`.
+    /// Populated from Commit 4 on; always empty through Commits 1-3.
+    pub workspace_unreadable: Vec<String>,
     pub workspace: Option<Workspace>,
     pub workspace_status: Option<WorkspaceStatus>,
     pub load_phase: LoadPhase,
@@ -713,6 +733,10 @@ impl AppState {
             config_read: ConfigRead::AllRead,
             config_kept_copy_path: None,
             config_session_only: false,
+            config_banner_closed: false,
+            startup_banner_details_open: false,
+            paths_unresolved_warning: None,
+            workspace_unreadable: Vec::new(),
             workspace: None,
             workspace_status: None,
             load_phase: LoadPhase::Startup,

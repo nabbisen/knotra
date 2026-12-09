@@ -267,7 +267,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
                     result,
                 } => (NoticeTone::Danger, state.t(message_key), result.as_ref()),
             };
-            let banner = notice(tokens, tone, None, message, None);
+            let banner = notice(tokens, tone, None, message, None, None);
 
             let details_label = if state.show_op_details {
                 state.t("plain.hide_details")

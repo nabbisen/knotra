@@ -89,6 +89,14 @@ pub(crate) fn visible_row_get_latest_ids(state: &AppState) -> Vec<iced::widget::
 /// — see `width_mode.rs`'s module doc for the full history).
 pub fn view(state: &AppState, mode: WidthMode) -> Element<'_, Message> {
     let mut body = column![view_header(state)].height(Length::Fill).spacing(4);
+    // RFC-079 D3: above the chips, drawn like any other row — it pushes
+    // the list down and never draws over it (P2's own defect at 150%).
+    // Unconditional on `has_no_projects`, unlike the toolbar below: an
+    // unreadable config.toml or workspace file is just as real with no
+    // projects loaded yet as with a full dashboard.
+    if let Some(banner) = super::startup_banner::view(state) {
+        body = body.push(banner);
+    }
     // RFC-073 D1: with no projects in the active workspace, neither the
     // toolbar (chips, Arrange, Search, Select) nor the selection bar (whose
     // only entry point is the toolbar's Select button) is drawn — only the

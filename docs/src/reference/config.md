@@ -22,7 +22,11 @@ fs_debounce_secs = 2
 Workspace definitions: `~/.config/knotra/workspaces/<uuid>.toml`  
 Operation history: `~/.local/share/knotra/history/<timestamp>_<op-id>.json`
 
-A corrupt or missing config causes knotra to start with safe defaults and display an error in the status bar.
+A missing config file is not an error: knotra starts with its defaults. A file that
+exists but has one or more wrong-typed values uses each value's own default instead —
+every other value in the file still loads as written — and a banner at the top of the
+dashboard names which ones. Only a file whose syntax cannot be parsed at all leaves
+knotra with nothing to read; see the next section for what that means for saving.
 
 ## How saving works
 
@@ -37,6 +41,22 @@ one. An existing file's permissions are preserved, so a mode you set deliberatel
 not reset by a save.
 
 The same applies to workspace files and operation history.
+
+### When `config.toml` cannot be fully read
+
+If some values in the file could not be used, knotra keeps a byte-for-byte copy of
+the file as `config.toml.unreadable` the first time it saves afterward, before writing
+anything — so the original line is still there to read even after a Settings change
+writes the corrected file over it.
+
+If the file's syntax cannot be parsed at all, knotra does not write it. Settings
+changed in the app last only until knotra closes, and the dashboard banner offers two
+ways forward: **Read again**, once the file is fixed by hand, or **Use default
+settings**, which keeps the broken file as `config.toml.unreadable` and starts saving
+knotra's current settings in its place.
+
+An unreadable workspace file is reported the same way, and is never overwritten —
+knotra names workspace files by id, not by content.
 
 ## Keeping `config.toml` in a dotfiles repository
 

@@ -10,6 +10,7 @@ mod focus_ops;
 mod freezer;
 mod misc;
 mod shared;
+mod startup_banner;
 mod sync;
 mod workspace;
 
@@ -34,7 +35,7 @@ use std::time::Duration;
 use knotra_vcs::model::workspace::Workspace;
 
 use crate::{
-    config::{AppPaths, ConfigRead, load_config},
+    config::{AppPaths, load_config},
     fs_watcher::fs_watch_subscription,
     message::{
         BackgroundMessage, ContextMessage, FreezerMessage, KeyboardMessage, Message,
@@ -54,41 +55,17 @@ pub fn init() -> (AppState, Task<Message>) {
     let (paths, paths_warning) = AppPaths::resolve();
     let (config, config_read) = load_config(&paths);
     let mut state = AppState::new_with_paths(config.clone(), paths.clone());
+    // RFC-079 D1/D3: `config_read` and `paths_warning` each have their own
+    // home on `AppState` now, read directly by `view::startup_banner`
+    // rather than joined into one `status_bar` string (P2's own defect:
+    // unlocalized, un-dismissable, drawn over the list at 150%).
     state.config_read = config_read;
-
-    // RFC-079 D1/D2: `config_read` now lives on `AppState` (D2's write gate
-    // reads it from there on every save). Temporarily re-formatted into
-    // `status_bar` here too, matching the text this produced before this
-    // RFC, pending Commit 3's real banner (`view::startup_banner`), which
-    // removes this text entirely.
-    let config_warning: Option<String> = match &state.config_read {
-        ConfigRead::AllRead => None,
-        ConfigRead::PartlyFellBack(names) => Some(format!(
-            "config.toml: some values could not be used (using defaults): {}",
-            crate::placeholders::join_list(names, ", ")
-        )),
-        ConfigRead::Unreadable(message) => Some(format!(
-            "config.toml parse error (using defaults): {message}\nPath: {}",
-            paths.config_file.display()
-        )),
-    };
-
-    // Path resolution and config parsing are independent failure modes; if
-    // both produced a warning, concatenate rather than let one silently
-    // overwrite the other (Handoff 033 §3) — a user whose config directory
-    // could not be resolved *and* whose config.toml failed to parse needs to
-    // see both, not just whichever was assigned to `status_bar` last.
-    let startup_warning = match (paths_warning, config_warning) {
-        (Some(p), Some(c)) => Some(format!("{p}\n\n{c}")),
-        (Some(p), None) => Some(p),
-        (None, Some(c)) => Some(c),
-        (None, None) => None,
-    };
-    if let Some(warning) = startup_warning {
-        state.status_bar = Some(warning);
-    }
+    state.paths_unresolved_warning = paths_warning;
 
     let (workspaces, ws_errors) = load_workspaces(&paths);
+    // RFC-079 D4 (Commit 4) routes these into the startup banner too,
+    // alongside this log line rather than instead of it, since a log line
+    // survives after the banner is dismissed or the app closes.
     for e in &ws_errors {
         tracing::warn!("workspace load error: {e}");
     }
@@ -353,6 +330,7 @@ fn update_inner(state: &mut AppState, message: Message) -> Task<Message> {
             }
             Task::none()
         }
+        Message::StartupBanner(msg) => startup_banner::handle_startup_banner(state, msg),
     }
 }
 

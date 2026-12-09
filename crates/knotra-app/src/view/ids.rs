@@ -565,3 +565,21 @@ pub mod history {
         Id::from(format!("history.entry.{id}.copy"))
     }
 }
+
+/// RFC-079 D3: the startup banner's own controls, beyond `×` — `Notice`
+/// (RFC-032) already manages its own built-in dismiss control's identity,
+/// so there is no `dismiss()` id here. Read again and Use default
+/// settings are only drawn in the Unreadable case (D2 b).
+pub mod startup_banner {
+    use super::Id;
+
+    pub fn show_details() -> Id {
+        Id::new("startup_banner.show_details")
+    }
+    pub fn read_again() -> Id {
+        Id::new("startup_banner.read_again")
+    }
+    pub fn use_defaults() -> Id {
+        Id::new("startup_banner.use_defaults")
+    }
+}
