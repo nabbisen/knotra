@@ -20,7 +20,7 @@ use iced::{
 use knotra_ui::widget::{
     Tone, body_badge_diameter, ghost_control, guided_field_entry, list,
     overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
-    reasoned_control_maybe, status_badge, status_symbol, style,
+    primary_control_maybe, status_badge, status_symbol, style,
 };
 use knotra_vcs::ContextTarget;
 
@@ -191,6 +191,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             // candidate choice dispatches the switch directly, so there is
             // no separate Primary here.
             let footer = dialog_footer(
+                tokens,
                 vec![],
                 ghost_control(
                     tokens,
@@ -198,6 +199,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     Message::Context(ContextMessage::BulkModalClosed),
                     crate::view::ids::context_switch::cancel(),
                 ),
+                None,
                 None,
             );
             (rows.into(), footer)
@@ -223,18 +225,20 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             } else {
                 disabled_reason_key.map(|key| state.t(key))
             };
-            let switch = reasoned_control_maybe(
+            // R3: the bare button — its reason goes to `dialog_footer`'s
+            // own parameter, so it never makes `switch` alone taller than
+            // Cancel.
+            let switch = primary_control_maybe(
                 tokens,
                 state.t("plain.change_work_area"),
                 (disabled_reason_key.is_none() && !state.operation_interlock.is_busy())
                     .then_some(Message::Context(ContextMessage::SwitchConfirmed)),
-                switch_reason,
-                style::primary,
                 crate::view::ids::context_switch::confirm(),
             );
             // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
             // (`switch`) sit together on the right, Cancel first.
             let footer = dialog_footer(
+                tokens,
                 vec![],
                 ghost_control(
                     tokens,
@@ -243,6 +247,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     crate::view::ids::context_switch::cancel(),
                 ),
                 Some(switch),
+                switch_reason,
             );
 
             (
@@ -367,6 +372,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             // another action, on the left; this dialog only reports now,
             // so Close sits alone on the right.
             let footer = dialog_footer(
+                tokens,
                 vec![ghost_control(
                     tokens,
                     details_label,
@@ -379,6 +385,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     Message::Context(ContextMessage::BulkModalClosed),
                     crate::view::ids::context_switch::done_close(),
                 ),
+                None,
                 None,
             );
 

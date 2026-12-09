@@ -376,13 +376,29 @@ pub fn raised_card<'a, Message: 'a>(
 /// still never split onto different lines from each other, since a
 /// `Wrapping` row only breaks a line *between* children, and this one
 /// has only the two.
+/// `reason` (Amendment A1 §2 R3) is the *one* reason for the *one*
+/// control this footer disables today, if any — never a per-control
+/// column built by the caller (`reasoned_control_maybe` or a hand-rolled
+/// equivalent would wrap just that control, making it alone taller than
+/// its siblings and so, under this row's own `Alignment::Center`,
+/// pushing every other control's centre — Cancel's included — down to
+/// match: the exact defect `task-142/a/06`–`a/09`/`task-145/b/02` found,
+/// 20–30px of drift with nothing to explain it). Rendered once, under
+/// the *whole* row, so no sibling's position ever depends on whether
+/// one control happens to carry a reason today. Callers pass the bare
+/// `*_control_maybe` here (not `reasoned_control_maybe`) and hand its
+/// own reason string to this parameter instead — `footer_height()`
+/// above already reserves exactly this one line's own height,
+/// unconditionally, whichever shape produced it.
 #[must_use]
 pub fn dialog_footer<'a, Message: Clone + 'a>(
+    tokens: &Tokens,
     leading: Vec<Element<'a, Message>>,
     cancel: Element<'a, Message>,
     primary: Option<Element<'a, Message>>,
+    reason: Option<&str>,
 ) -> Element<'a, Message> {
-    use iced::widget::row;
+    use iced::widget::{column, row, text};
 
     let mut right = row![cancel].spacing(8).align_y(iced::Alignment::Center);
     if let Some(primary) = primary {
@@ -417,7 +433,19 @@ pub fn dialog_footer<'a, Message: Clone + 'a>(
     for action in leading {
         outer = outer.push(action);
     }
-    outer.push(right).into()
+    let outer: Element<'a, Message> = outer.push(right).into();
+
+    match reason {
+        Some(r) => column![
+            outer,
+            text(r.to_owned())
+                .size(snora::design::style::text::body_size(tokens))
+                .line_height(snora::design::style::text::body_line_height(tokens))
+        ]
+        .spacing(REASON_SPACING)
+        .into(),
+        None => outer,
+    }
 }
 
 #[cfg(test)]
@@ -779,7 +807,7 @@ mod tests {
         // to every sibling, footer included — the same structure every
         // real dialog in this crate renders through.
         let footer_width = 900.0;
-        let footer = dialog_footer(vec![leading], cancel, Some(primary));
+        let footer = dialog_footer(&tokens, vec![leading], cancel, Some(primary), None);
         let element: Element<'_, ()> = surface(
             &tokens,
             SurfaceSize {

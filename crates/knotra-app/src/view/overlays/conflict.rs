@@ -17,7 +17,8 @@ use iced::{
 };
 
 use knotra_ui::widget::{
-    NoticeTone, Tokens, Tone, body_badge_diameter, danger_control, ghost_control, list, notice,
+    NoticeTone, Tokens, Tone, body_badge_diameter, danger_control, danger_control_maybe,
+    ghost_control, ghost_control_maybe, list, notice,
     overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     reasoned_control_maybe, status_badge, status_symbol, style,
 };
@@ -188,6 +189,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
         // another-name; the danger action is its one Primary — together
         // on the right, Cancel first.
         let footer = dialog_footer(
+            tokens,
             vec![],
             ghost_control(
                 tokens,
@@ -201,6 +203,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
                 Message::ConflictOps(ConflictOpsMessage::AbortMergeRequested(project_id.clone())),
                 crate::view::ids::resolve::stop(),
             )),
+            None,
         );
 
         return knotra_ui::widget::focus_by_id_window(
@@ -533,35 +536,57 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     // is in progress to stop any more — `stopped_done` keeps this control
     // out of the Stopped state entirely, matching the instruction line
     // below.
-    let stop_control: Element<'_, Message> =
-        if git_actions_supported && !stopped_done {
-            let reason = stop_control_reason(state, operations);
-            reasoned_control_maybe(
-                tokens,
-                state.t("plain.resolve.stop_attempt"),
-                reason.is_none().then_some(Message::ConflictOps(
-                    ConflictOpsMessage::StopRequested(project_id.clone()),
-                )),
-                reason,
-                style::danger,
-                crate::view::ids::resolve::stop_this_fix(),
-            )
-        } else {
-            Space::new().width(Length::Fixed(0.0)).into()
-        };
+    // R3: the bare button — its reason, like Close's below, goes to
+    // `dialog_footer`'s own single reason slot instead of a local
+    // column, so neither one's reason can make it alone taller than its
+    // siblings.
+    let stop_reason = if git_actions_supported && !stopped_done {
+        stop_control_reason(state, operations)
+    } else {
+        None
+    };
+    let stop_control: Element<'_, Message> = if git_actions_supported && !stopped_done {
+        danger_control_maybe(
+            tokens,
+            state.t("plain.resolve.stop_attempt"),
+            stop_reason.is_none().then_some(Message::ConflictOps(
+                ConflictOpsMessage::StopRequested(project_id.clone()),
+            )),
+            crate::view::ids::resolve::stop_this_fix(),
+        )
+    } else {
+        Space::new().width(Length::Fixed(0.0)).into()
+    };
 
     // RFC-033 Amendment A1: "Stop this fix attempt" is another action on
     // the left — it opens `ConfirmStop` above, it is not this panel's own
     // Cancel/Primary pair. Close sits alone on the right.
+    //
+    // R1: `close_msg` is `None` only while `ConflictPhase::Operating`
+    // (`close_message` above) — a jj project has no `stop_control` to
+    // explain that on its own (`Space::new()` when `!git_actions_
+    // supported`), so Close needs its own reason rather than relying on a
+    // sibling that is not always there.
+    //
+    // R3: only one reason line exists in this footer — `close_reason`
+    // first, since whenever it is `Some` the interlock is also busy, the
+    // same cause `stop_reason`'s own "busy" branch would report, so the
+    // two are never substantively different; `stop_reason` covers every
+    // other cause (nothing in progress, more than one, steps already
+    // committed) `close_reason` has no opinion on at all.
+    let close_reason = close_msg.is_none().then(|| state.t("plain.activity.busy"));
+    let footer_reason = close_reason.or(stop_reason);
     let footer = dialog_footer(
+        tokens,
         vec![stop_control],
-        knotra_ui::widget::ghost_control_maybe(
+        ghost_control_maybe(
             tokens,
             state.t("action.close"),
             close_msg.clone(),
             crate::view::ids::resolve::done_close(),
         ),
         None,
+        footer_reason,
     );
 
     // RFC-077 D2: "Open each file, choose the final version, then mark it

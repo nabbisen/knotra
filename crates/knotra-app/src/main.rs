@@ -44,6 +44,8 @@ mod placeholders;
 #[cfg(test)]
 mod process_command_guard;
 #[cfg(test)]
+mod reason_or_hidden_guard;
+#[cfg(test)]
 mod selection_raw_read_guard;
 mod state;
 #[cfg(test)]

@@ -133,13 +133,13 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 None
             };
 
-            let validate_or_spinner: Element<'_, Message> = reasoned_control_maybe(
+            // R3: the bare button — its reason goes to `dialog_footer`'s
+            // own parameter.
+            let validate_or_spinner: Element<'_, Message> = primary_control_maybe(
                 tokens,
                 state.t("plain.release.check_readiness"),
                 (!is_validating && !is_busy && name_valid)
                     .then_some(Message::Freezer(FreezerMessage::ValidateRequested)),
-                validate_reason,
-                style::primary,
                 crate::view::ids::freezer::check_readiness(),
             );
 
@@ -155,6 +155,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
             // only on the header's close control; every dialog's footer
             // now owns one (D3 item 3).
             let footer = dialog_footer(
+                tokens,
                 vec![],
                 ghost_control(
                     tokens,
@@ -163,6 +164,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     crate::view::ids::freezer::cancel(),
                 ),
                 Some(validate_or_spinner),
+                validate_reason,
             );
 
             (column![name_field, msg_field].spacing(14).into(), footer)
@@ -287,12 +289,12 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
             // Cancel, only when at least one entry has something to show —
             // Save and Cancel neither move nor change size or style when it
             // appears.
-            let save = reasoned_control_maybe(
+            // R3: the bare button — its reason goes to `dialog_footer`'s
+            // own parameter.
+            let save = primary_control_maybe(
                 tokens,
                 state.t("plain.save_release_point"),
                 can_save.then_some(Message::Freezer(FreezerMessage::ExecuteConfirmed)),
-                save_reason,
-                style::primary,
                 crate::view::ids::freezer::save(),
             );
 
@@ -318,6 +320,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
             }
 
             let footer = dialog_footer(
+                tokens,
                 leading,
                 ghost_control(
                     tokens,
@@ -326,6 +329,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     crate::view::ids::freezer::cancel(),
                 ),
                 Some(save),
+                save_reason,
             );
 
             // No inner `scrollable` around the row list (unlike the
@@ -456,11 +460,22 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                                 .size(snora::design::style::text::body_size(tokens))
                                 .line_height(snora::design::style::text::body_line_height(tokens)),
                             row![
-                                primary_control_maybe(
+                                // R1: this reads `operation_interlock`, not
+                                // `push.is_pushing` (the "Sharing..." branch
+                                // above already covers that one) — some
+                                // *other* operation can hold the lock while
+                                // this offer is shown, with nothing else on
+                                // screen explaining it.
+                                reasoned_control_maybe(
                                     tokens,
                                     state.t("plain.release.share_action"),
                                     (!state.operation_interlock.is_busy())
                                         .then_some(Message::TagPush(TagPushMessage::PushConfirmed)),
+                                    state
+                                        .operation_interlock
+                                        .is_busy()
+                                        .then(|| state.t("plain.activity.busy")),
+                                    style::primary,
                                     crate::view::ids::freezer::share(),
                                 ),
                                 ghost_control(
@@ -484,6 +499,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
             // the left; this dialog only reports now, so Close sits alone
             // on the right.
             let footer = dialog_footer(
+                tokens,
                 vec![ghost_control(
                     tokens,
                     details_label,
@@ -496,6 +512,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     (!push_is_running).then_some(Message::Freezer(FreezerMessage::BulkModalClosed)),
                     crate::view::ids::freezer::done_close(),
                 ),
+                None,
                 None,
             );
 

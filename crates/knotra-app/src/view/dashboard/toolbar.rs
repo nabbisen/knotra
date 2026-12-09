@@ -26,8 +26,8 @@
 use iced::widget::{Space, column, container, row, text};
 use iced::{Alignment, Element, Length, Padding};
 use knotra_ui::widget::{
-    Tokens, centered_button_row, chip::filter_control, icon, secondary_control,
-    secondary_control_maybe, select::select_control,
+    Tokens, centered_button_row, chip::filter_control, icon, reasoned_control_maybe,
+    secondary_control, secondary_control_maybe, select::select_control, style,
 };
 
 use crate::{
@@ -108,12 +108,18 @@ fn toolbar_get_latest<'a>(state: &'a AppState, tokens: &Tokens) -> Option<Elemen
     if !get_latest_button_visible(state) {
         return None;
     }
-    let on_press = (!state.operation_interlock.is_busy())
-        .then_some(Message::Sync(SyncMessage::BulkPullRequested));
-    Some(secondary_control_maybe(
+    // R1: the one busy-gated action in this row — unlike the selection
+    // bar's four (RFC-035 R13), there is no sibling here that would end up
+    // repeating the same "Busy" text, so it gets one, matching
+    // `context_switch.rs`'s own single-control precedent.
+    let busy = state.operation_interlock.is_busy();
+    let on_press = (!busy).then_some(Message::Sync(SyncMessage::BulkPullRequested));
+    Some(reasoned_control_maybe(
         tokens,
         state.t("plain.get_latest"),
         on_press,
+        busy.then(|| state.t("plain.activity.busy")),
+        style::secondary,
         ids::toolbar::get_latest(),
     ))
 }

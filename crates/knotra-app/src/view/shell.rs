@@ -359,13 +359,21 @@ pub fn switcher_menu(state: &AppState) -> Option<Element<'_, Message>> {
     let mut items = column![].spacing(2);
     for ws in &state.all_workspaces {
         let is_active = Some(&ws.id) == active_id.as_ref();
+        // R1: disabling the active workspace's own row carried no
+        // indication at all of why — `plain.switch.reason_current`
+        // ("Already current.") is the exact text "Change work area"'s own
+        // candidate list already uses for the same cause
+        // (`context_switch.rs`'s `reason_key`), reused here rather than a
+        // second string for one idea.
         // RFC-073 D8: `SMALL_BUTTON_HEIGHT` — a menu row.
-        items = items.push(widget::ghost_control_maybe(
+        items = items.push(widget::reasoned_control_maybe(
             tokens,
             ws.name.clone(),
             (!is_active).then_some(Message::Workspace(WorkspaceMessage::WorkspaceSwitched(
                 ws.id,
             ))),
+            is_active.then(|| state.t("plain.switch.reason_current")),
+            widget::style::ghost,
             ids::switcher::row(&ws.id),
         ));
     }

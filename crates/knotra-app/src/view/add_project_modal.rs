@@ -18,7 +18,7 @@ use iced::{
 use knotra_ui::widget::{
     checkbox_control, ghost_control, guided_field_focused,
     overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
-    reasoned_control_maybe, strong, style,
+    primary_control_maybe, strong,
 };
 
 use crate::{
@@ -125,24 +125,30 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                 crate::view::ids::add_project::browse(),
             );
 
-            let next_reason: Option<&str> = if dialog.path.trim().is_empty() {
+            // R2: `dialog.error` (shown under the field above) is the one
+            // reason when it is `Some` — this button never repeats it.
+            let next_reason: Option<&str> = if dialog.error.is_some() {
+                None
+            } else if dialog.path.trim().is_empty() {
                 Some(state.t("plain.add_project.reason_no_folder"))
             } else {
                 None
             };
-            let next = reasoned_control_maybe(
+            // R3: the bare button, not `reasoned_control_maybe` — its
+            // reason goes to `dialog_footer`'s own parameter instead, so
+            // it never makes `next` alone taller than Cancel.
+            let next = primary_control_maybe(
                 tokens,
                 state.t("plain.add_project.next"),
                 (!dialog.path.trim().is_empty())
                     .then_some(Message::Workspace(WorkspaceMessage::AddProjectNextStep)),
-                next_reason,
-                style::primary,
                 crate::view::ids::add_project::next(),
             );
 
             // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
             // (`next`) sit together on the footer's right, Cancel first.
             let footer = dialog_footer(
+                tokens,
                 vec![],
                 ghost_control(
                     tokens,
@@ -151,6 +157,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     crate::view::ids::add_project::cancel(),
                 ),
                 Some(next),
+                next_reason,
             );
 
             (
@@ -200,6 +207,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                 // alone on the right, no Primary to pair with (there is
                 // nothing left to name).
                 let footer = dialog_footer(
+                    tokens,
                     vec![],
                     ghost_control(
                         tokens,
@@ -207,6 +215,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         Message::Workspace(WorkspaceMessage::AddProjectBack),
                         crate::view::ids::add_project::back(),
                     ),
+                    None,
                     None,
                 );
 
@@ -234,18 +243,22 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     crate::view::ids::add_project::name(),
                 );
 
-                let add_reason: Option<&str> = if dialog.name.trim().is_empty() {
+                // R2: `dialog.error` (under the field above) is the one
+                // reason when it is `Some` — this button never repeats it.
+                let add_reason: Option<&str> = if dialog.error.is_some() {
+                    None
+                } else if dialog.name.trim().is_empty() {
                     Some(state.t("plain.add_project.reason_no_name"))
                 } else {
                     None
                 };
-                let add = reasoned_control_maybe(
+                // R3: the bare button — its reason goes to
+                // `dialog_footer`'s own parameter.
+                let add = primary_control_maybe(
                     tokens,
                     state.t("plain.add_project.add"),
                     (!dialog.name.trim().is_empty())
                         .then_some(Message::Workspace(WorkspaceMessage::AddProjectConfirmed)),
-                    add_reason,
-                    style::primary,
                     crate::view::ids::add_project::add(),
                 );
 
@@ -253,6 +266,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                 // (`ghost`); "Add" is its one Primary — together on the
                 // right, Cancel first.
                 let footer = dialog_footer(
+                    tokens,
                     vec![],
                     ghost_control(
                         tokens,
@@ -261,6 +275,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         crate::view::ids::add_project::back(),
                     ),
                     Some(add),
+                    add_reason,
                 );
 
                 (
@@ -308,7 +323,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
 
                     // RFC-033 Amendment A1: Cancel alone, on the right —
                     // no Primary while the search is still running.
-                    let footer = dialog_footer(vec![], cancel_btn, None);
+                    let footer = dialog_footer(tokens, vec![], cancel_btn, None, None);
 
                     (
                         column![
@@ -337,7 +352,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     // RFC-033 Amendment A1: "Back" is another action, on
                     // the left; Cancel sits alone on the right — nothing
                     // was found, so there is no Primary.
-                    let footer = dialog_footer(vec![back_btn], cancel_btn, None);
+                    let footer = dialog_footer(tokens, vec![back_btn], cancel_btn, None, None);
 
                     (
                         column![
@@ -513,14 +528,14 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         (ticked == 0).then(|| state.t("plain.disabled.choose_one"));
                     let add_label =
                         compose_count(state.t("plain.add_project.search.add"), ticked as u64);
-                    let add_btn = reasoned_control_maybe(
+                    // R3: the bare button — its reason goes to
+                    // `dialog_footer`'s own parameter.
+                    let add_btn = primary_control_maybe(
                         tokens,
                         add_label,
                         (ticked > 0).then_some(Message::Workspace(
                             WorkspaceMessage::AddProjectSearchConfirmed,
                         )),
-                        add_reason,
-                        style::primary,
                         crate::view::ids::add_project::search_add(),
                     );
                     let back_btn = ghost_control(
@@ -533,7 +548,13 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     // RFC-033 Amendment A1: "Back" is another action, on
                     // the left; Cancel and the one Primary (`add_btn`) sit
                     // together on the right, Cancel first.
-                    let footer = dialog_footer(vec![back_btn], cancel_btn, Some(add_btn));
+                    let footer = dialog_footer(
+                        tokens,
+                        vec![back_btn],
+                        cancel_btn,
+                        Some(add_btn),
+                        add_reason,
+                    );
 
                     (
                         column![title_line, reassurance, all_checkbox, rows_col, extra_lines]

@@ -22,15 +22,6 @@ use crate::{
     state::{AppState, workspace_mgr},
 };
 
-/// Whether the Confirm button's disabled-reason text should render.
-/// Reproduces `guided_button`'s own rule verbatim: the reason shows only
-/// while the button is genuinely disabled. `pub(crate)` so it can be
-/// tested directly rather than by inspecting rendered output, which this
-/// codebase's test suite has no existing way to do.
-pub(crate) fn confirm_shows_reason(has_on_press: bool, reason: Option<&str>) -> bool {
-    !has_on_press && reason.is_some()
-}
-
 /// RFC-075 stage 3 §3: the entry for whichever workspace-manager dialog
 /// is open, or `None` if none is. The name field for create/rename; the
 /// safe action, `Cancel`, for delete, which has no field (R6: a
@@ -109,7 +100,15 @@ fn workspace_name_dialog<'a>(state: &'a AppState, dialog: NameDialog<'a>) -> Ele
         ),
     };
 
-    let reason = if value.trim().is_empty() {
+    // R2: the field above already shows `error` when it is `Some` — this
+    // button's own reason must never say the same thing again
+    // (task-142/a/19: the empty-name error appeared under the field and
+    // a second time under the disabled Create). Checked first, not just
+    // for the empty-name case: whatever the field is already showing is
+    // the one reason, full stop.
+    let reason = if error.is_some() {
+        None
+    } else if value.trim().is_empty() {
         Some(state.t("workspace.error.empty_name"))
     } else {
         None
@@ -117,26 +116,16 @@ fn workspace_name_dialog<'a>(state: &'a AppState, dialog: NameDialog<'a>) -> Ele
 
     let tokens = &state.theme.tokens;
     let confirm_on_press = (!value.trim().is_empty()).then_some(Message::Workspace(confirm));
+    // R3: the bare button — its reason goes to `dialog_footer`'s own
+    // parameter below, so it never makes Confirm alone taller than
+    // Cancel (`reason` is `Some` only when `confirm_on_press` is `None`,
+    // by construction above, so this is never silently dropped).
     let confirm_btn = primary_control_maybe(
         tokens,
         confirm_label,
-        confirm_on_press.clone(),
+        confirm_on_press,
         crate::view::ids::workspace_manager::confirm(),
     );
-    let confirm: Element<'_, Message> = if confirm_shows_reason(confirm_on_press.is_some(), reason)
-    {
-        column![
-            confirm_btn,
-            // RFC-071 Amendment A3 D14: a reason — `body`.
-            text(reason.unwrap_or_default())
-                .size(snora::design::style::text::body_size(tokens))
-                .line_height(snora::design::style::text::body_line_height(tokens))
-        ]
-        .spacing(6)
-        .into()
-    } else {
-        confirm_btn
-    };
 
     // RFC-033 Amendment A1: Cancel is plain text (`ghost`), together with
     // the one Primary (`confirm`) on the footer's right, Cancel first.
@@ -147,7 +136,7 @@ fn workspace_name_dialog<'a>(state: &'a AppState, dialog: NameDialog<'a>) -> Ele
         crate::view::ids::workspace_manager::cancel(),
     );
 
-    let footer = dialog_footer(vec![], cancel_btn, Some(confirm));
+    let footer = dialog_footer(tokens, vec![], cancel_btn, Some(confirm_btn), reason);
 
     knotra_ui::widget::focus_by_id_window(
         surface(
@@ -203,26 +192,15 @@ fn delete_dialog<'a>(
     let confirm_on_press = can_delete.then_some(Message::Workspace(
         WorkspaceMessage::DeleteWorkspaceConfirmed,
     ));
+    // R3: the bare button — its reason goes to `dialog_footer`'s own
+    // parameter (`reason` is `Some` only when `confirm_on_press` is
+    // `None`, by construction above).
     let confirm_btn = danger_control_maybe(
         tokens,
         state.t("workspace.delete.confirm"),
-        confirm_on_press.clone(),
+        confirm_on_press,
         crate::view::ids::workspace_manager::confirm_delete(),
     );
-    let confirm: Element<'_, Message> = if confirm_shows_reason(confirm_on_press.is_some(), reason)
-    {
-        column![
-            confirm_btn,
-            // RFC-071 Amendment A3 D14: a reason — `body`.
-            text(reason.unwrap_or_default())
-                .size(snora::design::style::text::body_size(tokens))
-                .line_height(snora::design::style::text::body_line_height(tokens))
-        ]
-        .spacing(6)
-        .into()
-    } else {
-        confirm_btn
-    };
 
     // RFC-033 Amendment A1: Cancel is plain text (`ghost`); the danger
     // `confirm` is this dialog's one Primary — together on the right,
@@ -234,7 +212,7 @@ fn delete_dialog<'a>(
         crate::view::ids::workspace_manager::delete_cancel(),
     );
 
-    let footer = dialog_footer(vec![], cancel_btn, Some(confirm));
+    let footer = dialog_footer(tokens, vec![], cancel_btn, Some(confirm_btn), reason);
 
     let body = column![
         text(body_text)

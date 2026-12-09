@@ -117,25 +117,46 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
         ),
 
         SyncPhase::RetryPreparationFailed => {
-            let retry_message = match &state.activity.latest {
+            // R1: `retry_message` is `None` whenever `state.activity.latest`
+            // (the app's one global "last operation" tracker) no longer
+            // names this dialog's own retry — e.g. a different operation
+            // completed and overwrote it while this dialog stayed open.
+            // Silently disabling "Review retry" with nothing beside it
+            // would leave the user with no way to tell a transient state
+            // mismatch from a broken button, so every `None` path gets its
+            // own reason too: `Unavailable`'s own i18n key when the tracker
+            // says exactly why, `plain.activity.none_available` (the same
+            // text `RetryUnavailableReason::NoEligibleTargets` already
+            // uses) for every other shape the tracker can be in right now.
+            let (retry_message, retry_reason) = match &state.activity.latest {
                 crate::state::LatestOpState::Completed {
                     log,
                     retry:
                         crate::state::RetryAvailability::Available(
                             crate::state::ActivityRetryAction::ReviewSmartPull { .. },
                         ),
-                } => Some(Message::Activity(
-                    crate::message::ActivityMessage::RetryRequested {
-                        source_operation_id: log.result.operation_id,
-                    },
-                )),
-                _ => None,
+                } => (
+                    Some(Message::Activity(
+                        crate::message::ActivityMessage::RetryRequested {
+                            source_operation_id: log.result.operation_id,
+                        },
+                    )),
+                    None,
+                ),
+                crate::state::LatestOpState::Completed {
+                    retry: crate::state::RetryAvailability::Unavailable(reason),
+                    ..
+                } => (None, Some(state.t(reason.i18n_key()))),
+                _ => (None, Some(state.t("plain.activity.none_available"))),
             };
             // RFC-033 Amendment A1: Close is this dialog's Cancel-by-
             // another-name; it and the one Primary ("Review retry") sit
             // together on the right, Close first — `[Close] [Review
             // retry]`, the handoff's own example.
+            // R3: the bare button — its reason goes to `dialog_footer`'s
+            // own parameter.
             let footer = dialog_footer(
+                tokens,
                 vec![],
                 ghost_control(
                     tokens,
@@ -149,6 +170,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                     retry_message,
                     crate::view::ids::smart_pull::review_retry(),
                 )),
+                retry_reason,
             );
 
             (
@@ -314,29 +336,19 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
             };
 
             let start_on_press = can_start.then_some(Message::Sync(SyncMessage::ExecuteRequested));
-            let start_btn = primary_control_maybe(
+            // R3: the bare button — its reason goes to `dialog_footer`'s
+            // own parameter, so it never makes `start` alone taller than
+            // Cancel.
+            let start = primary_control_maybe(
                 tokens,
                 state.t("plain.get_latest.start"),
-                start_on_press.clone(),
+                start_on_press,
                 crate::view::ids::smart_pull::start(),
             );
-            let start: Element<'_, Message> = if start_on_press.is_none() && start_reason.is_some()
-            {
-                column![
-                    start_btn,
-                    // RFC-071 Amendment A3 D14: a reason — `body`.
-                    text(start_reason.unwrap_or_default())
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens))
-                ]
-                .spacing(6)
-                .into()
-            } else {
-                start_btn
-            };
             // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
             // (`start`) sit together on the right, Cancel first.
             let footer = dialog_footer(
+                tokens,
                 vec![],
                 ghost_control(
                     tokens,
@@ -345,6 +357,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                     crate::view::ids::smart_pull::cancel(),
                 ),
                 Some(start),
+                start_reason,
             );
 
             // No inner `scrollable` around the plan list (unlike the
@@ -691,6 +704,7 @@ fn pull_result_view<'a>(
     // left; this dialog only reports now, so Close sits alone on the
     // right.
     let footer = dialog_footer(
+        tokens,
         vec![ghost_control(
             tokens,
             details_label,
@@ -703,6 +717,7 @@ fn pull_result_view<'a>(
             Message::Sync(SyncMessage::ModalClosed),
             crate::view::ids::smart_pull::done_close(),
         ),
+        None,
         None,
     );
 

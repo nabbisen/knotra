@@ -55,6 +55,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     // comment gives) and is this dialog's one Primary — Cancel and
     // Primary sit together on the right, Cancel first.
     let footer = dialog_footer(
+        tokens,
         vec![],
         ghost_control(
             tokens,
@@ -70,6 +71,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             )),
             crate::view::ids::remove_project::remove(),
         )),
+        None,
     );
 
     Some(knotra_ui::widget::focus_by_id_window(

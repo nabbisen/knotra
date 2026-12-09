@@ -871,28 +871,6 @@ fn remove_project_is_the_top_layer_on_the_history_screen() {
 // `↓`/`↑`/`j`/`k` landing on the same real id through the harness instead
 // (RFC-075 stage 2 §5's acceptance tests, `keyboard_acceptance.rs`).
 
-#[test]
-fn confirm_reason_shown_only_while_genuinely_disabled() {
-    // Reproduces `guided_button`'s own rule directly (RFC-036 Stage 5):
-    // this codebase's tests have no way to inspect rendered output, so the
-    // extracted decision is what's asserted, matching how Stage 3/4 tested
-    // `Task`-producing decisions they also couldn't observe by side effect.
-    assert!(crate::view::workspace_manager::confirm_shows_reason(
-        false,
-        Some("empty name")
-    ));
-    assert!(!crate::view::workspace_manager::confirm_shows_reason(
-        false, None
-    ));
-    assert!(!crate::view::workspace_manager::confirm_shows_reason(
-        true,
-        Some("empty name")
-    ));
-    assert!(!crate::view::workspace_manager::confirm_shows_reason(
-        true, None
-    ));
-}
-
 // RFC-075 stage 3 §5: `delete_dialog_open_does_not_affect_focus_traversal_
 // pure_function_tests` retired along with it — `state::focus` itself is
 // gone (nothing in production called any of it once stage 3 converted

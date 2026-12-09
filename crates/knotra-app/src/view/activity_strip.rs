@@ -5,7 +5,7 @@
 
 use iced::{
     Alignment, Element, Length,
-    widget::{Space, container, row, text},
+    widget::{Space, column, container, row, text},
 };
 
 use knotra_ui::widget::{
@@ -148,6 +148,15 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             .spacing(8)
             .align_y(Alignment::Center);
 
+            // R3: collected, not pushed into `content` — a reason pushed
+            // into the row as one more `Shrink` item contributed its own
+            // full natural width to the row's own total, which is what
+            // pushed Details (詳細) past the window's own edge
+            // (`task-142/b/19`). Rendered on its own line below the row
+            // instead (`reason_row` below), `Length::Fill` and wrapping,
+            // the same "own line, never a sibling's width" fix the
+            // footer got.
+            let mut reason: Option<&str> = None;
             match retry {
                 RetryAvailability::Available(action) => {
                     let (label, source_operation_id) = match action {
@@ -179,19 +188,11 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         crate::view::ids::activity_strip::retry(),
                     ));
                     if state.operation_interlock.is_busy() {
-                        content = content.push(
-                            text(state.t("plain.activity.busy"))
-                                .size(snora::design::style::text::body_size(tokens))
-                                .line_height(snora::design::style::text::body_line_height(tokens)),
-                        );
+                        reason = Some(state.t("plain.activity.busy"));
                     }
                 }
-                RetryAvailability::Unavailable(reason) => {
-                    content = content.push(
-                        text(state.t(reason.i18n_key()))
-                            .size(snora::design::style::text::body_size(tokens))
-                            .line_height(snora::design::style::text::body_line_height(tokens)),
-                    );
+                RetryAvailability::Unavailable(unavailable) => {
+                    reason = Some(state.t(unavailable.i18n_key()));
                 }
                 RetryAvailability::NotApplicable => {}
             }
@@ -209,11 +210,17 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                 }),
                 crate::view::ids::activity_strip::details(),
             ));
-            Some(
-                container(content.padding([4, 12]))
-                    .width(Length::Fill)
-                    .into(),
-            )
+
+            let mut strip = column![content].spacing(4);
+            if let Some(r) = reason {
+                strip = strip.push(
+                    text(r.to_owned())
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens))
+                        .width(Length::Fill),
+                );
+            }
+            Some(container(strip.padding([4, 12])).width(Length::Fill).into())
         }
     }
 }

@@ -37,6 +37,21 @@
 //! reachable state, are checked across all four zoom/window combinations
 //! the task names. `smart_pull`'s case is "Get latest safely's plan" — the
 //! task's own named example.
+//!
+//! RFC-033 Amendment A1 R3 ("a reason never moves or hides a neighbour")
+//! adds two things on top of the above:
+//! - every `Case` with a Cancel of its own (`cancel_id: Some(_)`) now also
+//!   has its Cancel checked for containment, and for sharing a top edge
+//!   with the primary action, by
+//!   `cancel_and_primary_share_a_top_edge_at_every_zoom_and_size` below.
+//! - `ui.find` cannot locate a *disabled* control by its `Id` (the same
+//!   focus-reachability gap `case_save_release_point`'s own doc comment
+//!   names above), but it can still find a disabled button's own label
+//!   by its visible text — so the actual regression case (a reasoned,
+//!   disabled primary) is checked by comparing Cancel's and the
+//!   primary's own label top edges this way
+//!   (`a_reasoned_disabled_primarys_label_shares_a_top_edge_with_cancel`
+//!   below).
 #![cfg(test)]
 
 use crate::config::AppConfig;
@@ -56,6 +71,11 @@ use knotra_vcs::{
 struct Case {
     name: &'static str,
     action_id: Id,
+    // RFC-033 Amendment A1 R3: `None` for the one case (`conflict resolve,
+    // many files`) whose footer has no Cancel/primary pair at all — Close
+    // sits alone there, with `stop_control` (when shown) on the left as
+    // its own separate action, not this footer's Cancel.
+    cancel_id: Option<Id>,
     build: fn() -> AppState,
 }
 
@@ -193,6 +213,23 @@ fn case_get_latest_safely_plan() -> AppState {
     state
 }
 
+/// RFC-033 Amendment A1 R3: the interlock held by some *other* operation
+/// disables "Start getting latest" with `plain.activity.busy` beneath the
+/// whole row — this plan's own reasoned, disabled state, the one real
+/// shape `a_reasoned_disabled_primarys_label_shares_a_top_edge_with_cancel`
+/// below checks directly.
+fn case_get_latest_safely_plan_busy() -> AppState {
+    use crate::state::{OperationOwner, sync::SyncPhase};
+
+    let mut state = case_get_latest_safely_plan();
+    state
+        .operation_interlock
+        .try_acquire(OperationOwner::BulkFetch)
+        .expect("a fresh interlock has no active lease yet");
+    debug_assert!(matches!(state.sync.phase, SyncPhase::AwaitingConfirm(_)));
+    state
+}
+
 fn case_add_project_search() -> AppState {
     use crate::state::add_project_search::{FoundRow, SearchOutcome, SearchPhase, SearchState};
     use knotra_vcs::model::status::VcsKind;
@@ -223,41 +260,49 @@ fn cases() -> Vec<Case> {
         Case {
             name: "remove_project (Remove from list)",
             action_id: crate::view::ids::remove_project::remove(),
+            cancel_id: Some(crate::view::ids::remove_project::keep()),
             build: case_remove_project,
         },
         Case {
             name: "workspace_manager create (Create workspace)",
             action_id: crate::view::ids::workspace_manager::confirm(),
+            cancel_id: Some(crate::view::ids::workspace_manager::cancel()),
             build: case_workspace_create,
         },
         Case {
             name: "workspace_manager delete (Delete)",
             action_id: crate::view::ids::workspace_manager::confirm_delete(),
+            cancel_id: Some(crate::view::ids::workspace_manager::delete_cancel()),
             build: case_workspace_delete,
         },
         Case {
             name: "context_switch (Change work area)",
             action_id: crate::view::ids::context_switch::confirm(),
+            cancel_id: Some(crate::view::ids::context_switch::cancel()),
             build: case_change_work_area,
         },
         Case {
             name: "conflict resolve, many files (Close)",
             action_id: crate::view::ids::resolve::done_close(),
+            cancel_id: None,
             build: case_resolve_many_files,
         },
         Case {
             name: "freezer ValidationReady, many entries (Save a release point)",
             action_id: crate::view::ids::freezer::save(),
+            cancel_id: Some(crate::view::ids::freezer::cancel()),
             build: case_save_release_point,
         },
         Case {
             name: "smart_pull AwaitingConfirm, Get latest safely's plan (Start getting latest)",
             action_id: crate::view::ids::smart_pull::start(),
+            cancel_id: Some(crate::view::ids::smart_pull::cancel()),
             build: case_get_latest_safely_plan,
         },
         Case {
             name: "add_project search, many found rows (Add projects)",
             action_id: crate::view::ids::add_project::search_add(),
+            cancel_id: Some(crate::view::ids::add_project::cancel()),
             build: case_add_project_search,
         },
     ]
@@ -268,14 +313,187 @@ fn cases() -> Vec<Case> {
 /// them — not merely its intersection with the window, which `bounds()`
 /// would still report as finite even for a control pushed mostly off the
 /// bottom edge.
+///
+/// RFC-033 Amendment A1 R3 adds the locale axis (en/ja — a wider Japanese
+/// label is this guard's own way of pushing closer to the edge) and
+/// Cancel, wherever a case has one, to what is checked for containment.
 #[test]
 fn every_dialogs_footer_action_stays_inside_the_window_at_every_zoom_and_size() {
     let mut failures: Vec<String> = Vec::new();
 
     for case in cases() {
+        for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            for &zoom in &[100.0_f32, 150.0_f32] {
+                for &(physical_w, physical_h) in &[(800.0_f32, 600.0_f32), (1280.0_f32, 720.0_f32)]
+                {
+                    let mut state = (case.build)();
+                    state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                    let logical = crate::headless::logical_size_at_zoom(
+                        Size::new(physical_w, physical_h),
+                        zoom,
+                    );
+                    state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
+                    state.window_width = logical.width;
+                    state.window_height = logical.height;
+
+                    let context = format!(
+                        "{}: locale={locale:?} zoom={zoom}% physical={physical_w}x{physical_h} \
+                         logical={logical:?}",
+                        case.name
+                    );
+
+                    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                    let mut check = |label: &str, id: Id, failures: &mut Vec<String>| {
+                        match ui.find(id) {
+                            Ok(target) => {
+                                let b = target.bounds();
+                                // Task 145 §2 (F2): a degenerate zero-size
+                                // bounds (the Dialog host's own centering
+                                // reported exactly this, `height: 0.0`,
+                                // for the old pre-fix shape in one real
+                                // configuration) must fail here, not pass
+                                // the "fits" check below vacuously —
+                                // asserted first and separately so its own
+                                // failure message names the real defect,
+                                // not a coordinate mismatch.
+                                let non_degenerate = b.width > 0.0 && b.height > 0.0;
+                                if !non_degenerate {
+                                    failures.push(format!(
+                                        "{context}: {label} bounds {b:?} are degenerate \
+                                         (zero width or height)"
+                                    ));
+                                    return;
+                                }
+                                let fits = b.x >= -0.5
+                                    && b.y >= -0.5
+                                    && b.x + b.width <= logical.width + 0.5
+                                    && b.y + b.height <= logical.height + 0.5;
+                                if !fits {
+                                    failures.push(format!(
+                                        "{context}: {label} bounds {b:?} do not lie wholly \
+                                         inside the window"
+                                    ));
+                                }
+                            }
+                            Err(e) => {
+                                failures.push(format!("{context}: {label} id not found: {e}"))
+                            }
+                        }
+                    };
+                    check("action", case.action_id.clone(), &mut failures);
+                    if let Some(cancel_id) = case.cancel_id.clone() {
+                        check("cancel", cancel_id, &mut failures);
+                    }
+                }
+            }
+        }
+    }
+
+    assert!(
+        failures.is_empty(),
+        "{} of the matrix's own cases failed:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+/// RFC-033 Amendment A1 R3: Cancel and the one primary action in a footer
+/// sit together on the right, Cancel first — they must share their top
+/// edge within 1px in every one of this guard's own cases that has a
+/// Cancel of its own, across the same locale/zoom/size matrix above.
+#[test]
+fn cancel_and_primary_share_a_top_edge_at_every_zoom_and_size() {
+    let mut failures: Vec<String> = Vec::new();
+
+    for case in cases() {
+        let Some(cancel_id) = case.cancel_id.clone() else {
+            continue;
+        };
+        for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            for &zoom in &[100.0_f32, 150.0_f32] {
+                for &(physical_w, physical_h) in &[(800.0_f32, 600.0_f32), (1280.0_f32, 720.0_f32)]
+                {
+                    let mut state = (case.build)();
+                    state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                    let logical = crate::headless::logical_size_at_zoom(
+                        Size::new(physical_w, physical_h),
+                        zoom,
+                    );
+                    state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
+                    state.window_width = logical.width;
+                    state.window_height = logical.height;
+
+                    let context = format!(
+                        "{}: locale={locale:?} zoom={zoom}% physical={physical_w}x{physical_h} \
+                         logical={logical:?}",
+                        case.name
+                    );
+
+                    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                    let primary = ui.find(case.action_id.clone());
+                    let cancel = ui.find(cancel_id.clone());
+                    match (primary, cancel) {
+                        (Ok(primary), Ok(cancel)) => {
+                            let (py, cy) = (primary.bounds().y, cancel.bounds().y);
+                            if (py - cy).abs() > 1.0 {
+                                failures.push(format!(
+                                    "{context}: primary top={py} cancel top={cy} differ by \
+                                     more than 1px"
+                                ));
+                            }
+                        }
+                        (primary, cancel) => failures.push(format!(
+                            "{context}: could not find both controls (primary={primary:?}, \
+                             cancel={cancel:?})"
+                        )),
+                    }
+                }
+            }
+        }
+    }
+
+    assert!(
+        failures.is_empty(),
+        "{} of the matrix's own cases failed:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+/// RFC-033 Amendment A1 R3's own regression shape, checked directly:
+/// `ui.find` cannot locate a *disabled* control by its own `Id` (see the
+/// module doc comment, and `case_save_release_point`'s), but it can still
+/// find a disabled button's own label by its visible text — confirmed
+/// directly before writing this test (a throwaway probe against a
+/// disabled Create button returned real, non-degenerate bounds by text,
+/// where the `Id` lookup does not). Comparing Cancel's and the primary's
+/// own *label* top edges
+/// this way is what the pre-fix `reasoned_control_maybe`-wrapped-around-
+/// one-button shape (`task-142/a/06`-`a/09`) actually broke: a reasoned
+/// primary became a taller column than Cancel, and the row's own
+/// `Alignment::Center` then centred Cancel's label lower than the
+/// primary's.
+///
+/// `smart_pull`'s "Start getting latest" is this test's own case, not
+/// `workspace_manager`'s "Create workspace" — that label is also this
+/// dialog's own title (`workspace.create.title` shares the exact string
+/// with `workspace.create.confirm`, in both locales), and text search
+/// matches the title first, so it cannot stand in for the button here.
+#[test]
+fn a_reasoned_disabled_primarys_label_shares_a_top_edge_with_cancel() {
+    // Label keys, not literal strings, so this reads the same catalog
+    // value the view itself does in each locale.
+    let name = "smart_pull AwaitingConfirm, busy";
+    let cancel_key = "action.cancel";
+    let primary_key = "plain.get_latest.start";
+
+    let mut failures: Vec<String> = Vec::new();
+
+    for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         for &zoom in &[100.0_f32, 150.0_f32] {
             for &(physical_w, physical_h) in &[(800.0_f32, 600.0_f32), (1280.0_f32, 720.0_f32)] {
-                let mut state = (case.build)();
+                let mut state = case_get_latest_safely_plan_busy();
+                state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
                 let logical =
                     crate::headless::logical_size_at_zoom(Size::new(physical_w, physical_h), zoom);
                 state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
@@ -283,39 +501,29 @@ fn every_dialogs_footer_action_stays_inside_the_window_at_every_zoom_and_size() 
                 state.window_height = logical.height;
 
                 let context = format!(
-                    "{}: zoom={zoom}% physical={physical_w}x{physical_h} logical={logical:?}",
-                    case.name
+                    "{name}: locale={locale:?} zoom={zoom}% physical={physical_w}x{physical_h} \
+                         logical={logical:?}"
                 );
 
+                let cancel_label = state.t(cancel_key).to_owned();
+                let primary_label = state.t(primary_key).to_owned();
                 let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
-                match ui.find(case.action_id.clone()) {
-                    Ok(target) => {
-                        let b = target.bounds();
-                        // Task 145 §2 (F2): a degenerate zero-size bounds
-                        // (the Dialog host's own centering reported exactly
-                        // this, `height: 0.0`, for the old pre-fix shape in
-                        // one real configuration) must fail here, not pass
-                        // the "fits" check below vacuously — asserted first
-                        // and separately so its own failure message names
-                        // the real defect, not a coordinate mismatch.
-                        let non_degenerate = b.width > 0.0 && b.height > 0.0;
-                        if !non_degenerate {
+                let cancel = ui.find(cancel_label.as_str());
+                let primary = ui.find(primary_label.as_str());
+                match (cancel, primary) {
+                    (Ok(cancel), Ok(primary)) => {
+                        let (cy, py) = (cancel.bounds().y, primary.bounds().y);
+                        if (cy - py).abs() > 1.0 {
                             failures.push(format!(
-                                "{context}: action bounds {b:?} are degenerate (zero width or height)"
-                            ));
-                            continue;
-                        }
-                        let fits = b.x >= -0.5
-                            && b.y >= -0.5
-                            && b.x + b.width <= logical.width + 0.5
-                            && b.y + b.height <= logical.height + 0.5;
-                        if !fits {
-                            failures.push(format!(
-                                "{context}: action bounds {b:?} do not lie wholly inside the window"
+                                "{context}: cancel label top={cy} primary label top={py} \
+                                     differ by more than 1px"
                             ));
                         }
                     }
-                    Err(e) => failures.push(format!("{context}: action id not found: {e}")),
+                    (cancel, primary) => failures.push(format!(
+                        "{context}: could not find both labels (cancel={cancel:?}, \
+                             primary={primary:?})"
+                    )),
                 }
             }
         }

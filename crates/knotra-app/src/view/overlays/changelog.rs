@@ -48,7 +48,7 @@ use iced::{
 use knotra_ui::widget::{
     Tokens, ghost_control, ghost_control_maybe, guided_field_focused,
     overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
-    reasoned_control_maybe, style,
+    primary_control_maybe,
 };
 
 use crate::{
@@ -98,13 +98,13 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
             } else {
                 None
             };
-            let generate = reasoned_control_maybe(
+            // R3: the bare button — its reason goes to `dialog_footer`'s
+            // own parameter.
+            let generate = primary_control_maybe(
                 tokens,
                 state.t("plain.changelog.generate"),
                 cl.is_ready_to_collect()
                     .then_some(Message::Changelog(ChangelogMessage::CollectRequested)),
-                reason,
-                style::primary,
                 crate::view::ids::changelog::generate(),
             );
             // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
@@ -113,6 +113,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
             // footer slot (previously an empty `Space`, with this button
             // left inside the body).
             let footer = dialog_footer(
+                tokens,
                 vec![],
                 ghost_control(
                     tokens,
@@ -121,6 +122,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
                     crate::view::ids::changelog::cancel(),
                 ),
                 Some(generate),
+                reason,
             );
             (Space::new().into(), footer)
         }
@@ -130,6 +132,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
             // keeps closing allowed while collecting, and there is no
             // Primary to press until it finishes.
             let footer = dialog_footer(
+                tokens,
                 vec![],
                 ghost_control(
                     tokens,
@@ -137,6 +140,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
                     Message::Changelog(ChangelogMessage::ModalClosed),
                     crate::view::ids::changelog::cancel(),
                 ),
+                None,
                 None,
             );
             (
@@ -179,6 +183,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
             // now, so Close sits alone on the right — moved out of
             // `content` into `surface()`'s own footer slot.
             let footer = dialog_footer(
+                tokens,
                 vec![knotra_ui::widget::primary_control(
                     tokens,
                     state.t("plain.changelog.copy"),
@@ -191,6 +196,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
                     Message::Changelog(ChangelogMessage::ModalClosed),
                     crate::view::ids::changelog::done_close(),
                 ),
+                None,
                 None,
             );
 

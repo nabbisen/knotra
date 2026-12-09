@@ -24,7 +24,7 @@ use iced::{
 
 use knotra_ui::widget::{
     BUTTON_HEIGHT, Tokens, body_badge_diameter, centered_button_row, danger_control, icon, list,
-    record_row, secondary_control, secondary_control_maybe, status_badge, strong,
+    reasoned_control_maybe, record_row, secondary_control, status_badge, strong, style,
 };
 
 use crate::{
@@ -362,11 +362,17 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
         crate::view::ids::detail_panel::refresh(),
     );
 
-    let fetch_btn = secondary_control_maybe(
+    // R1: silently disabling with no reason while another operation holds
+    // the lock would leave the busy state unexplained here — unlike
+    // `row.rs`'s per-row actions (RFC-035 R13), this is the panel's one
+    // Fetch, not one of many rows that would each repeat the same text.
+    let fetch_busy = state.operation_interlock.is_busy();
+    let fetch_btn = reasoned_control_maybe(
         tokens,
         state.t("detail.fetch"),
-        (!state.operation_interlock.is_busy())
-            .then_some(Message::Project(ProjectMessage::FetchRequested(id.clone()))),
+        (!fetch_busy).then_some(Message::Project(ProjectMessage::FetchRequested(id.clone()))),
+        fetch_busy.then(|| state.t("plain.activity.busy")),
+        style::secondary,
         crate::view::ids::detail_panel::fetch(),
     );
 
