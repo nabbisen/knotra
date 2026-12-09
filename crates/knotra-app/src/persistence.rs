@@ -259,6 +259,55 @@ mod tests {
         }
     }
 
+    // RFC-079 D4: `load_workspaces` is read-only — it never writes a file
+    // it could not parse, since workspace files are named by id, not by
+    // content, and overwriting one is never this function's job. Proven
+    // by byte comparison, not by reading the function's own source.
+
+    #[test]
+    fn load_workspaces_with_one_unreadable_file_loads_the_other_and_leaves_it_unchanged() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let paths = paths_in(&tmp);
+        std::fs::create_dir_all(&paths.workspaces_dir).expect("workspaces dir");
+
+        let good_ws = Workspace::new("Readable");
+        save_workspace(&good_ws, &paths).expect("save the readable workspace");
+
+        let broken_path = paths.workspaces_dir.join("broken.toml");
+        let broken_bytes = b"workspace = [this is not valid toml\n".to_vec();
+        std::fs::write(&broken_path, &broken_bytes).expect("write the broken workspace");
+
+        let (loaded, errors) = load_workspaces(&paths);
+
+        assert_eq!(loaded.len(), 1, "{loaded:?}");
+        assert_eq!(loaded[0].name, "Readable");
+        assert_eq!(errors.len(), 1, "{errors:?}");
+
+        let on_disk = std::fs::read(&broken_path).expect("read the broken file back");
+        assert_eq!(
+            on_disk, broken_bytes,
+            "an unreadable workspace file must never be written to"
+        );
+    }
+
+    /// D4's other half: when *every* workspace file is unreadable,
+    /// `load_workspaces` reports every one of them and loads none — the
+    /// empty result that `app::init()`'s own, pre-existing fallback reads
+    /// as "make a fresh My Workspace, so the app can still be used".
+    #[test]
+    fn load_workspaces_with_every_file_unreadable_loads_none_and_reports_each() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let paths = paths_in(&tmp);
+        std::fs::create_dir_all(&paths.workspaces_dir).expect("workspaces dir");
+        std::fs::write(paths.workspaces_dir.join("a.toml"), b"not valid [\n").expect("write a");
+        std::fs::write(paths.workspaces_dir.join("b.toml"), b"not valid [\n").expect("write b");
+
+        let (loaded, errors) = load_workspaces(&paths);
+
+        assert!(loaded.is_empty(), "{loaded:?}");
+        assert_eq!(errors.len(), 2, "{errors:?}");
+    }
+
     /// Task 113: `save_operation_log`'s filename timestamp prefix — the
     /// order every history read depends on — must not change byte for
     /// byte across the chrono -> jiff move. Fixed instant: 1_709_528_767

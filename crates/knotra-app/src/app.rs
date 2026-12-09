@@ -63,15 +63,20 @@ pub fn init() -> (AppState, Task<Message>) {
     state.paths_unresolved_warning = paths_warning;
 
     let (workspaces, ws_errors) = load_workspaces(&paths);
-    // RFC-079 D4 (Commit 4) routes these into the startup banner too,
-    // alongside this log line rather than instead of it, since a log line
-    // survives after the banner is dismissed or the app closes.
+    // RFC-079 D4: routed into the startup banner too, alongside this log
+    // line rather than instead of it, since a log line survives after the
+    // banner is dismissed or the app closes.
     for e in &ws_errors {
         tracing::warn!("workspace load error: {e}");
     }
+    state.workspace_unreadable = ws_errors;
 
     let mut ws_list = workspaces;
     if ws_list.is_empty() {
+        // D4: still made, and still the active workspace below, even when
+        // every file was unreadable (`state.workspace_unreadable` then
+        // names every one of them) -- so the app is usable, not just
+        // informative about why its one workspace starts empty.
         ws_list.push(Workspace::new("My Workspace"));
     }
     state.all_workspaces = ws_list;

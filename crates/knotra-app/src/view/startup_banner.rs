@@ -293,6 +293,41 @@ mod tests {
         );
     }
 
+    /// RFC-079 D4: the workspace-unreadable sentence names the count, and
+    /// each file's own path/error line (`persistence::load_workspaces`'s
+    /// own combined string) appears only under Show details.
+    #[test]
+    fn workspace_unreadable_shows_the_count_and_each_file_under_details() {
+        let mut state = state_with(Locale::En, ConfigRead::AllRead);
+        let first = "/tmp/workspaces/a.toml: parse error: unexpected token".to_owned();
+        let second = "/tmp/workspaces/b.toml: read error: permission denied".to_owned();
+        state.workspace_unreadable = vec![first.clone(), second.clone()];
+
+        let expected =
+            crate::placeholders::fill(state.t("startup.workspace_unreadable"), &[("n", "2")]);
+        let mut ui =
+            crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+        assert!(
+            ui.find(expected.as_str()).is_ok(),
+            "expected to find {expected:?}"
+        );
+        assert!(ui.find(first.as_str()).is_err());
+        assert!(ui.find(second.as_str()).is_err());
+        drop(ui);
+
+        state.startup_banner_details_open = true;
+        let mut ui =
+            crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+        assert!(
+            ui.find(first.as_str()).is_ok(),
+            "{first} must appear under Show details"
+        );
+        assert!(
+            ui.find(second.as_str()).is_ok(),
+            "{second} must appear under Show details"
+        );
+    }
+
     /// D3's own test: at 150% in an 800x600 window, in Japanese, the
     /// list's first heading lies wholly below the banner, and the
     /// banner's own controls lie wholly inside the window -- measured via
