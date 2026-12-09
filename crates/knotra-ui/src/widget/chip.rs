@@ -1,10 +1,7 @@
 //! Filter chip primitive, built from `KnotraTheme` (RFC-035 Handoff 019
-//! §7.1, rebuilt per Handoff 020 §7.1). `snora::design::chip::filter`
-//! returns an `Element`, not a `Style`, and has no seam to compose a focus
-//! ring onto a pass-through (094 Finding 1), so this keeps its own button
-//! built from `KnotraTheme`'s own layout (badge, label, count, focus ring,
-//! sizing), like `select` and `checkbox` — only the *colours* now come
-//! from snora.
+//! §7.1, rebuilt per Handoff 020 §7.1). Built on `snora::design::control`
+//! (RFC-075 stage 3) for its own layout (badge, label, count, sizing) —
+//! only the *colours* come from snora's own chip style functions.
 //!
 //! **Task 112:** the two colour functions this module called were, until
 //! now, a hand-kept mirror of `snora::design::chip`'s own private style
@@ -15,16 +12,24 @@
 //! unselected}`), so this module now calls them directly and keeps no
 //! copy of its own.
 //!
-//! A chip's style type is `button::Style`, so — unlike `select`/`checkbox`
-//! — this reuses `buttons.rs`'s `with_focus_ring` directly rather than
-//! `ring_color_for`.
+//! RFC-033 Amendment A1 Commit 4: `style()` used to compose a hand-rolled
+//! focus ring (`buttons.rs`'s `with_focus_ring`) onto its own
+//! `button::Style`, from before RFC-075 stage 3 moved this chip onto
+//! `snora::design::control` (094 Finding 1, when `snora::design::chip::
+//! filter` had no seam for one at all). `filter_control` below never
+//! actually passed `is_focused: true` — `control()` draws its own real
+//! focus ring now, independently of this `button::Style` — and
+//! `with_focus_ring` only ever touches `border`, never `text_color`,
+//! so `theme.rs`'s own chip contrast sweep exercising it was asserting a
+//! tautology (`ratio == focused_ratio` can never fail: the ring it
+//! toggled could not have changed a text/background ratio either way).
+//! Removed, along with that assertion.
 
 use iced::widget::{Space, button, row, text};
 use iced::{Color, Length};
 use snora::design::Tokens;
 
 use super::buttons::centered_button_row;
-use super::buttons::style::with_focus_ring;
 use super::layout::{BUTTON_HEIGHT, Element};
 use super::status::{Tone, status_badge};
 
@@ -87,7 +92,7 @@ pub fn filter_control<'a, Message: Clone + 'a>(
     .id(id)
     .padding([0.0, tokens.spacing.sm])
     .on_press_maybe(on_toggle)
-    .style(move |_theme, status| style(&t, selected, count, status, false))
+    .style(move |_theme, status| style(&t, selected, count, status))
     .into()
 }
 
@@ -98,7 +103,6 @@ pub(crate) fn style(
     selected: bool,
     count: usize,
     status: button::Status,
-    is_focused: bool,
 ) -> button::Style {
     let base = if selected {
         snora::design::style::chip::selected(tokens, status)
@@ -108,15 +112,14 @@ pub(crate) fn style(
     // RFC-071 D5: a chip at count 0 reads as present-but-inactive, in
     // `text_secondary`, regardless of `selected` — never hidden, never
     // styled as if it were a live equal choice.
-    let base = if count == 0 {
+    if count == 0 {
         button::Style {
             text_color: dim_if_disabled(status, to_iced(tokens.palette.text_secondary)),
             ..base
         }
     } else {
         base
-    };
-    with_focus_ring(tokens, is_focused, base)
+    }
 }
 
 /// Dims `color`'s alpha when `status` is `Disabled`, leaves every other
@@ -205,23 +208,6 @@ mod tests {
         );
     }
 
-    /// Same shape as `select`'s and `checkbox`'s: focused and unfocused
-    /// styles must differ, for both the selected and unselected background
-    /// (RFC-035 Handoff 020 §8).
-    #[test]
-    fn focused_and_unfocused_styles_differ() {
-        for tokens in [
-            crate::theme::KnotraTheme::dark().tokens,
-            crate::theme::KnotraTheme::light().tokens,
-        ] {
-            for selected in [false, true] {
-                let unfocused = style(&tokens, selected, 1, button::Status::Active, false);
-                let focused = style(&tokens, selected, 1, button::Status::Active, true);
-                assert_ne!(unfocused.border, focused.border, "selected={selected}");
-            }
-        }
-    }
-
     /// RFC-062 D4: a disabled chip must not read as a fully legible,
     /// pressable one. Before this fix, only the fill signalled `Disabled`
     /// — text and border were byte-identical to the active chip's. Checked
@@ -234,8 +220,8 @@ mod tests {
             crate::theme::KnotraTheme::light().tokens,
         ] {
             for selected in [false, true] {
-                let enabled = style(&tokens, selected, 1, button::Status::Active, false);
-                let disabled = style(&tokens, selected, 1, button::Status::Disabled, false);
+                let enabled = style(&tokens, selected, 1, button::Status::Active);
+                let disabled = style(&tokens, selected, 1, button::Status::Disabled);
                 assert_ne!(
                     enabled.text_color, disabled.text_color,
                     "selected={selected}: disabled text must not match enabled text"
@@ -259,7 +245,7 @@ mod tests {
         ] {
             let expected = to_iced(tokens.palette.text_secondary);
             for selected in [false, true] {
-                let zero = style(&tokens, selected, 0, button::Status::Active, false);
+                let zero = style(&tokens, selected, 0, button::Status::Active);
                 assert_eq!(
                     zero.text_color, expected,
                     "selected={selected}: count 0 must use text_secondary"
@@ -269,8 +255,8 @@ mod tests {
             // the one case `text_secondary` must visibly differ from —
             // unselected already uses `text_secondary` at any count, so
             // only `selected=true` is a meaningful contrast to check here.
-            let zero_selected = style(&tokens, true, 0, button::Status::Active, false);
-            let non_zero_selected = style(&tokens, true, 1, button::Status::Active, false);
+            let zero_selected = style(&tokens, true, 0, button::Status::Active);
+            let non_zero_selected = style(&tokens, true, 1, button::Status::Active);
             assert_ne!(
                 zero_selected.text_color, non_zero_selected.text_color,
                 "a selected chip at count 0 must look different from one with a real count"

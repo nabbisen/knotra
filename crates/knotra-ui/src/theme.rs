@@ -479,44 +479,12 @@ mod tests {
         }
     }
 
-    /// The chip's focus ring against both its backgrounds — selected
-    /// (`accent`) and unselected (`surface`) — in both themes, using the
-    /// real `chip::style` output (which applies `with_focus_ring`
-    /// internally, the same button-path wrapper the existing button ring
-    /// test exercises), not a re-derivation (RFC-035 Handoff 020 §7.3).
-    /// Chip gained `is_focused` only in this handoff — 094 Finding 1 found
-    /// the pass-through signature could not carry one at all.
-    #[test]
-    fn chip_focus_ring_meets_wcag_aa_against_both_backgrounds_in_both_themes() {
-        use crate::widget::chip::style as chip_style;
-        use iced::widget::button::Status;
-
-        for (theme_name, theme) in [
-            ("light", KnotraTheme::light()),
-            ("dark", KnotraTheme::dark()),
-        ] {
-            let tokens = &theme.tokens;
-
-            for selected in [false, true] {
-                let unfocused = chip_style(tokens, selected, 1, Status::Active, false);
-                let focused = chip_style(tokens, selected, 1, Status::Active, true);
-                let background = match unfocused.background {
-                    Some(iced::Background::Color(c)) => c,
-                    other => panic!("expected a solid Background::Color, got {other:?}"),
-                };
-
-                let ratio = snora::design::contrast::contrast_ratio(
-                    from_iced(focused.border.color),
-                    from_iced(background),
-                );
-                assert!(
-                    ratio >= AA_NORMAL,
-                    "{theme_name} chip selected={selected} focus ring: {ratio:.2}:1 \
-                     is below the required {AA_NORMAL}:1"
-                );
-            }
-        }
-    }
+    // RFC-033 Amendment A1 Commit 4: `chip_focus_ring_meets_wcag_aa_
+    // against_both_backgrounds_in_both_themes` removed — `chip::style`
+    // no longer has a focus ring of its own to check (see `chip.rs`'s
+    // own module doc comment); `snora::design::control` draws the real
+    // one now, covered by the existing button-path ring test this test's
+    // own doc comment already pointed to.
 
     /// `notice`'s one tone-varying text color (RFC-035 Handoff 030 §5):
     /// its title/body always render in `text_primary` (already covered by
@@ -1099,31 +1067,17 @@ mod tests {
                     // pairing — `zero_count_chip_text_is_secondary_
                     // regardless_of_selected` in `chip.rs` — not this
                     // floor's concern).
-                    let s = chip::style(tokens, selected, 1, status, false);
+                    // RFC-033 Amendment A1 Commit 4: no separate "focused"
+                    // row any more — `chip::style` no longer has its own
+                    // focus ring to compose (see `chip.rs`'s own module
+                    // doc comment); `snora::design::control` draws the
+                    // real one now, independently of this `button::Style`.
+                    let s = chip::style(tokens, selected, 1, status);
                     let ratio = snora::design::contrast::contrast_ratio(
                         from_iced(s.text_color),
                         from_iced(bg_or(s.background, surface)),
                     );
                     row(&mut rows, &mut failures, preset, name, state, ratio, floor);
-
-                    let focused = chip::style(tokens, selected, 1, status, true);
-                    let focused_ratio = snora::design::contrast::contrast_ratio(
-                        from_iced(focused.text_color),
-                        from_iced(bg_or(focused.background, surface)),
-                    );
-                    row(
-                        &mut rows,
-                        &mut failures,
-                        preset,
-                        name,
-                        "focused",
-                        focused_ratio,
-                        floor,
-                    );
-                    assert_eq!(
-                        ratio, focused_ratio,
-                        "{preset} {name} {state}: focus moved the label's own ratio"
-                    );
                 }
             }
 
