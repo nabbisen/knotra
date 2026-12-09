@@ -26,7 +26,11 @@ pub enum DashboardSort {
 }
 
 /// Application-level configuration.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+///
+/// RFC-079 D1: `PartialEq` added so the instrument-driven per-field test in
+/// this module's own `tests` can compare a loaded config against an
+/// expected one directly, without a per-field match arm of its own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
     /// UI display locale.
@@ -284,61 +288,191 @@ impl AppPaths {
     }
 }
 
-/// RFC-070 D1: resolves `theme`/`dark_theme` in a raw, already-parsed TOML
-/// table before the normal typed parse runs, so `AppConfig::theme` itself
-/// can stay a plain, strictly-typed field with no knowledge of the
-/// compatibility rule. Mutates `table` in place — removes `dark_theme`
-/// unconditionally (a stray key an older save left behind, never written
-/// again after this loads and the file is next saved) and leaves `theme`
-/// set to a value that always parses.
-///
-/// - `theme` present and valid: wins, untouched.
-/// - `theme` present but unrecognized: replaced with the default, and a
-///   warning is returned — every *other* field in the same file still
-///   loads normally, since this runs before the typed parse, not as a
-///   side effect of it failing.
-/// - `theme` absent, `dark_theme` present: maps `true`/`false` to
-///   `Dark`/`Light`.
-/// - Neither present: the default.
-fn resolve_theme_key(
+/// RFC-079 D1: what `load_config` found. Built once, at the end of a load —
+/// never a formatted string, so [`crate::view::startup_banner`] (RFC-079
+/// D3) composes its own catalog sentence from it, in the user's own
+/// language, rather than displaying anything assembled here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConfigRead {
+    /// Every key in the file (or no file at all) loaded as written.
+    AllRead,
+    /// The file parses, but one or more keys held a value of the wrong
+    /// kind (or an unrecognized one, like `theme = "neon"`) and fell back
+    /// to [`AppConfig::default`]'s own value for that key alone — every
+    /// other key still loaded as written (RFC-079 D1). Carries each
+    /// fallen-back key's own field name, in the order `AppConfig`'s
+    /// fields are declared, never empty.
+    PartlyFellBack(Vec<&'static str>),
+    /// Nothing could be read at all: the file's syntax does not parse, or
+    /// it could not be opened/read (permissions, a blocked directory, …).
+    /// Carries the parser's or the OS's own error text, unchanged, for
+    /// Show details (RFC-079 D3) — `AppConfig::default()` is used in
+    /// full, and, unlike `PartlyFellBack`, `save_config` must not write
+    /// over this file until the user acts (RFC-079 D2 b).
+    Unreadable(String),
+}
+
+/// RFC-079 D1: reads one key out of `table` on its own — present and
+/// valid wins; present but the wrong kind (or, for `enum`s, unrecognized)
+/// pushes `key` onto `fallbacks` and falls back to `default`; absent is
+/// silently `default`, exactly as `#[serde(default)]` already treated a
+/// whole missing file before this RFC (an absent key is "no setting
+/// saved yet", never a fallback worth naming). `table.remove` rather than
+/// `get` so a leftover, unrecognized key never reaches `try_into::
+/// <AppConfig>` for any caller that still does a whole-table parse.
+fn take_field<T>(
     table: &mut toml::value::Table,
-    config_path: &std::path::Path,
-) -> Option<String> {
+    key: &'static str,
+    default: T,
+    fallbacks: &mut Vec<&'static str>,
+) -> T
+where
+    T: serde::de::DeserializeOwned,
+{
+    match table.remove(key) {
+        None => default,
+        Some(value) => match value.try_into::<T>() {
+            Ok(v) => v,
+            Err(_) => {
+                fallbacks.push(key);
+                default
+            }
+        },
+    }
+}
+
+/// RFC-070 D1, folded into RFC-079 D1 (one path, not two — `theme` is no
+/// longer handled separately from every other key, only with its own
+/// extra compatibility step before the shared per-key rule applies):
+/// resolves `theme`/`dark_theme` in a raw, already-parsed TOML table.
+/// Mutates `table` in place — removes both keys unconditionally (a stray
+/// `dark_theme` an older save left behind never reappears once this file
+/// is next saved).
+///
+/// - `theme` present and valid: wins, untouched, not a fallback.
+/// - `theme` present but unrecognized: replaced with the default, and
+///   reported as a `"theme"` fallback by the caller — every *other* key
+///   in the same file still loads normally, since this is exactly D1's
+///   per-key rule, only with `dark_theme` as `theme`'s own extra source.
+/// - `theme` absent, `dark_theme` present: maps `true`/`false` to
+///   `Dark`/`Light` — not a fallback; this is the documented compatibility
+///   mapping, not a malformed value.
+/// - Neither present: the default, not a fallback (the same "absent key is
+///   silently default" rule [`take_field`] gives every other key).
+fn resolve_theme_key(table: &mut toml::value::Table) -> (ThemeChoice, bool) {
     let raw_theme = table.remove("theme");
     let raw_dark_theme = table.remove("dark_theme").and_then(|v| v.as_bool());
 
-    let (resolved, warning) = match raw_theme {
-        Some(value) => {
-            let shown = value
-                .as_str()
-                .map(str::to_owned)
-                .unwrap_or_else(|| value.to_string());
-            match value.try_into::<ThemeChoice>() {
-                Ok(choice) => (choice, None),
-                Err(_) => (
-                    ThemeChoice::default(),
-                    Some(format!(
-                        "Unknown theme {shown:?} in config.toml (using default); Path: {}",
-                        config_path.display()
-                    )),
-                ),
-            }
-        }
+    match raw_theme {
+        Some(value) => match value.try_into::<ThemeChoice>() {
+            Ok(choice) => (choice, false),
+            Err(_) => (ThemeChoice::default(), true),
+        },
         None => (
             match raw_dark_theme {
                 Some(true) => ThemeChoice::Dark,
                 Some(false) => ThemeChoice::Light,
                 None => ThemeChoice::default(),
             },
-            None,
+            false,
         ),
-    };
+    }
+}
 
-    table.insert(
-        "theme".to_owned(),
-        toml::Value::try_from(resolved).expect("ThemeChoice always serializes to a TOML string"),
-    );
-    warning
+/// RFC-079 D1: reads every [`AppConfig`] field out of `table` on its own —
+/// an explicit field literal, not a loop over a type-erased list, so the
+/// compiler itself forces every new `AppConfig` field to be added here
+/// before the crate builds again; the *test* that each field falls back
+/// correctly instead enumerates fields by instrument (serializing
+/// `AppConfig::default()`), so it needs no edit when a field is added
+/// here. Returns the fallen-back field names in declaration order.
+fn read_config_table(mut table: toml::value::Table) -> (AppConfig, Vec<&'static str>) {
+    let d = AppConfig::default();
+    let mut fallbacks: Vec<&'static str> = Vec::new();
+
+    let (theme, theme_fell_back) = resolve_theme_key(&mut table);
+    if theme_fell_back {
+        fallbacks.push("theme");
+    }
+
+    let cfg = AppConfig {
+        locale: take_field(&mut table, "locale", d.locale, &mut fallbacks),
+        theme,
+        refresh_interval_secs: take_field(
+            &mut table,
+            "refresh_interval_secs",
+            d.refresh_interval_secs,
+            &mut fallbacks,
+        ),
+        max_concurrent_reads: take_field(
+            &mut table,
+            "max_concurrent_reads",
+            d.max_concurrent_reads,
+            &mut fallbacks,
+        ),
+        external_editor: take_field(
+            &mut table,
+            "external_editor",
+            d.external_editor.clone(),
+            &mut fallbacks,
+        ),
+        external_merge_tool: take_field(
+            &mut table,
+            "external_merge_tool",
+            d.external_merge_tool.clone(),
+            &mut fallbacks,
+        ),
+        max_log_entries: take_field(
+            &mut table,
+            "max_log_entries",
+            d.max_log_entries,
+            &mut fallbacks,
+        ),
+        fs_watch_enabled: take_field(
+            &mut table,
+            "fs_watch_enabled",
+            d.fs_watch_enabled,
+            &mut fallbacks,
+        ),
+        fs_debounce_secs: take_field(
+            &mut table,
+            "fs_debounce_secs",
+            d.fs_debounce_secs,
+            &mut fallbacks,
+        ),
+        dashboard_grouping: take_field(
+            &mut table,
+            "dashboard_grouping",
+            d.dashboard_grouping,
+            &mut fallbacks,
+        ),
+        dashboard_sort: take_field(
+            &mut table,
+            "dashboard_sort",
+            d.dashboard_sort,
+            &mut fallbacks,
+        ),
+        dashboard_in_progress_collapsed: take_field(
+            &mut table,
+            "dashboard_in_progress_collapsed",
+            d.dashboard_in_progress_collapsed,
+            &mut fallbacks,
+        ),
+        dashboard_all_set_collapsed: take_field(
+            &mut table,
+            "dashboard_all_set_collapsed",
+            d.dashboard_all_set_collapsed,
+            &mut fallbacks,
+        ),
+        last_project_parent: take_field(
+            &mut table,
+            "last_project_parent",
+            d.last_project_parent.clone(),
+            &mut fallbacks,
+        ),
+        zoom_percent: take_field(&mut table, "zoom_percent", d.zoom_percent, &mut fallbacks),
+    };
+    (cfg, fallbacks)
 }
 
 /// Load configuration from disk, falling back to defaults on any error.
@@ -352,68 +486,56 @@ fn resolve_theme_key(
 /// would report if the directory had simply never been created. A blocked
 /// directory instead takes the "cannot read" path below, message and all.
 ///
-/// RFC-070 D1: the text is parsed into a raw `toml::Table` first, so
-/// [`resolve_theme_key`] can run its compatibility/validation step on the
-/// `theme`/`dark_theme` keys before the normal typed parse — a TOML-syntax
-/// error (the table itself cannot be parsed) and a field-shape error (some
-/// *other* field, e.g. `dashboard_grouping`, holds a value `AppConfig`
-/// cannot deserialize) share the same "config.toml parse error" message,
-/// unchanged from before this RFC; only `theme` gets its own, narrower
-/// fallback.
-pub fn load_config(paths: &AppPaths) -> (AppConfig, Option<String>) {
-    let parse_error = |e: &dyn std::fmt::Display| -> (AppConfig, Option<String>) {
-        let msg = format!(
-            "config.toml parse error (using defaults): {e}\nPath: {}",
-            paths.config_file.display()
-        );
-        (AppConfig::default(), Some(msg))
-    };
-
+/// RFC-079 D1: the text is parsed into a raw `toml::Table` first, so
+/// [`read_config_table`] can convert each key on its own — only a TOML
+/// syntax error (the table itself cannot be parsed) or an I/O error
+/// (cannot open/read the file at all) produces
+/// [`ConfigRead::Unreadable`]; any other field holding the wrong kind of
+/// value falls back on its own, named in [`ConfigRead::PartlyFellBack`].
+pub fn load_config(paths: &AppPaths) -> (AppConfig, ConfigRead) {
     match std::fs::read_to_string(&paths.config_file) {
         Ok(text) => match text.parse::<toml::value::Table>() {
-            Ok(mut table) => {
-                let theme_warning = resolve_theme_key(&mut table, &paths.config_file);
-                match table.try_into::<AppConfig>() {
-                    Ok(mut cfg) => {
-                        // RFC-071 D11: an older file has no `zoom_percent`
-                        // at all, which `#[serde(default)]` already loads
-                        // as `AppConfig::default()`'s 100 — already one of
-                        // `ZOOM_STEPS`, so this snap is a no-op for it.
-                        // Only a saved value outside the allowed set (a
-                        // hand-edited file) is actually moved.
-                        cfg.zoom_percent = nearest_zoom_step(cfg.zoom_percent);
-                        // RFC-073 D12: the same snap, for the four settings
-                        // that became selects. An older file's own defaults
-                        // (60/8/200/2) are already steps, so this moves
-                        // only a value typed before D12 turned the field
-                        // into a select (0.33 and earlier let anything
-                        // through) or one from a hand-edited file.
-                        //
-                        // Amendment A5 §1: "Off" (0) is its own choice, not
-                        // the lower end of the interval scale — snapping it
-                        // against the whole table (`nearest_step_u32`'s
-                        // plain call) would read a typed `1` as "closer to
-                        // Off than to 30s" and silently turn automatic
-                        // refresh off, the opposite of what a value that
-                        // small asked for. 0 stays 0 exactly; any other
-                        // value snaps among the non-zero choices only.
-                        cfg.refresh_interval_secs = if cfg.refresh_interval_secs == 0 {
-                            0
-                        } else {
-                            nearest_step_u32(&REFRESH_AUTO_STEPS[1..], cfg.refresh_interval_secs)
-                        };
-                        cfg.max_concurrent_reads =
-                            nearest_step_usize(&SIMULTANEOUS_READS_STEPS, cfg.max_concurrent_reads);
-                        cfg.max_log_entries =
-                            nearest_step_usize(&LOG_SIZE_STEPS, cfg.max_log_entries);
-                        cfg.fs_debounce_secs =
-                            nearest_step_u32(&FS_DEBOUNCE_STEPS, cfg.fs_debounce_secs);
-                        (cfg, theme_warning)
-                    }
-                    Err(e) => parse_error(&e),
-                }
+            Ok(table) => {
+                let (mut cfg, fallbacks) = read_config_table(table);
+                // RFC-071 D11: an older file has no `zoom_percent`
+                // at all, which `#[serde(default)]` already loads
+                // as `AppConfig::default()`'s 100 — already one of
+                // `ZOOM_STEPS`, so this snap is a no-op for it.
+                // Only a saved value outside the allowed set (a
+                // hand-edited file) is actually moved.
+                cfg.zoom_percent = nearest_zoom_step(cfg.zoom_percent);
+                // RFC-073 D12: the same snap, for the four settings
+                // that became selects. An older file's own defaults
+                // (60/8/200/2) are already steps, so this moves
+                // only a value typed before D12 turned the field
+                // into a select (0.33 and earlier let anything
+                // through) or one from a hand-edited file.
+                //
+                // Amendment A5 §1: "Off" (0) is its own choice, not
+                // the lower end of the interval scale — snapping it
+                // against the whole table (`nearest_step_u32`'s
+                // plain call) would read a typed `1` as "closer to
+                // Off than to 30s" and silently turn automatic
+                // refresh off, the opposite of what a value that
+                // small asked for. 0 stays 0 exactly; any other
+                // value snaps among the non-zero choices only.
+                cfg.refresh_interval_secs = if cfg.refresh_interval_secs == 0 {
+                    0
+                } else {
+                    nearest_step_u32(&REFRESH_AUTO_STEPS[1..], cfg.refresh_interval_secs)
+                };
+                cfg.max_concurrent_reads =
+                    nearest_step_usize(&SIMULTANEOUS_READS_STEPS, cfg.max_concurrent_reads);
+                cfg.max_log_entries = nearest_step_usize(&LOG_SIZE_STEPS, cfg.max_log_entries);
+                cfg.fs_debounce_secs = nearest_step_u32(&FS_DEBOUNCE_STEPS, cfg.fs_debounce_secs);
+                let read = if fallbacks.is_empty() {
+                    ConfigRead::AllRead
+                } else {
+                    ConfigRead::PartlyFellBack(fallbacks)
+                };
+                (cfg, read)
             }
-            Err(e) => parse_error(&e),
+            Err(e) => (AppConfig::default(), ConfigRead::Unreadable(e.to_string())),
         },
         Err(e)
             if e.kind() == std::io::ErrorKind::NotFound
@@ -422,15 +544,9 @@ pub fn load_config(paths: &AppPaths) -> (AppConfig, Option<String>) {
                     .parent()
                     .is_none_or(crate::persistence::treat_missing_directory_as_absent) =>
         {
-            (AppConfig::default(), None)
+            (AppConfig::default(), ConfigRead::AllRead)
         }
-        Err(e) => {
-            let msg = format!(
-                "Cannot read config file (using defaults): {e}\nPath: {}",
-                paths.config_file.display()
-            );
-            (AppConfig::default(), Some(msg))
-        }
+        Err(e) => (AppConfig::default(), ConfigRead::Unreadable(e.to_string())),
     }
 }
 
@@ -524,9 +640,9 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let paths = AppPaths::under(tmp.path().to_path_buf()); // config dir never created
 
-        let (loaded, warning) = load_config(&paths);
+        let (loaded, read) = load_config(&paths);
 
-        assert_eq!(warning, None);
+        assert_eq!(read, ConfigRead::AllRead);
         assert_eq!(
             loaded.refresh_interval_secs,
             AppConfig::default().refresh_interval_secs
@@ -542,9 +658,9 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let paths = AppPaths::under(tmp.path().to_path_buf()); // config dir never created
 
-        let (loaded, warning) = load_config(&paths);
+        let (loaded, read) = load_config(&paths);
 
-        assert_eq!(warning, None);
+        assert_eq!(read, ConfigRead::AllRead);
         assert_eq!(loaded.theme, ThemeChoice::Light);
     }
 
@@ -562,9 +678,12 @@ mod tests {
             history_dir: tmp.path().join("data").join("history"),
         };
 
-        let (loaded, warning) = load_config(&paths);
+        let (loaded, read) = load_config(&paths);
 
-        assert!(warning.is_some(), "a blocked directory must be reported");
+        assert!(
+            matches!(read, ConfigRead::Unreadable(_)),
+            "a blocked directory must be reported: {read:?}"
+        );
         assert_eq!(
             loaded.refresh_interval_secs,
             AppConfig::default().refresh_interval_secs
@@ -588,9 +707,9 @@ mod tests {
         std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
         std::fs::write(&paths.config_file, "dark_theme = true\n").expect("older config.toml");
 
-        let (loaded, warning) = load_config(&paths);
+        let (loaded, read) = load_config(&paths);
 
-        assert_eq!(warning, None);
+        assert_eq!(read, ConfigRead::AllRead);
         assert_eq!(loaded.last_project_parent, None);
         assert_eq!(loaded.theme, ThemeChoice::Dark);
     }
@@ -607,9 +726,9 @@ mod tests {
         std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
         std::fs::write(&paths.config_file, "dark_theme = false\n").expect("older config.toml");
 
-        let (loaded, warning) = load_config(&paths);
+        let (loaded, read) = load_config(&paths);
 
-        assert_eq!(warning, None);
+        assert_eq!(read, ConfigRead::AllRead);
         assert_eq!(loaded.theme, ThemeChoice::Light);
     }
 
@@ -629,20 +748,20 @@ mod tests {
         )
         .expect("mixed-key config.toml");
 
-        let (loaded, warning) = load_config(&paths);
+        let (loaded, read) = load_config(&paths);
 
-        assert_eq!(warning, None);
+        assert_eq!(read, ConfigRead::AllRead);
         assert_eq!(loaded.theme, ThemeChoice::HighContrastLight);
     }
 
-    /// RFC-070 D1: an unrecognized `theme` value falls back to the
-    /// default, with a warning — through `load_config`'s existing
-    /// `(value, Option<String>)` shape, not a hard parse failure that would
-    /// also discard every other field in the same file. `refresh_interval_
-    /// secs` here is the proof: a real, non-default value the user chose,
-    /// which must still load even though `theme` itself did not.
+    /// RFC-079 D1: an unrecognized `theme` value falls back to the
+    /// default alone, named in `ConfigRead::PartlyFellBack`, not a hard
+    /// parse failure that would also discard every other field in the
+    /// same file. `refresh_interval_secs` here is the proof: a real,
+    /// non-default value the user chose, which must still load even
+    /// though `theme` itself did not.
     #[test]
-    fn load_config_with_an_unknown_theme_value_falls_back_with_a_warning() {
+    fn load_config_with_an_unknown_theme_value_falls_back_naming_theme() {
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let paths = AppPaths::under(tmp.path().to_path_buf());
         std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
@@ -652,10 +771,9 @@ mod tests {
         )
         .expect("config.toml with an unknown theme value");
 
-        let (loaded, warning) = load_config(&paths);
+        let (loaded, read) = load_config(&paths);
 
-        let warning = warning.expect("an unknown theme value must be reported");
-        assert!(warning.contains("neon"), "{warning:?}");
+        assert_eq!(read, ConfigRead::PartlyFellBack(vec!["theme"]));
         assert_eq!(loaded.theme, AppConfig::default().theme);
         // RFC-073 D12: 300 is already one of `REFRESH_AUTO_STEPS` — this
         // line proves the theme fallback does not disturb an unrelated,
@@ -663,6 +781,144 @@ mod tests {
         // `load_config_snaps_every_stepped_setting_to_its_nearest_choice`
         // for that).
         assert_eq!(loaded.refresh_interval_secs, 300);
+    }
+
+    /// RFC-079 D1: a config whose every field differs from
+    /// `AppConfig::default()` — the fixed point this module's own
+    /// instrument-driven test below corrupts one field of at a time. A new
+    /// `AppConfig` field forces a compile error here (a struct literal
+    /// names every field), the same way [`read_config_table`] does — the
+    /// one spot a new field must still touch, since inventing "a different
+    /// valid value" for an arbitrary type has no instrument to drive it.
+    fn non_default_config() -> AppConfig {
+        AppConfig {
+            locale: Locale::Ja,
+            theme: ThemeChoice::Dark,
+            refresh_interval_secs: 900,
+            max_concurrent_reads: 16,
+            external_editor: Some("/usr/bin/vim".to_owned()),
+            external_merge_tool: Some("/usr/bin/kdiff3".to_owned()),
+            max_log_entries: 1000,
+            fs_watch_enabled: true,
+            fs_debounce_secs: 5,
+            dashboard_grouping: DashboardGrouping::ProjectGroup,
+            dashboard_sort: DashboardSort::NameAscending,
+            dashboard_in_progress_collapsed: true,
+            dashboard_all_set_collapsed: false,
+            last_project_parent: Some(PathBuf::from("/tmp/some-project-parent")),
+            zoom_percent: 150,
+        }
+    }
+
+    /// RFC-079 D1, the enumeration test: every key [`non_default_config`]
+    /// gives a non-default value is read **from the serialized table
+    /// itself**, not from a list typed into this test — a new `AppConfig`
+    /// field is corrupted and checked automatically, with no edit here,
+    /// the moment [`non_default_config`] above gives it its own non-default
+    /// value (which the struct-literal form forces).
+    ///
+    /// For each key: a `config.toml` holding [`non_default_config`]'s own
+    /// values everywhere, except `key` itself, set to an empty TOML array
+    /// — a kind no `AppConfig` field accepts. Asserts: `key` alone is named
+    /// in the result; `key`'s own loaded value equals the *default's*
+    /// value for that key (nothing else); every other key keeps
+    /// `non_default_config`'s own value, built by patching one key of its
+    /// own serialized table rather than a per-field match arm, so this
+    /// comparison, too, needs no edit for a new field.
+    #[test]
+    fn every_appconfig_field_falls_back_on_its_own_when_malformed() {
+        let defaults = AppConfig::default();
+        let full = non_default_config();
+        assert_ne!(
+            defaults, full,
+            "non_default_config must differ from the default in every field"
+        );
+
+        let full_table = toml::Value::try_from(&full)
+            .expect("non_default_config always serializes")
+            .as_table()
+            .expect("AppConfig serializes to a table")
+            .clone();
+        let defaults_table = toml::Value::try_from(&defaults)
+            .expect("AppConfig::default always serializes")
+            .as_table()
+            .expect("AppConfig serializes to a table")
+            .clone();
+        let keys: Vec<String> = full_table.keys().cloned().collect();
+        assert!(
+            keys.len() >= 14,
+            "found only {} AppConfig keys -- serialization is broken",
+            keys.len()
+        );
+
+        for key in &keys {
+            let tmp = tempfile::TempDir::new().expect("tempdir");
+            let paths = AppPaths::under(tmp.path().to_path_buf());
+            std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
+
+            let mut probe_table = full_table.clone();
+            probe_table.insert(key.clone(), toml::Value::Array(vec![]));
+            let text = toml::to_string_pretty(&probe_table).expect("serialize probe table");
+            std::fs::write(&paths.config_file, text).expect("write probe config.toml");
+
+            let (loaded, read) = load_config(&paths);
+
+            match &read {
+                ConfigRead::PartlyFellBack(names) => {
+                    assert_eq!(names, &[key.as_str()], "key={key}: {read:?}");
+                }
+                other => panic!("key={key}: expected PartlyFellBack, got {other:?}"),
+            }
+
+            // A `None`-valued `Option` field (`external_editor` and
+            // friends) serializes to no key at all, not to a null — so
+            // `defaults_table` simply lacks that key when its own default
+            // is `None`. Removing it from `expected_table` reproduces the
+            // same absence, rather than `.expect()`-panicking on a key
+            // that was never going to be there.
+            let mut expected_table = full_table.clone();
+            match defaults_table.get(key) {
+                Some(default_value) => {
+                    expected_table.insert(key.clone(), default_value.clone());
+                }
+                None => {
+                    expected_table.remove(key);
+                }
+            }
+            let expected: AppConfig = expected_table
+                .try_into()
+                .expect("expected_table always deserializes");
+            assert_eq!(
+                loaded, expected,
+                "key={key}: only {key} should differ from non_default_config"
+            );
+        }
+    }
+
+    /// RFC-079 D1/D2 b: a file whose syntax cannot be parsed at all leaves
+    /// every field at its default — not one key at a time, the whole file
+    /// — and the result carries the parser's own message, unchanged, for
+    /// Show details (RFC-079 D3).
+    #[test]
+    fn load_config_with_broken_syntax_uses_every_default_and_carries_the_message() {
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        let paths = AppPaths::under(tmp.path().to_path_buf());
+        std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
+        std::fs::write(&paths.config_file, "theme = [this is not valid toml\n")
+            .expect("broken config.toml");
+
+        let (loaded, read) = load_config(&paths);
+
+        match &read {
+            ConfigRead::Unreadable(message) => {
+                assert!(
+                    !message.is_empty(),
+                    "the parser's own message must not be empty"
+                );
+            }
+            other => panic!("expected Unreadable, got {other:?}"),
+        }
+        assert_eq!(loaded, AppConfig::default());
     }
 
     /// RFC-070 D1: every saved form round-trips — `save_config` then
@@ -683,9 +939,9 @@ mod tests {
             };
 
             save_config(&config, &paths).expect("save_config");
-            let (loaded, warning) = load_config(&paths);
+            let (loaded, read) = load_config(&paths);
 
-            assert_eq!(warning, None, "{choice:?}: {warning:?}");
+            assert_eq!(read, ConfigRead::AllRead, "{choice:?}: {read:?}");
             assert_eq!(loaded.theme, choice);
         }
     }
@@ -730,9 +986,9 @@ mod tests {
         std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
         std::fs::write(&paths.config_file, "theme = \"dark\"\n").expect("older config.toml");
 
-        let (loaded, warning) = load_config(&paths);
+        let (loaded, read) = load_config(&paths);
 
-        assert_eq!(warning, None);
+        assert_eq!(read, ConfigRead::AllRead);
         assert_eq!(loaded.zoom_percent, 100);
     }
 
@@ -757,9 +1013,9 @@ mod tests {
             std::fs::write(&paths.config_file, format!("zoom_percent = {saved}\n"))
                 .expect("config.toml with an out-of-range zoom_percent");
 
-            let (loaded, warning) = load_config(&paths);
+            let (loaded, read) = load_config(&paths);
 
-            assert_eq!(warning, None, "zoom_percent={saved}: {warning:?}");
+            assert_eq!(read, ConfigRead::AllRead, "zoom_percent={saved}: {read:?}");
             assert_eq!(
                 loaded.zoom_percent, expected,
                 "zoom_percent={saved} should snap to {expected}"
@@ -779,9 +1035,9 @@ mod tests {
             };
 
             save_config(&config, &paths).expect("save_config");
-            let (loaded, warning) = load_config(&paths);
+            let (loaded, read) = load_config(&paths);
 
-            assert_eq!(warning, None, "{step}: {warning:?}");
+            assert_eq!(read, ConfigRead::AllRead, "{step}: {read:?}");
             assert_eq!(loaded.zoom_percent, step);
         }
     }
@@ -820,9 +1076,9 @@ mod tests {
         )
         .expect("config.toml with off-grid values");
 
-        let (loaded, warning) = load_config(&paths);
+        let (loaded, read) = load_config(&paths);
 
-        assert_eq!(warning, None, "{warning:?}");
+        assert_eq!(read, ConfigRead::AllRead, "{read:?}");
         // 180 is exactly between 60 and 300 (both 120 away): lower wins.
         assert_eq!(loaded.refresh_interval_secs, 60);
         // 6 is exactly between 4 and 8 (both 2 away): lower wins.
@@ -860,9 +1116,9 @@ mod tests {
             )
             .expect("write config.toml");
 
-            let (loaded, warning) = load_config(&paths);
+            let (loaded, read) = load_config(&paths);
 
-            assert_eq!(warning, None, "{saved}: {warning:?}");
+            assert_eq!(read, ConfigRead::AllRead, "{saved}: {read:?}");
             assert_eq!(
                 loaded.refresh_interval_secs, expected,
                 "saved {saved} must load as {expected}"
@@ -881,9 +1137,9 @@ mod tests {
             };
 
             save_config(&config, &paths).expect("save_config");
-            let (loaded, warning) = load_config(&paths);
+            let (loaded, read) = load_config(&paths);
 
-            assert_eq!(warning, None, "{step}: {warning:?}");
+            assert_eq!(read, ConfigRead::AllRead, "{step}: {read:?}");
             assert_eq!(loaded.refresh_interval_secs, step);
         }
     }
@@ -899,9 +1155,9 @@ mod tests {
             };
 
             save_config(&config, &paths).expect("save_config");
-            let (loaded, warning) = load_config(&paths);
+            let (loaded, read) = load_config(&paths);
 
-            assert_eq!(warning, None, "{step}: {warning:?}");
+            assert_eq!(read, ConfigRead::AllRead, "{step}: {read:?}");
             assert_eq!(loaded.max_concurrent_reads, step);
         }
     }
@@ -917,9 +1173,9 @@ mod tests {
             };
 
             save_config(&config, &paths).expect("save_config");
-            let (loaded, warning) = load_config(&paths);
+            let (loaded, read) = load_config(&paths);
 
-            assert_eq!(warning, None, "{step}: {warning:?}");
+            assert_eq!(read, ConfigRead::AllRead, "{step}: {read:?}");
             assert_eq!(loaded.max_log_entries, step);
         }
     }
@@ -935,9 +1191,9 @@ mod tests {
             };
 
             save_config(&config, &paths).expect("save_config");
-            let (loaded, warning) = load_config(&paths);
+            let (loaded, read) = load_config(&paths);
 
-            assert_eq!(warning, None, "{step}: {warning:?}");
+            assert_eq!(read, ConfigRead::AllRead, "{step}: {read:?}");
             assert_eq!(loaded.fs_debounce_secs, step);
         }
     }

@@ -295,8 +295,8 @@ fn dashboard_preferences_persist_and_round_trip() {
         )),
     );
 
-    let (loaded, error) = load_config(&paths);
-    assert!(error.is_none(), "{error:?}");
+    let (loaded, read) = load_config(&paths);
+    assert_eq!(read, crate::config::ConfigRead::AllRead, "{read:?}");
     assert_eq!(loaded.dashboard_grouping, DashboardGrouping::Attention);
     assert_eq!(loaded.dashboard_sort, DashboardSort::NameAscending);
     assert!(loaded.dashboard_in_progress_collapsed);
@@ -378,8 +378,8 @@ fn every_kind_of_setting_persists_without_a_save_step() {
 
     assert_eq!(state.settings_save_msg, None, "no failure occurred");
 
-    let (loaded, warning) = load_config(&paths);
-    assert_eq!(warning, None, "{warning:?}");
+    let (loaded, read) = load_config(&paths);
+    assert_eq!(read, crate::config::ConfigRead::AllRead, "{read:?}");
     assert_eq!(loaded.theme, knotra_ui::ThemeChoice::HighContrastDark);
     assert_eq!(loaded.zoom_percent, 130);
     assert!(loaded.fs_watch_enabled);

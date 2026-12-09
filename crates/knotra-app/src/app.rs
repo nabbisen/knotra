@@ -34,7 +34,7 @@ use std::time::Duration;
 use knotra_vcs::model::workspace::Workspace;
 
 use crate::{
-    config::{AppPaths, load_config},
+    config::{AppPaths, ConfigRead, load_config},
     fs_watcher::fs_watch_subscription,
     message::{
         BackgroundMessage, ContextMessage, FreezerMessage, KeyboardMessage, Message,
@@ -52,15 +52,32 @@ use crate::{
 
 pub fn init() -> (AppState, Task<Message>) {
     let (paths, paths_warning) = AppPaths::resolve();
-    let (config, config_err) = load_config(&paths);
+    let (config, config_read) = load_config(&paths);
     let mut state = AppState::new_with_paths(config.clone(), paths.clone());
+
+    // RFC-079 D1: `load_config` no longer returns one formatted warning
+    // string — temporarily re-formatted here, matching the text this
+    // produced before this RFC, so `init()` compiles and behaves the same
+    // pending Commit 3, which gives `config_read` a real `AppState` home
+    // and a proper banner (`view::startup_banner`) instead of this text.
+    let config_warning: Option<String> = match &config_read {
+        ConfigRead::AllRead => None,
+        ConfigRead::PartlyFellBack(names) => Some(format!(
+            "config.toml: some values could not be used (using defaults): {}",
+            crate::placeholders::join_list(names, ", ")
+        )),
+        ConfigRead::Unreadable(message) => Some(format!(
+            "config.toml parse error (using defaults): {message}\nPath: {}",
+            paths.config_file.display()
+        )),
+    };
 
     // Path resolution and config parsing are independent failure modes; if
     // both produced a warning, concatenate rather than let one silently
     // overwrite the other (Handoff 033 §3) — a user whose config directory
     // could not be resolved *and* whose config.toml failed to parse needs to
     // see both, not just whichever was assigned to `status_bar` last.
-    let startup_warning = match (paths_warning, config_err) {
+    let startup_warning = match (paths_warning, config_warning) {
         (Some(p), Some(c)) => Some(format!("{p}\n\n{c}")),
         (Some(p), None) => Some(p),
         (None, Some(c)) => Some(c),
