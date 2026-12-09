@@ -568,14 +568,10 @@ fn impact_warnings_section<'a>(tokens: &Tokens, state: &'a AppState) -> Element<
                     .width(Length::FillPortion(2)),
                 // RFC-071 Amendment A3 D14: a warning read to understand
                 // the release's consequences — `body`.
-                text(format!(
-                    "{}: {}",
-                    state.t("plain.release.impact_depended_on_by"),
-                    w.dependent_projects.join(", ")
-                ))
-                .size(snora::design::style::text::body_size(tokens))
-                .line_height(snora::design::style::text::body_line_height(tokens))
-                .width(Length::FillPortion(3)),
+                text(impact_depended_on_by_line(state, &w.dependent_projects))
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens))
+                    .width(Length::FillPortion(3)),
             ]
             .spacing(ICON_COLUMN_SPACING)
             .align_y(Alignment::Center)
@@ -594,6 +590,17 @@ fn impact_warnings_section<'a>(tokens: &Tokens, state: &'a AppState) -> Element<
     ]
     .spacing(6)
     .into()
+}
+
+/// An impact warning's own second line: "Depended on by: a, b" (English),
+/// "依存元: a、b" (Japanese) — Task 145 §4: joined with the catalog's own
+/// separator, never a literal `", "`.
+fn impact_depended_on_by_line(state: &AppState, dependent_projects: &[String]) -> String {
+    format!(
+        "{}: {}",
+        state.t("plain.release.impact_depended_on_by"),
+        crate::placeholders::join_list(dependent_projects, state.t("plain.list_separator")),
+    )
 }
 
 /// A continuation line for a validation/result row — a further reason, a
@@ -652,5 +659,42 @@ fn blocker_message(state: &AppState, blocker: &FreezeBlocker) -> &'static str {
 fn note_message(state: &AppState, note: &FreezeNote) -> String {
     match note {
         FreezeNote::UntrackedFiles(n) => format!("{} {n}", state.t("plain.release.note_untracked")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::impact_depended_on_by_line;
+    use crate::config::AppConfig;
+    use crate::state::AppState;
+
+    /// Task 145 §4: `impact_depended_on_by_line`'s own separator is the
+    /// catalog's, not a literal `", "` -- "依存元: a、b" in Japanese, with
+    /// one dependent project and with two.
+    #[test]
+    fn impact_depended_on_by_line_joins_with_the_catalogs_own_separator_in_both_languages() {
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        let one = vec!["billing-service".to_owned()];
+        let two = vec!["billing-service".to_owned(), "payments".to_owned()];
+
+        assert_eq!(
+            impact_depended_on_by_line(&en, &one),
+            "Depended on by: billing-service"
+        );
+        assert_eq!(
+            impact_depended_on_by_line(&en, &two),
+            "Depended on by: billing-service, payments"
+        );
+        assert_eq!(
+            impact_depended_on_by_line(&ja, &one),
+            "依存元: billing-service"
+        );
+        assert_eq!(
+            impact_depended_on_by_line(&ja, &two),
+            "依存元: billing-service、payments"
+        );
     }
 }

@@ -32,9 +32,31 @@ pub(crate) fn fill(template: &str, placeholders: &[(&str, &str)]) -> String {
     out
 }
 
+/// Joins a list of already-displayed items with `separator` — Task 145 §4:
+/// every list a user reads routes through this, so the separator is a
+/// catalog value a call site passes in (`state.t("plain.list_separator")`),
+/// never a literal `", "` written here or at the call site. `catalog_
+/// sentence_guard.rs`'s own extended scan is what keeps a future call site
+/// from reintroducing the literal this replaces.
+pub(crate) fn join_list<T: AsRef<str>>(items: &[T], separator: &str) -> String {
+    items
+        .iter()
+        .map(AsRef::as_ref)
+        .collect::<Vec<_>>()
+        .join(separator)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn join_list_uses_the_given_separator_not_a_fixed_literal() {
+        assert_eq!(join_list(&["a"], ", "), "a");
+        assert_eq!(join_list(&["a", "b"], ", "), "a, b");
+        assert_eq!(join_list(&["a", "b"], "、"), "a、b");
+        assert_eq!(join_list::<&str>(&[], ", "), "");
+    }
 
     #[test]
     fn group_thousands_matches_the_scan_limits_own_folder_count() {

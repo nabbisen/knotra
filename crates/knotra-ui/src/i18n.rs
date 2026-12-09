@@ -85,6 +85,9 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("nav.dashboard", "Dashboard");
     m.insert("nav.history", "History");
     m.insert("nav.settings", "Settings");
+    // List formatting (Task 145 §4): the separator a displayed list of
+    // items joins with — never a literal written at the call site.
+    m.insert("plain.list_separator", ", ");
     // Dashboard header
     m.insert("dashboard.search_placeholder", "Search projects…");
     m.insert("dashboard.no_workspace", "No workspace");
@@ -1117,6 +1120,9 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("nav.dashboard", "ダッシュボード");
     m.insert("nav.history", "履歴");
     m.insert("nav.settings", "設定");
+    // List formatting (Task 145 §4): the separator a displayed list of
+    // items joins with — never a literal written at the call site.
+    m.insert("plain.list_separator", "、");
     // Dashboard header
     m.insert("dashboard.search_placeholder", "プロジェクトを検索…");
     m.insert("dashboard.no_workspace", "ワークスペースなし");

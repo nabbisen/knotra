@@ -351,23 +351,18 @@ fn changelog_project_results<'a>(
     let mut rows = column![].spacing(4);
 
     if counts.projects_without_changes > 0 {
-        let names = draft
+        let names: Vec<&str> = draft
             .projects
             .iter()
             .filter(|project| project.entries.is_empty() && project.error.is_none())
             .map(|project| project.project_name.as_str())
-            .collect::<Vec<_>>()
-            .join(", ");
+            .collect();
         // RFC-071 Amendment A3 D14: result list content, read to see which
         // projects had nothing new.
         rows = rows.push(
-            text(format!(
-                "{} {}",
-                state.t("plain.changelog.no_change_projects"),
-                names
-            ))
-            .size(snora::design::style::text::body_size(tokens))
-            .line_height(snora::design::style::text::body_line_height(tokens)),
+            text(no_change_projects_line(state, &names))
+                .size(snora::design::style::text::body_size(tokens))
+                .line_height(snora::design::style::text::body_line_height(tokens)),
         );
     }
 
@@ -395,4 +390,51 @@ fn changelog_project_results<'a>(
     }
 
     rows.into()
+}
+
+/// "No changes: a, b" (English), "変更なし: a、b" (Japanese) -- Task 145
+/// §4: joined with the catalog's own separator, never a literal `", "`.
+fn no_change_projects_line(state: &AppState, names: &[&str]) -> String {
+    format!(
+        "{} {}",
+        state.t("plain.changelog.no_change_projects"),
+        crate::placeholders::join_list(names, state.t("plain.list_separator")),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::no_change_projects_line;
+    use crate::config::AppConfig;
+    use crate::state::AppState;
+
+    /// Task 145 §4: `no_change_projects_line`'s own separator is the
+    /// catalog's, not a literal `", "` -- "変更なし: a、b" in Japanese,
+    /// with one project and with two.
+    #[test]
+    fn no_change_projects_line_joins_with_the_catalogs_own_separator_in_both_languages() {
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        let one = ["billing-service"];
+        let two = ["billing-service", "payments"];
+
+        assert_eq!(
+            no_change_projects_line(&en, &one),
+            "No changes: billing-service"
+        );
+        assert_eq!(
+            no_change_projects_line(&en, &two),
+            "No changes: billing-service, payments"
+        );
+        assert_eq!(
+            no_change_projects_line(&ja, &one),
+            "変更なし: billing-service"
+        );
+        assert_eq!(
+            no_change_projects_line(&ja, &two),
+            "変更なし: billing-service、payments"
+        );
+    }
 }

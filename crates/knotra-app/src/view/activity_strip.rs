@@ -126,10 +126,10 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     &[("n", n.as_str())],
                 ));
             }
-            let label = format!(
-                "{}: {}",
+            let label = segments_label(
+                state,
                 super::operation_kind_label(state, &log.result.kind),
-                segments.join(", "),
+                &segments,
             );
 
             let mut content = row![
@@ -218,10 +218,52 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     }
 }
 
+/// `LatestOpState::Completed`'s own label: `kind_label`, then its segments
+/// joined with the catalog's own separator (Task 145 §4) -- never a literal
+/// `", "`, so the Japanese strip reads 「...: ...、...」 rather than
+/// mixing in an English comma.
+fn segments_label(state: &AppState, kind_label: &str, segments: &[String]) -> String {
+    format!(
+        "{}: {}",
+        kind_label,
+        crate::placeholders::join_list(segments, state.t("plain.list_separator")),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use crate::config::AppConfig;
     use crate::state::AppState;
+
+    /// Task 145 §4: `segments_label`'s own separator is the catalog's, not
+    /// a literal `", "` -- the Japanese strip reads 「...: ...、...」 with
+    /// one segment and with two.
+    #[test]
+    fn segments_label_joins_with_the_catalogs_own_separator_in_both_languages() {
+        let en = AppState::new(AppConfig::default());
+        let mut ja = AppState::new(AppConfig::default());
+        ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+
+        let one = vec!["5 succeeded".to_owned()];
+        let two = vec!["5 succeeded".to_owned(), "1 failed".to_owned()];
+
+        assert_eq!(
+            super::segments_label(&en, "Get latest", &one),
+            "Get latest: 5 succeeded"
+        );
+        assert_eq!(
+            super::segments_label(&en, "Get latest", &two),
+            "Get latest: 5 succeeded, 1 failed"
+        );
+        assert_eq!(
+            super::segments_label(&ja, "最新を取得", &one),
+            "最新を取得: 5 succeeded"
+        );
+        assert_eq!(
+            super::segments_label(&ja, "最新を取得", &two),
+            "最新を取得: 5 succeeded、1 failed"
+        );
+    }
 
     /// RFC-076 stage 3 §5: "Projects added: 1 / 2 / 12", exact in both
     /// languages — composed the same way stage 2's own search-step counts

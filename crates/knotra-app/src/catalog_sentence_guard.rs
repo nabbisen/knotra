@@ -369,4 +369,105 @@ mod tests {
              list is better\"):\n{stale:#?}"
         );
     }
+
+    /// Task 145 §4: currently empty -- no non-test `.join(...)` site needs
+    /// an exception (`changelog.rs`'s own `" · "` multi-segment join,
+    /// `changelog_summary_text`, never reaches this list at all: its
+    /// literal contains none of `,`, `、` or `;`, so the scan below never
+    /// flags it in the first place). Kept, empty, for the next site that
+    /// does need one -- matching `ALLOWED_TEMPLATES`'s own shape above.
+    const ALLOWED_JOIN_LITERALS: &[(&str, &str, &str)] = &[];
+
+    /// Task 145 §4: a `.join("…")` in `knotra-app` (not tests) whose
+    /// literal contains `,`, `、` or `;` joins a *displayed list* with a
+    /// separator pinned to one language -- the exact defect `activity_
+    /// strip.rs:132`, `freezer.rs`'s impact line, and `changelog.rs:360`
+    /// had before this task (`segments.join(", ")`, reading as an English
+    /// comma even in the Japanese strip). `join_list` (`placeholders.rs`)
+    /// is the one route around this: its own `.join(separator)` takes
+    /// `separator` as a variable, never a literal, so it is invisible to
+    /// this same scan -- a future call site must route through it (or earn
+    /// its own allow-list entry with a reason) rather than writing a new
+    /// literal separator.
+    #[test]
+    fn no_join_separates_a_displayed_list_with_a_literal_outside_the_catalog() {
+        let dir = src_dir();
+        let files = rust_files_under(&dir);
+        assert!(
+            files.len() > 80,
+            "found only {} .rs files under {} -- path resolution is broken",
+            files.len(),
+            dir.display()
+        );
+
+        let mut violations: Vec<String> = Vec::new();
+        let mut allowed_used = vec![false; ALLOWED_JOIN_LITERALS.len()];
+        for file in files.iter().filter(|f| is_scan_target(f)) {
+            let Ok(source) = std::fs::read_to_string(file) else {
+                continue;
+            };
+            let clean = blank_comment_lines(&source);
+            let clean = truncate_before_test_module(&clean);
+
+            let rel = file
+                .strip_prefix(&dir)
+                .unwrap_or(file)
+                .to_string_lossy()
+                .replace('\\', "/");
+
+            let mut from = 0;
+            while let Some(found) = clean[from..].find(".join(") {
+                let open_paren = from + found + ".join".len();
+                let Some(close) = matching_close_paren(clean, open_paren) else {
+                    break;
+                };
+                let call = &clean[open_paren..close];
+                from = close;
+
+                // A `.join(separator)` call with no string literal at all
+                // (e.g. `join_list`'s own body) is not this defect -- it
+                // cannot have pinned a literal separator in the first place.
+                let Some(literal) = first_string_literal(call, 0) else {
+                    continue;
+                };
+                if !literal.contains(',') && !literal.contains('、') && !literal.contains(';') {
+                    continue;
+                }
+
+                if let Some(idx) = ALLOWED_JOIN_LITERALS
+                    .iter()
+                    .position(|&(f, l, _)| f == rel && l == literal)
+                {
+                    allowed_used[idx] = true;
+                    continue;
+                }
+
+                violations.push(format!(
+                    "{rel}:{} -- .join({literal:?}) separates a list with a literal \
+                     containing ',', '、' or ';', not the catalog's own \
+                     `plain.list_separator` (via `placeholders::join_list`)",
+                    line_number(&source, open_paren),
+                ));
+            }
+        }
+
+        assert!(
+            violations.is_empty(),
+            "a `.join(...)` separates a displayed list with a literal pinned to one \
+             language (Task 145 §4) -- route it through `placeholders::join_list` \
+             instead:\n{violations:#?}"
+        );
+
+        let stale: Vec<_> = ALLOWED_JOIN_LITERALS
+            .iter()
+            .zip(&allowed_used)
+            .filter(|&(_, &used)| !used)
+            .map(|(&(f, l, _), _)| format!("{f}: {l:?}"))
+            .collect();
+        assert!(
+            stale.is_empty(),
+            "these ALLOWED_JOIN_LITERALS entries matched nothing -- the code they excused \
+             has changed or moved, so the exception should be re-judged or removed:\n{stale:#?}"
+        );
+    }
 }
