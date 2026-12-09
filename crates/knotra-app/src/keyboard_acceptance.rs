@@ -698,12 +698,26 @@ mod tests {
         let messages_before_second_press = rig.messages().len();
         key(&mut rig, &state, Named::Enter);
         let republished: Vec<Message> = rig.messages()[messages_before_second_press..].to_vec();
+        // Review 354 F2: the handoff asked for "no other message published"
+        // — not reachable through `snora::design::control`'s own public
+        // surface (see the comment above), so what is checked instead is
+        // that the second press publishes exactly the one `Navigate`
+        // message back to the already-current screen, nothing else.
+        assert!(
+            matches!(republished.as_slice(), [Message::Navigate(Screen::History)]),
+            "pressing the current tab again must republish only \
+             Navigate(History); got {republished:?}"
+        );
         for message in republished {
             drive(&mut rig, &mut state, message);
         }
         assert_eq!(state.screen, before_screen);
         assert_eq!(state.arrange_select_open, before_arrange);
         assert_eq!(state.settings_select_open, before_settings_select);
+        assert!(
+            !state.is_refreshing,
+            "Navigate to the already-current screen must not start a refresh"
+        );
         assert_eq!(
             focused_id(&mut rig, &state),
             Some(ids::shell::nav_history()),
@@ -756,12 +770,28 @@ mod tests {
         let messages_before_second_press = rig.messages().len();
         key(&mut rig, &state, Named::Enter);
         let republished: Vec<Message> = rig.messages()[messages_before_second_press..].to_vec();
+        // Review 354 F2: see `enter_on_the_history_tab_leaves_focus_on_it`'s
+        // own comment — checked here instead of "no other message
+        // published", which is not reachable through `snora::design::
+        // control`'s own public surface.
+        assert!(
+            matches!(
+                republished.as_slice(),
+                [Message::Navigate(Screen::Dashboard)]
+            ),
+            "pressing the current tab again must republish only \
+             Navigate(Dashboard); got {republished:?}"
+        );
         for message in republished {
             drive(&mut rig, &mut state, message);
         }
         assert_eq!(state.screen, before_screen);
         assert_eq!(state.arrange_select_open, before_arrange);
         assert_eq!(state.settings_select_open, before_settings_select);
+        assert!(
+            !state.is_refreshing,
+            "Navigate to the already-current screen must not start a refresh"
+        );
         assert_eq!(
             focused_id(&mut rig, &state),
             Some(ids::shell::nav_dashboard()),

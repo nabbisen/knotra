@@ -87,6 +87,16 @@ pub struct ResolvedWidth(f32);
 /// any more -- see [`surface`]'s own body.
 const OUTER_MARGIN: f32 = 48.0;
 
+/// Review 356 F2: `sized`'s own id, so a test can read the dialog's real
+/// bounds directly, instead of inferring its height from the footer
+/// action's own bottom edge — the inference a reverted-and-restored
+/// `.height(Length::Fixed(window_height - OUTER_MARGIN))` column defeated
+/// (the footer stays at the top of a window-tall card, so its own bottom
+/// edge never moves). Fixed, not per-call: only one `surface()` is ever
+/// in the live tree at a time (`ActiveModal`'s own invariant), the same
+/// assumption every dialog's own footer-action ids already rely on.
+const CARD_ID: &str = "knotra_ui.surface.card";
+
 /// The gap `surface()`'s own `column![header, bounded_body, footer]` puts
 /// between each of its three children (Task 145 §2) -- named so
 /// [`max_body_height`] subtracts the exact value the column itself uses,
@@ -311,7 +321,9 @@ pub fn surface<'a, Message: Clone + 'a>(
     // up — see the module-level failure-mode note above.
     let content = column![header, bounded_body, footer.into()].spacing(CONTENT_SPACING);
 
-    let sized = container(content).width(Length::Fixed(size.width.0));
+    let sized = container(content)
+        .width(Length::Fixed(size.width.0))
+        .id(iced::widget::Id::new(CARD_ID));
 
     raised_card(tokens, sized)
 }
@@ -609,13 +621,24 @@ mod tests {
     /// footer (an action row, same shape `footer_stays_inside_window_
     /// height_regardless_of_body_length` uses), simulated at `window_height`
     /// with a generous window width so wrapping never confounds height.
-    fn probe_surface_height(body: Element<'_, ()>, window_height: f32) -> f32 {
+    ///
+    /// Review 356 F2: returns `sized`'s own bounds (found by [`CARD_ID`]),
+    /// not the footer action's own bottom edge — the footer stays at the
+    /// top of a window-tall card, so reading its own bottom edge never
+    /// caught a card that still fills the window regardless of body
+    /// length (the original defect's own exact shape; see the test
+    /// below's own doc comment).
+    fn probe_surface_bounds(body: Element<'_, ()>, window_height: f32) -> iced::Rectangle {
         use iced::widget::{Space, row};
 
         let tokens = crate::theme::KnotraTheme::light().tokens;
-        let action_id = iced::widget::Id::new("probe.action");
         let footer = row![
-            crate::widget::ghost_control(&tokens, "Action", (), action_id.clone()),
+            crate::widget::ghost_control(
+                &tokens,
+                "Action",
+                (),
+                iced::widget::Id::new("probe.action"),
+            ),
             Space::new().width(Length::Fill),
         ];
 
@@ -637,32 +660,36 @@ mod tests {
             iced::Size::new(900.0, window_height.max(1300.0)),
             element,
         );
-        let bounds = ui
-            .find(action_id)
-            .expect("the footer action must still be in the tree")
-            .bounds();
-        bounds.y + bounds.height
+        ui.find(iced::widget::Id::new(CARD_ID))
+            .expect("the card must still be in the tree")
+            .bounds()
     }
 
     /// **New (Task 145 §2): a short body.** A two-line body must not stretch
     /// the dialog to the window — the defect Review 352 F1 found, where
     /// `overlay.rs`'s old `Length::Fixed(window_height - 48)` column made a
-    /// two-line confirmation fill the window. The dialog's total height
-    /// (header bottom to footer bottom, read off the footer action's own
-    /// bounds, same as the test above) must be the *same* at window heights
-    /// 400 and 1200 — a body this short never reaches either window's
-    /// ceiling, so only the content, never the window, should decide the
-    /// result — and that height must be well under the 400 window's own
-    /// ceiling (`window_height - OUTER_MARGIN` = 352.0), not merely under
-    /// 400 itself.
+    /// two-line confirmation fill the window. The dialog's own total height
+    /// (Review 356 F2: `sized`'s own bounds, by [`CARD_ID`] — not inferred
+    /// from the footer action's own bottom edge, which stays at the top of
+    /// a window-tall card and so never catches this regression; see
+    /// `probe_surface_bounds`'s own doc comment) must be the *same* at
+    /// window heights 400 and 1200 — a body this short never reaches
+    /// either window's ceiling, so only the content, never the window,
+    /// should decide the result — and that height must be well under the
+    /// 400 window's own ceiling (`window_height - OUTER_MARGIN` = 352.0),
+    /// not merely under 400 itself.
     ///
     /// Proven to fail against the pre-fix `Length::Fixed` column in a
     /// temporary, reverted-and-restored `overlay.rs` edit (never `git
-    /// stash`/`reset` in this shared checkout): pre-fix, the two heights
-    /// differ (352.0 at window_height=400 vs. 1152.0 at window_height=1200
-    /// — each case fills `window_height - OUTER_MARGIN` exactly, regardless
-    /// of the two-line body); post-fix, both report the same, short, real
-    /// content height. See the review request for both transcripts.
+    /// stash`/`reset` in this shared checkout) — twice: Task 145's own
+    /// mutation (reverting `bounded_body`'s cap) failed here as before;
+    /// Review 356 F2's own mutation, putting the *column* itself back to
+    /// `.height(Length::Fixed(window_height - OUTER_MARGIN))` while
+    /// leaving `bounded_body` alone, passed the *old* footer-bottom
+    /// assertion (the regression F2 names) but fails this one, since the
+    /// card's own height still visibly tracks the window
+    /// (400.0 - OUTER_MARGIN vs. 1200.0 - OUTER_MARGIN) rather than the
+    /// two-line body. See the review request for both transcripts.
     #[test]
     fn a_short_body_does_not_stretch_the_dialog_to_the_window() {
         use iced::widget::{column, text};
@@ -670,8 +697,8 @@ mod tests {
         let short_body =
             || -> Element<'static, ()> { column![text("Line one."), text("Line two.")].into() };
 
-        let at_400 = probe_surface_height(short_body(), 400.0);
-        let at_1200 = probe_surface_height(short_body(), 1200.0);
+        let at_400 = probe_surface_bounds(short_body(), 400.0).height;
+        let at_1200 = probe_surface_bounds(short_body(), 1200.0).height;
 
         assert!(
             (at_400 - at_1200).abs() <= 0.5,
