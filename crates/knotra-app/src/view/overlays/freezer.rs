@@ -144,11 +144,18 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 crate::view::ids::freezer::check_readiness(),
             );
 
+            // Task 145 §3: the ready check's own action moves to the
+            // footer, where every other dialog keeps its main action
+            // (Task 143 §4's own disabled state and reasons, from commit
+            // `7ad8cfc`, are untouched above -- only where the resulting
+            // element is placed changes).
+            let footer = row![validate_or_spinner, Space::new().width(Length::Fill)]
+                .spacing(8)
+                .align_y(Alignment::Center);
+
             (
-                column![name_field, msg_field, validate_or_spinner]
-                    .spacing(14)
-                    .into(),
-                Space::new().into(),
+                column![name_field, msg_field].spacing(14).into(),
+                footer.into(),
             )
         }
 
