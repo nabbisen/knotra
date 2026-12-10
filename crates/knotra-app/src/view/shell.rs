@@ -379,7 +379,7 @@ pub fn switcher_menu(state: &AppState) -> Option<Element<'_, Message>> {
     }
 
     let can_delete = state.all_workspaces.len() > 1;
-    let content = column![
+    let mut content = column![
         items,
         widget::ghost_control(
             tokens,
@@ -404,6 +404,23 @@ pub fn switcher_menu(state: &AppState) -> Option<Element<'_, Message>> {
     ]
     .spacing(2)
     .width(Length::Fixed(SWITCHER_WIDTH));
+
+    // RFC-033 Amendment A4, J2: Delete's own reason, the same
+    // `workspace.delete.disabled_last` sentence Settings already shows
+    // for the same cause (`view/settings.rs`'s own `remove_btn`) — reused
+    // rather than new copy for one idea said twice. Its own line under
+    // the whole list (a sibling in this `column!`, after Delete), never
+    // inside Delete's own row: this file's rows are already one control
+    // each, so appending a line here cannot move or hide any neighbour,
+    // the same shape `settings.rs`'s `entry` builds for its own identical
+    // cause.
+    if !can_delete {
+        content = content.push(
+            text(state.t("workspace.delete.disabled_last"))
+                .size(snora::design::style::text::body_size(tokens))
+                .line_height(snora::design::style::text::body_line_height(tokens)),
+        );
+    }
 
     let surface = widget::overlay::raised_card(tokens, content);
 

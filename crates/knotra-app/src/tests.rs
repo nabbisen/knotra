@@ -5618,10 +5618,10 @@ fn zero_eligible_fetch_retry_becomes_unavailable_without_task_or_log() {
             ..
         }
     ));
-    assert_eq!(
-        state.status_bar.as_deref(),
-        Some(state.t("plain.activity.none_available"))
-    );
+    // RFC-033 Amendment A4, J3: `status_bar` is no longer set here — the
+    // activity strip's own `Unavailable` reason already says this
+    // (Review 362 J3: one cause was said in two places at once).
+    assert_eq!(state.status_bar, None);
 }
 
 #[test]
@@ -5663,6 +5663,107 @@ fn zero_eligible_smart_pull_retry_becomes_unavailable_without_task_or_log() {
         }
     ));
     assert_eq!(state.active_modal, ActiveModal::None);
+}
+
+/// RFC-033 Amendment A4, J3: counts every exact occurrence of `text` in
+/// the rendered tree, through the crate's own public [`iced_test`] API —
+/// `Simulator::find` only runs `Selector::find()` (`iced_selector`'s
+/// `Finder<One<S>>`), which stops at the first match, and there is no
+/// public way to reach `Selector::find_all()`'s `Finder<All<S>>` through
+/// `Simulator` (confirmed directly by reading `iced_test-0.14.0`'s and
+/// `iced_selector-0.14.0`'s own source, not inferred — the same limit
+/// `label_overflow_guard.rs`'s own module doc already documents having
+/// confirmed independently). This selector's own `select` always returns
+/// `None`, so `One`'s own `is_done()` never short-circuits and the whole
+/// tree is still visited; a shared counter, incremented on every
+/// matching `Candidate::Text`, is the side channel that survives past
+/// `find`'s own discarded, harmless `Err(SelectorNotFound)`.
+struct CountTextOccurrences<'a> {
+    text: &'a str,
+    count: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl iced_test::Selector for CountTextOccurrences<'_> {
+    type Output = ();
+
+    fn select(&mut self, candidate: iced_test::selector::Candidate<'_>) -> Option<Self::Output> {
+        if let iced_test::selector::Candidate::Text { content, .. } = candidate
+            && content == self.text
+        {
+            self.count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        None
+    }
+
+    fn description(&self) -> String {
+        format!("count occurrences of {:?}", self.text)
+    }
+}
+
+fn count_text_occurrences(ui: &mut iced_test::Simulator<'_, Message>, text: &str) -> usize {
+    let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let selector = CountTextOccurrences {
+        text,
+        count: count.clone(),
+    };
+    let _ = ui.find(selector);
+    count.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// RFC-033 Amendment A4, J3 (Review 362 J3): the "no eligible targets"
+/// sentence must render exactly once — the activity strip's own reason
+/// (`activity_strip.rs`'s `Unavailable` arm), never also as
+/// `state.status_bar`'s own line under the project list
+/// (`view/dashboard/mod.rs`'s unconditional render of it). Both write
+/// sites (`app/activity.rs`'s `start_activity_fetch_retry` and
+/// `start_activity_smart_pull_review`) are reached the same way the two
+/// tests just above reach them, through `dispatch`/`crate::app::update` —
+/// not constructed directly.
+#[test]
+fn the_no_eligible_targets_reason_renders_exactly_once() {
+    let mut state = make_state();
+    install_workspaces(&mut state, vec![Workspace::new("Main")], 0);
+    let missing_id = ProjectId::new();
+    let source = make_operation_log(
+        OperationKind::Fetch,
+        vec![make_operation_result(
+            missing_id.clone(),
+            ProjectOperationOutcome::Failed,
+        )],
+    );
+    let source_id = source.result.operation_id;
+    state.activity.latest = LatestOpState::Completed {
+        log: source,
+        retry: RetryAvailability::Available(ActivityRetryAction::FetchFailed {
+            source_operation_id: source_id,
+            project_ids: vec![missing_id],
+        }),
+    };
+
+    dispatch(
+        &mut state,
+        Message::Activity(ActivityMessage::RetryRequested {
+            source_operation_id: source_id,
+        }),
+    );
+    assert!(matches!(
+        state.activity.latest,
+        LatestOpState::Completed {
+            retry: RetryAvailability::Unavailable(RetryUnavailableReason::NoEligibleTargets),
+            ..
+        }
+    ));
+
+    let sentence = state.t("plain.activity.none_available").to_owned();
+    let mut ui = crate::headless::simulator(
+        crate::view::app_view(&state),
+        iced_test::core::Size::new(1280.0, 720.0),
+    );
+    assert_eq!(
+        count_text_occurrences(&mut ui, &sentence),
+        1,
+        "{sentence:?} must render exactly once in the no-eligible-targets state"
+    );
 }
 
 fn install_validating_freezer(state: &mut AppState) -> crate::state::OperationLeaseId {

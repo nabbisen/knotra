@@ -1210,6 +1210,119 @@ mod tests {
         );
     }
 
+    /// RFC-033 Amendment A4, J2: the switcher's reason (`workspace.delete.
+    /// disabled_last`, pushed as the whole list's own trailing sibling by
+    /// `view/shell.rs`'s `switcher_menu`, never inside Delete's own row)
+    /// must not push Add workspace, Rename, Delete itself, or the reason
+    /// line past the real window's own right or bottom edge, at 533×400
+    /// (zoom 150% on the 800×600 floor), in both languages (checked
+    /// directly, not assumed to be the same from one of the two).
+    ///
+    /// **Delete is found by its own label, not its `Id`** — confirmed
+    /// directly (a temporary debug probe, not kept here): with only one
+    /// workspace, Delete has no press handler
+    /// (`can_delete.then_some(...)` is `None`), and `snora::Control`'s own
+    /// `operate()` (`snora-interaction` 0.69's `control.rs`) reports a
+    /// disabled control's region with `operation.container(None, bounds)`
+    /// — no `Id` at all, "not a Tab stop" (this crate's own
+    /// `make_control` doc comment) reaching as far as the container
+    /// lookup `Simulator::find(Id)` itself needs, not only focus. The
+    /// one workspace's own row is left unchecked here for the same
+    /// reason, compounded: it is also disabled (the only workspace is
+    /// always the active one), and its own label — the workspace's name —
+    /// is not unique in the tree (the switcher's own closed-state trigger,
+    /// in the header bar, shows the same active workspace's name), so a
+    /// text-based lookup cannot tell the two apart. Add workspace and
+    /// Rename are never disabled, so their own `Id` is checked directly.
+    #[test]
+    #[cfg_attr(
+        not(target_os = "linux"),
+        ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
+                  Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+                  some other font's on macOS/Windows"
+    )]
+    fn every_switcher_control_lies_wholly_inside_the_window_with_delete_disabled() {
+        use crate::view::ids;
+        use knotra_vcs::model::workspace::Workspace;
+
+        let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+        let mut checked = 0usize;
+        let mut failures: Vec<String> = Vec::new();
+
+        for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            let workspace = Workspace::new("Solo");
+            state.all_workspaces = vec![workspace.clone()];
+            state.active_workspace_idx = 0;
+            state.workspace = Some(workspace);
+            state.workspace_mgr.switcher_open = true;
+            state.window_width = logical.width;
+            state.window_height = logical.height;
+
+            let delete_label = state.t("workspace.delete.short").to_owned();
+            let reason_label = state.t("workspace.delete.disabled_last").to_owned();
+
+            let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+
+            let mut check_bounds = |label: &str, bounds: iced_test::core::Rectangle| {
+                if bounds.x + bounds.width > logical.width + 0.5 {
+                    failures.push(format!(
+                        "locale={locale:?} {label}: right edge {:.2} exceeds the window's own \
+                         {:.2}",
+                        bounds.x + bounds.width,
+                        logical.width
+                    ));
+                }
+                if bounds.y + bounds.height > logical.height + 0.5 {
+                    failures.push(format!(
+                        "locale={locale:?} {label}: bottom edge {:.2} exceeds the window's own \
+                         {:.2}",
+                        bounds.y + bounds.height,
+                        logical.height
+                    ));
+                }
+            };
+
+            check_bounds(
+                "add workspace",
+                ui.find(ids::switcher::add_workspace())
+                    .expect("Add workspace must be in the tree")
+                    .bounds(),
+            );
+            check_bounds(
+                "rename",
+                ui.find(ids::switcher::rename())
+                    .expect("Rename must be in the tree")
+                    .bounds(),
+            );
+            check_bounds(
+                "delete",
+                ui.find(delete_label.as_str())
+                    .expect("Delete must be in the tree even disabled")
+                    .bounds(),
+            );
+            check_bounds(
+                "delete's own reason",
+                ui.find(reason_label.as_str())
+                    .expect("the disabled_last reason must be in the tree beside Delete")
+                    .bounds(),
+            );
+            checked += 4;
+        }
+
+        assert_eq!(
+            checked, 8,
+            "every one of the switcher's own checked controls, in both locales, must be checked"
+        );
+        assert!(
+            failures.is_empty(),
+            "{} of {checked} switcher controls overflowed the 533×400 window:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
+    }
+
     /// Task 122 §2: extends this guard from button/chip labels to every
     /// description/note paragraph — any UI text long enough to wrap, where
     /// Japanese (no spaces to break at) can strand one short word alone on

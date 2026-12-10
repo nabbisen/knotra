@@ -56,10 +56,14 @@
 //!   reason is collected and rendered on its own line below the row,
 //!   never pushed into the row itself, Task 142/b/19), `dashboard/
 //!   toolbar.rs` (`select_mode_button`, reproducing `reasoned`'s own
-//!   composition by its own doc comment). The last two were not named in
-//!   this module's prior text at all — found only by rereading every real
-//!   site rather than trusting the existing prose, the exact thing H3
-//!   exists to make automatic.
+//!   composition by its own doc comment), `shell.rs` (`switcher::delete`
+//!   — RFC-033 Amendment A4, J2: the switcher's last-workspace Delete now
+//!   shows `workspace.delete.disabled_last`, the same sentence Settings
+//!   already shows for the same cause, as its own line under the
+//!   switcher's whole list rather than inside Delete's own row). The last
+//!   three were not named in this module's prior text at all — found only
+//!   by rereading every real site rather than trusting the existing
+//!   prose, the exact thing H3 exists to make automatic.
 //! - `"exempt-unreachable"` — never actually reachable with `None` today,
 //!   read at the call site, not assumed from the function's own generic
 //!   `_maybe` signature: `settings.rs` (`rename_btn`, `add_workspace`),
@@ -85,18 +89,31 @@
 //!   amendment does not reopen: `dashboard/row.rs`'s per-row action
 //!   (RFC-035 R13/Handoff 030 §6.2) — many rows on screen at once would
 //!   each repeat the same "Busy" text, so none of them say it.
-//! - `"gap-not-in-scope"` — a real finding, not a justification: `shell.
-//!   rs`'s `switcher::delete()` shows no reason at all when it disables
-//!   (the switcher's last remaining workspace cannot be deleted, and
-//!   nothing on screen says why). Found only by this amendment's own
-//!   individual check — the count-based guard this amendment replaces
-//!   could not have caught it, since the total was correct either way.
-//!   Not fixed here: a new reason is new user-facing copy, outside this
-//!   amendment's own scope (H1-H5), and is reported to the architect
-//!   rather than decided unilaterally. Listed so this guard reflects the
-//!   real, current source rather than silently omitting a site that does
-//!   not fit any of the categories above — the opposite of asserting it
-//!   is fine.
+//!
+//! **RFC-033 Amendment A2/A3's H3 only counted sites; it never checked
+//! them (Review 362 J1).** A `reasoned_control_maybe` site's own reason
+//! could be deleted (set to the literal `None`) and every guard still
+//! passed, since the count was unchanged — the same class of gap H3
+//! itself replaced a bare total with a per-site check to close. Amendment
+//! A4 §1 closes the other half:
+//! - **every real `reasoned_control_maybe(` site's own fourth argument**
+//!   (its `reason`) must not be the literal text `None` — found by
+//!   parsing the call's own argument list (bracket-depth-aware, skipping
+//!   string-literal contents, so a reason string's own punctuation is
+//!   never mistaken for Rust syntax), not by trusting that a reason is
+//!   there because the function signature accepts one. A site whose
+//!   argument list cannot be parsed this way fails loudly, naming the
+//!   file and line, rather than silently passing;
+//! - **every `"reasoned-via-dialog-footer"` entry's own control** must
+//!   sit inside, or be passed by name shortly after, a real
+//!   `dialog_footer(` call whose own fifth argument (its `reason`) is
+//!   likewise not the literal `None`. Two real shapes exist today: the
+//!   control built inline as `dialog_footer`'s own third/fourth argument
+//!   (`conflict.rs`'s `done_close`, `smart_pull.rs`'s `review_retry`), and
+//!   the control built as a local a few lines before its own
+//!   `dialog_footer(...)` call (every other entry in this category) —
+//!   both confirmed directly against every one of the 13 real sites
+//!   before this check was written, not assumed from one example.
 //!
 //! Text-scanning, not a real parser — the same tradeoff
 //! `danger_control_ids_guard.rs` and `dialog_footer_order_guard.rs`
@@ -240,6 +257,234 @@ mod tests {
         found
     }
 
+    /// The byte index, in `source`, of the first line of `lines[..line_idx]`
+    /// (0-indexed) -- `source.lines()` drops each `'\n'`, so every line's
+    /// own length needs `+ 1` back to land on the next line's own first
+    /// byte. This project's own text-scanning guards already assume Unix
+    /// line endings throughout (`disableable_call_sites_in` above, and
+    /// every sibling guard's own line-based scan); this helper makes the
+    /// same assumption, not a new one.
+    fn byte_offset_of_line(lines: &[&str], line_idx: usize) -> usize {
+        lines[..line_idx].iter().map(|l| l.len() + 1).sum()
+    }
+
+    /// The byte index of the real `name`-tagged call's own opening `(`,
+    /// searching forward from `from_byte` in `source` -- every `name`
+    /// this module passes already ends in `(` (every entry in [`NAMES`]
+    /// already does, and `"dialog_footer("` is written out the same way),
+    /// so the paren is simply `name`'s own last byte once found.
+    fn call_open_paren(source: &str, name: &str, from_byte: usize) -> Option<usize> {
+        debug_assert!(name.ends_with('('));
+        source[from_byte..]
+            .find(name)
+            .map(|rel| from_byte + rel + name.len() - 1)
+    }
+
+    /// RFC-033 Amendment A4 §1: the byte index of the `)` matching the `(`
+    /// at `open_idx` in `source` -- `(`/`[`/`{` all deepen one shared
+    /// counter and `)`/`]`/`{` all shallow it (Rust syntax guarantees they
+    /// nest properly, so whichever closing bracket first brings the
+    /// counter back to zero is the real match for `open_idx`, and the
+    /// `c == b')'` check below is only a cheap extra sanity check, not
+    /// the real disambiguator), with string-literal contents skipped
+    /// (tracking `\"` escapes) so a reason sentence's own punctuation is
+    /// never mistaken for Rust syntax. `None` when the source ends with
+    /// the brackets still open -- the "the scan cannot parse this" case
+    /// H2 and H3/A4 §1 both ask to fail loudly on, never silently pass.
+    fn find_matching_close_paren(source: &str, open_idx: usize) -> Option<usize> {
+        let bytes = source.as_bytes();
+        if bytes.get(open_idx) != Some(&b'(') {
+            return None;
+        }
+        let mut depth: i32 = 0;
+        let mut in_string = false;
+        let mut escaped = false;
+        for (i, &c) in bytes.iter().enumerate().skip(open_idx) {
+            if in_string {
+                if escaped {
+                    escaped = false;
+                } else if c == b'\\' {
+                    escaped = true;
+                } else if c == b'"' {
+                    in_string = false;
+                }
+                continue;
+            }
+            match c {
+                b'"' => in_string = true,
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return (c == b')').then_some(i);
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
+    /// Splits `args_text` (the text strictly between a call's own `(` and
+    /// `)`) on commas at depth 0, skipping string-literal contents the
+    /// same way [`find_matching_close_paren`] does, so a reason string's
+    /// own comma, or a nested call's own arguments, never produces a
+    /// spurious split. A trailing comma's own empty final piece is
+    /// dropped, matching every real call site in this file (each argument
+    /// list ends with one).
+    fn split_top_level_args(args_text: &str) -> Vec<&str> {
+        let bytes = args_text.as_bytes();
+        let mut parts = Vec::new();
+        let mut depth: i32 = 0;
+        let mut in_string = false;
+        let mut escaped = false;
+        let mut start = 0usize;
+        for (i, &c) in bytes.iter().enumerate() {
+            if in_string {
+                if escaped {
+                    escaped = false;
+                } else if c == b'\\' {
+                    escaped = true;
+                } else if c == b'"' {
+                    in_string = false;
+                }
+                continue;
+            }
+            match c {
+                b'"' => in_string = true,
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => depth -= 1,
+                b',' if depth == 0 => {
+                    parts.push(args_text[start..i].trim());
+                    start = i + 1;
+                }
+                _ => {}
+            }
+        }
+        let last = args_text[start..].trim();
+        if !last.is_empty() {
+            parts.push(last);
+        }
+        parts
+    }
+
+    /// RFC-033 Amendment A4 §1: a real `reasoned_control_maybe(` call
+    /// site's own fourth argument (its `reason`) must not be the literal
+    /// text `None` -- found by parsing the call's own argument list, not
+    /// by trusting the function's signature alone. `Err` names the file
+    /// and line for every way this can fail, including a call whose
+    /// argument list this scan cannot parse at all (never silently
+    /// skipped).
+    fn check_reasoned_control_maybe_reason(
+        live: &str,
+        lines: &[&str],
+        line_idx: usize,
+        file_name: &str,
+    ) -> Result<(), String> {
+        let line_start = byte_offset_of_line(lines, line_idx);
+        let open =
+            call_open_paren(live, "reasoned_control_maybe(", line_start).ok_or_else(|| {
+                format!(
+                    "{file_name}:{}: could not locate reasoned_control_maybe(",
+                    line_idx + 1
+                )
+            })?;
+        let close = find_matching_close_paren(live, open).ok_or_else(|| {
+            format!(
+                "{file_name}:{}: reasoned_control_maybe(...)'s argument list could not be \
+                 parsed (unbalanced brackets)",
+                line_idx + 1
+            )
+        })?;
+        let args = split_top_level_args(&live[open + 1..close]);
+        let reason = args.get(3).ok_or_else(|| {
+            format!(
+                "{file_name}:{}: reasoned_control_maybe(...) has {} argument(s), expected at \
+                 least 4 (reason is the 4th)",
+                line_idx + 1,
+                args.len()
+            )
+        })?;
+        if *reason == "None" {
+            return Err(format!(
+                "{file_name}:{}: reasoned_control_maybe(...)'s own reason argument is the \
+                 literal None",
+                line_idx + 1
+            ));
+        }
+        Ok(())
+    }
+
+    /// RFC-033 Amendment A4 §1: a `"reasoned-via-dialog-footer"` entry's
+    /// own control must sit inside, or be passed by name shortly after, a
+    /// real `dialog_footer(` call whose own fifth argument (its `reason`)
+    /// is likewise not the literal `None`. Two real shapes exist today
+    /// (this module's own doc comment): the control built inline as one
+    /// of `dialog_footer`'s own arguments, and the control built as a
+    /// local a few lines before its own later `dialog_footer(...)` call --
+    /// handled uniformly by picking whichever real `dialog_footer(` span
+    /// either contains this control's own call, or is the nearest one
+    /// starting after it (scanned in file order, so the first span
+    /// satisfying either condition is always the right one).
+    fn check_reasoned_via_dialog_footer_reason(
+        live: &str,
+        lines: &[&str],
+        control_line_idx: usize,
+        control_call_name: &str,
+        file_name: &str,
+    ) -> Result<(), String> {
+        let control_line_start = byte_offset_of_line(lines, control_line_idx);
+        let control_open = call_open_paren(live, control_call_name, control_line_start)
+            .ok_or_else(|| {
+                format!(
+                    "{file_name}:{}: could not locate {control_call_name}",
+                    control_line_idx + 1
+                )
+            })?;
+
+        let mut best: Option<(usize, usize)> = None;
+        let mut search_from = 0usize;
+        while let Some(rel) = live[search_from..].find("dialog_footer(") {
+            let name_start = search_from + rel;
+            let open = name_start + "dialog_footer(".len() - 1;
+            let Some(close) = find_matching_close_paren(live, open) else {
+                return Err(format!(
+                    "{file_name}: a dialog_footer(...) call (byte {name_start}) could not be \
+                     parsed (unbalanced brackets)"
+                ));
+            };
+            let contains = open <= control_open && control_open <= close;
+            if contains || open > control_open {
+                best = Some((open, close));
+                break;
+            }
+            search_from = close + 1;
+        }
+        let (open, close) = best.ok_or_else(|| {
+            format!(
+                "{file_name}:{}: {control_call_name} is not inside, or followed by, any \
+                 dialog_footer(...) call",
+                control_line_idx + 1
+            )
+        })?;
+        let args = split_top_level_args(&live[open + 1..close]);
+        let reason = args.get(4).ok_or_else(|| {
+            format!(
+                "{file_name}: dialog_footer(...) at byte {open} has {} argument(s), expected at \
+                 least 5 (reason is the 5th)",
+                args.len()
+            )
+        })?;
+        if *reason == "None" {
+            return Err(format!(
+                "{file_name}:{}: {control_call_name}'s own dialog_footer(...) passes None as \
+                 its reason",
+                control_line_idx + 1
+            ));
+        }
+        Ok(())
+    }
+
     /// RFC-033 Amendment A2/A3, H3: every disabled-capable call site that
     /// is not `reasoned_control_maybe` itself, named by file and
     /// identity, with the category this module's own doc comment
@@ -290,7 +535,7 @@ mod tests {
             "exempt-unreachable",
         ),
         ("shell.rs", "fn:header_icon_control", "exempt-unreachable"),
-        ("shell.rs", "ids::switcher::delete", "gap-not-in-scope"),
+        ("shell.rs", "ids::switcher::delete", "hand-rolled"),
         (
             "add_project_modal.rs",
             "ids::add_project::next",
@@ -388,19 +633,21 @@ mod tests {
         "exempt-not-visible",
         "exempt-self-evident",
         "exempt-prior-decision",
-        "gap-not-in-scope",
     ];
 
-    /// RFC-033 Amendment A2/A3, H3: every real site, checked individually
-    /// — `reasoned_control_maybe` itself needs nothing further; every
-    /// other site must appear in [`ALLOW_LIST`] under a category this
-    /// module recognizes, matched by its own file and identity, not just
-    /// counted.
+    /// RFC-033 Amendment A2/A3, H3 (presence), made exact by Amendment A4
+    /// §1 (Review 362 J1, the reason itself): every real site, checked
+    /// individually — a `reasoned_control_maybe` site's own fourth
+    /// argument, or a `"reasoned-via-dialog-footer"` entry's own
+    /// `dialog_footer(...)`'s fifth argument, must not be the literal
+    /// `None`; every other site must appear in [`ALLOW_LIST`] under a
+    /// category this module recognizes, matched by its own file and
+    /// identity, not just counted.
     ///
-    /// The three failure mutations H3 asks to show, each confirmed
-    /// directly in a temporary, reverted edit (never committed) — the
-    /// count-based guard this replaces could not have caught any of
-    /// them, since none of the three changes the total count:
+    /// The presence mutations H3 asked to show, each confirmed directly in
+    /// a temporary, reverted edit (never committed) — the count-based
+    /// guard this replaces could not have caught any of them, since none
+    /// of the three changes the total count:
     /// - **an unlisted site** — a real (non-comment, so the scan's own
     ///   whole-line-comment skip does not hide it) `primary_control_
     ///   maybe(` call added to `freezer.rs`, with a fake `ids::freezer::
@@ -419,6 +666,25 @@ mod tests {
     ///   category string (`"hand-wavey-trust-me"`) — failed here before
     ///   even reaching the scan, since `ALLOW_LIST` is only as trustworthy
     ///   as the fixed set of categories it is allowed to cite.
+    ///
+    /// The three reason mutations Amendment A4 §1 asks to show, each
+    /// confirmed directly in a temporary, reverted edit (never
+    /// committed) — none of the three changes which sites exist or how
+    /// many, only whether a real reason sits behind one, so the presence
+    /// checks above pass on every one of them unless the checks below
+    /// also run:
+    /// - `freezer.rs`'s Share reason argument set to the literal `None`
+    ///   (Review 360's own mutation) — failed by
+    ///   [`check_reasoned_control_maybe_reason`], naming
+    ///   `freezer.rs`'s own line.
+    /// - one `"reasoned-via-dialog-footer"` site's own `dialog_footer(
+    ///   ...)` reason argument set to the literal `None` — failed by
+    ///   [`check_reasoned_via_dialog_footer_reason`], naming the site's
+    ///   own line.
+    /// - a `reasoned_control_maybe(` call whose argument list this scan
+    ///   cannot parse (an unbalanced, hand-edited paren) — failed by
+    ///   [`check_reasoned_control_maybe_reason`]'s own parse-error path,
+    ///   not silently skipped.
     #[test]
     fn every_disableable_call_site_is_reasoned_or_allow_listed() {
         for &(_, _, category) in ALLOW_LIST {
@@ -428,7 +694,9 @@ mod tests {
             );
         }
 
-        let mut found: Vec<(String, String, usize)> = Vec::new();
+        let mut found: Vec<(String, String, usize, &'static str)> = Vec::new();
+        let mut reason_failures: Vec<String> = Vec::new();
+
         for file in rust_files_under(&view_dir()) {
             let Ok(source) = std::fs::read_to_string(&file) else {
                 continue;
@@ -437,11 +705,47 @@ mod tests {
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
+            let live = match source.find("\nmod tests") {
+                Some(at) => source[..at].to_owned(),
+                None => source.clone(),
+            };
+            let lines: Vec<&str> = live.lines().collect();
+
             for (line, call_name, identity) in disableable_call_sites_in(&source) {
                 if call_name == "reasoned_control_maybe(" {
+                    if let Err(e) =
+                        check_reasoned_control_maybe_reason(&live, &lines, line - 1, &file_name)
+                    {
+                        reason_failures.push(e);
+                    }
                     continue;
                 }
-                found.push((file_name.clone(), identity, line));
+                found.push((file_name.clone(), identity, line, call_name));
+            }
+
+            for &(entry_file, entry_identity, category) in ALLOW_LIST {
+                if entry_file != file_name || category != "reasoned-via-dialog-footer" {
+                    continue;
+                }
+                let Some(&(_, _, line, call_name)) = found
+                    .iter()
+                    .find(|(f, id, _, _)| f == &file_name && id.as_str() == entry_identity)
+                else {
+                    // A stale entry with no matching site at all -- the
+                    // `missing` check below already names this; checking
+                    // its reason here too would only repeat the same
+                    // root cause under a different message.
+                    continue;
+                };
+                if let Err(e) = check_reasoned_via_dialog_footer_reason(
+                    &live,
+                    &lines,
+                    line - 1,
+                    call_name,
+                    &file_name,
+                ) {
+                    reason_failures.push(e);
+                }
             }
         }
 
@@ -451,7 +755,7 @@ mod tests {
             .collect();
 
         let mut extra: Vec<String> = Vec::new();
-        for (file, identity, line) in &found {
+        for (file, identity, line, _) in &found {
             if !allowed.contains(&(file.as_str(), identity.as_str())) {
                 extra.push(format!(
                     "{file}: {identity} (line {line}) is not in ALLOW_LIST"
@@ -461,7 +765,7 @@ mod tests {
 
         let found_pairs: std::collections::HashSet<(&str, &str)> = found
             .iter()
-            .map(|(file, identity, _)| (file.as_str(), identity.as_str()))
+            .map(|(file, identity, _, _)| (file.as_str(), identity.as_str()))
             .collect();
         let mut missing: Vec<String> = Vec::new();
         for &(file, identity, category) in ALLOW_LIST {
@@ -475,11 +779,13 @@ mod tests {
         }
 
         assert!(
-            extra.is_empty() && missing.is_empty(),
-            "reason_or_hidden_guard: ALLOW_LIST and the real source have drifted apart:\n{}",
+            extra.is_empty() && missing.is_empty() && reason_failures.is_empty(),
+            "reason_or_hidden_guard: ALLOW_LIST, the real source, or a real reason have drifted \
+             apart:\n{}",
             extra
                 .into_iter()
                 .chain(missing)
+                .chain(reason_failures)
                 .collect::<Vec<_>>()
                 .join("\n")
         );

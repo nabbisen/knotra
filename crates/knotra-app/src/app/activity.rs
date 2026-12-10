@@ -96,8 +96,14 @@ fn start_activity_fetch_retry(
 ) -> Task<Message> {
     let (projects, exclusions) = split_retry_targets(state, &project_ids);
     if projects.is_empty() {
+        // RFC-033 Amendment A4, J3: no `status_bar` write here — the
+        // activity strip's own `Unavailable` branch already shows this
+        // exact sentence as its own reason (`activity_strip.rs`'s
+        // `RetryAvailability::Unavailable` arm, driven by
+        // `RetryUnavailableReason::NoEligibleTargets::i18n_key()`, the
+        // same `plain.activity.none_available` key); one cause said in
+        // two places at once was Review 362 J3's own finding.
         mark_activity_retry_unavailable(state, &source_operation_id);
-        state.status_bar = Some(state.t("plain.activity.none_available").to_owned());
         return Task::none();
     }
     let Some(lease_id) = shared::acquire_operation(state, OperationOwner::ActivityFetchRetry)
@@ -141,8 +147,10 @@ fn start_activity_smart_pull_review(
     shared::invalidate_retry_preparation(state);
     let (projects, exclusions) = split_retry_targets(state, &project_ids);
     if projects.is_empty() {
+        // RFC-033 Amendment A4, J3: see the twin call above — no
+        // `status_bar` write; the activity strip's own reason already
+        // says this.
         mark_activity_retry_unavailable(state, &source_operation_id);
-        state.status_bar = Some(state.t("plain.activity.none_available").to_owned());
         return Task::none();
     }
     let Some(workspace_id) = state.workspace.as_ref().map(|workspace| workspace.id) else {
