@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Implemented (main: 8c7b5db, c0f0525, 354722e, 6024fe7), with handoff Amendments A1 (e6ba4e2) and A2 (862e02e) |
 | Decided by | project owner, 2026-12-09 - D1-D4 and the texts accepted, with 「既定の設定」 changed to 「デフォルト設定」 (and 「既定値」 to 「デフォルト値」) |
 | Priority | High - one typo in `config.toml` loses every setting in it, silently, the first time the user adds a project |
 | Effort | Medium - per-key reading, one rule at the write, Read again, one banner with catalog texts, tests, captures |
@@ -189,3 +189,8 @@ reasons under D2.*
 **Accepted by the owner on 2026-12-09** ("All except it are accepted"). One change in the texts:
 「既定の設定」 became 「デフォルト設定」, and so 「既定値」 became 「デフォルト値」, in the owner's
 words. The handoff is `rfcs/handoffs/079-a-file-knotra-cannot-read-is-kept-and-explained/implementation-handoff.md`.
+
+**Implemented** in 8c7b5db, c0f0525, 354722e and 6024fe7, with handoff Amendment A1 (e6ba4e2:
+Read again refreshes Settings, one sentence per line, every field named, actions inside the
+banner) and Amendment A2 (862e02e: one look for the banner, no control squeezed, the kept copy
+always named). Reviews 357, 358 and 359.
