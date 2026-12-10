@@ -1037,24 +1037,35 @@ mod tests {
                         let mut reference = reference_simulator(&state);
 
                         // The real "off the right edge" boundary here is
-                        // the dialog's own resolved content box
-                        // (`OverlayWidth::Large`'s own private `pixels()`,
-                        // `knotra-ui/src/widget/overlay.rs`: `(0.6182 *
-                        // available).clamp(640.0, 900.0)` — the search's
-                        // list view uses `Large`, the same reasoning
-                        // `smart_pull.rs`/`freezer.rs`/`conflict.rs`
-                        // already use it for their own multi-column
-                        // lists), not the full app window `logical.width`
-                        // every other case in this guard passes.
-                        // Duplicated rather than exposed from
-                        // `overlay.rs` (`ResolvedWidth`'s own field is
-                        // deliberately private) — keep this formula in
-                        // sync with that one if it ever changes.
-                        let dialog_width = (0.6182 * logical.width).clamp(640.0, 900.0);
+                        // the dialog's own card, in absolute window
+                        // coordinates — not the full app window
+                        // `logical.width` every other case in this guard
+                        // passes. RFC-033 Amendment A3: found by
+                        // instrument (`surface_card_id`), not recomputed
+                        // by hand from `OverlayWidth::Large`'s own private
+                        // `pixels()` formula — that recomputed figure
+                        // silently assumed the card starts at absolute
+                        // x=0, which this amendment's own flush-right fix
+                        // (Cancel/Primary now genuinely reaching the
+                        // card's own right edge, not sitting bunched up
+                        // near the window's left edge under the pre-fix
+                        // bug) makes a wrong assumption in practice: the
+                        // card is centered in the window, not flush with
+                        // its own left edge.
+                        let card_bounds = ui
+                            .find(knotra_ui::widget::overlay::surface_card_id())
+                            .map_err(|e| format!("{context}: the card itself was not found: {e}"))
+                            .unwrap()
+                            .bounds();
+                        let viewport_right_edge = card_bounds.x + card_bounds.width;
 
-                        if let Err(e) =
-                            check_label(&mut ui, &mut reference, &label, dialog_width, &context)
-                        {
+                        if let Err(e) = check_label(
+                            &mut ui,
+                            &mut reference,
+                            &label,
+                            viewport_right_edge,
+                            &context,
+                        ) {
                             failures.push(e);
                         }
                         checked += 1;
@@ -1068,6 +1079,132 @@ mod tests {
         assert!(
             failures.is_empty(),
             "{} of {checked} add-project search controls were clamped, wrapped or off-screen:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
+    }
+
+    /// **New (RFC-033 Amendment A2 H4): the activity strip's own controls
+    /// never overflow the window with a retry-unavailable reason.**
+    /// `activity_strip.rs`'s `RetryAvailability::Unavailable` arm used to
+    /// push its reason text into the same row as "Details" as one more
+    /// `Shrink` item, contributing its own full natural width to the
+    /// row's own total — which pushed "Details" (詳細) past the window's
+    /// own right edge at a narrow width (`task-142/b/19`). Fixed (RFC-033
+    /// Amendment A1 Commit 2, R3) by collecting the reason and rendering
+    /// it on its own wrapping line beneath the row instead, the same "own
+    /// line, never a sibling's width" shape `dialog_footer`'s own reason
+    /// got.
+    ///
+    /// Shown failing on the pre-fix shape (commit `79db391`, the last
+    /// commit before `eade2d5` moved the reason onto its own line), in a
+    /// temporary scratch worktree with its own `CARGO_TARGET_DIR` (per
+    /// this checkout's own rule against sharing `target/` with a scratch
+    /// worktree): this test's own code, copied into the worktree's
+    /// `label_overflow_guard.rs` unchanged. First written to check only
+    /// "Details" never crosses the window's own right edge (the
+    /// commit message's own wording, "pushed Details past the window's
+    /// own edge") — that check passed even on the pre-fix shape, by
+    /// instrument: a direct probe found "Details" there at `width:
+    /// 5.3px` (English) / `5.9px` against a natural width several times
+    /// larger — the row's own `Shrink` children were squeezed down to
+    /// make room for the reason text's full natural width instead of
+    /// ever actually crossing the edge, the same "clamped, not merely
+    /// off-screen" failure mode this file's own `check_label` exists to
+    /// catch (see its own doc comment). Rewritten to call `check_label`
+    /// instead of a bare `Id` bounds check — confirmed failing on that
+    /// same pre-fix shape, both locales: `"Details"` at `width: 0.00 !=
+    /// natural 51.38 (clamped)`, `"詳細"` at `width: 0.00 != natural
+    /// 32.00 (clamped)` — then the worktree removed. `cargo +1.95 test
+    /// -p knotra
+    /// activity_strip_controls_never_overflow_the_window_with_a_retry_
+    /// unavailable_reason -- --nocapture` passes against the current,
+    /// fixed tree.
+    #[test]
+    fn activity_strip_controls_never_overflow_the_window_with_a_retry_unavailable_reason() {
+        use crate::state::{LatestOpState, RetryAvailability, RetryUnavailableReason};
+        use knotra_vcs::model::operation::{
+            OperationKind, OperationLog, OperationResult, ProjectOperationOutcome,
+            ProjectOperationResult,
+        };
+
+        fn unavailable_state(locale: knotra_ui::i18n::Locale) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            let project_id = knotra_vcs::ProjectId::new();
+            let now = jiff::Timestamp::now();
+            state.activity.latest = LatestOpState::Completed {
+                log: OperationLog {
+                    result: OperationResult {
+                        operation_id: knotra_vcs::OperationId::new(),
+                        kind: OperationKind::SmartPull,
+                        started_at: now,
+                        finished_at: now,
+                        per_project: vec![ProjectOperationResult {
+                            project_id,
+                            project_name: None,
+                            outcome: ProjectOperationOutcome::Failed,
+                            success: false,
+                            skip_reason: None,
+                            commands_executed: Vec::new(),
+                            stdout: String::new(),
+                            stderr: String::new(),
+                            exit_code: Some(1),
+                            error_message: Some("failed".to_owned()),
+                        }],
+                        rollback_attempted: false,
+                        rollback_succeeded: None,
+                    },
+                    recovery_hints: Vec::new(),
+                },
+                retry: RetryAvailability::Unavailable(RetryUnavailableReason::NoEligibleTargets),
+            };
+            state
+        }
+
+        let mut checked = 0usize;
+        let mut failures: Vec<String> = Vec::new();
+
+        // RFC-033 Amendment A2 H4: 533×400, this handoff's own narrowest
+        // real window (zoom 150% on the 800×600 floor) — the width the
+        // pre-fix defect actually needed to reproduce.
+        let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+
+        for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let mut state = unavailable_state(locale);
+            state.window_width = logical.width;
+            state.window_height = logical.height;
+            let details_label = state.t("plain.activity.details").to_owned();
+
+            let context = format!("locale={locale:?} width={}", logical.width);
+            let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+            let mut reference = reference_simulator(&state);
+
+            // `check_label` (not a bare `Id`-based bounds check): the
+            // pre-fix shape's own failure mode here is the row's
+            // `Shrink` children being squeezed down to make room for the
+            // reason text's own full natural width, not pushed past the
+            // window's edge — found directly, by instrument, in the
+            // scratch-worktree run below, which is why the viewport check
+            // alone (this file's own usual second half) is not enough on
+            // its own for this case.
+            if let Err(e) = check_label(
+                &mut ui,
+                &mut reference,
+                &details_label,
+                logical.width,
+                &context,
+            ) {
+                failures.push(e);
+            }
+            checked += 1;
+        }
+
+        assert!(checked > 0, "the matrix must check at least one case");
+        eprintln!("label_overflow_guard: checked {checked} activity strip controls");
+        assert!(
+            failures.is_empty(),
+            "{} of {checked} activity strip controls overflowed the window:\n{}",
             failures.len(),
             failures.join("\n")
         );
