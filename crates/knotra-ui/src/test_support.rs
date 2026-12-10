@@ -295,6 +295,16 @@ impl<Message: 'static> Harness<Message> {
         found.0
     }
 
+    /// Runs any caller-supplied `Operation` against this harness's own
+    /// tree -- the same call [`focused_id`](Self::focused_id) makes with
+    /// its own built-in one, exposed generically so a caller outside this
+    /// module (e.g. a bounds-finding operation, which this module has no
+    /// built-in need for) can reach the same `self.ui`/`self.renderer`
+    /// pair without either field going public.
+    pub fn operate<O: Operation>(&mut self, operation: &mut O) {
+        self.ui.operate(&self.renderer, operation);
+    }
+
     pub fn logical_size(&self) -> Size {
         self.size
     }

@@ -24,6 +24,7 @@ mod record;
 pub(crate) mod ring;
 pub mod select;
 pub mod status;
+mod tone_mark;
 
 pub use buttons::{
     centered_button_label, centered_button_row, current_or_control, danger_control,

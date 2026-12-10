@@ -113,12 +113,6 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     &crate::placeholders::join_list(&labels, state.t("plain.list_separator")),
                 )],
             ));
-            if let Some(path) = &state.config_kept_copy_path {
-                sentences.push(crate::placeholders::fill(
-                    state.t("startup.settings_kept"),
-                    &[("path", &path.display().to_string())],
-                ));
-            }
         }
         ConfigRead::Unreadable(message) => {
             sentences.push(state.t("startup.settings_unreadable").to_owned());
@@ -126,6 +120,19 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             can_use_defaults = true;
             details.push(message.as_str());
         }
+    }
+    // RFC-079 Amendment A2 (G3): whenever a copy was kept, say so --
+    // regardless of what `config_read` currently holds, not only while
+    // it is still `PartlyFellBack`. Review 358's own finding: once "Use
+    // default settings" succeeds, `config_read` resets to `AllRead` (D2's
+    // own write clears the fallback it was reporting), but the kept
+    // copy's path does not stop being real just because it is no longer
+    // the reason the banner is showing anything else.
+    if let Some(path) = &state.config_kept_copy_path {
+        sentences.push(crate::placeholders::fill(
+            state.t("startup.settings_kept"),
+            &[("path", &path.display().to_string())],
+        ));
     }
     // RFC-079 Amendment A1 (F2): case b (`Unreadable`) never writes until
     // Read again or Use default settings succeeds -- whatever is in
@@ -456,11 +463,23 @@ mod tests {
             .bounds()
             .y;
 
-        let read_again = state.t("startup.read_again");
-        let read_again_bounds = ui.find(read_again).expect("Read again").bounds();
-        let use_defaults = state.t("startup.use_defaults");
+        // RFC-079 Amendment A2 (G4): by id, not by the control's own
+        // label text -- Review 358 found the previous round's own
+        // `ui.find(text)` measures the *label*'s bounds, not the
+        // *button*'s (`make_control`'s id sits on the outer control,
+        // sized by `BUTTON_HEIGHT`/padding, well past the label alone),
+        // so the drawn box this test's own doc comment claims to use was
+        // never actually drawn around the real control.
+        let read_again_bounds = ui
+            .find(iced_test::selector::id(
+                crate::view::ids::startup_banner::read_again(),
+            ))
+            .expect("Read again")
+            .bounds();
         let use_defaults_bounds = ui
-            .find(use_defaults)
+            .find(iced_test::selector::id(
+                crate::view::ids::startup_banner::use_defaults(),
+            ))
             .expect("Use default settings")
             .bounds();
         // RFC-079 Amendment A1 (F6): the actions are drawn inside the
@@ -483,6 +502,91 @@ mod tests {
             ("Read again", read_again_bounds),
             ("Use default settings", use_defaults_bounds),
         ] {
+            assert!(
+                b.x >= 0.0 && b.x + b.width <= logical.width,
+                "{name} must lie wholly inside the window's width ({logical:?}): {b:?}"
+            );
+            assert!(
+                b.y >= 0.0 && b.y + b.height <= logical.height,
+                "{name} must lie wholly inside the window's height ({logical:?}): {b:?}"
+            );
+            assert!(
+                b.x >= banner_bounds.x
+                    && b.x + b.width <= banner_bounds.x + banner_bounds.width
+                    && b.y >= banner_bounds.y
+                    && b.y + b.height <= banner_bounds.y + banner_bounds.height,
+                "{name} ({b:?}) must lie wholly inside the banner's own box ({banner_bounds:?})"
+            );
+        }
+    }
+
+    /// RFC-079 Amendment A2 (G1): at 533x400 logical (800x600 at 150%),
+    /// in Japanese, case b with details closed, no control is ever
+    /// squeezed to zero width -- the actions row wraps instead of
+    /// shrinking a control, and dismiss sits in its own slot outside
+    /// that row entirely (G2), so it can never be squeezed by the
+    /// actions at all. Every control found **by id** (G4's own lesson: a
+    /// label's own bounds are not the button's). "Not squeezed" is
+    /// measured, not assumed: each control's width here must be at
+    /// least its own natural width, measured the same way at a window
+    /// wide enough that nothing wraps. On the baseline (`e6ba4e2`) `×`
+    /// measured zero width at this size (Review 358 G1's own finding).
+    #[test]
+    #[cfg_attr(
+        not(target_os = "linux"),
+        ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
+                  Linux CI runner -- the widths/heights this test measures would be some \
+                  other font's elsewhere"
+    )]
+    fn at_533x400_japanese_case_b_no_control_is_squeezed() {
+        let state = state_with(Locale::Ja, ConfigRead::Unreadable("boom".to_owned()));
+        assert!(!state.startup_banner_details_open);
+
+        let controls = [
+            (
+                "Show details",
+                crate::view::ids::startup_banner::show_details(),
+            ),
+            ("Read again", crate::view::ids::startup_banner::read_again()),
+            (
+                "Use default settings",
+                crate::view::ids::startup_banner::use_defaults(),
+            ),
+            ("x (dismiss)", crate::view::ids::startup_banner::dismiss()),
+        ];
+
+        // A window wide enough that nothing wraps -- each control's own
+        // natural width, the floor the narrow window below must never
+        // go under.
+        let mut wide =
+            crate::headless::simulator(super::view(&state).unwrap(), Size::new(2000.0, 400.0));
+        let natural_widths: Vec<f32> = controls
+            .iter()
+            .map(|(name, id)| {
+                wide.find(iced_test::selector::id(id.clone()))
+                    .unwrap_or_else(|_| panic!("{name} not found at the wide window"))
+                    .bounds()
+                    .width
+            })
+            .collect();
+
+        let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+        let mut ui = crate::headless::simulator(super::view(&state).unwrap(), logical);
+        let banner_bounds = ui
+            .find(iced_test::selector::id(knotra_ui::widget::BOXED_NOTICE_ID))
+            .expect("the banner's own boxed container")
+            .bounds();
+
+        for ((name, id), natural_width) in controls.iter().zip(natural_widths) {
+            let b = ui
+                .find(iced_test::selector::id(id.clone()))
+                .unwrap_or_else(|_| panic!("{name} not found at 533x400"))
+                .bounds();
+            assert!(
+                b.width >= natural_width,
+                "{name} must not be squeezed below its own natural width \
+                 ({natural_width}): {b:?}"
+            );
             assert!(
                 b.x >= 0.0 && b.x + b.width <= logical.width,
                 "{name} must lie wholly inside the window's width ({logical:?}): {b:?}"
