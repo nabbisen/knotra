@@ -821,3 +821,6 @@ ways.
   Decided by the owner on 2026-12-09 (from two choices, "Plain text (Recommended)" against
   "Outlined").
 - The handoff is `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons.md`.
+- **Implemented** (2026-12-11), through handoff Amendments A1 to A11; the last commit reviewed is
+  `b0b9167` (Review 370). The same handoff made the dashboard keep every control at its natural size,
+  and scroll the page below the shell bar as one when nothing else can give (A6 to A11).
