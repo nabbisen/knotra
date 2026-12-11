@@ -409,6 +409,12 @@ impl std::fmt::Display for ScrollMeasurement {
     }
 }
 
+/// `piece_height`'s own probe window height — tall enough that no real
+/// piece's natural height comes close to it, so a piece that measures
+/// this tall (or near it) was not measuring its own content at all (see
+/// `check_no_piece_fills_its_probe`, just below).
+const PROBE_HEIGHT: f32 = 6000.0;
+
 /// A piece's own natural height at a real width, through
 /// `crate::headless::simulator` — wrapped in a throwaway `container`
 /// only so the measurement has an `Id` of its own to read the bounds
@@ -420,11 +426,44 @@ fn piece_height(element: iced::Element<'_, crate::message::Message>, width: f32)
         .id(probe.clone())
         .width(iced::Length::Fixed(width))
         .into();
-    let mut ui = crate::headless::simulator(boxed, Size::new(width, 6000.0));
+    let mut ui = crate::headless::simulator(boxed, Size::new(width, PROBE_HEIGHT));
     ui.find(probe)
         .expect("a freshly-wrapped container is always findable by its own id")
         .bounds()
         .height
+}
+
+/// RFC-033 Amendment A10 §1 (Review 368 N1): a class guard, not a check
+/// for any one piece — every probe `measure_scroll_decision` takes goes
+/// through `piece_height`, above, at a fixed `PROBE_HEIGHT`-tall window.
+/// A piece that reports (within 0.5px of) that same height was not
+/// measuring its own content; it was measuring the probe window itself
+/// (N1's own empty-list blocks did exactly this, before Amendment A10's
+/// fix — probed with an unbounded height in production and this bounded-
+/// but-huge one here, a `Length::Fill` block just reports back whatever
+/// height it was offered). Checked generally, across every piece this
+/// function measures, so a different piece doing the same thing in the
+/// future is caught the same way, not only the one case already found.
+fn check_no_piece_fills_its_probe(m: &ScrollMeasurement) -> Vec<String> {
+    [
+        ("header", m.header),
+        ("banner", m.banner),
+        ("toolbar", m.toolbar),
+        ("selection_bar", m.selection_bar),
+        ("activity_strip", m.activity_strip),
+        ("status", m.status),
+        ("list_min", m.list_min),
+        ("combined", m.combined),
+    ]
+    .into_iter()
+    .filter(|(_, height)| *height + 0.5 >= PROBE_HEIGHT)
+    .map(|(name, height)| {
+        format!(
+            "{name} measured {height:.2}, as tall as its own {PROBE_HEIGHT:.0}px probe window \
+             — it was probably measuring that window, not its own content"
+        )
+    })
+    .collect()
 }
 
 /// RFC-033 Amendment A8 §2 rule 1, computed fresh for one `state` at one
@@ -597,6 +636,14 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                                  {}  ({measurement})",
                                 measurement.expected_scrolling
                             ));
+                        }
+
+                        // RFC-033 Amendment A10 §1 (Review 368 N1): at
+                        // this same matrix point, no piece the decision
+                        // above was computed from may itself have been
+                        // measured as tall as its own probe window.
+                        for failure in check_no_piece_fills_its_probe(&measurement) {
+                            mode_failures.push(format!("{context}: {failure}"));
                         }
 
                         // RFC-033 Amendment A9 §1 (Review 367 L1): not
@@ -975,4 +1022,182 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
             );
         }
     }
+}
+
+/// RFC-033 Amendment A10 §1 (Review 368 N1): three new pinned points,
+/// each found with this same instrument before being pinned here (the
+/// amendment's own requirement — none of these were guessed). Points 1
+/// and 2 cover the two emptying-scene cases the amendment names, both
+/// pinned "off" by the amendment's own prose; point 3's expected value
+/// was deliberately left open ("whatever the numbers say; paste them")
+/// — pinned here to exactly what this instrument measured against the
+/// fix, so a future regression is still caught even though no one
+/// predicted the number by hand.
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
+              CI runner (Task 108 A1 §4)"
+)]
+fn scrolling_mode_matches_the_a10_pinned_points() {
+    fn render_and_measure(
+        mut state: AppState,
+        physical: Size,
+        zoom: f32,
+    ) -> (bool, ScrollMeasurement) {
+        let logical = crate::headless::logical_size_at_zoom(physical, zoom);
+        state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
+        state.window_width = logical.width;
+        state.window_height = logical.height;
+        let measurement =
+            measure_scroll_decision(&state, state.width_mode, logical.width, logical.height);
+        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+        let observed_scrolling = ui.find(crate::view::ids::body::body_scroll()).is_ok();
+        (observed_scrolling, measurement)
+    }
+
+    fn check_off(label: &str, r: (bool, ScrollMeasurement), mismatches: &mut Vec<String>) {
+        let (observed, m) = r;
+        eprintln!("PINNED {label}: observed={observed} {m}");
+        if m.expected_scrolling || observed {
+            mismatches.push(format!(
+                "{label}: expected off, measured expected_scrolling={}, observed={observed} \
+                 ({m})",
+                m.expected_scrolling
+            ));
+        }
+    }
+
+    let mut mismatches: Vec<String> = Vec::new();
+
+    // Point 1: filter matches nothing, no selection mode, 1280x720 @100%,
+    // both languages.
+    for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        let mut state = dashboard_no_matches_scene();
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+        let r = render_and_measure(state, Size::new(1280.0, 720.0), 100.0);
+        check_off(
+            &format!("A10 point 1, no matches, 1280x720 @100%, locale={locale:?}"),
+            r,
+            &mut mismatches,
+        );
+    }
+
+    // Point 2: the same scene, in selection mode, with the one project
+    // selected and (by the filter) hidden, 1280x720 @100%.
+    {
+        let mut state = dashboard_no_matches_scene();
+        let project_id = state.workspace.as_ref().expect("built just above").projects[0]
+            .id
+            .clone();
+        state.selection.selected_ids.insert(project_id);
+        state.selection_mode = true;
+        let r = render_and_measure(state, Size::new(1280.0, 720.0), 100.0);
+        check_off(
+            "A10 point 2, no matches, selection mode, selected hidden, 1280x720 @100%",
+            r,
+            &mut mismatches,
+        );
+    }
+
+    // Point 3: filter matches nothing, 800x600 @150% (logical 533.33x400)
+    // — measured here as scrolling on, `combined` 435.00 over `available`
+    // 348.00; pinned to that, not to a value chosen in advance.
+    {
+        let label = "A10 point 3, no matches, 800x600 @150%";
+        let state = dashboard_no_matches_scene();
+        let (observed, m) = render_and_measure(state, Size::new(800.0, 600.0), 150.0);
+        eprintln!("PINNED {label}: observed={observed} {m}");
+        if !m.expected_scrolling || !observed {
+            mismatches.push(format!(
+                "{label}: expected on (as measured), measured expected_scrolling={}, \
+                 observed={observed} ({m})",
+                m.expected_scrolling
+            ));
+        }
+    }
+
+    assert!(
+        mismatches.is_empty(),
+        "{} of 3 A10 pinned points disagree with instrument measurement:\n{}",
+        mismatches.len(),
+        mismatches.join("\n")
+    );
+}
+
+/// RFC-033 Amendment A10 §2 (Review 368 N2): a real list-mode ->
+/// scrolling-mode crossing, found with this instrument across the
+/// handoff's own matrix (`no_control_is_drawn_smaller_than_its_natural_size`'s
+/// own two physical sizes and two zooms — 800x600/1280x720 physical,
+/// 100%/150% — a window below 800x600 physical is not reachable at all,
+/// the app's own minimum) — of the four, only 800x600 physical @150%
+/// zoom (logical 533.33x400) crosses: six-project Demo fixture names, no
+/// selection mode, typing `mobile-apx` one character at a time matches
+/// `mobile-app` down through the ninth character (`mobile-ap`) and
+/// matches nothing at the tenth (`mobile-apx`), flipping `has_rows` and,
+/// at this one window, the mode with it. Both pinned prefixes' numbers
+/// are asserted; the live capture (evidence, not this test) types the
+/// same sequence through `gui-session.sh`, in the same scene and window,
+/// and checks focus and text survive the crossing.
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
+              CI runner (Task 108 A1 §4)"
+)]
+fn scrolling_mode_crosses_mid_typing_at_a_pinned_point() {
+    use knotra_vcs::{Project, Workspace};
+
+    fn demo_fixture_scene() -> AppState {
+        let mut state = AppState::new(AppConfig::default());
+        let names = [
+            "api-gateway",
+            "billing-service",
+            "docs-site",
+            "mobile-app",
+            "shared-ui",
+            "web-frontend",
+        ];
+        let mut workspace = Workspace::new("Main");
+        workspace.projects = names.iter().map(|n| Project::new(*n, "/tmp")).collect();
+        state.all_workspaces = vec![workspace.clone()];
+        state.active_workspace_idx = 0;
+        state.workspace = Some(workspace);
+        state.load_phase = crate::state::LoadPhase::Ready;
+        state
+    }
+
+    let mut mismatches: Vec<String> = Vec::new();
+
+    for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        let mut state = demo_fixture_scene();
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+
+        for (prefix, expect_scrolling) in [("mobile-ap", false), ("mobile-apx", true)] {
+            state.filter.search_text = prefix.to_owned();
+            let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+            state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
+            state.window_width = logical.width;
+            state.window_height = logical.height;
+            let m =
+                measure_scroll_decision(&state, state.width_mode, logical.width, logical.height);
+            let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+            let observed = ui.find(crate::view::ids::body::body_scroll()).is_ok();
+            eprintln!("A10 crossing locale={locale:?} prefix={prefix:?}: observed={observed} {m}");
+            if m.expected_scrolling != expect_scrolling || observed != expect_scrolling {
+                mismatches.push(format!(
+                    "locale={locale:?} prefix={prefix:?}: expected {expect_scrolling}, \
+                     measured expected_scrolling={}, observed={observed} ({m})",
+                    m.expected_scrolling
+                ));
+            }
+        }
+    }
+
+    assert!(
+        mismatches.is_empty(),
+        "{} mismatch(es) at the A10 §2 crossing point:\n{}",
+        mismatches.len(),
+        mismatches.join("\n")
+    );
 }

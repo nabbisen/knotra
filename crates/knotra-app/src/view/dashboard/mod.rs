@@ -129,11 +129,16 @@ pub(crate) type Piece<'a> = Rc<dyn Fn() -> Element<'a, Message> + 'a>;
 /// number: with at least one real row, it is a bare `BUTTON_HEIGHT`-tall
 /// [`Space`] (a row's own fixed height, `row.rs`'s own
 /// `Length::Fixed(BUTTON_HEIGHT)`, needs no measuring); with none (the
-/// welcome, empty-workspace, or no-matches block), it is `list_content`
-/// itself, since Amendment A7 §2 says that block never shrinks below its
-/// own natural height at all — probing the real block, rather than a
-/// constant, is what keeps that promise correct for any locale or zoom
-/// without this module re-deriving its text layout by hand.
+/// welcome, empty-workspace, or no-matches block), it calls the exact
+/// same `view_body` as `list_content` does, since Amendment A7 §2 says
+/// that block never shrinks below its own natural height at all —
+/// probing the real block, rather than a constant, is what keeps that
+/// promise correct for any locale or zoom without this module re-deriving
+/// its text layout by hand. Unlike `list_content`, though, it calls
+/// `view_body` *without* the `Length::Fill` + center wrapper
+/// `list_content` adds for the real render (Amendment A10 §1, Review 368
+/// N1) — that wrapper, probed, reports an unbounded height; bare, it
+/// reports the block's own content height.
 pub(crate) struct Pieces<'a> {
     pub(crate) header: Piece<'a>,
     pub(crate) banner: Option<Piece<'a>>,
@@ -157,8 +162,6 @@ pub(crate) fn pieces(state: &AppState, mode: WidthMode) -> Pieces<'_> {
         piece
     });
 
-    let list_content: Piece<'_> = Rc::new(move || view_body(state, mode));
-
     // RFC-033 Amendment A7 §2: a real row's own minimum is its fixed
     // `BUTTON_HEIGHT`, not whatever the *whole* list's natural height
     // happens to be — probing `list_content` itself here would measure
@@ -166,6 +169,27 @@ pub(crate) fn pieces(state: &AppState, mode: WidthMode) -> Pieces<'_> {
     let has_rows = state.workspace.is_some()
         && !has_no_projects(state)
         && !state.dashboard_display().sections.is_empty();
+
+    // RFC-033 Amendment A10 §1 (Review 368 N1): with no rows, `view_body`
+    // draws one of the three empty blocks in `empty.rs` — each now its
+    // own natural (`Shrink`) height, with no self-centering (see that
+    // module's own doc comment for why). `list_content` (the real render)
+    // centers it in the real list area itself, here, the one place that
+    // now does — `list_min` (the one piece `measured_responsive` actually
+    // probes, in `view.rs`) calls the exact same `view_body(state, mode)`
+    // *without* that wrapper, so what it measures is the block's own
+    // content height, never a stretched one. Neither can drift from what
+    // the other draws/measures, since both call the same function.
+    let list_content: Piece<'_> = if has_rows {
+        Rc::new(move || view_body(state, mode))
+    } else {
+        Rc::new(move || {
+            container(view_body(state, mode))
+                .width(Length::Fill)
+                .center(Length::Fill)
+                .into()
+        })
+    };
     let list_min: Piece<'_> = if has_rows {
         Rc::new(|| {
             Space::new()
@@ -174,7 +198,7 @@ pub(crate) fn pieces(state: &AppState, mode: WidthMode) -> Pieces<'_> {
                 .into()
         })
     } else {
-        list_content.clone()
+        Rc::new(move || view_body(state, mode))
     };
 
     let status: Option<Piece<'_>> = state.status_bar.is_some().then(|| {
