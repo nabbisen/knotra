@@ -350,3 +350,22 @@ say "checking".
 - R10. D22's test, shown failing on one changed term.
 - R11. Before/after captures, settings A and B, of each screen D19–D21 changes, under the GUI
   rules and Task 142 §5's privacy rules.
+
+### A8 addendum (decided by the owner 2026-12-11): one empty result, and the ready-to-finish blocker
+
+Two choices that the handoff needed, both decided by the owner from two options each.
+
+- **No matches, said once** (Review 355 W6):
+  - The list says "No projects match the current filter." / 「現在のフィルターに一致するプロジェクトはありません。」,
+    **with no button**.
+  - The toolbar keeps its own Clear filters. It appears as soon as a filter is typed and does not
+    move.
+  - While nothing matches, the toolbar's **Select is hidden**: there is nothing to select. Its
+    reason, "No projects match this view.", goes with it.
+- **Saving a release point is blocked by an unfinished Git operation.** The message names the
+  state (D20):
+
+  | State | English | Japanese |
+  |---|---|---|
+  | Needs a choice | Needs a choice — resolve it first. | 選択が必要 — 先に解決してください。 |
+  | Ready to finish | Ready to finish — finish it in your own Git tool first. | 完了待ち — 先にお使いの Git ツールで完了させてください。 |
