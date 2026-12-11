@@ -371,3 +371,28 @@ Two choices that the handoff needed, both decided by the owner from two options 
   |---|---|---|
   | Needs a choice | Needs a choice: some files are not settled. Use Resolve on the dashboard. | 選択が必要：未解決のファイルがあります。ダッシュボードの「解決」で選んでください。 |
   | Ready to finish | Ready to finish: one step is left. Resolve on the dashboard shows how. | 完了待ち：最後の手順が残っています。ダッシュボードの「解決」で確認できます。 |
+
+### A8 addendum (decided by the owner 2026-12-12): "Uncommitted changes", not "Unsaved work"
+
+"Unsaved" reads as "not saved in my editor". A user who has saved every file is then told the wrong
+thing, and given the wrong remedy. It also collides with "Save release point". The exact word says
+what to do: commit.
+
+This replaces RFC-021's "Unsaved work" for `StatusColor::Dirty`, and D14's texts for `filter.dirty`
+and `detail.label_dirty`. "Commit" and "uncommitted" are now allowed in first-level texts; "unsaved"
+/ 「未保存」 is not used for a project's state anywhere.
+
+| Where | English | Japanese |
+|---|---|---|
+| The state's name: filter chip, project status | Uncommitted changes | 未コミットの変更 |
+| The count of changed tracked files, beside "New files" | Changed files | 変更したファイル |
+| Release blocker, Git | Uncommitted changes: the release point would not include them. Commit them first. | 未コミットの変更があります。このままではリリースポイントに含まれません。先にコミットしてください。 |
+| Release blocker, Jujutsu | Uncommitted changes: commit them first. | 未コミットの変更があります。先にコミットしてください。 |
+| Get latest safely, a project's note | Has uncommitted changes — only checks for updates by default. | 未コミットの変更あり — デフォルトでは更新の確認のみ |
+| Change work area, blocked | Commit or clear uncommitted changes first. | 先に未コミットの変更をコミットするか、片付けてください。 |
+| Change work area, caution | This project has uncommitted changes. Review them before changing work area. | このプロジェクトには未コミットの変更があります。作業エリアを変更する前に内容を確認してください。 |
+
+- 「未コミットの変更があります」 is used only where "Uncommitted changes:" opens the blocker. The
+  name everywhere else is 「未コミットの変更」 (the owner, 2026-12-12).
+- **Jujutsu has its own blocker text** because its release point is a bookmark on the working-copy
+  commit (`jj.rs`, `bookmark create -r @`), which does include those changes.
