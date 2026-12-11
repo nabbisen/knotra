@@ -40,6 +40,24 @@ use crate::{
 // block *without* that wrapper, so it measures the content's own natural
 // height, not a stretched one. Both pieces call the exact same function
 // here, so neither can drift from what the other draws/measures.
+//
+// RFC-033 Amendment A11 §1 (Review 369 P1): that external wrapper only
+// ever reaches what `view::dashboard::view_body` *returns* — true for
+// `view_without_workspace`/`empty_workspace` (both early returns, so the
+// wrapper's child is exactly one of these blocks), but `no_matches` is
+// instead one child pushed into `view_body`'s own content column, which
+// (built for a real, possibly left-aligned row list, RFC-071 D7) is what
+// `view_body` actually returns in the no-matches case too — leaving the
+// wrapper centring that whole column, not the narrower block inside it.
+// Fixed in `view_body` itself (not here): the no-matches case now carries
+// its own `Length::Fill` + `Alignment::Center` on that same content
+// column, so it centres correctly regardless of width mode, independent
+// of `pieces()`'s own (still present, still doing the *vertical* half)
+// wrapper. All four blocks below now share `ids::empty::block()` on
+// their own outer wrapper, purely so `squeeze_guard.rs` can read the
+// *whole block's* own bounds back — distinct from any one control inside
+// it, since a block is not always centred the same way its own button is
+// (A11 §2).
 
 pub(super) fn view_without_workspace(state: &AppState) -> Element<'_, Message> {
     placeholder(&state.theme.tokens, state.t("plain.status.checking"))
@@ -51,21 +69,24 @@ pub(super) fn empty_workspace(state: &AppState) -> Element<'_, Message> {
     // (RFC-071 D5's "one filled button per area"). RFC-075 stage 2 §3
     // (Review 298 inventory §2d): now reachable by Tab, where it was not
     // before.
-    column![
-        text(state.t("plain.empty.welcome_title"))
-            .size(snora::design::style::text::heading_size(tokens)),
-        text(state.t("plain.empty.welcome_body"))
-            .size(snora::design::style::text::body_size(tokens))
-            .line_height(snora::design::style::text::body_line_height(tokens)),
-        primary_control(
-            tokens,
-            state.t("plain.empty.add_first"),
-            Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
-            ids::empty::add_first_project(),
-        ),
-    ]
-    .spacing(14)
-    .align_x(Alignment::Center)
+    container(
+        column![
+            text(state.t("plain.empty.welcome_title"))
+                .size(snora::design::style::text::heading_size(tokens)),
+            text(state.t("plain.empty.welcome_body"))
+                .size(snora::design::style::text::body_size(tokens))
+                .line_height(snora::design::style::text::body_line_height(tokens)),
+            primary_control(
+                tokens,
+                state.t("plain.empty.add_first"),
+                Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
+                ids::empty::add_first_project(),
+            ),
+        ]
+        .spacing(14)
+        .align_x(Alignment::Center),
+    )
+    .id(ids::empty::block())
     .into()
 }
 
@@ -76,17 +97,21 @@ pub(super) fn no_matches(state: &AppState) -> Element<'_, Message> {
     // action. RFC-075 stage 2 §3 (Review 298 inventory §2d): now reachable
     // by Tab, with its own id distinct from the toolbar's own Clear
     // filters (`view::ids::empty::clear_filters`).
-    column![
-        text(state.t("plain.empty.no_match")).size(snora::design::style::text::title_size(tokens)),
-        secondary_control(
-            tokens,
-            state.t("dashboard.clear_filters"),
-            Message::Filter(FilterMessage::AllFiltersCleared),
-            ids::empty::clear_filters(),
-        ),
-    ]
-    .spacing(10)
-    .align_x(Alignment::Center)
+    container(
+        column![
+            text(state.t("plain.empty.no_match"))
+                .size(snora::design::style::text::title_size(tokens)),
+            secondary_control(
+                tokens,
+                state.t("dashboard.clear_filters"),
+                Message::Filter(FilterMessage::AllFiltersCleared),
+                ids::empty::clear_filters(),
+            ),
+        ]
+        .spacing(10)
+        .align_x(Alignment::Center),
+    )
+    .id(ids::empty::block())
     .into()
 }
 
@@ -96,5 +121,6 @@ fn placeholder<'a>(tokens: &Tokens, message: &'a str) -> Element<'a, Message> {
             .size(snora::design::style::text::body_size(tokens))
             .line_height(snora::design::style::text::body_line_height(tokens)),
     )
+    .id(ids::empty::block())
     .into()
 }

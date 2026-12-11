@@ -273,13 +273,47 @@ fn view_body(state: &AppState, mode: WidthMode) -> Element<'_, Message> {
         LoadPhase::Ready => {}
     }
 
-    if display.sections.is_empty() {
+    // RFC-033 Amendment A11 §1 (Review 369 P1): kept separate from
+    // `display.sections.is_empty()` itself below, since this also decides
+    // which return path the no-matches case takes — see the comment on
+    // `content_column`'s own early return for why.
+    let no_matches_case = display.sections.is_empty();
+    if no_matches_case {
         content.push(no_matches(state));
     } else {
         for section in display.sections {
             content.push(view_section(state, section, mode));
         }
     }
+    // RFC-033 Amendment A11 §1/§2 (Review 369 P1): the no-matches block is
+    // an empty state, not a row list — like the other three empty blocks
+    // (`view_without_workspace`/`empty_workspace`, returned directly
+    // above, before `mode` ever matters), it is centred in the *full*
+    // available width, not left-aligned inside a `WIDE_CONTENT_WIDTH`-
+    // wide sub-column the way `WidthMode::Wide`'s own branch below draws
+    // a real row list (RFC-071 D7 — correct for rows, wrong for a single
+    // centred message). Returned here, before that branch and *without*
+    // `content_column`'s own padding just below (the real row list's own
+    // `top: 4.0, bottom: 16.0` is deliberately asymmetric, RFC-071 D8 —
+    // centring a padded box that asymmetrically would leave the block
+    // itself a few pixels off true centre, same wrong-by-a-constant shape
+    // as A11 §2's own vertical check first caught it by), with its own
+    // `.align_x(Center)` so the block centres correctly even when the
+    // "checking" status text above it (this same `content`, built above)
+    // also makes this column's own resolved width `Fill` — a `Shrink`
+    // sibling in a `Fill`-resolved column does not centre itself without
+    // this. `pieces()`'s own wrapper around this whole function's return
+    // (`list_content`, in `dashboard/mod.rs`) still does the *vertical*
+    // centring, same as the other three blocks; this is the one axis it
+    // cannot reach past `WidthMode::Wide`'s own fixed-width branch.
+    if no_matches_case {
+        return column(content)
+            .spacing(state.theme.tokens.spacing.lg)
+            .width(Length::Fill)
+            .align_x(Alignment::Center)
+            .into();
+    }
+
     // RFC-071 D8: the gap above a group header (between one section and
     // the next) is `tokens.spacing.lg` — "section spacing" by the scale's
     // own naming — deliberately larger than the gap between a header and

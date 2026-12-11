@@ -200,6 +200,23 @@ fn dashboard_no_matches_scene() -> AppState {
     state
 }
 
+/// RFC-033 Amendment A11 §2 (Review 369 P1): a workspace with zero
+/// projects — `empty_workspace`'s own reachable cause, the second of the
+/// four empty blocks `check_empty_block_position` exercises (the first,
+/// `dashboard_no_matches_scene` above, is `no_matches`'s own cause).
+fn dashboard_empty_workspace_scene() -> AppState {
+    use knotra_vcs::Workspace;
+
+    let mut state = AppState::new(AppConfig::default());
+    let workspace = Workspace::new("Main");
+    state.all_workspaces = vec![workspace.clone()];
+    state.active_workspace_idx = 0;
+    state.workspace = Some(workspace);
+    state.load_phase = crate::state::LoadPhase::Ready;
+
+    state
+}
+
 /// RFC-033 Amendment A8 §2's fourth pinned point: selection mode with
 /// nothing to report — one project, visible, fetchable, with an
 /// upstream, selected alone — so the selection bar draws only its
@@ -292,6 +309,11 @@ fn scenes() -> Vec<Scene> {
             name: "dashboard, filter applied, no matches".to_owned(),
             build: Box::new(dashboard_no_matches_scene),
             ids: vec![ids::toolbar::search(), ids::empty::clear_filters()],
+        },
+        Scene {
+            name: "dashboard, workspace with no projects".to_owned(),
+            build: Box::new(dashboard_empty_workspace_scene),
+            ids: vec![ids::empty::add_first_project()],
         },
         Scene {
             name: "dashboard selection mode, no reasons, no strip".to_owned(),
@@ -669,6 +691,76 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                                     "{context}: not scrolling, but list_scroll was not found \
                                      at all"
                                 )),
+                            }
+                        }
+
+                        // RFC-033 Amendment A11 §2 (Review 369 P1): any
+                        // empty block drawn at this point must have its
+                        // button (`add_first_project`/`clear_filters`;
+                        // the welcome/placeholder block has no button of
+                        // its own and is simply not found below)
+                        // horizontally centred in the full window width,
+                        // in either mode — checked by the button's own
+                        // id alone, independent of whether the block's
+                        // own `ids::empty::block()` wrapper (added by
+                        // this same amendment, so a check against an
+                        // *older* commit's code, which never sets that
+                        // id, must still be able to run this half) is
+                        // found at all.
+                        for button_id in [
+                            crate::view::ids::empty::add_first_project(),
+                            crate::view::ids::empty::clear_filters(),
+                        ] {
+                            let Ok(target) = ui.find(button_id.clone()) else {
+                                continue;
+                            };
+                            let b = target.bounds();
+                            let button_center_x = b.x + b.width / 2.0;
+                            let window_center_x = logical.width / 2.0;
+                            if (button_center_x - window_center_x).abs() > 0.5 {
+                                mode_failures.push(format!(
+                                    "{context}: empty block's button {button_id:?} centre x \
+                                     {button_center_x:.2} is not the window's own centre x \
+                                     {window_center_x:.2} (bounds {b:?})"
+                                ));
+                            }
+                        }
+
+                        // Not scrolling, the *block itself* (not just its
+                        // button — the text above the button is not
+                        // necessarily the same width) must also be
+                        // vertically centred in the list's own area
+                        // (`list_scroll`'s own rendered bounds).
+                        // Scrolling, the block must lie wholly inside the
+                        // scrollable's own content width (never drawn
+                        // outside it horizontally). Both need the block's
+                        // own `ids::empty::block()` wrapper to find the
+                        // whole block, not only its button.
+                        if let Ok(block) = ui.find(crate::view::ids::empty::block()) {
+                            let block_bounds = block.bounds();
+
+                            if scrolling {
+                                if block_bounds.x < -0.5
+                                    || block_bounds.x + block_bounds.width > logical.width + 0.5
+                                {
+                                    mode_failures.push(format!(
+                                        "{context}: empty block bounds {block_bounds:?} lie \
+                                         outside the scrollable's own content width 0..{:.2}",
+                                        logical.width
+                                    ));
+                                }
+                            } else if let Ok(list) = ui.find(crate::view::ids::body::list_scroll())
+                            {
+                                let list_bounds = list.bounds();
+                                let block_center_y = block_bounds.y + block_bounds.height / 2.0;
+                                let list_center_y = list_bounds.y + list_bounds.height / 2.0;
+                                if (block_center_y - list_center_y).abs() > 0.5 {
+                                    mode_failures.push(format!(
+                                        "{context}: empty block centre y {block_center_y:.2} \
+                                         is not list_scroll's own centre y {list_center_y:.2} \
+                                         (block {block_bounds:?}, list_scroll {list_bounds:?})"
+                                    ));
+                                }
                             }
                         }
                     }
