@@ -449,12 +449,9 @@ mod tests {
         });
 
         let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
-        state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
+        crate::headless::resize(&mut state, logical);
 
-        let mut ui = crate::headless::simulator(
-            crate::view::dashboard::view(&state, state.width_mode),
-            logical,
-        );
+        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
 
         let heading = format!("{} (1)", state.t("tier.needs_attention"));
         let heading_top = ui

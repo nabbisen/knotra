@@ -1537,7 +1537,7 @@ mod tests {
             ParagraphCase {
                 name: "Dashboard: empty-workspace welcome",
                 setup: |state| state.workspace = Some(Workspace::new("Empty")),
-                render: |state| view::dashboard::view(state, WidthMode::Standard),
+                render: |state| view::app_view(state),
                 content: |state| state.t("plain.empty.welcome_body").to_owned(),
             },
             ParagraphCase {
@@ -1906,7 +1906,13 @@ mod tests {
                         Size::new(width, 900.0),
                         zoom_percent,
                     );
-                    state.window_width = logical.width;
+                    // RFC-033 Amendment A9 §3 (Review 367 L6): reach this
+                    // width the way the app does, through `app::update`'s
+                    // own resize handler, so `width_mode` follows it —
+                    // never set by hand (as the removed `dashboard::view`
+                    // caller below used to, hard-coding `WidthMode::
+                    // Standard` at every size).
+                    crate::headless::resize(&mut state, logical);
 
                     let content = (case.content)(&state);
                     let context = format!("{}: zoom={zoom_percent}% width={width}", case.name);

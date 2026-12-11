@@ -70,6 +70,25 @@ where
     iced_test::Simulator::with_size(settings, logical_size, element)
 }
 
+/// RFC-033 Amendment A9 §3 (Review 367 L6): reaches a given logical window
+/// size the way the real app does — `app::update`'s own `Message::
+/// WindowResized` handler, which sets `width_mode` and `window_width`/
+/// `window_height` together on one line (`app.rs`'s own
+/// `window_resized_keeps_window_width_and_width_mode_paired` test already
+/// guards that pairing) — rather than a caller setting `width_mode` by
+/// hand, which could silently disagree with a window size no real
+/// sequence of messages would ever pair with it.
+#[cfg(test)]
+pub(crate) fn resize(state: &mut crate::state::AppState, logical_size: iced_test::core::Size) {
+    let _ = crate::app::update(
+        state,
+        crate::message::Message::WindowResized(iced::Size::new(
+            logical_size.width,
+            logical_size.height,
+        )),
+    );
+}
+
 /// A real window's *logical* area at `zoom_percent`, derived from its
 /// *physical* size — the same arithmetic `main.rs`'s own
 /// `.scale_factor(|state| zoom_percent / 100)` hook applies, and the same

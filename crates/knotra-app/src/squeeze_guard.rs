@@ -361,6 +361,16 @@ fn natural_sizes(scene: &Scene, locale: knotra_ui::i18n::Locale) -> HashMap<Id, 
 /// `crate::headless::simulator` — the project's own known-good harness,
 /// not the production widget's own internal probing code — so a bug
 /// shared between the two could not silently agree with itself.
+///
+/// RFC-033 Amendment A9 §1 (Review 367 L1): `fixed_sum` is a plain sum of
+/// the pieces' own natural heights, kept only for the `Display` line below
+/// — it is *not* what `expected_scrolling` is computed from, because the
+/// real column puts `dashboard::BODY_SPACING` between every child and a
+/// plain sum leaves that out. `combined` is the real decision input: the
+/// fixed pieces and the list's own minimum, laid out as one probe column
+/// with that same named spacing constant, then measured as a whole — the
+/// amendment's own "preferred" method, so nothing drawn is left out of the
+/// sum by construction rather than by a hand-added `spacing × (n − 1)`.
 struct ScrollMeasurement {
     shell: f32,
     header: f32,
@@ -372,6 +382,7 @@ struct ScrollMeasurement {
     list_min: f32,
     available: f32,
     fixed_sum: f32,
+    combined: f32,
     expected_scrolling: bool,
 }
 
@@ -380,8 +391,8 @@ impl std::fmt::Display for ScrollMeasurement {
         write!(
             f,
             "shell={:.2} header={:.2} banner={:.2} toolbar={:.2} selection_bar={:.2} \
-             activity_strip={:.2} status={:.2} list_min={:.2} fixed_sum={:.2} available={:.2} \
-             expected_scrolling={}",
+             activity_strip={:.2} status={:.2} list_min={:.2} fixed_sum={:.2} combined={:.2} \
+             available={:.2} expected_scrolling={}",
             self.shell,
             self.header,
             self.banner,
@@ -391,6 +402,7 @@ impl std::fmt::Display for ScrollMeasurement {
             self.status,
             self.list_min,
             self.fixed_sum,
+            self.combined,
             self.available,
             self.expected_scrolling
         )
@@ -453,7 +465,40 @@ fn measure_scroll_decision(
     let shell = piece_height(crate::view::shell::view(state), window_width);
 
     let available = window_height - shell;
+    // Kept only for the `Display` line — not what `expected_scrolling` is
+    // computed from. See the struct's own doc comment (Review 367 L1).
     let fixed_sum = header + banner + toolbar + selection_bar + activity_strip + status;
+
+    // RFC-033 Amendment A9 §1: one probe column, the list's minimum plus
+    // every fixed piece, built with `dashboard::BODY_SPACING` — the same
+    // named constant `view.rs::app_view`'s own real column uses — then
+    // measured as a whole. Rebuilding each piece here (rather than
+    // reusing the ones already measured individually above) costs
+    // nothing but a second render and keeps this probe a real,
+    // independently-laid-out column rather than a borrowed `Element`.
+    let mut probe_children: Vec<iced::Element<'_, crate::message::Message>> =
+        vec![(p.list_min)(), (p.header)()];
+    if let Some(piece) = &p.banner {
+        probe_children.push(piece());
+    }
+    if let Some(piece) = &p.toolbar {
+        probe_children.push(piece());
+    }
+    if let Some(el) = crate::view::selection_bar::view(state, mode) {
+        probe_children.push(el);
+    }
+    if let Some(el) = crate::view::activity_strip::view(state) {
+        probe_children.push(el);
+    }
+    if let Some(piece) = &p.status {
+        probe_children.push(piece());
+    }
+    let combined = piece_height(
+        iced::widget::column(probe_children)
+            .spacing(crate::view::dashboard::BODY_SPACING)
+            .into(),
+        window_width,
+    );
 
     ScrollMeasurement {
         shell,
@@ -466,7 +511,8 @@ fn measure_scroll_decision(
         list_min,
         available,
         fixed_sum,
-        expected_scrolling: fixed_sum + list_min > available,
+        combined,
+        expected_scrolling: combined > available,
     }
 }
 
@@ -515,7 +561,21 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
 
                     let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
 
-                    let scrolling = ui.find(crate::view::ids::body::body_scroll()).is_ok();
+                    let has_list_scroll = ui.find(crate::view::ids::body::list_scroll()).is_ok();
+                    let has_body_scroll = ui.find(crate::view::ids::body::body_scroll()).is_ok();
+                    let scrolling = has_body_scroll;
+
+                    // RFC-033 Amendment A9 §2 (Review 367 L2): exactly one
+                    // of the body's two mutually-exclusive scrollables
+                    // exists at a time — on every screen, not only the
+                    // dashboard, since `ids::body` never applies outside
+                    // it either way and this is cheap to check everywhere.
+                    if has_list_scroll == has_body_scroll {
+                        mode_failures.push(format!(
+                            "{context}: list_scroll present={has_list_scroll} body_scroll \
+                             present={has_body_scroll} — exactly one must exist"
+                        ));
+                    }
 
                     // RFC-033 Amendment A8 §2 rule 1: the dashboard body's
                     // scrolling mode must be on if and only if the real
@@ -537,6 +597,32 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                                  {}  ({measurement})",
                                 measurement.expected_scrolling
                             ));
+                        }
+
+                        // RFC-033 Amendment A9 §1 (Review 367 L1): not
+                        // scrolling must mean the list kept at least its
+                        // own minimum — read from the real, rendered
+                        // `list_scroll` here, never recomputed, so a
+                        // formula that agrees with itself on both sides
+                        // cannot hide a real squeeze (A7 §2 rule 2).
+                        if !scrolling {
+                            match ui.find(crate::view::ids::body::list_scroll()) {
+                                Ok(target) => {
+                                    let height = target.bounds().height;
+                                    if height + 0.5 < measurement.list_min {
+                                        mode_failures.push(format!(
+                                            "{context}: not scrolling, but list_scroll's \
+                                             rendered height {height:.2} is below its own \
+                                             minimum {:.2} ({measurement})",
+                                            measurement.list_min
+                                        ));
+                                    }
+                                }
+                                Err(_) => mode_failures.push(format!(
+                                    "{context}: not scrolling, but list_scroll was not found \
+                                     at all"
+                                )),
+                            }
                         }
                     }
 
@@ -637,11 +723,19 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
               CI runner (Task 108 A1 §4)"
 )]
 fn scrolling_mode_matches_the_four_pinned_points() {
-    fn render_and_measure(
-        mut state: AppState,
-        physical: Size,
-        zoom: f32,
-    ) -> (bool, ScrollMeasurement, Size) {
+    /// `list_scroll_height` is `Some` only when `list_scroll` was found —
+    /// RFC-033 Amendment A9 §1/§2 (Review 367 L1/L2): every call site
+    /// below checks it, rather than only the four points the handoff's
+    /// own prose names, since the instrument is already in hand here.
+    struct Rendered {
+        observed_scrolling: bool,
+        has_list_scroll: bool,
+        list_scroll_height: Option<f32>,
+        measurement: ScrollMeasurement,
+        logical: Size,
+    }
+
+    fn render_and_measure(mut state: AppState, physical: Size, zoom: f32) -> Rendered {
         let logical = crate::headless::logical_size_at_zoom(physical, zoom);
         state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
         state.window_width = logical.width;
@@ -649,8 +743,41 @@ fn scrolling_mode_matches_the_four_pinned_points() {
         let measurement =
             measure_scroll_decision(&state, state.width_mode, logical.width, logical.height);
         let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
-        let observed = ui.find(crate::view::ids::body::body_scroll()).is_ok();
-        (observed, measurement, logical)
+        let observed_scrolling = ui.find(crate::view::ids::body::body_scroll()).is_ok();
+        let list_scroll = ui.find(crate::view::ids::body::list_scroll()).ok();
+        Rendered {
+            observed_scrolling,
+            has_list_scroll: list_scroll.is_some(),
+            list_scroll_height: list_scroll.map(|t| t.bounds().height),
+            measurement,
+            logical,
+        }
+    }
+
+    /// RFC-033 Amendment A9 §1/§2, checked at every pinned point: exactly
+    /// one of `list_scroll`/`body_scroll` exists, and when not scrolling,
+    /// `list_scroll`'s own rendered height is at least the list's minimum.
+    fn check_shape(label: &str, r: &Rendered, mismatches: &mut Vec<String>) {
+        if r.has_list_scroll == r.observed_scrolling {
+            mismatches.push(format!(
+                "{label}: list_scroll present={} body_scroll present={} — exactly one must \
+                 exist",
+                r.has_list_scroll, r.observed_scrolling
+            ));
+        }
+        if !r.observed_scrolling {
+            match r.list_scroll_height {
+                Some(height) if height + 0.5 >= r.measurement.list_min => {}
+                Some(height) => mismatches.push(format!(
+                    "{label}: not scrolling, but list_scroll's rendered height {height:.2} is \
+                     below its own minimum {:.2}",
+                    r.measurement.list_min
+                )),
+                None => mismatches.push(format!(
+                    "{label}: not scrolling, but list_scroll was not found at all"
+                )),
+            }
+        }
     }
 
     let mut mismatches: Vec<String> = Vec::new();
@@ -669,16 +796,19 @@ fn scrolling_mode_matches_the_four_pinned_points() {
             150.0_f32,
         ),
     ] {
-        let (observed, measurement, logical) =
-            render_and_measure(dashboard_selection_scene(), physical, zoom);
-        eprintln!("PINNED {label}: logical={logical:?} observed={observed} {measurement}");
-        if !measurement.expected_scrolling || !observed {
+        let r = render_and_measure(dashboard_selection_scene(), physical, zoom);
+        eprintln!(
+            "PINNED {label}: logical={:?} observed={} {}",
+            r.logical, r.observed_scrolling, r.measurement
+        );
+        if !r.measurement.expected_scrolling || !r.observed_scrolling {
             mismatches.push(format!(
-                "{label}: expected on, measured expected_scrolling={}, observed={observed} \
-                 ({measurement})",
-                measurement.expected_scrolling
+                "{label}: expected on, measured expected_scrolling={}, observed={} \
+                 ({})",
+                r.measurement.expected_scrolling, r.observed_scrolling, r.measurement
             ));
         }
+        check_shape(label, &r, &mut mismatches);
     }
 
     // Point 3: the full selection-bar scene, 1280×720 @100%, both
@@ -686,54 +816,61 @@ fn scrolling_mode_matches_the_four_pinned_points() {
     for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         let mut state = dashboard_selection_scene();
         state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-        let (observed, measurement, logical) =
-            render_and_measure(state, Size::new(1280.0, 720.0), 100.0);
+        let label = format!("full selection bar, 1280x720 @100% locale={locale:?}");
+        let r = render_and_measure(state, Size::new(1280.0, 720.0), 100.0);
         eprintln!(
-            "PINNED full selection bar, 1280x720 @100% locale={locale:?}: logical={logical:?} \
-             observed={observed} {measurement}"
+            "PINNED {label}: logical={:?} observed={} {}",
+            r.logical, r.observed_scrolling, r.measurement
         );
-        if measurement.expected_scrolling || observed {
+        if r.measurement.expected_scrolling || r.observed_scrolling {
             mismatches.push(format!(
-                "full selection bar, 1280x720 @100% locale={locale:?}: expected off, measured \
-                 expected_scrolling={}, observed={observed} ({measurement})",
-                measurement.expected_scrolling
+                "{label}: expected off, measured expected_scrolling={}, observed={} ({})",
+                r.measurement.expected_scrolling, r.observed_scrolling, r.measurement
             ));
         }
+        check_shape(&label, &r, &mut mismatches);
     }
 
     // Point 4: selection mode, no selection-bar reasons, no strip,
     // 853×480 — pinned "off", with the list keeping at least its one
     // real row as a Tab stop.
     {
+        let label = "no reasons, no strip, 853x480";
         let (mut state, project_id) = dashboard_selection_no_reasons_scene_with_id();
         let logical = crate::headless::logical_size_at_zoom(Size::new(1280.0, 720.0), 150.0);
         state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
         state.window_width = logical.width;
         state.window_height = logical.height;
-
         let measurement =
             measure_scroll_decision(&state, state.width_mode, logical.width, logical.height);
         let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
-        let observed = ui.find(crate::view::ids::body::body_scroll()).is_ok();
+        let observed_scrolling = ui.find(crate::view::ids::body::body_scroll()).is_ok();
+        let list_scroll = ui.find(crate::view::ids::body::list_scroll()).ok();
+        let r = Rendered {
+            observed_scrolling,
+            has_list_scroll: list_scroll.is_some(),
+            list_scroll_height: list_scroll.map(|t| t.bounds().height),
+            measurement,
+            logical,
+        };
 
         eprintln!(
-            "PINNED no reasons, no strip, 853x480: logical={logical:?} observed={observed} \
-             {measurement}"
+            "PINNED {label}: logical={:?} observed={} {}",
+            r.logical, r.observed_scrolling, r.measurement
         );
-        if measurement.expected_scrolling || observed {
+        if r.measurement.expected_scrolling || r.observed_scrolling {
             mismatches.push(format!(
-                "no reasons, no strip, 853x480: expected off, measured expected_scrolling={}, \
-                 observed={observed} ({measurement})",
-                measurement.expected_scrolling
+                "{label}: expected off, measured expected_scrolling={}, observed={} ({})",
+                r.measurement.expected_scrolling, r.observed_scrolling, r.measurement
             ));
         }
+        check_shape(label, &r, &mut mismatches);
 
         if ui.find(crate::view::ids::row::name(&project_id)).is_err() {
-            mismatches.push(
-                "no reasons, no strip, 853x480: the list's one real row is not a Tab stop — \
-                 Amendment A8 §2's own 'keeping at least one row' did not hold"
-                    .to_owned(),
-            );
+            mismatches.push(format!(
+                "{label}: the list's one real row is not a Tab stop — Amendment A8 §2's own \
+                 'keeping at least one row' did not hold"
+            ));
         }
     }
 
@@ -766,13 +903,36 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
     };
     // `window_height` only feeds `available`/`expected_scrolling` below —
     // every other field is height-independent, so any placeholder works
-    // here; the threshold is derived from `shell`/`fixed_sum`/`list_min`
-    // directly, not from this call's own `expected_scrolling`.
+    // here; the threshold is derived from `shell`/`combined` directly,
+    // not from this call's own `expected_scrolling`.
+    //
+    // RFC-033 Amendment A9 §1 (Review 367 L1, L3): `m.combined` already
+    // counts the real column's own spacing (`measure_scroll_decision`'s
+    // own probe column) — `m.fixed_sum + m.list_min` alone, this test's
+    // own prior formula, left it out, by the same amount production's
+    // decision did, so the two self-consistently agreed on a threshold
+    // 16px too low to tell this amendment's own 15px point apart (below).
     let m = measure_scroll_decision(&probe_state, mode, width, 10_000.0);
-    let threshold_height = m.shell + m.fixed_sum + m.list_min;
+    let threshold_height = m.shell + m.combined;
     eprintln!("TRANSITION width={width} threshold_height={threshold_height} ({m})");
 
-    for &(delta, expect) in &[(-2.0_f32, true), (2.0_f32, false)] {
+    // RFC-033 Amendment A9 §1: `threshold_height` above is already the
+    // *corrected* threshold — the one that counts `dashboard::BODY_SPACING
+    // * (children - 1)` (4px × 4 gaps = 16px for this scene). `1114527`'s
+    // own uncorrected formula (`m.fixed_sum + m.list_min`, no gaps) sits
+    // exactly 16px below it — so a window 15px below *this* threshold is
+    // still 1px short of that uncorrected one: on `1114527`'s own
+    // production code, such a window reads "fits" (not scrolling) while
+    // the list is still squeezed below its own minimum — "today's gap
+    // band" Review 367 L1 found. -2px (inside the same band) was already
+    // checked; -15px checks the band's far edge, 1px short of safe on the
+    // unfixed code.
+    for &(delta, expect) in &[
+        (-15.0_f32, true),
+        (-2.0_f32, true),
+        (1.0_f32, false),
+        (2.0_f32, false),
+    ] {
         let height = threshold_height + delta;
         let mut state = dashboard_selection_scene();
         state.width_mode = mode;
@@ -780,12 +940,39 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
         state.window_height = height;
         let logical = Size::new(width, height);
         let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
-        let observed = ui.find(crate::view::ids::body::body_scroll()).is_ok();
-        eprintln!("TRANSITION height={height:.2} (threshold{delta:+.1}) observed={observed}");
-        assert_eq!(
-            observed, expect,
-            "at width={width}, height={height:.2} (the measured threshold {threshold_height:.2} \
-             {delta:+.1}px), scrolling mode should be {expect}"
+        let observed_scrolling = ui.find(crate::view::ids::body::body_scroll()).is_ok();
+        let list_scroll = ui.find(crate::view::ids::body::list_scroll()).ok();
+        let has_list_scroll = list_scroll.is_some();
+        eprintln!(
+            "TRANSITION height={height:.2} (threshold{delta:+.1}) observed={observed_scrolling}"
         );
+        assert_eq!(
+            observed_scrolling, expect,
+            "at width={width}, height={height:.2} (the measured threshold \
+             {threshold_height:.2} {delta:+.1}px), scrolling mode should be {expect}"
+        );
+
+        // RFC-033 Amendment A9 §2 (Review 367 L2): exactly one of the two
+        // scrollables, at every point on this transition, not only the
+        // two pinned ends.
+        assert_ne!(
+            has_list_scroll, observed_scrolling,
+            "at height={height:.2} (threshold{delta:+.1}), list_scroll present={has_list_scroll} \
+             and body_scroll present={observed_scrolling} — exactly one must exist"
+        );
+
+        // RFC-033 Amendment A9 §1 (Review 367 L1): not scrolling must
+        // mean the list kept at least its own minimum, read from the
+        // real rendered `list_scroll` — the defect this amendment fixes
+        // showed up exactly here, at the 15px point, on `1114527`.
+        if !observed_scrolling {
+            let list_scroll_height = list_scroll.expect("checked present above").bounds().height;
+            assert!(
+                list_scroll_height + 0.5 >= m.list_min,
+                "at height={height:.2} (threshold{delta:+.1}), not scrolling, but list_scroll's \
+                 rendered height {list_scroll_height:.2} is below its own minimum {:.2}",
+                m.list_min
+            );
+        }
     }
 }

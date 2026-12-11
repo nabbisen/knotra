@@ -72,11 +72,10 @@ mod tests {
     fn simulator_renders_the_dashboard_and_clicks_select() {
         let mut state = make_state();
         install_one_project(&mut state);
+        let size = Size::new(1024.0, 768.0);
+        crate::headless::resize(&mut state, size);
 
-        let mut ui = crate::headless::simulator(
-            crate::view::dashboard::view(&state, state.width_mode),
-            Size::new(1024.0, 768.0),
-        );
+        let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
 
         ui.click("Select")
             .expect("the Select button must be found and clickable");
@@ -98,7 +97,7 @@ mod tests {
 
     /// Opens "Remove project" (`Layer::RemoveProject`, driven by
     /// `confirm_remove_dialog`) over the full `app_view` — the dialog lives
-    /// in `AppLayout`'s dialog slot, not inside `dashboard::view` alone —
+    /// in `AppLayout`'s dialog slot, not inside the dashboard body alone —
     /// and taps Escape.
     ///
     /// **Task 107 (snora 0.57):** `AppLayout`'s `on_close_modals` captures
@@ -150,10 +149,9 @@ mod tests {
     fn find_gives_widget_bounds() {
         let mut state = make_state();
         install_one_project(&mut state);
-        let mut ui = crate::headless::simulator(
-            crate::view::dashboard::view(&state, state.width_mode),
-            Size::new(1024.0, 768.0),
-        );
+        let size = Size::new(1024.0, 768.0);
+        crate::headless::resize(&mut state, size);
+        let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
 
         let label = ui.find("Select").expect("label must be found");
         let label_bounds = label.bounds();
@@ -183,10 +181,8 @@ mod tests {
         install_one_project(&mut state);
 
         for size in [Size::new(800.0, 600.0), Size::new(1280.0, 720.0)] {
-            let mut ui = crate::headless::simulator(
-                crate::view::dashboard::view(&state, state.width_mode),
-                size,
-            );
+            crate::headless::resize(&mut state, size);
+            let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
             ui.find("Select")
                 .unwrap_or_else(|e| panic!("Select must render at {size:?}: {e}"));
         }
@@ -231,10 +227,9 @@ mod tests {
     #[test]
     fn varies_theme() {
         fn chip_background_pixel(state: &mut AppState, base: &iced::Theme) -> [u8; 4] {
-            let mut ui = crate::headless::simulator(
-                crate::view::dashboard::view(state, state.width_mode),
-                Size::new(1024.0, 768.0),
-            );
+            let size = Size::new(1024.0, 768.0);
+            crate::headless::resize(state, size);
+            let mut ui = crate::headless::simulator(crate::view::app_view(state), size);
             let label_bounds = ui
                 .find("Needs help")
                 .expect("the chip's own label must be found")
@@ -309,23 +304,19 @@ mod tests {
     fn varies_language() {
         let mut state = make_state();
         install_one_project(&mut state);
+        let size = Size::new(1024.0, 768.0);
+        crate::headless::resize(&mut state, size);
         assert!(
-            crate::headless::simulator(
-                crate::view::dashboard::view(&state, state.width_mode),
-                Size::new(1024.0, 768.0),
-            )
-            .find("Select")
-            .is_ok()
+            crate::headless::simulator(crate::view::app_view(&state), size)
+                .find("Select")
+                .is_ok()
         );
 
         state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
         assert!(
-            crate::headless::simulator(
-                crate::view::dashboard::view(&state, state.width_mode),
-                Size::new(1024.0, 768.0),
-            )
-            .find("選択")
-            .is_ok(),
+            crate::headless::simulator(crate::view::app_view(&state), size)
+                .find("選択")
+                .is_ok(),
             "the Japanese label must render once the catalog is switched"
         );
     }
@@ -349,11 +340,9 @@ mod tests {
         let physical = Size::new(1280.0, 720.0);
         let zoom_percent = 150.0_f32;
         let logical = crate::headless::logical_size_at_zoom(physical, zoom_percent);
+        crate::headless::resize(&mut state, logical);
 
-        let mut ui = crate::headless::simulator(
-            crate::view::dashboard::view(&state, state.width_mode),
-            logical,
-        );
+        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
         ui.find("Select")
             .expect("the dashboard must still render at the zoomed logical size");
     }
@@ -372,6 +361,8 @@ mod tests {
     fn snapshot_hash_is_stable_across_two_runs() {
         let mut state = make_state();
         install_one_project(&mut state);
+        let size = Size::new(1024.0, 768.0);
+        crate::headless::resize(&mut state, size);
         let theme = knotra_ui::KnotraTheme::light();
 
         // `Snapshot` only exposes a path-based `matches_hash`/`matches_image`
@@ -384,10 +375,7 @@ mod tests {
         // committed evidence; both are removed after reading.
         let hash_of = || -> String {
             let dir = tempfile::tempdir().expect("tempdir");
-            let mut ui = crate::headless::simulator(
-                crate::view::dashboard::view(&state, state.width_mode),
-                Size::new(1024.0, 768.0),
-            );
+            let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
             let snapshot = ui.snapshot(&theme.base).expect("snapshot must succeed");
             snapshot
                 .matches_hash(dir.path().join("snapshot"))
@@ -421,11 +409,10 @@ mod tests {
         install_one_project(&mut state);
         state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
         let theme = knotra_ui::KnotraTheme::light();
+        let size = Size::new(1024.0, 768.0);
+        crate::headless::resize(&mut state, size);
 
-        let mut ui = crate::headless::simulator(
-            crate::view::dashboard::view(&state, state.width_mode),
-            Size::new(1024.0, 768.0),
-        );
+        let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
         let path = std::env::temp_dir().join("knotra-headless-probe-ja-snapshot");
         let snapshot = ui.snapshot(&theme.base).expect("snapshot must succeed");
         assert!(

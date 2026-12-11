@@ -12,8 +12,6 @@
 
 use std::rc::Rc;
 
-#[cfg(test)]
-use iced::widget::scrollable;
 use iced::widget::{Space, column, container, text};
 use iced::{Alignment, Element, Length, Padding};
 
@@ -87,59 +85,18 @@ pub(crate) fn visible_row_get_latest_ids(state: &AppState) -> Vec<iced::widget::
     ids
 }
 
-/// `mode` is `state.width_mode`, read once in `view.rs` and passed to both
-/// `dashboard::view` and `selection_bar::view` (Handoff 027 Ruling 6.2;
-/// reversed from a `responsive` measurement to a state field by Handoff 029
-/// — see `width_mode.rs`'s module doc for the full history).
-///
-/// RFC-033 Amendment A6, K2: the dashboard's own chrome (header, the
-/// RFC-079 banner, the toolbar, the status line) plus the one scrollable
-/// project list, in order, as returned here — never pre-wrapped into a
-/// `Length::Fill` column of its own. The real Dashboard view no longer
-/// calls this directly (Amendment A7 replaced that call site with
-/// [`pieces`], whose mode-aware body can fall back to scrolling
-/// everything below the shell bar as one when even the list's own
-/// minimum does not fit, Review 365) — `#[cfg(test)]`-gated the same
-/// reason [`view`] below is: every remaining caller is this crate's own
-/// guards and headless probes, which still want the dashboard's chrome
-/// unconditionally flattened into one `Length::Fill` scrollable list,
-/// with no floor fallback, to probe in isolation.
-#[cfg(test)]
-pub fn view_children(state: &AppState, mode: WidthMode) -> Vec<Element<'_, Message>> {
-    let mut children = vec![view_header(state)];
-    // RFC-079 D3: above the chips, drawn like any other row — it pushes
-    // the list down and never draws over it (P2's own defect at 150%).
-    // Unconditional on `has_no_projects`, unlike the toolbar below: an
-    // unreadable config.toml or workspace file is just as real with no
-    // projects loaded yet as with a full dashboard.
-    if let Some(banner) = super::startup_banner::view(state) {
-        children.push(banner);
-    }
-    // RFC-073 D1: with no projects in the active workspace, neither the
-    // toolbar (chips, Arrange, Search, Select) nor the selection bar (whose
-    // only entry point is the toolbar's Select button) is drawn — only the
-    // welcome block (`view_body`'s own `empty_workspace`/
-    // `view_without_workspace`) remains.
-    if !has_no_projects(state) {
-        children.push(view_toolbar(state, mode));
-    }
-    children.push(
-        scrollable(view_body(state, mode))
-            .height(Length::Fill)
-            .into(),
-    );
-
-    // RFC-071 Amendment A3 D14: a status message.
-    if state.status_bar.is_some() {
-        children.push(status_line(state));
-    }
-
-    children
-}
+/// RFC-033 Amendment A9 §1: the real body column's own `.spacing(...)` —
+/// the gap the mode decision must count between every piece it sums, and
+/// between every piece the guard's own probe column sums the same way.
+/// One named constant, read by both `view.rs::app_view` (the column it
+/// actually draws) and `squeeze_guard.rs` (the probe column it measures),
+/// so neither can drift from the other the way the hand-summed decision
+/// drifted from the real column's spacing before this amendment (Review
+/// 367 L1).
+pub(crate) const BODY_SPACING: f32 = 4.0;
 
 /// RFC-071 Amendment A3 D14's status message, as a standalone element —
-/// shared by [`view_children`] (unconditional-scroll test callers) and
-/// [`pieces`] (the real, mode-aware body, RFC-033 Amendment A7).
+/// used by [`pieces`] (the real, mode-aware body, RFC-033 Amendment A7).
 fn status_line(state: &AppState) -> Element<'_, Message> {
     let message = state.status_bar.as_ref().expect("caller checked Some");
     container(
@@ -233,20 +190,6 @@ pub(crate) fn pieces(state: &AppState, mode: WidthMode) -> Pieces<'_> {
         list_min,
         status,
     }
-}
-
-/// The dashboard on its own, pre-wrapped in its own `Length::Fill` column
-/// — every real caller needs it flattened instead now
-/// (`view.rs::app_view`'s own Dashboard branch calls [`view_children`]
-/// directly, RFC-033 Amendment A6 K2), so this is `#[cfg(test)]`: this
-/// crate's own guards and headless probes still call it to render the
-/// dashboard in isolation.
-#[cfg(test)]
-pub fn view(state: &AppState, mode: WidthMode) -> Element<'_, Message> {
-    column(view_children(state, mode))
-        .height(Length::Fill)
-        .spacing(4)
-        .into()
 }
 
 /// RFC-071 D8: the dashboard's own "Check now" (and its "Checking…" status

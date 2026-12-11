@@ -167,9 +167,19 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
         }
 
         measured_responsive(probes, move |available, sizes| {
+            // RFC-033 Amendment A9 §1 (Review 367 L1): the real column
+            // below puts `dashboard::BODY_SPACING` between every child,
+            // the same count of children as `probes` (one per piece,
+            // `list_min` standing in for the list's own slot) — a plain
+            // sum of natural heights alone left out that spacing, so a
+            // window as much as `BODY_SPACING * (probes.len() - 1)` too
+            // short still measured as "fits". Counted here from the same
+            // named constant the real column's own `.spacing(...)` calls
+            // below use, so neither can drift from the other again.
             let list_min_height = sizes[0].height;
             let fixed_height: f32 = sizes[1..].iter().map(|s| s.height).sum();
-            let scrolling = fixed_height + list_min_height > available.height;
+            let gaps = dashboard::BODY_SPACING * (sizes.len().saturating_sub(1)) as f32;
+            let scrolling = fixed_height + list_min_height + gaps > available.height;
 
             let mut children: Vec<Element<'a, Message>> = vec![(p.header)()];
             if let Some(banner) = &p.banner {
@@ -194,7 +204,7 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
                 if let Some(status) = &p.status {
                     children.push(status());
                 }
-                scrollable(column(children).spacing(4))
+                scrollable(column(children).spacing(dashboard::BODY_SPACING))
                     .height(Length::Fill)
                     .id(ids::body::body_scroll())
                     .into()
@@ -214,7 +224,10 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
                 if let Some(status) = &p.status {
                     children.push(status());
                 }
-                column(children).height(Length::Fill).spacing(4).into()
+                column(children)
+                    .height(Length::Fill)
+                    .spacing(dashboard::BODY_SPACING)
+                    .into()
             }
         })
     } else {

@@ -805,11 +805,10 @@ mod row_get_latest_tests {
     /// real dashboard view, not just the pure predicate.
     #[test]
     fn needs_help_row_never_shows_two_actions() {
-        let (state, _id) = state_with_project(0, 0, true, Some("origin/main"), false, false);
-        let mut ui = crate::headless::simulator(
-            crate::view::dashboard::view(&state, crate::view::dashboard::WidthMode::Standard),
-            iced_test::core::Size::new(1280.0, 800.0),
-        );
+        let (mut state, _id) = state_with_project(0, 0, true, Some("origin/main"), false, false);
+        let size = iced_test::core::Size::new(1280.0, 800.0);
+        crate::headless::resize(&mut state, size);
+        let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
         assert!(ui.find(state.t("dashboard.resolve")).is_ok());
         assert!(ui.find(state.t("plain.get_latest")).is_err());
     }
