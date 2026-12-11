@@ -362,10 +362,12 @@ Two choices that the handoff needed, both decided by the owner from two options 
     move.
   - While nothing matches, the toolbar's **Select is hidden**: there is nothing to select. Its
     reason, "No projects match this view.", goes with it.
-- **Saving a release point is blocked by an unfinished Git operation.** The message names the
-  state (D20):
+- **Saving a release point is blocked by an unfinished Git operation.** The message gives the
+  state's name (D20), why it blocks, and where to act: Resolve on the dashboard opens the sheet
+  that shows the files, or the command left to run. Decided by the owner on 2026-12-12; it
+  replaces the wording chosen on 2026-12-11, which said neither why nor how.
 
   | State | English | Japanese |
   |---|---|---|
-  | Needs a choice | Needs a choice — resolve it first. | 選択が必要 — 先に解決してください。 |
-  | Ready to finish | Ready to finish — finish it in your own Git tool first. | 完了待ち — 先にお使いの Git ツールで完了させてください。 |
+  | Needs a choice | Needs a choice: some files are not settled. Use Resolve on the dashboard. | 選択が必要：未解決のファイルがあります。ダッシュボードの「解決」で選んでください。 |
+  | Ready to finish | Ready to finish: one step is left. Resolve on the dashboard shows how. | 完了待ち：最後の手順が残っています。ダッシュボードの「解決」で確認できます。 |
