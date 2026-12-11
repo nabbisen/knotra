@@ -129,6 +129,24 @@ pub mod empty {
     }
 }
 
+/// RFC-033 Amendment A7/A8: the dashboard body's own scrollable wrapper —
+/// distinct ids for its two mutually-exclusive shapes, so a test can tell
+/// which one is live without re-deriving the mode decision itself.
+/// [`list_scroll`] wraps only the project list (Amendment A6's shape, the
+/// scrollable area gives way); [`body_scroll`] wraps everything below the
+/// shell bar (Amendment A7 §2 rule 3, when even the list's own minimum
+/// does not fit). Exactly one of the two exists in the tree at a time.
+pub mod body {
+    use super::Id;
+
+    pub fn list_scroll() -> Id {
+        Id::new("dashboard.body.list_scroll")
+    }
+    pub fn body_scroll() -> Id {
+        Id::new("dashboard.body.body_scroll")
+    }
+}
+
 pub mod selection_bar {
     use super::Id;
 

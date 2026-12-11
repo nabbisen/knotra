@@ -56,14 +56,17 @@
 //!   reason is collected and rendered on its own line below the row,
 //!   never pushed into the row itself, Task 142/b/19), `dashboard/
 //!   toolbar.rs` (`select_mode_button`, reproducing `reasoned`'s own
-//!   composition by its own doc comment), `shell.rs` (`switcher::delete`
-//!   — RFC-033 Amendment A4, J2: the switcher's last-workspace Delete now
-//!   shows `workspace.delete.disabled_last`, the same sentence Settings
-//!   already shows for the same cause, as its own line under the
-//!   switcher's whole list rather than inside Delete's own row). The last
-//!   three were not named in this module's prior text at all — found only
-//!   by rereading every real site rather than trusting the existing
-//!   prose, the exact thing H3 exists to make automatic.
+//!   composition by its own doc comment). The last two were not named in
+//!   this module's prior text at all — found only by rereading every real
+//!   site rather than trusting the existing prose, the exact thing H3
+//!   exists to make automatic.
+//!
+//!   RFC-033 Amendment A6, K1: `shell.rs`'s `switcher::delete` was listed
+//!   here by Amendment A4/J2, reasoning a disabled state the switcher can
+//!   never actually reach (the switcher only exists with two or more
+//!   workspaces, and that is `can_delete`'s own condition). It is a plain
+//!   `danger_control` now, not a `danger_control_maybe`, so it is no
+//!   longer a disableable call site at all and needs no entry here.
 //! - `"exempt-unreachable"` — never actually reachable with `None` today,
 //!   read at the call site, not assumed from the function's own generic
 //!   `_maybe` signature: `settings.rs` (`rename_btn`, `add_workspace`),
@@ -535,7 +538,6 @@ mod tests {
             "exempt-unreachable",
         ),
         ("shell.rs", "fn:header_icon_control", "exempt-unreachable"),
-        ("shell.rs", "ids::switcher::delete", "hand-rolled"),
         (
             "add_project_modal.rs",
             "ids::add_project::next",

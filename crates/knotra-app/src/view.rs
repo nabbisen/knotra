@@ -28,6 +28,7 @@ pub(crate) use overlays as bulk_modals;
 pub mod dashboard;
 pub mod history;
 pub mod ids;
+mod measured_responsive;
 pub mod settings;
 pub mod startup_banner;
 pub mod time;
@@ -64,12 +65,12 @@ use iced::Element;
 /// can no longer disagree, and a thirteenth `Layer` variant fails this
 /// file to compile until it is given a row here. `WorkspaceMenu` stays in
 /// `header_menu`, unchanged — it was never part of the dialog/sheet group.
-pub fn app_view(state: &AppState) -> Element<'_, Message> {
+pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
     use crate::message::{ShortcutMessage, WorkspaceMessage};
     use crate::state::ActiveModal;
     use crate::state::layer::{self, Layer};
     use iced::Length;
-    use iced::widget::{column, row};
+    use iced::widget::{column, row, scrollable};
     use knotra_ui::widget::escape_first;
     use snora::{AppLayout, Dialog, Sheet, SheetEdge, SheetSize, render};
 
@@ -97,31 +98,139 @@ pub fn app_view(state: &AppState) -> Element<'_, Message> {
     // -----------------------------------------------------------------------
     let mode = state.width_mode;
 
-    let screen_content: Element<'_, Message> = match state.screen {
-        crate::state::Screen::Dashboard => dashboard::view(state, mode),
-        crate::state::Screen::History => history::view(state),
-        crate::state::Screen::Settings => settings::view(state),
-    };
-
     // RFC-074 Stage 1 D4: the bar's actions (Check for updates, Get latest
     // safely, Save release point, Change work area) all belong to the
     // dashboard — drawing it on History or Settings offered dashboard
     // actions on a screen that has nothing to do with them.
-    let sel_bar = if matches!(state.screen, crate::state::Screen::Dashboard) {
-        selection_bar::view(state, mode)
-    } else {
-        None
-    };
-    let sel_bar_open = sel_bar.is_some();
-    let activity = activity_strip::view(state);
+    //
+    // `selection_bar::view` only ever returns `None` when `!state.
+    // selection_mode` (`selection_bar.rs`'s own first line) — so whether it
+    // is drawn is exactly `state.selection_mode` on the dashboard screen,
+    // with no need to build it just to ask.
+    let sel_bar_open =
+        matches!(state.screen, crate::state::Screen::Dashboard) && state.selection_mode;
 
-    let mut main_col = column![screen_content].height(Length::Fill);
-    if let Some(bar) = sel_bar {
-        main_col = main_col.push(bar);
-    }
-    if let Some(strip) = activity {
-        main_col = main_col.push(strip);
-    }
+    // RFC-033 Amendment A6 K2 / Amendment A7: on the dashboard, its own
+    // chrome (header, banner, toolbar, status), the selection bar, and the
+    // activity strip are all laid out in one flex pass — never nesting
+    // `dashboard::view`'s own `Length::Fill` column as a single Shrink-
+    // competing sibling of theirs (that nesting let the toolbar get
+    // squeezed below its natural height while still drawing wholly inside
+    // the window, Review 364 K2). Amendment A7 adds a second concern one
+    // flex pass alone cannot answer: at the floor, the *fixed* parts above
+    // plus the list's own minimum can together exceed the window, with no
+    // ordering that fixes it (Review 365). `measured_responsive` measures
+    // every fixed piece's real natural height, at the real available
+    // width, before choosing: if they fit, this is the flex pass above,
+    // unchanged; if they do not, everything below the shell bar becomes
+    // one scrollable instead, the list laid out at its own natural height
+    // inside it (Amendment A7 §2 rules 2-3). History and Settings keep the
+    // old nesting; neither has a selection bar or this floor problem, and
+    // Amendment A7's own evidence covers the dashboard only.
+    let main_col: Element<'a, Message> = if matches!(state.screen, crate::state::Screen::Dashboard)
+    {
+        use std::rc::Rc;
+
+        use dashboard::Piece;
+        use measured_responsive::measured_responsive;
+
+        let p = dashboard::pieces(state, mode);
+
+        let sel_bar: Option<Piece<'a>> = state.selection_mode.then(|| {
+            let piece: Piece<'a> =
+                Rc::new(move || selection_bar::view(state, mode).expect("selection_mode true"));
+            piece
+        });
+        let activity: Option<Piece<'a>> = activity_strip::view(state).is_some().then(|| {
+            let piece: Piece<'a> =
+                Rc::new(move || activity_strip::view(state).expect("checked Some above"));
+            piece
+        });
+
+        let mut probes: Vec<measured_responsive::Probe<'a>> = Vec::new();
+        {
+            let probe = p.list_min.clone();
+            probes.push(Box::new(move || probe()));
+        }
+        for piece in [
+            Some(p.header.clone()),
+            p.banner.clone(),
+            p.toolbar.clone(),
+            sel_bar.clone(),
+            activity.clone(),
+            p.status.clone(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            probes.push(Box::new(move || piece()));
+        }
+
+        measured_responsive(probes, move |available, sizes| {
+            let list_min_height = sizes[0].height;
+            let fixed_height: f32 = sizes[1..].iter().map(|s| s.height).sum();
+            let scrolling = fixed_height + list_min_height > available.height;
+
+            let mut children: Vec<Element<'a, Message>> = vec![(p.header)()];
+            if let Some(banner) = &p.banner {
+                children.push(banner());
+            }
+            if let Some(toolbar) = &p.toolbar {
+                children.push(toolbar());
+            }
+
+            if scrolling {
+                // Amendment A7 §2 rule 3: the list at its own natural
+                // height, no inner scrollable of its own — the single
+                // scrollable wrapping this whole column, below, is the
+                // only one.
+                children.push((p.list_content)());
+                if let Some(bar) = &sel_bar {
+                    children.push(bar());
+                }
+                if let Some(strip) = &activity {
+                    children.push(strip());
+                }
+                if let Some(status) = &p.status {
+                    children.push(status());
+                }
+                scrollable(column(children).spacing(4))
+                    .height(Length::Fill)
+                    .id(ids::body::body_scroll())
+                    .into()
+            } else {
+                children.push(
+                    scrollable((p.list_content)())
+                        .height(Length::Fill)
+                        .id(ids::body::list_scroll())
+                        .into(),
+                );
+                if let Some(bar) = &sel_bar {
+                    children.push(bar());
+                }
+                if let Some(strip) = &activity {
+                    children.push(strip());
+                }
+                if let Some(status) = &p.status {
+                    children.push(status());
+                }
+                column(children).height(Length::Fill).spacing(4).into()
+            }
+        })
+    } else {
+        let activity = activity_strip::view(state);
+        let screen_content: Element<'_, Message> =
+            if matches!(state.screen, crate::state::Screen::History) {
+                history::view(state)
+            } else {
+                settings::view(state)
+            };
+        let mut col = column![screen_content].height(Length::Fill);
+        if let Some(strip) = activity {
+            col = col.push(strip);
+        }
+        col.into()
+    };
 
     // Detail panel (RFC-0014) — horizontally adjacent to main column.
     //
@@ -149,10 +258,10 @@ pub fn app_view(state: &AppState) -> Element<'_, Message> {
                 .into();
             row![main_col, edge, panel].into()
         } else {
-            main_col.into()
+            main_col
         }
     } else {
-        main_col.into()
+        main_col
     };
 
     // RFC-075 stage 2 Amendment A2 §2 (Review 300 F2): one `focus_by_id`

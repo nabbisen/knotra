@@ -769,6 +769,36 @@ fn cases() -> Vec<Case> {
     ]
 }
 
+/// RFC-033 Amendment A6, K2: `squeeze_guard.rs`'s own scene list reuses
+/// these exact cases rather than keeping a second list of dialogs in
+/// sync by hand — each one's name, its own `build`, and every control id
+/// this file already names for it (`action_id`, `cancel_id` when it has
+/// one, every `leading_ids` entry), deduplicated. `cancel_is_not_the_
+/// right_edge` does not matter here — a natural-size-vs-compressed-size
+/// comparison cares about which ids exist, not which one of them this
+/// file's own right-edge check treats as "the" primary.
+pub(crate) type SqueezeCheckCase = (&'static str, fn() -> AppState, Vec<Id>);
+
+pub(crate) fn cases_for_squeeze_check() -> Vec<SqueezeCheckCase> {
+    cases()
+        .into_iter()
+        .map(|case| {
+            let mut ids = vec![case.action_id.clone()];
+            if let Some(cancel_id) = case.cancel_id.clone()
+                && cancel_id != case.action_id
+            {
+                ids.push(cancel_id);
+            }
+            for leading_id in case.leading_ids.clone() {
+                if !ids.contains(&leading_id) {
+                    ids.push(leading_id);
+                }
+            }
+            (case.name, case.build, ids)
+        })
+        .collect()
+}
+
 /// The four zoom/window combinations Task 143 §3 names, and the footer
 /// action's own bounds must lie wholly inside the window in every one of
 /// them — not merely its intersection with the window, which `bounds()`

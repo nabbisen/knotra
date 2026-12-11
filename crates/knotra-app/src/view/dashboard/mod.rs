@@ -10,7 +10,11 @@
 //! a real Tab stop through its own `.id(...)` now (`view::ids`), reading
 //! order by construction (D2), with nothing left to declare.
 
-use iced::widget::{column, container, scrollable, text};
+use std::rc::Rc;
+
+#[cfg(test)]
+use iced::widget::scrollable;
+use iced::widget::{Space, column, container, text};
 use iced::{Alignment, Element, Length, Padding};
 
 use knotra_ui::widget::{WIDE_CONTENT_WIDTH, strong};
@@ -87,15 +91,29 @@ pub(crate) fn visible_row_get_latest_ids(state: &AppState) -> Vec<iced::widget::
 /// `dashboard::view` and `selection_bar::view` (Handoff 027 Ruling 6.2;
 /// reversed from a `responsive` measurement to a state field by Handoff 029
 /// — see `width_mode.rs`'s module doc for the full history).
-pub fn view(state: &AppState, mode: WidthMode) -> Element<'_, Message> {
-    let mut body = column![view_header(state)].height(Length::Fill).spacing(4);
+///
+/// RFC-033 Amendment A6, K2: the dashboard's own chrome (header, the
+/// RFC-079 banner, the toolbar, the status line) plus the one scrollable
+/// project list, in order, as returned here — never pre-wrapped into a
+/// `Length::Fill` column of its own. The real Dashboard view no longer
+/// calls this directly (Amendment A7 replaced that call site with
+/// [`pieces`], whose mode-aware body can fall back to scrolling
+/// everything below the shell bar as one when even the list's own
+/// minimum does not fit, Review 365) — `#[cfg(test)]`-gated the same
+/// reason [`view`] below is: every remaining caller is this crate's own
+/// guards and headless probes, which still want the dashboard's chrome
+/// unconditionally flattened into one `Length::Fill` scrollable list,
+/// with no floor fallback, to probe in isolation.
+#[cfg(test)]
+pub fn view_children(state: &AppState, mode: WidthMode) -> Vec<Element<'_, Message>> {
+    let mut children = vec![view_header(state)];
     // RFC-079 D3: above the chips, drawn like any other row — it pushes
     // the list down and never draws over it (P2's own defect at 150%).
     // Unconditional on `has_no_projects`, unlike the toolbar below: an
     // unreadable config.toml or workspace file is just as real with no
     // projects loaded yet as with a full dashboard.
     if let Some(banner) = super::startup_banner::view(state) {
-        body = body.push(banner);
+        children.push(banner);
     }
     // RFC-073 D1: with no projects in the active workspace, neither the
     // toolbar (chips, Arrange, Search, Select) nor the selection bar (whose
@@ -103,26 +121,132 @@ pub fn view(state: &AppState, mode: WidthMode) -> Element<'_, Message> {
     // welcome block (`view_body`'s own `empty_workspace`/
     // `view_without_workspace`) remains.
     if !has_no_projects(state) {
-        body = body.push(view_toolbar(state, mode));
+        children.push(view_toolbar(state, mode));
     }
-    body = body.push(scrollable(view_body(state, mode)).height(Length::Fill));
+    children.push(
+        scrollable(view_body(state, mode))
+            .height(Length::Fill)
+            .into(),
+    );
 
-    // RFC-071 Amendment A3 D14: a status message — `body`.
-    if let Some(message) = &state.status_bar {
-        body = body.push(
-            container(
-                text(message)
-                    .size(snora::design::style::text::body_size(&state.theme.tokens))
-                    .line_height(snora::design::style::text::body_line_height(
-                        &state.theme.tokens,
-                    )),
-            )
-            .width(Length::Fill)
-            .padding([3, 12]),
-        );
+    // RFC-071 Amendment A3 D14: a status message.
+    if state.status_bar.is_some() {
+        children.push(status_line(state));
     }
 
-    body.into()
+    children
+}
+
+/// RFC-071 Amendment A3 D14's status message, as a standalone element —
+/// shared by [`view_children`] (unconditional-scroll test callers) and
+/// [`pieces`] (the real, mode-aware body, RFC-033 Amendment A7).
+fn status_line(state: &AppState) -> Element<'_, Message> {
+    let message = state.status_bar.as_ref().expect("caller checked Some");
+    container(
+        text(message)
+            .size(snora::design::style::text::body_size(&state.theme.tokens))
+            .line_height(snora::design::style::text::body_line_height(
+                &state.theme.tokens,
+            )),
+    )
+    .width(Length::Fill)
+    .padding([3, 12])
+    .into()
+}
+
+/// A piece of the dashboard body that can be built more than once: once
+/// to measure its own natural size (RFC-033 Amendment A7 §2/§3, through
+/// [`super::measured_responsive`]), and again — a fresh `Element` each
+/// time — for the real, drawn tree. `Rc`, not `Box`: [`pieces`] hands out
+/// clones of each piece to both the probe list and the final layout
+/// closure built from the same [`Pieces`] value.
+pub(crate) type Piece<'a> = Rc<dyn Fn() -> Element<'a, Message> + 'a>;
+
+/// The dashboard body's own chrome, as independently-buildable pieces,
+/// for `view.rs::app_view` to combine with the selection bar and the
+/// activity strip (modules outside this one) and lay out itself —
+/// RFC-033 Amendment A6's own separation of concerns, preserved: this
+/// module still knows nothing about `selection_bar`/`activity_strip`.
+///
+/// `list_min` is a *separate* piece from `list_content`, not a derived
+/// number: with at least one real row, it is a bare `BUTTON_HEIGHT`-tall
+/// [`Space`] (a row's own fixed height, `row.rs`'s own
+/// `Length::Fixed(BUTTON_HEIGHT)`, needs no measuring); with none (the
+/// welcome, empty-workspace, or no-matches block), it is `list_content`
+/// itself, since Amendment A7 §2 says that block never shrinks below its
+/// own natural height at all — probing the real block, rather than a
+/// constant, is what keeps that promise correct for any locale or zoom
+/// without this module re-deriving its text layout by hand.
+pub(crate) struct Pieces<'a> {
+    pub(crate) header: Piece<'a>,
+    pub(crate) banner: Option<Piece<'a>>,
+    pub(crate) toolbar: Option<Piece<'a>>,
+    pub(crate) list_content: Piece<'a>,
+    pub(crate) list_min: Piece<'a>,
+    pub(crate) status: Option<Piece<'a>>,
+}
+
+pub(crate) fn pieces(state: &AppState, mode: WidthMode) -> Pieces<'_> {
+    let header: Piece<'_> = Rc::new(move || view_header(state));
+
+    let banner: Option<Piece<'_>> = super::startup_banner::view(state).is_some().then(|| {
+        let piece: Piece<'_> =
+            Rc::new(move || super::startup_banner::view(state).expect("checked Some above"));
+        piece
+    });
+
+    let toolbar: Option<Piece<'_>> = (!has_no_projects(state)).then(|| {
+        let piece: Piece<'_> = Rc::new(move || view_toolbar(state, mode));
+        piece
+    });
+
+    let list_content: Piece<'_> = Rc::new(move || view_body(state, mode));
+
+    // RFC-033 Amendment A7 §2: a real row's own minimum is its fixed
+    // `BUTTON_HEIGHT`, not whatever the *whole* list's natural height
+    // happens to be — probing `list_content` itself here would measure
+    // every row at once, not one.
+    let has_rows = state.workspace.is_some()
+        && !has_no_projects(state)
+        && !state.dashboard_display().sections.is_empty();
+    let list_min: Piece<'_> = if has_rows {
+        Rc::new(|| {
+            Space::new()
+                .width(Length::Shrink)
+                .height(Length::Fixed(knotra_ui::widget::BUTTON_HEIGHT))
+                .into()
+        })
+    } else {
+        list_content.clone()
+    };
+
+    let status: Option<Piece<'_>> = state.status_bar.is_some().then(|| {
+        let piece: Piece<'_> = Rc::new(move || status_line(state));
+        piece
+    });
+
+    Pieces {
+        header,
+        banner,
+        toolbar,
+        list_content,
+        list_min,
+        status,
+    }
+}
+
+/// The dashboard on its own, pre-wrapped in its own `Length::Fill` column
+/// — every real caller needs it flattened instead now
+/// (`view.rs::app_view`'s own Dashboard branch calls [`view_children`]
+/// directly, RFC-033 Amendment A6 K2), so this is `#[cfg(test)]`: this
+/// crate's own guards and headless probes still call it to render the
+/// dashboard in isolation.
+#[cfg(test)]
+pub fn view(state: &AppState, mode: WidthMode) -> Element<'_, Message> {
+    column(view_children(state, mode))
+        .height(Length::Fill)
+        .spacing(4)
+        .into()
 }
 
 /// RFC-071 D8: the dashboard's own "Check now" (and its "Checking…" status

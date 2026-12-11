@@ -47,6 +47,8 @@ mod process_command_guard;
 mod reason_or_hidden_guard;
 #[cfg(test)]
 mod selection_raw_read_guard;
+#[cfg(test)]
+mod squeeze_guard;
 mod state;
 #[cfg(test)]
 mod suppressions_guard;
