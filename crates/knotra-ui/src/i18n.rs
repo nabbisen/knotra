@@ -217,7 +217,6 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.activity.kind_fetch", "Check for updates");
     m.insert("plain.activity.kind_smart_pull", "Get latest");
     m.insert("plain.activity.kind_context_switch", "Change work area");
-    m.insert("plain.activity.kind_freeze", "Record release point");
     m.insert("plain.activity.kind_freeze_rollback", "Undo release point");
     m.insert(
         "plain.activity.retry_preparing",
@@ -1298,7 +1297,6 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.activity.kind_fetch", "更新を確認");
     m.insert("plain.activity.kind_smart_pull", "最新を取得");
     m.insert("plain.activity.kind_context_switch", "作業エリアを変更");
-    m.insert("plain.activity.kind_freeze", "リリースポイントを記録");
     m.insert(
         "plain.activity.kind_freeze_rollback",
         "リリースポイントを取り消し",

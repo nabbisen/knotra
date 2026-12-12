@@ -460,7 +460,7 @@ pub(crate) fn operation_kind_label<'a>(
         OperationKind::Fetch => "plain.activity.kind_fetch",
         OperationKind::SmartPull => "plain.activity.kind_smart_pull",
         OperationKind::ContextSwitch => "plain.activity.kind_context_switch",
-        OperationKind::Freeze => "plain.activity.kind_freeze",
+        OperationKind::Freeze => "plain.save_release_point",
         OperationKind::FreezeRollback => "plain.activity.kind_freeze_rollback",
     })
 }

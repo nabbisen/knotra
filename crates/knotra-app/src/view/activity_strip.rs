@@ -383,6 +383,91 @@ mod tests {
         }
     }
 
+    /// RFC-073 A8 follow-up (Review 375 §3): the activity strip, History
+    /// and the detail panel named this operation `plain.activity.
+    /// kind_freeze` ("Record release point"), while the button and the
+    /// window itself say `plain.save_release_point` ("Save release
+    /// point") -- D20's one-name-per-thing rule, broken. `operation_kind_
+    /// label` now reads `plain.save_release_point` for `OperationKind::
+    /// Freeze`, and `plain.activity.kind_freeze` is gone from both
+    /// catalogs. **Seen failing first** against today's (pre-fix) code,
+    /// which read `plain.activity.kind_freeze` ("Record release point").
+    #[test]
+    fn save_release_point_is_the_one_name_for_the_freeze_operation_in_both_languages() {
+        for locale_and_words in [
+            (
+                knotra_ui::i18n::Locale::En,
+                "Save release point",
+                "Record release point",
+            ),
+            (
+                knotra_ui::i18n::Locale::Ja,
+                "リリースポイントを保存",
+                "リリースポイントを記録",
+            ),
+        ] {
+            let (locale, save_words, record_words) = locale_and_words;
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+
+            let now = jiff::Timestamp::now();
+            state.activity.latest = LatestOpState::Completed {
+                log: OperationLog {
+                    result: OperationResult {
+                        operation_id: OperationId::new(),
+                        kind: OperationKind::Freeze,
+                        started_at: now,
+                        finished_at: now,
+                        per_project: vec![succeeded_project("svc-a")],
+                        rollback_attempted: false,
+                        rollback_succeeded: None,
+                    },
+                    recovery_hints: Vec::new(),
+                },
+                retry: RetryAvailability::NotApplicable,
+            };
+
+            let mut ui = crate::headless::simulator(
+                super::view(&state).expect("Completed state always renders"),
+                iced_test::core::Size::new(900.0, 200.0),
+            );
+            // The whole compound line, built from `save_words` directly --
+            // not from `operation_kind_label` itself, which is exactly
+            // what this test exists to check -- so a regression back to
+            // the old key cannot make this assertion vacuously true the
+            // way comparing against the function's own output would.
+            let expected = super::segments_label(
+                &state,
+                save_words,
+                &[crate::placeholders::fill(
+                    state.t("plain.activity.succeeded_count"),
+                    &[("n", "1")],
+                )],
+            );
+            assert!(
+                ui.find(expected.as_str()).is_ok(),
+                "({locale:?}) expected {expected:?} on the strip"
+            );
+
+            // `find` matches a whole text node exactly, not a substring
+            // (Review 374 T2's own lesson) -- so the old wording's own
+            // *whole* compound line is what must be checked absent, not a
+            // bare "Record"/「記録」 fragment that is never its own node.
+            let old_line = super::segments_label(
+                &state,
+                record_words,
+                &[crate::placeholders::fill(
+                    state.t("plain.activity.succeeded_count"),
+                    &[("n", "1")],
+                )],
+            );
+            assert!(
+                ui.find(old_line.as_str()).is_err(),
+                "({locale:?}) the old {old_line:?} must never appear on the strip"
+            );
+        }
+    }
+
     /// Task 145 §4: `segments_label`'s own separator is the catalog's, not
     /// a literal `", "` -- the Japanese strip reads 「...: ...、...」 with
     /// one segment and with two.
