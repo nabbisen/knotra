@@ -280,8 +280,16 @@ mod tests {
             } else {
                 quote(Shell::PowerShell, arg)
             };
-            let tmp = tempfile::NamedTempFile::new().expect("create temp file");
-            let tmp_path = tmp.path().to_str().expect("temp path is valid UTF-8");
+            // A pre-created, still-open `NamedTempFile` is exclusively
+            // locked on Windows (no `FILE_SHARE_WRITE`), so PowerShell's
+            // own `WriteAllText` to that same path fails with "the
+            // process cannot access the file because it is being used by
+            // another process" — seen failing exactly this way in CI.
+            // Reserving a directory and a not-yet-existing path inside it
+            // holds no handle open, so PowerShell is the only writer.
+            let dir = tempfile::tempdir().expect("create temp dir");
+            let tmp_path_buf = dir.path().join("out.txt");
+            let tmp_path = tmp_path_buf.to_str().expect("temp path is valid UTF-8");
             let script = format!(
                 "[IO.File]::WriteAllText('{tmp_path}', {built_arg}, [Text.UTF8Encoding]::new($false))"
             );
@@ -300,7 +308,7 @@ mod tests {
                 output.status,
                 String::from_utf8_lossy(&output.stderr)
             );
-            let got = std::fs::read_to_string(tmp.path())
+            let got = std::fs::read_to_string(&tmp_path_buf)
                 .unwrap_or_else(|e| panic!("reading temp file failed: {e}"));
             assert_eq!(
                 got, arg,
