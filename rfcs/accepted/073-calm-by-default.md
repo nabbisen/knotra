@@ -271,6 +271,9 @@ checklist.
 The owner, 2026-12-03, to Review 347 §5's decision 2: "Agreed. Proceed." This amendment writes
 it down. **Accepted by the owner on 2026-12-03 ("Accepted."), with the texts below.**
 
+**Implemented** on `main` at `a6a7a64` (2026-12-12), through the handoff and its Amendments A1 to A5
+(Reviews 371 to 375).
+
 ### Why
 
 D14 gave each **action** one name. Review 347 W5 found the same problem in **states, results
