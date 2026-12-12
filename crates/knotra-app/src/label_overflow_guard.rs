@@ -505,6 +505,196 @@ mod tests {
         );
     }
 
+    /// RFC-073 A8 handoff Amendment A1 §1: the four release-blocker texts
+    /// are longer now, and measured here in their own real shape — the
+    /// `FillPortion(3)` column beside a status badge and the project
+    /// name's own `FillPortion(2)` column, inside the Save release point
+    /// dialog (`view::overlays::tag_modal`'s `ValidationReady` rows) —
+    /// not the single full-width `ParagraphCase` shape
+    /// `no_japanese_description_strands_a_word_on_its_last_line` below
+    /// uses for a different family of texts. Unlike [`check_label`], a
+    /// blocker text is allowed to wrap: the handoff's own words are "they
+    /// wrap inside their column … and push nothing out of the window", so
+    /// this checks the text sits after the project name's own column (no
+    /// horizontal overlap) and that neither its right nor its bottom edge
+    /// exceeds the window — never that its height matches an unwrapped
+    /// reference.
+    #[test]
+    #[cfg_attr(
+        not(target_os = "linux"),
+        ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
+                  Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+                  some other font's on macOS/Windows"
+    )]
+    fn every_release_blocker_text_fits_its_real_column() {
+        use crate::state::freezer::FreezerPhase;
+        use knotra_vcs::model::operation::{
+            FreezeBlocker, FreezeValidation, FreezeValidationEntry,
+        };
+        use knotra_vcs::model::status::{
+            RemoteStatus, RepositoryIdentity, VcsKind, WorkingTreeStatus,
+        };
+        use knotra_vcs::{ProjectId, ProjectStatus, WorkspaceStatus};
+
+        let mut checked = 0usize;
+        let mut failures: Vec<String> = Vec::new();
+
+        // The fourth entry (jj, uncommitted) needs a real `ProjectStatus`
+        // so `project_vcs_kind` reads `Jujutsu` back, not its own `Git`
+        // fallback — the one condition Amendment A1 §1 makes the
+        // uncommitted text differ by.
+        let jj_id = ProjectId::new();
+
+        for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.workspace_status = Some(WorkspaceStatus {
+                projects: vec![ProjectStatus {
+                    project_id: jj_id.clone(),
+                    identity: RepositoryIdentity {
+                        path: "/tmp/jj-project".into(),
+                        vcs_kind: VcsKind::Jujutsu,
+                    },
+                    context: None,
+                    remote: RemoteStatus::default(),
+                    working_tree: WorkingTreeStatus::default(),
+                    conflict: knotra_vcs::model::status::ConflictStatus::default(),
+                    refreshed_at: jiff::Timestamp::now(),
+                    read_error: None,
+                }],
+                last_refresh: None,
+            });
+
+            let entries = vec![
+                FreezeValidationEntry {
+                    project_id: ProjectId::new(),
+                    project_name: "billing-service".to_owned(),
+                    notes: vec![],
+                    blockers: vec![FreezeBlocker::UnresolvedConflict],
+                },
+                FreezeValidationEntry {
+                    project_id: ProjectId::new(),
+                    project_name: "docs-site".to_owned(),
+                    notes: vec![],
+                    blockers: vec![FreezeBlocker::ReadyToFinish],
+                },
+                FreezeValidationEntry {
+                    project_id: ProjectId::new(),
+                    project_name: "web-frontend".to_owned(),
+                    notes: vec![],
+                    blockers: vec![FreezeBlocker::UncommittedChanges],
+                },
+                FreezeValidationEntry {
+                    project_id: jj_id.clone(),
+                    project_name: "mobile-app".to_owned(),
+                    notes: vec![],
+                    blockers: vec![FreezeBlocker::UncommittedChanges],
+                },
+            ];
+            state.freezer.phase = FreezerPhase::ValidationReady(FreezeValidation {
+                freeze_name: "v1.0.0".to_owned(),
+                entries,
+            });
+
+            let texts = [
+                (
+                    "billing-service",
+                    state.t("plain.release.blocker_needs_choice").to_owned(),
+                ),
+                (
+                    "docs-site",
+                    state.t("plain.release.blocker_ready_to_finish").to_owned(),
+                ),
+                (
+                    "web-frontend",
+                    state.t("plain.release.blocker_uncommitted").to_owned(),
+                ),
+                (
+                    "mobile-app",
+                    state.t("plain.release.blocker_uncommitted_jj").to_owned(),
+                ),
+            ];
+
+            for &zoom_percent in &[100.0_f32, 150.0_f32] {
+                for &width in &[800.0_f32, 1280.0_f32] {
+                    let height = if width >= 1280.0 { 720.0 } else { 600.0 };
+                    let logical = crate::headless::logical_size_at_zoom(
+                        Size::new(width, height),
+                        zoom_percent,
+                    );
+                    state.window_width = logical.width;
+
+                    let context = format!("locale={locale:?} zoom={zoom_percent}% width={width}");
+
+                    let mut ui = crate::headless::simulator(
+                        crate::view::overlays::tag_modal(&state),
+                        logical,
+                    );
+
+                    for (project_name, blocker_text) in &texts {
+                        let name_bounds = ui
+                            .find(*project_name)
+                            .unwrap_or_else(|e| {
+                                panic!("{context}: project name {project_name:?} not found: {e}")
+                            })
+                            .bounds();
+                        let blocker_bounds = ui
+                            .find(blocker_text.as_str())
+                            .unwrap_or_else(|e| {
+                                panic!(
+                                    "{context}: blocker text {blocker_text:?} (project \
+                                     {project_name:?}) not found: {e}"
+                                )
+                            })
+                            .bounds();
+
+                        let mut problems = Vec::new();
+                        if blocker_bounds.x < name_bounds.x + name_bounds.width - 0.5 {
+                            problems.push(format!(
+                                "blocker text x {:.2} overlaps the project name's own column \
+                                 (x {:.2}, width {:.2})",
+                                blocker_bounds.x, name_bounds.x, name_bounds.width
+                            ));
+                        }
+                        if blocker_bounds.x + blocker_bounds.width > logical.width + 0.5 {
+                            problems.push(format!(
+                                "right edge {:.2} exceeds the window's {:.2}",
+                                blocker_bounds.x + blocker_bounds.width,
+                                logical.width
+                            ));
+                        }
+                        if blocker_bounds.y + blocker_bounds.height > logical.height + 0.5 {
+                            problems.push(format!(
+                                "bottom edge {:.2} exceeds the window's {:.2}",
+                                blocker_bounds.y + blocker_bounds.height,
+                                logical.height
+                            ));
+                        }
+                        if !problems.is_empty() {
+                            failures.push(format!(
+                                "{context}: {project_name:?} ({blocker_text:?}): {}",
+                                problems.join("; ")
+                            ));
+                        }
+                        checked += 1;
+                    }
+                }
+            }
+        }
+
+        assert!(
+            checked > 0,
+            "the matrix must check at least one blocker text"
+        );
+        eprintln!("label_overflow_guard: checked {checked} release-blocker text cases");
+        assert!(
+            failures.is_empty(),
+            "{} of {checked} release-blocker texts overflowed their real column:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
+    }
+
     /// RFC-073 Amendment A7 §1: the detail panel's own three Actions
     /// buttons — Refresh, Check for updates, Remove from workspace.
     /// Review 288 §2 found "Check for updates" (Stage 4's renaming of
