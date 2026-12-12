@@ -690,13 +690,13 @@ struct StatusSummary {
     label_en: &'static str,
     // RFC-073 D9: the on-screen badge — `glyph`/`label_en` stay as they
     // were, since `export_text` below needs a plain-text indicator, not a
-    // coloured `Element`. "Rolled back" and "Partial" are aggregates
+    // coloured `Element`. "Rolled back" and "Some failed" are aggregates
     // across many projects, not one of `ProjectOperationOutcome`'s three
     // values, so they are not read from `badge_for_operation_outcome`:
     // `Rolled back` (the attempt failed, but recovery succeeded) and
     // `Rollback failed`/`Failed` all get `danger`/alert — the words beside
-    // them, not the symbol, carry which one happened; `Partial` gets its
-    // own `warning` tone, since it is genuinely neither a clean success
+    // them, not the symbol, carry which one happened; `Some failed` gets
+    // its own `warning` tone, since it is genuinely neither a clean success
     // nor a clean failure.
     badge: (Tone, snora::Icon),
 }

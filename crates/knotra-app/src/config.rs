@@ -139,7 +139,8 @@ pub const REFRESH_AUTO_STEPS: [u32; 5] = [0, 30, 60, 300, 900];
 /// "Simultaneous reads" (was "Max concurrent reads").
 pub const SIMULTANEOUS_READS_STEPS: [usize; 4] = [2, 4, 8, 16];
 
-/// "Operation log size" (was "Max operation log entries").
+/// "History size" (was "Max operation log entries", then "Operation log
+/// size" — D20, Amendment A3 §1).
 pub const LOG_SIZE_STEPS: [usize; 4] = [100, 200, 500, 1000];
 
 /// "Change detection interval" (FS-watch debounce), in seconds.

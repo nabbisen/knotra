@@ -1015,7 +1015,8 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("settings.merge_tool_label", "Comparison tool path");
     m.insert("settings.merge_tool_hint", "/usr/bin/meld (optional)");
     // RFC-073 D12 (D16): "Max operation log entries" → "Operation log
-    // size".
+    // size" → "History size" (D20, Amendment A3 §1: "operation log" is not
+    // one of D19's/D20's names).
     m.insert("settings.max_logs_label", "History size");
     // RFC-071 Amendment A7: `settings.save`/`settings.saved_ok` are gone —
     // there is no "Save settings" button or success flash any more, every
