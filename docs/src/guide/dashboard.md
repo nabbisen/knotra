@@ -31,10 +31,11 @@ available / Changed files / New files counts.
 
 ## Status indicators
 
-Rows are grouped into three tiers by how much attention they need:
-**Needs help** (action required), **In progress** (work or changes waiting),
-and **All set** (nothing to do). The Needs help tier is shown first; All set
-is collapsed by default.
+Rows are grouped into tiers by how much attention they need: **Loading**
+(status not read yet — shown only while any project is still loading),
+**Needs help** (action required), **In progress** (work or changes
+waiting), and **All set** (nothing to do). Loading, when shown, comes
+first, followed by Needs help; All set is collapsed by default.
 
 Each status indicator uses both colour and text (WCAG AA compliant). The
 chips at the top of the Dashboard are plain-language: **Needs help** /

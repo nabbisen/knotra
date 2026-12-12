@@ -25,6 +25,8 @@ mod docs_ui_names_guard;
 mod escape_verification;
 mod fs_watcher;
 #[cfg(test)]
+mod glossary_guard;
+#[cfg(test)]
 mod headless;
 #[cfg(test)]
 mod headless_backend_guard;

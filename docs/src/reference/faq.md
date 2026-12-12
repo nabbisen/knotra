@@ -1,6 +1,6 @@
 # FAQ
 
-**Q: "Unknown" status on a project?**  
+**Q: "Project folder is missing" status on a project?**\
 A: The repository path is unreachable. Check the path in Settings.
 
 **Q: Why does Get latest safely run sequentially?**\
