@@ -60,6 +60,16 @@ mod tests {
         // own.
         "This release name is already in use",
         "Couldn't read this project",
+        // RFC-073 A8 handoff Amendment A3 §2: `glossary.md`'s own new
+        // "Shared source" row — `detail.label_remote`'s own "Shared
+        // source:" with its trailing colon dropped, the same convention
+        // "Needs a choice" above already uses.
+        "Shared source",
+        // Amendment A3 §2: `glossary.md`'s own new "the list" row has no
+        // catalog key at all (D22's own exception) — a name for 一覧's
+        // English counterpart across every plural screen, not a quote of
+        // one control.
+        "the list",
     ];
 
     /// `faq.md`'s own question headings (`**Q: …**`) are each different, and
