@@ -281,17 +281,29 @@ mod tests {
                 quote(Shell::PowerShell, arg)
             };
             // A pre-created, still-open `NamedTempFile` is exclusively
-            // locked on Windows (no `FILE_SHARE_WRITE`), so PowerShell's
-            // own `WriteAllText` to that same path fails with "the
-            // process cannot access the file because it is being used by
-            // another process" — seen failing exactly this way in CI.
-            // Reserving a directory and a not-yet-existing path inside it
-            // holds no handle open, so PowerShell is the only writer.
+            // locked on Windows (no `FILE_SHARE_WRITE`), so a writer
+            // started afterward fails with "the process cannot access
+            // the file because it is being used by another process" —
+            // seen failing exactly this way in CI. Reserving a directory
+            // and a not-yet-existing path inside it holds no handle open.
             let dir = tempfile::tempdir().expect("create temp dir");
             let tmp_path_buf = dir.path().join("out.txt");
             let tmp_path = tmp_path_buf.to_str().expect("temp path is valid UTF-8");
+            // `built_arg` must be handed to a *native* command, exactly
+            // as `git`/`jj` receive it when a user pastes the real,
+            // built command line — not spliced into a parenthesised
+            // PowerShell expression list, which parses in expression
+            // mode and rejects a bare token like `-n` (seen failing
+            // exactly this way in CI: "Missing expression after ','").
+            // Git for Windows' own `bash.exe` (present on windows-latest,
+            // confirmed by this project's own CI shell) stands in as
+            // that native command: PowerShell forwards `built_arg` to it
+            // as one raw argv element, `bash -c '…' $0 $1 $2` hands that
+            // same element to the script unparsed as `$1` (no further
+            // bash-level escaping involved, only PowerShell's own), and
+            // the script writes it to the output file in raw UTF-8.
             let script = format!(
-                "[IO.File]::WriteAllText('{tmp_path}', {built_arg}, [Text.UTF8Encoding]::new($false))"
+                "& 'C:\\Program Files\\Git\\bin\\bash.exe' -c 'printf %s \"$1\" > \"$2\"' bash {built_arg} '{tmp_path}'"
             );
             let utf16: Vec<u8> = script
                 .encode_utf16()
