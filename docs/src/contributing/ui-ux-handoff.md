@@ -107,7 +107,7 @@ and inline action buttons.
 > **Display wording (RFC-0021):** `NeedsAttention` / `Active` / `Clean` are the
 > internal tier names. The first-level UI displays them in plain language as
 > **Needs help** / **In progress** / **All set**, and status labels likewise
-> use plain wording (e.g. Conflict → "Needs your choice"). Technical terms are
+> use plain wording (e.g. Conflict → "Needs a choice"). Technical terms are
 > shown under "Show details". All wording is routed through the i18n catalog
 > (`tier.*`, `plain.*`, `status.*`) in English and Japanese — never hardcoded.
 

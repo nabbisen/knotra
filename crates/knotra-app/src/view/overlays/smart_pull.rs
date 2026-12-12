@@ -298,7 +298,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                                 .size(snora::design::style::text::body_size(tokens))
                                 .line_height(snora::design::style::text::body_line_height(tokens))
                                 .width(Length::FillPortion(3)),
-                            text(state.t("plain.activity.skipped"))
+                            text(state.t("plain.get_latest.skipped_row"))
                                 .size(snora::design::style::text::body_size(tokens))
                                 .line_height(snora::design::style::text::body_line_height(tokens))
                                 .width(Length::FillPortion(2)),

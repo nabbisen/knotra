@@ -340,7 +340,7 @@ mod tests {
                 "plain.activity.skipped_count",
                 "3",
                 "3 skipped",
-                "3 件対象外",
+                "3 件スキップ",
             ),
         ];
         for &(key, n, expected_en, expected_ja) in cases {

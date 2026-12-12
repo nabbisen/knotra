@@ -47,6 +47,15 @@ pub fn hidden_count_line(state: &AppState, n: usize) -> String {
     )
 }
 
+/// RFC-073 A8 handoff §1 W9, via Amendment A3 §1 (Review 372 R1): a
+/// Japanese count reads "the number, one space, then 件" — this used to
+/// join with two spaces on each side (`"✓  {}  {}"`), giving
+/// 「✓  2  件選択中」. One space each side, same as `hidden_count_line`
+/// above already does.
+pub fn selected_count_line(state: &AppState, n: usize) -> String {
+    format!("✓ {n} {}", state.t("plain.selection.selected_suffix"))
+}
+
 pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
     // Selection bar only shown while in selection mode.
     if !state.selection_mode {
@@ -58,11 +67,7 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
     let label = if count == 0 {
         state.t("plain.selection.none").to_owned()
     } else {
-        format!(
-            "✓  {}  {}",
-            count,
-            state.t("plain.selection.selected_suffix")
-        )
+        selected_count_line(state, count)
     };
 
     // RFC-074 Amendment A1 (D6): the one place allowed to read the raw
@@ -327,6 +332,36 @@ mod tests {
             state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
             assert_eq!(
                 hidden_count_line(&state, n),
+                expected,
+                "locale={locale:?} n={n}"
+            );
+        }
+    }
+
+    /// RFC-073 A8 handoff §1 W9, via Amendment A3 §1 (Review 372 R1): the
+    /// selected-count label, one space each side of the number, same shape
+    /// as `hidden_count_line_is_exact_in_both_languages` above checks for
+    /// the hidden-count line.
+    ///
+    /// **Seen failing first**, against the old `"✓  {}  {}"` (two spaces
+    /// each side): every case below read `"✓  2  selected"` /
+    /// 「✓  2  件選択中」 instead.
+    #[test]
+    fn selected_count_line_is_exact_in_both_languages() {
+        let cases: &[(knotra_ui::i18n::Locale, usize, &str)] = &[
+            (knotra_ui::i18n::Locale::En, 1, "✓ 1 selected"),
+            (knotra_ui::i18n::Locale::En, 2, "✓ 2 selected"),
+            (knotra_ui::i18n::Locale::En, 12, "✓ 12 selected"),
+            (knotra_ui::i18n::Locale::Ja, 1, "✓ 1 件選択中"),
+            (knotra_ui::i18n::Locale::Ja, 2, "✓ 2 件選択中"),
+            (knotra_ui::i18n::Locale::Ja, 12, "✓ 12 件選択中"),
+        ];
+
+        for &(locale, n, expected) in cases {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            assert_eq!(
+                selected_count_line(&state, n),
                 expected,
                 "locale={locale:?} n={n}"
             );

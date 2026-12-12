@@ -14,6 +14,6 @@ disabled).
 
 **Workspaces**: create, rename, and remove workspaces.
 
-**Advanced** (closed by default): simultaneous reads, operation log size, and file-system monitoring
+**Advanced** (closed by default): simultaneous reads, history size, and file-system monitoring
 (an experimental checkbox that refreshes a project soon after its files change, instead of waiting
 for the next automatic refresh).

@@ -242,10 +242,11 @@ mod tests {
         ),
         (
             "view/selection_bar.rs",
-            "✓  {}  {}",
-            "a checkmark-prefixed count label; the glyph and its spacing are a \
-             deliberate visual design (not a translated sentence fragment), already \
-             covered by its own render test",
+            "✓ {n} {}",
+            "`selected_count_line`: a checkmark-prefixed count label, one space each \
+             side of the number (RFC-073 A8 handoff §1 W9, Amendment A3 §1) — the \
+             same shape `hidden_count_line` above already has; already covered by \
+             its own render test",
         ),
         (
             "view/history.rs",

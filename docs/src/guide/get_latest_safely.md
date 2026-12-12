@@ -8,7 +8,7 @@ changes: Plan → Confirm → Execute → Result.
 - With nothing selected, click **Get latest safely** on the Dashboard's toolbar (shown while any
   project has updates available) or in the **Command palette**. The plan covers every project.
 - A project offers its own **Get latest safely** button on its row when it would really get the
-  latest — no uncommitted changes, a shared source set, and nothing that needs your choice. The
+  latest — no uncommitted changes, a shared source set, and nothing that needs a choice. The
   plan covers that one project.
 - Select a few projects (see [Dashboard](dashboard.md#selecting-projects)) and click
   **Get latest safely** on the selection bar to cover just those.

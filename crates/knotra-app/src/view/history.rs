@@ -728,7 +728,7 @@ fn summarise_status(result: &OperationResult) -> StatusSummary {
         StatusSummary {
             glyph: "✓",
             label_key: "history.status_success",
-            label_en: "Success",
+            label_en: "Done",
             badge: (Tone::Success, status_symbol::all_set()),
         }
     } else if failed > 0 && (succeeded > 0 || skipped > 0) {
@@ -915,7 +915,7 @@ mod tests {
             "expected an English kind label, got: {text}"
         );
         assert!(
-            text.contains("✓ Success"),
+            text.contains("✓ Done"),
             "expected the fixed English status label, got: {text}"
         );
         assert!(

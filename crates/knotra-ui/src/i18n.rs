@@ -161,7 +161,6 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // own words included.
     m.insert("plain.activity.succeeded", "done");
     m.insert("plain.activity.failed", "failed");
-    m.insert("plain.activity.skipped", "skipped");
     // Task 144 §3: whole `{n} <word>` templates for the activity strip's
     // own count segments — joining the bare words above with a raw `{n}`
     // left the Japanese segment with no counter at all.
@@ -299,10 +298,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.status.checking", "Refreshing…");
 
     m.insert("plain.disabled.choose_one", "Choose at least one project.");
-    m.insert(
-        "plain.disabled.no_upstream",
-        "No shared source is set for these projects.",
-    );
+    m.insert("plain.disabled.no_upstream", "No shared source is set.");
     m.insert(
         "plain.error.path_missing",
         "We cannot find this project folder.",
@@ -361,7 +357,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.get_latest.note_needs_choice",
-        "Needs your choice — skipped until resolved.",
+        "Needs a choice — skipped until resolved.",
     );
     m.insert(
         "plain.get_latest.note_no_upstream",
@@ -972,7 +968,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // History row status labels (RFC-038 Stage 1) — glyph-free; the glyph
     // is composed in view/history.rs, not stored here (see StatusSummary).
     m.insert("history.status_rollback_failed", "Rollback failed");
-    m.insert("history.status_success", "Success");
+    m.insert("history.status_success", "Done");
     m.insert("history.status_partial", "Some failed");
     m.insert("history.status_skipped", "Skipped");
     m.insert("history.status_failed", "Failed");
@@ -1244,10 +1240,9 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.activity.details", "詳細");
     m.insert("plain.activity.succeeded", "完了");
     m.insert("plain.activity.failed", "失敗");
-    m.insert("plain.activity.skipped", "対象外");
     m.insert("plain.activity.succeeded_count", "{n} 件完了");
     m.insert("plain.activity.failed_count", "{n} 件失敗");
-    m.insert("plain.activity.skipped_count", "{n} 件対象外");
+    m.insert("plain.activity.skipped_count", "{n} 件スキップ");
     m.insert(
         "plain.activity.retry_failed_fetches",
         "失敗した更新確認を再試行",
@@ -1267,7 +1262,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.activity.retry_context_again",
-        "作業エリアの変更をもう一度開いてください。",
+        "「作業エリアを変更」をもう一度開いてください。",
     );
     m.insert(
         "plain.activity.retry_freeze_again",
@@ -1484,7 +1479,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.release.checking", "準備確認中…");
     m.insert("plain.release.ready_check", "準備確認");
     m.insert("plain.release.row_ready", "準備完了");
-    m.insert("plain.release.fix_one", "保存前に1件修正してください。");
+    m.insert("plain.release.fix_one", "保存前に 1 件修正してください。");
     m.insert(
         "plain.release.fix_some",
         "強調表示された項目を修正してから保存してください。",
@@ -1990,7 +1985,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("history.rollback_failed", "ロールバックは失敗しました。");
     m.insert("history.project_count_label", "プロジェクト:");
     m.insert("history.status_rollback_failed", "ロールバック失敗");
-    m.insert("history.status_success", "成功");
+    m.insert("history.status_success", "完了");
     m.insert("history.status_partial", "一部失敗");
     m.insert("history.status_skipped", "スキップ");
     m.insert("history.status_failed", "失敗");
@@ -2213,6 +2208,90 @@ mod tests {
         }
     }
 
+    /// RFC-073 A8 handoff §1 W9, written for real by Amendment A3 (Review
+    /// 372 R1: the original handoff round claimed this done but never
+    /// wrote it — `plain.release.fix_one`'s 「保存前に1件修正してください。」
+    /// still had no space before 件, undetected). A Japanese count is
+    /// "the number, one space, then 件" everywhere — a digit or a `}`
+    /// (an unexpanded `{n}` placeholder) sitting directly before 件 means
+    /// either a literal count was typed into the catalog instead of being
+    /// formatted in, or a placeholder lost its own trailing space.
+    ///
+    /// This only scans the catalog's own stored values; the *composed*
+    /// `✓ {n} {suffix}` and `{label}: {n} {suffix}` strings `selection_bar`
+    /// builds at render time are checked separately, by
+    /// `selection_bar::tests::selected_count_line_is_exact_in_both_languages`
+    /// and `hidden_count_line_is_exact_in_both_languages` — this crate has
+    /// no `AppState` to render them against.
+    ///
+    /// **Seen failing first**, against `plain.release.fix_one`'s
+    /// unspaced 「1件」.
+    #[test]
+    fn no_japanese_count_sits_directly_against_ken() {
+        let ja = ja_strings();
+        for (key, value) in ja.iter() {
+            for (i, _) in value.match_indices('件') {
+                if i == 0 {
+                    continue;
+                }
+                let before = value[..i].chars().next_back().unwrap();
+                assert!(
+                    !before.is_ascii_digit() && before != '}',
+                    "ja key `{key}` = {value:?} has `{before}` directly before 件 — \
+                     a count must read \"the number, one space, then 件\""
+                );
+            }
+        }
+    }
+
+    /// RFC-073 A8 handoff §1 D19, written for real by Amendment A3 §1
+    /// (Review 372 R2: the original round renamed most result words but
+    /// missed `history.status_success`'s own 「成功」 and
+    /// `plain.activity.skipped_count`'s own 「対象外」, both visible live in
+    /// `setting-a-after/04-history.png` and the plan dialog). Every key
+    /// that shows one project's or one run's whole result, in Japanese, is
+    /// one of exactly six words. 「対象外」 keeps its own, different,
+    /// correct meaning in `plain.selection.hidden_suffix` ("not included",
+    /// a selection fact, never an operation's result) — not in this list,
+    /// and not touched by this test.
+    ///
+    /// **Seen failing first**, against `history.status_success` = 「成功」
+    /// (not one of the six).
+    #[test]
+    fn japanese_result_words_are_only_the_six_the_handoff_names() {
+        const RESULT_WORD_KEYS: &[&str] = &[
+            "plain.activity.succeeded",
+            "plain.activity.failed",
+            "plain.get_latest.needs_help_row",
+            "plain.get_latest.skipped_row",
+            "history.status_success",
+            "history.status_partial",
+            "history.status_skipped",
+            "history.status_failed",
+            "history.status_rollback_failed",
+            "history.rollback_note",
+        ];
+        const ALLOWED: &[&str] = &[
+            "完了",
+            "失敗",
+            "スキップ",
+            "一部失敗",
+            "ロールバック済み",
+            "ロールバック失敗",
+        ];
+        let ja = ja_strings();
+        for key in RESULT_WORD_KEYS {
+            let value = ja
+                .get(key)
+                .unwrap_or_else(|| panic!("missing ja key `{key}`"));
+            assert!(
+                ALLOWED.contains(value),
+                "ja key `{key}` = {value:?} is not one of the six result words D19 names: \
+                 {ALLOWED:?}"
+            );
+        }
+    }
+
     /// Every key defined in either catalog must also exist in the other —
     /// **every** key, not only first-level ones (RFC-038 Stage 1, §3b).
     ///
@@ -2299,7 +2378,7 @@ mod tests {
     /// exempted here (`plain.get_latest.note_uncommitted`,
     /// `plain.empty.welcome_body`, `plain.release.blocker_unreadable`,
     /// `plain.switch.dirty_hint`) — the owner-approved texts no longer use
-    /// "check" at all (`note_unsaved`'s own "only checks for updates" is
+    /// "check" at all (`note_uncommitted`'s own "only checks for updates" is
     /// the plural/gerund form this test's own word-boundary match
     /// deliberately does not catch, same as "Checking…" elsewhere), so the
     /// exemption list these once needed is gone with them, not merely

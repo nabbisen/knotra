@@ -1712,9 +1712,11 @@ mod focus_follows_its_id {
         // The refresh lands: Alpha's status is now known, and it is no
         // longer `NeedsHelp` — a `BackgroundMessage`, the real message a
         // live refresh completing publishes, not a direct field write.
-        // Beta has no entry in this status, so it keeps classifying as
-        // `NeedsHelp` via `classify`'s own `StatusUnknown` fallback —
-        // unmoved, same as the review's own reproduction.
+        // Beta has no entry in this status, but stays in `missing_projects`
+        // (`two_needs_help_projects`'s own setup), so it keeps classifying
+        // as `NeedsHelp`/`MissingPath` — `classify`'s `path_missing` branch
+        // runs before it ever looks at `status` — unmoved, same as the
+        // review's own reproduction.
         drive(
             &mut rig,
             &mut state,
@@ -2183,8 +2185,8 @@ mod focus_follows_its_id {
     /// `Recommended` order is forced *apart* from `NameAscending`'s own
     /// (`Recommended` ranks a `NeedsHelp` project by its own cause first,
     /// name second — `cause_rank`/`sort_entries`) — Zed with a real
-    /// conflict (`cause_rank` 0) outranks Alpha's own unclassified
-    /// `StatusUnknown` (`cause_rank` 5) under `Recommended`, regardless
+    /// conflict (`cause_rank` 0) outranks Alpha's own
+    /// `ReadUnavailable` (`cause_rank` 4) under `Recommended`, regardless
     /// of name, but loses to it under `NameAscending`'s pure identity
     /// compare — and asserts the order genuinely flipped before asserting
     /// focus stayed, so a future setup that stops reordering fails loudly
@@ -2252,14 +2254,14 @@ mod focus_follows_its_id {
             focused_id(&mut rig, &state),
             Some(ids::row::name(&zed_id)),
             "sanity: under Recommended, Zed's own conflict ranks it before Alpha's \
-             unclassified StatusUnknown, so ↓ must focus Zed first"
+             own ReadUnavailable, so ↓ must focus Zed first"
         );
 
         // The order genuinely changes — checked directly against
         // `build_dashboard_display`'s own `ordered_selectable_ids`, not
         // through focus navigation (which would test the very mechanism
         // this is trying to independently verify). `Recommended`: Zed
-        // (conflict) before Alpha (unclassified). `NameAscending`: Alpha
+        // (conflict) before Alpha (ReadUnavailable). `NameAscending`: Alpha
         // before Zed, by name alone.
         let projects = &state.workspace.as_ref().unwrap().projects;
         let recommended = crate::state::dashboard::build_dashboard_display(
@@ -2278,7 +2280,7 @@ mod focus_follows_its_id {
             recommended.ordered_selectable_ids,
             vec![zed_id.clone(), alpha_id.clone()],
             "sanity: Recommended must rank Zed's own conflict before Alpha's \
-             unclassified StatusUnknown"
+             own ReadUnavailable"
         );
         let name_ascending = crate::state::dashboard::build_dashboard_display(
             projects,
@@ -7279,7 +7281,7 @@ mod stage4_amendment_a1 {
     }
 
     /// Row 1 — Review 305's own probe, reproduced directly: Beta and
-    /// Gamma, both `NeedsHelp`/`StatusUnknown`, `NameAscending` so Beta
+    /// Gamma, both `NeedsHelp`/`MissingPath`, `NameAscending` so Beta
     /// sorts before Gamma; ↓ twice reaches Gamma. Alpha is then added —
     /// sorting first — the insertion itself, matching the review's own
     /// repro exactly (not the "Alpha added and sorted first" sentence
@@ -7364,7 +7366,8 @@ mod stage4_amendment_a1 {
         // leaves Beta with a real, non-conflicted status entry, so it
         // classifies cleanly as `AllSet` instead — matching `AllSet`'s own
         // "clean, no counts" rule (`focus_follows_its_id::in_progress_
-        // status`'s own doc comment), not `StatusUnknown`.
+        // status`'s own doc comment), not `Loading` (RFC-073 A8 handoff
+        // D21's own tier for a project with no status entry at all).
         state.workspace_status.as_mut().unwrap().projects[1] = ProjectStatus {
             project_id: beta_id.clone(),
             identity: RepositoryIdentity {
@@ -7597,7 +7600,7 @@ mod stage4_amendment_a1 {
         );
 
         // A refresh that reorders both projects — Beta gains a conflict
-        // (NeedsHelp, now above Alpha's own continuing StatusUnknown
+        // (NeedsHelp, now above Alpha's own continuing MissingPath
         // NeedsHelp row, by cause rank) — changing the rows under the
         // still-focused search field.
         drive(
