@@ -417,3 +417,15 @@ states it. Every word below is already one of D19's; none is new.
 - **A project whose release point was undone is never shown as saved or done:** not in the window,
   the activity strip, History, the detail panel, or the copied log.
 - Rolled back is not red, so the red row is the one to act on.
+
+### A8 addendum (decided by the owner 2026-12-12): one name for saving a release point
+
+The activity strip and History called the operation "Record release point" / 「リリースポイントを記録」,
+while its button and window say "Save release point" / 「リリースポイントを保存」. D20 gives each thing
+one name. The owner approved making them one (Review 375 §3: "Approved."):
+
+| Where | Before | After |
+|---|---|---|
+| Activity strip, History entry, detail panel's recent operations | Record release point / リリースポイントを記録 | Save release point / リリースポイントを保存 |
+
+Get latest keeps its short form "Get latest" in those places: D19 chose it, and it is the same verb.
