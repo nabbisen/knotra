@@ -200,6 +200,38 @@ fn key(rig: &mut Rig, state: &AppState, named: Named) {
     rig.cache = ui.into_cache();
 }
 
+/// `text`'s own characters, delivered directly to the real widget tree —
+/// the same path `key` uses for a named key, and (RFC-073 A8 handoff
+/// Amendment A4 §1, Review 373) the fix for a test that claimed "real
+/// keystrokes" while actually sending a `SearchChanged` message straight
+/// into `app::update`: that tests message handling, never the text field's
+/// own key handling (cursor position, which key produces which character).
+fn type_text(rig: &mut Rig, state: &AppState, text: &str) {
+    let mut ui = rebuild(rig, state);
+    let events: Vec<_> = iced_test::simulator::typewrite(text).collect();
+    let _ = ui.update(
+        &events,
+        rig.cursor,
+        &mut rig.renderer,
+        &mut clipboard::Null,
+        &mut rig.messages,
+    );
+    redraw(rig, &mut ui);
+    rig.cache = ui.into_cache();
+}
+
+/// A widget event only *produces* a [`Message`] (`key`/`type_text` above,
+/// via `ui.update`) — `app::update` is what actually changes `state`, same
+/// as a live frame. Runs `drive` on every message collected since `before`,
+/// in order, so a caller can do `let before = rig.messages().len(); key(...);
+/// drive_new_messages(&mut rig, &mut state, before);`.
+fn drive_new_messages(rig: &mut Rig, state: &mut AppState, before: usize) {
+    let new_messages: Vec<Message> = rig.messages()[before..].to_vec();
+    for msg in new_messages {
+        drive(rig, state, msg);
+    }
+}
+
 const SIZE: Size = Size {
     width: 1100.0,
     height: 900.0,
@@ -7207,13 +7239,14 @@ mod stage4_history {
 /// what every one of these actually exercises.
 #[cfg(test)]
 mod stage4_amendment_a1 {
-    use super::{Rig, SIZE, drive, focused_id};
+    use super::{Rig, SIZE, drive, drive_new_messages, focused_id, key, type_text};
     use crate::config::AppConfig;
     use crate::message::{BackgroundMessage, Message, ShortcutMessage};
     use crate::state::AppState;
     use crate::view::ids;
     use iced::advanced::widget::operation;
     use iced::advanced::widget::{Id, Operation};
+    use iced::keyboard::key::Named;
     use iced::{Rectangle, mouse};
     use knotra_vcs::model::status::{
         ConflictStatus, RepositoryIdentity, VcsKind, WorkingTreeStatus,
@@ -7677,21 +7710,29 @@ mod stage4_amendment_a1 {
     /// A2 §3b's own scene (the Demo fixture's six projects, selection
     /// mode, `mobile-app` selected, the activity strip's failed result —
     /// the same scene `squeeze_guard.rs::scrolling_mode_crosses_mid_
-    /// typing_at_a_pinned_point` already measures numerically, driven here
-    /// through real keystrokes instead), at 800×600, typing `m`, `o`, `b`
-    /// one key at a time and then pressing Backspace three times. At
-    /// every one of the seven steps (focus, then three keystrokes, then
-    /// three backspaces) this asserts the field's own text, that Search
-    /// still holds focus, and the scrolling mode — off while the field is
-    /// empty, on at every non-empty length, since `mobile-app` is the
-    /// only one of the six project names containing `m`, so the one-row
-    /// list `squeeze_guard.rs` already measured at `"m"` (578.00 needed
-    /// over 548.00 available) stays exactly that one row through `"mo"`
-    /// and `"mob"` too — nothing here is estimated; `Rig` can type into
-    /// the field at all, proven directly by `typing_in_the_search_box_
-    /// never_leaves_the_field` above, this amendment's own documented
-    /// fallback ("if `Rig` cannot type into a field, capture it live
-    /// instead") was never needed.
+    /// typing_at_a_pinned_point` already measures numerically), at
+    /// 800×600, typing `m`, `o`, `b` one key at a time and then pressing
+    /// Backspace three times. At every one of the seven steps (focus,
+    /// then three keystrokes, then three backspaces) this asserts the
+    /// field's own text, that Search still holds focus, and the scrolling
+    /// mode — off while the field is empty, on at every non-empty length,
+    /// since `mobile-app` is the only one of the six project names
+    /// containing `m`, so the one-row list `squeeze_guard.rs` already
+    /// measured at `"m"` (578.00 needed over 548.00 available) stays
+    /// exactly that one row through `"mo"` and `"mob"` too.
+    ///
+    /// RFC-073 A8 handoff Amendment A4 §1 (Review 373 §3): this test used
+    /// to send `Message::Filter(FilterMessage::SearchChanged(..))`
+    /// directly into `app::update`, which exercises message handling, not
+    /// the field's own key handling (which key produces which character,
+    /// where the cursor sits) — the "real keystrokes" the doc comment
+    /// above (and report 241) claimed was not what ran. Every step below
+    /// now goes through `type_text`/`key`, the same raw-event path
+    /// `typing_in_the_search_box_never_leaves_the_field` already proves
+    /// `Rig` can drive, with each resulting `Message` then run through
+    /// `drive` exactly as a live frame would — `type_text`/`key` only
+    /// *produce* the message (`ui.update`); `app::update` is what actually
+    /// changes `state`.
     #[test]
     #[cfg_attr(
         not(target_os = "linux"),
@@ -7785,29 +7826,40 @@ mod stage4_amendment_a1 {
             "sanity: all six projects visible, empty search, must not be scrolling yet"
         );
 
-        let steps: &[&str] = &["m", "mo", "mob", "mo", "m", ""];
-        for &typed_so_far in steps {
-            drive(
-                &mut rig,
-                &mut state,
-                Message::Filter(crate::message::FilterMessage::SearchChanged(
-                    typed_so_far.to_owned(),
-                )),
-            );
+        enum Step {
+            Type(&'static str),
+            Backspace,
+        }
+        let steps: &[(Step, &str)] = &[
+            (Step::Type("m"), "m"),
+            (Step::Type("o"), "mo"),
+            (Step::Type("b"), "mob"),
+            (Step::Backspace, "mo"),
+            (Step::Backspace, "m"),
+            (Step::Backspace, ""),
+        ];
+        for (step, expect_text) in steps {
+            let before = rig.messages().len();
+            match step {
+                Step::Type(ch) => type_text(&mut rig, &state, ch),
+                Step::Backspace => key(&mut rig, &state, Named::Backspace),
+            }
+            drive_new_messages(&mut rig, &mut state, before);
+
             assert_eq!(
-                state.filter.search_text, typed_so_far,
+                state.filter.search_text, *expect_text,
                 "the field's own text must read exactly what was typed/backspaced to"
             );
             assert_eq!(
                 focused_id(&mut rig, &state),
                 Some(ids::toolbar::search()),
-                "focus must still be in the search field at {typed_so_far:?}"
+                "focus must still be in the search field at {expect_text:?}"
             );
-            let expect_scrolling = !typed_so_far.is_empty();
+            let expect_scrolling = !expect_text.is_empty();
             assert_eq!(
                 is_scrolling(&state, logical),
                 expect_scrolling,
-                "at {typed_so_far:?}, scrolling must be {} — off only while the field is \
+                "at {expect_text:?}, scrolling must be {} — off only while the field is \
                  empty, on at every non-empty length (mobile-app is the only match \
                  throughout, so the list never regains a second row)",
                 expect_scrolling

@@ -308,7 +308,6 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.project", "Project");
     m.insert("plain.what_will_happen", "What will happen");
     m.insert("plain.waiting", "Waiting…");
-    m.insert("plain.needs_help", "Needs help");
     m.insert("plain.no_next_step", "No next step needed.");
 
     // Get latest safely (Smart Pull)
@@ -375,9 +374,16 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.get_latest.note_project_not_found",
         "Project was not found — skipped.",
     );
-    m.insert("plain.get_latest.done_row", "Done");
-    m.insert("plain.get_latest.needs_help_row", "Failed");
-    m.insert("plain.get_latest.skipped_row", "Skipped");
+    // RFC-073 A8 handoff Amendment A4 §1: renamed from
+    // `plain.get_latest.done_row`/`needs_help_row`/`skipped_row` — a key's
+    // own name must not be able to hide its text the way `needs_help_row`
+    // did (its value was already "Failed", but `smart_pull.rs`'s result-row
+    // arm read `plain.needs_help` instead, showing "Needs help" where D19
+    // requires "Failed"). Shared by Get latest's and Save release point's
+    // result rows, not `get_latest`-specific.
+    m.insert("plain.result.done", "Done");
+    m.insert("plain.result.failed", "Failed");
+    m.insert("plain.result.skipped", "Skipped");
     // Task 144 §3: whole result-summary templates, one per branch
     // `pull_result_view` already has, in place of `all_done_prefix`/
     // `all_done_suffix`/`done_count`/`needs_help_count`/`skipped_count` —
@@ -1373,7 +1379,6 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.project", "プロジェクト");
     m.insert("plain.what_will_happen", "内容");
     m.insert("plain.waiting", "待機中…");
-    m.insert("plain.needs_help", "対応が必要");
     m.insert("plain.no_next_step", "次のステップは不要です。");
 
     // Get latest safely
@@ -1431,9 +1436,9 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.get_latest.note_project_not_found",
         "プロジェクトが見つからないためスキップします。",
     );
-    m.insert("plain.get_latest.done_row", "完了");
-    m.insert("plain.get_latest.needs_help_row", "失敗");
-    m.insert("plain.get_latest.skipped_row", "スキップ");
+    m.insert("plain.result.done", "完了");
+    m.insert("plain.result.failed", "失敗");
+    m.insert("plain.result.skipped", "スキップ");
     m.insert(
         "plain.get_latest.progress_of_total",
         "{total} 件中 {done} 件完了",
@@ -2263,8 +2268,8 @@ mod tests {
         const RESULT_WORD_KEYS: &[&str] = &[
             "plain.activity.succeeded",
             "plain.activity.failed",
-            "plain.get_latest.needs_help_row",
-            "plain.get_latest.skipped_row",
+            "plain.result.failed",
+            "plain.result.skipped",
             "history.status_success",
             "history.status_partial",
             "history.status_skipped",

@@ -14,16 +14,16 @@
 | **Skipped** | Skipped for the current bulk operation | `history.status_skipped` | スキップ |
 | **Rolled back** | Partial failure; previously applied changes undone | `history.rollback_note` | ロールバック済み |
 | **Rollback failed** | Partial failure; rollback also failed — manual action needed | `history.status_rollback_failed` | ロールバック失敗 |
-| **Needs help** | At least one project needs a choice, has an unreadable status, or a missing folder | `tier.needs_attention` | 対応が必要 |
+| **Needs help** | A project that needs you: a choice to make, one last step to run, a status that could not be read, or a missing folder | `tier.needs_attention` | 対応が必要 |
 | **In progress** | Local and remote differ, or there are local or incoming changes still to apply | `tier.active` | 作業中 |
-| **Done** | Every project in a bulk run succeeded | `history.status_success` | 完了 |
-| **Failed** | Every project in a bulk run failed | `history.status_failed` | 失敗 |
-| **Some failed** | At least one project in a bulk run failed, at least one did not | `history.status_partial` | 一部失敗 |
+| **Done** | It worked, for one project or for a whole run | `history.status_success` | 完了 |
+| **Failed** | It did not work, for one project or for a whole run | `history.status_failed` | 失敗 |
+| **Some failed** | In one run, some projects failed and others did not | `history.status_partial` | 一部失敗 |
 | **History** | The record of past bulk operations | `history.title` | 履歴 |
 | **History size** | How many History entries are kept before the oldest is dropped | `settings.max_logs_label` | 履歴の保存件数 |
 | **Shared source** | The project's configured remote | `detail.label_remote` | 共有元 |
 | **No shared source is set.** | A project with nowhere configured to pull from or push to | `plain.get_latest.note_no_upstream` | 共有元が設定されていません。 |
-| **the list** | A plural screen's own rows (the project list, the history list) — not a status term of its own, so it has no catalog key | — | 一覧 |
+| **the list** | knotra's list of projects | — | 一覧 |
 | **Resolve** | Opens the sheet to work through a conflict's unmerged files | `dashboard.resolve` | 解決 |
 | **Stop resolving** | Abandons an in-progress resolve, discarding its own edits | `plain.resolve.stop_attempt` | 解決を中断 |
 

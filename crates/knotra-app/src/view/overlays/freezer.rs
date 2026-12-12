@@ -404,7 +404,13 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     } else if pr.rollback_attempted && pr.rollback_succeeded == Some(true) {
                         state.t("plain.release.row_undone")
                     } else {
-                        state.t("plain.needs_help")
+                        // RFC-073 A8 handoff Amendment A4 §1 (Review 373
+                        // S1): "Needs help" is never a result; D19 reserves
+                        // it for a project's own status. §2 rewrites this
+                        // whole function so rollback is asked before
+                        // success — this arm's word is fixed first, on its
+                        // own, since A4 asks for it in this same commit.
+                        state.t("plain.result.failed")
                     };
 
                     let mut row_col = column![

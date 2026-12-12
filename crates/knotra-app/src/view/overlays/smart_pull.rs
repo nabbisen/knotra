@@ -298,7 +298,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                                 .size(snora::design::style::text::body_size(tokens))
                                 .line_height(snora::design::style::text::body_line_height(tokens))
                                 .width(Length::FillPortion(3)),
-                            text(state.t("plain.get_latest.skipped_row"))
+                            text(state.t("plain.result.skipped"))
                                 .size(snora::design::style::text::body_size(tokens))
                                 .line_height(snora::design::style::text::body_line_height(tokens))
                                 .width(Length::FillPortion(2)),
@@ -418,11 +418,9 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                     // RFC-073 D9: `status_badge`, not a plain-text glyph.
                     let (tone, glyph) = badge_for_operation_outcome(p.result.effective_outcome());
                     let msg = match p.result.effective_outcome() {
-                        ProjectOperationOutcome::Succeeded => state.t("plain.get_latest.done_row"),
-                        ProjectOperationOutcome::Failed => {
-                            state.t("plain.get_latest.needs_help_row")
-                        }
-                        ProjectOperationOutcome::Skipped => state.t("plain.get_latest.skipped_row"),
+                        ProjectOperationOutcome::Succeeded => state.t("plain.result.done"),
+                        ProjectOperationOutcome::Failed => state.t("plain.result.failed"),
+                        ProjectOperationOutcome::Skipped => state.t("plain.result.skipped"),
                     };
                     row![
                         container(status_badge(
@@ -625,8 +623,14 @@ fn pull_result_view<'a>(
             // RFC-073 D9: `status_badge`, not a plain-text glyph.
             let (tone, glyph) = badge_for_operation_outcome(pp.outcome.clone());
             let msg = match pp.outcome {
-                ProjectOperationOutcome::Succeeded => state.t("plain.get_latest.done_row"),
-                ProjectOperationOutcome::Failed => state.t("plain.needs_help"),
+                ProjectOperationOutcome::Succeeded => state.t("plain.result.done"),
+                // RFC-073 A8 handoff Amendment A4 §1 (Review 373 S1): this
+                // arm read `plain.needs_help` ("Needs help") — D19 forbids
+                // a result word doubling as a status word, and the running
+                // phase above already calls this same project "Failed"
+                // (`plain.result.failed`), so the word must not change when
+                // the run ends.
+                ProjectOperationOutcome::Failed => state.t("plain.result.failed"),
                 ProjectOperationOutcome::Skipped =>
                 // RFC-046 A1/D6/R10: map a persisted code through the
                 // catalog rather than rendering it raw — this overlay
@@ -638,7 +642,7 @@ fn pull_result_view<'a>(
                     pp.skip_reason
                         .as_deref()
                         .map(|reason| crate::view::skip_reason_display(state, reason))
-                        .unwrap_or(state.t("plain.get_latest.skipped_row"))
+                        .unwrap_or(state.t("plain.result.skipped"))
                 }
             };
 
@@ -793,7 +797,7 @@ fn pick_disposition_btn<'a>(
 /// RFC-074 Stage 3 §0 (Review 317 F1): the skipped count's own name is
 /// `plain.get_latest.action_skip` ("Skip"), the same word the row's own
 /// action cell shows (`disposition_plain`, below) — **not**
-/// `plain.get_latest.skipped_row` ("Skipped"), which stage 1 used by
+/// `plain.result.skipped` ("Skipped"), which stage 1 used by
 /// mistake. That key belongs to the *result* view (`pull_result_view`,
 /// Step 3: "what was done"), a different phase with a different
 /// grammatical tense; reusing it here read "Get latest: 7 · Skipped: 13"
@@ -1269,5 +1273,122 @@ mod tests {
             pull_result_summary_text(&ja, 1, 1, 1),
             "1 件完了。1 件失敗。1 件スキップ。"
         );
+    }
+
+    /// RFC-073 A8 handoff Amendment A4 §1 (Review 373 S1/§4): the D19 test
+    /// in `i18n.rs` reads a fixed list of catalog keys, so it could never
+    /// see that this overlay's own result rows (`pull_result_view`, below
+    /// its running rows) read `plain.needs_help` instead of one of the
+    /// listed keys for a failed project. Renders `pull_modal` itself, in
+    /// both languages, for both the running phase and the result phase,
+    /// with one project done, one failed, one skipped with no reason —
+    /// and asserts the three result words are on screen and "Needs help"/
+    /// 「対応が必要」 is not.
+    ///
+    /// **Seen failing first**, against `smart_pull.rs:629`'s pre-fix
+    /// reference to the `plain` catalog's own `needs_help` key: the
+    /// result phase, in both languages, rendered "Needs help"/「対応が必要」
+    /// for the failed project instead of "Failed"/「失敗」.
+    #[test]
+    fn get_latest_rows_show_done_failed_skipped_never_needs_help_in_both_languages() {
+        use crate::state::sync::{ProjectOutcome, SyncResult};
+        use iced_test::core::Size;
+        use knotra_vcs::model::operation::{ProjectOperationResult, SmartPullProgress};
+
+        fn progress(name: &str, outcome: ProjectOperationOutcome) -> SmartPullProgress {
+            SmartPullProgress {
+                project_id: ProjectId::new(),
+                project_name: name.to_owned(),
+                result: ProjectOperationResult {
+                    project_id: ProjectId::new(),
+                    project_name: None,
+                    outcome: outcome.clone(),
+                    success: outcome == ProjectOperationOutcome::Succeeded,
+                    skip_reason: None,
+                    commands_executed: Vec::new(),
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    exit_code: None,
+                    error_message: None,
+                },
+                recovery_hint: None,
+            }
+        }
+
+        fn outcome_row(name: &str, outcome: ProjectOperationOutcome) -> ProjectOutcome {
+            ProjectOutcome {
+                project_name: name.to_owned(),
+                outcome,
+                skip_reason: None,
+                commands_executed: Vec::new(),
+                stderr: String::new(),
+            }
+        }
+
+        fn running_state(locale: knotra_ui::i18n::Locale) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.sync.phase = crate::state::sync::SyncPhase::PullRunning {
+                plan: plan(vec![
+                    entry(SmartPullDisposition::Pull),
+                    entry(SmartPullDisposition::Pull),
+                    entry(SmartPullDisposition::Pull),
+                ]),
+                lease_id: crate::state::OperationLeaseId(0),
+                started_at: jiff::Timestamp::now(),
+                completed: vec![
+                    progress("done-project", ProjectOperationOutcome::Succeeded),
+                    progress("failed-project", ProjectOperationOutcome::Failed),
+                    progress("skipped-project", ProjectOperationOutcome::Skipped),
+                ],
+            };
+            state
+        }
+
+        fn done_state(locale: knotra_ui::i18n::Locale) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.sync.phase = crate::state::sync::SyncPhase::Done(SyncResult {
+                per_project: vec![
+                    outcome_row("done-project", ProjectOperationOutcome::Succeeded),
+                    outcome_row("failed-project", ProjectOperationOutcome::Failed),
+                    outcome_row("skipped-project", ProjectOperationOutcome::Skipped),
+                ],
+            });
+            state
+        }
+
+        let size = Size::new(1100.0, 900.0);
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let (done_word, failed_word, skipped_word, needs_help_word) = match locale {
+                knotra_ui::i18n::Locale::En => ("Done", "Failed", "Skipped", "Needs help"),
+                knotra_ui::i18n::Locale::Ja => ("完了", "失敗", "スキップ", "対応が必要"),
+            };
+
+            for (phase_label, state) in [
+                ("running", running_state(locale)),
+                ("result", done_state(locale)),
+            ] {
+                let mut ui = crate::headless::simulator(pull_modal(&state), size);
+                assert!(
+                    ui.find(done_word).is_ok(),
+                    "{phase_label} rows ({locale:?}) must show {done_word:?}"
+                );
+                assert!(
+                    ui.find(failed_word).is_ok(),
+                    "{phase_label} rows ({locale:?}) must show {failed_word:?}"
+                );
+                assert!(
+                    ui.find(skipped_word).is_ok(),
+                    "{phase_label} rows ({locale:?}) must show {skipped_word:?}"
+                );
+                assert!(
+                    ui.find(needs_help_word).is_err(),
+                    "{phase_label} rows ({locale:?}) must never show {needs_help_word:?} — \
+                     D19 forbids a result word doubling as a status word"
+                );
+            }
+        }
     }
 }
