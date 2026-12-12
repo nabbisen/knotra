@@ -65,14 +65,20 @@ impl GitOperation {
     /// identical rule for the Stopped sentences): this method owns the
     /// command's wording on its own, so a future change to `Display`'s
     /// wording cannot silently change the command a user is told to run.
-    pub fn finish_command(self) -> &'static str {
-        match self {
-            Self::Merge => "git merge --continue",
-            Self::CherryPick => "git cherry-pick --continue",
-            Self::Revert => "git revert --continue",
-            Self::Rebase => "git rebase --continue",
-            Self::Am => "git am --continue",
-        }
+    ///
+    /// RFC-080 D1: takes `folder` and builds `git -C <folder> <op>
+    /// --continue`, not a `cd <folder>` step joined to it with `&&` — this
+    /// method has not shipped in a release yet (added after `0.37.0`), so
+    /// this is not a breaking signature change for any `knotra-vcs` consumer.
+    pub fn finish_command(self, folder: &str) -> String {
+        let op = match self {
+            Self::Merge => "merge",
+            Self::CherryPick => "cherry-pick",
+            Self::Revert => "revert",
+            Self::Rebase => "rebase",
+            Self::Am => "am",
+        };
+        crate::vcs::command_line::git_command_line(folder, &[op, "--continue"])
     }
 
     /// RFC-077 D4: the catalog key for the one whole sentence a successful

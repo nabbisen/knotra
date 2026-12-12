@@ -431,8 +431,14 @@ impl VcsAdapter {
             if !rb.success {
                 any_rollback_failed = true;
                 let cmd = match kind {
-                    Some(VcsKind::Jujutsu) => format!("jj bookmark delete {freeze_name}"),
-                    _ => format!("git tag -d {freeze_name}"),
+                    Some(VcsKind::Jujutsu) => super::command_line::jj_command_line(
+                        &project.path,
+                        &["bookmark", "delete", freeze_name],
+                    ),
+                    _ => super::command_line::git_command_line(
+                        &project.path,
+                        &["tag", "-d", freeze_name],
+                    ),
                 };
                 res.recovery_hint = Some(RecoveryHint {
                     project_id: project.id.clone(),
@@ -440,7 +446,7 @@ impl VcsAdapter {
                         "rollback failed — tag/bookmark '{}' may still exist on this project",
                         freeze_name
                     ),
-                    suggested_commands: vec![format!("cd {:?} && {}", project.path, cmd)],
+                    suggested_commands: vec![cmd],
                     see_also: None,
                 });
             }
@@ -974,5 +980,77 @@ mod tests {
             }
             other => panic!("expected Unreadable, got {other:?}"),
         }
+    }
+
+    /// RFC-080 D1's own real-run proof: a release-point-undo command, built
+    /// through the new `-C`-based code path for a folder containing both a
+    /// space and a `'`, actually deletes the tag when run through the
+    /// platform's own shell — even with that shell's cwd set to somewhere
+    /// else entirely, proving `-C` (not the invoking shell's `cd` state)
+    /// is what decides which repository the command acts on.
+    #[test]
+    fn release_point_undo_command_deletes_the_tag_from_any_cwd() {
+        let base = tempfile::tempdir().expect("create base tempdir");
+        let repo = base.path().join("it's a repo with spaces");
+        std::fs::create_dir(&repo).expect("create repo folder");
+        let elsewhere = base.path().join("elsewhere");
+        std::fs::create_dir(&elsewhere).expect("create unrelated cwd folder");
+
+        let nonexistent_global_gitconfig = base.path().join("no-such-gitconfig");
+        let run_git = |args: &[&str]| {
+            let status = crate::process::host_command("git", Some(&repo))
+                .args(args)
+                .env("GIT_CONFIG_GLOBAL", &nonexistent_global_gitconfig)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_AUTHOR_NAME", "Test")
+                .env("GIT_AUTHOR_EMAIL", "test@test.local")
+                .env("GIT_COMMITTER_NAME", "Test")
+                .env("GIT_COMMITTER_EMAIL", "test@test.local")
+                .status()
+                .expect("git command failed to spawn");
+            assert!(status.success(), "git {args:?} failed in {repo:?}");
+        };
+        run_git(&["init", "-b", "main"]);
+        std::fs::write(repo.join("README.md"), "# test\n").unwrap();
+        run_git(&["add", "README.md"]);
+        run_git(&["commit", "-m", "initial"]);
+        run_git(&["tag", "v1"]);
+
+        let folder = repo.to_str().expect("repo path is valid UTF-8");
+        let command = crate::vcs::command_line::git_command_line(folder, &["tag", "-d", "v1"]);
+        assert!(command.starts_with("git -C"));
+        assert!(!command.contains("cd "));
+        assert!(!command.contains("&&"));
+
+        let output = crate::process::host_command(
+            if cfg!(windows) { "powershell" } else { "sh" },
+            Some(&elsewhere),
+        )
+        .args(if cfg!(windows) {
+            vec!["-NoProfile", "-NonInteractive", "-Command", &command]
+        } else {
+            vec!["-c", &command]
+        })
+        .env("GIT_CONFIG_GLOBAL", &nonexistent_global_gitconfig)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .output()
+        .expect("shell failed to spawn");
+        assert!(
+            output.status.success(),
+            "running {command:?} from {elsewhere:?} failed: stderr={}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+
+        let list = crate::process::host_command("git", Some(&repo))
+            .args(["tag", "--list"])
+            .env("GIT_CONFIG_GLOBAL", &nonexistent_global_gitconfig)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .output()
+            .expect("git tag --list failed to spawn");
+        let tags = String::from_utf8_lossy(&list.stdout);
+        assert!(
+            !tags.contains("v1"),
+            "tag v1 should be gone after running the undo command, still present: {tags:?}"
+        );
     }
 }

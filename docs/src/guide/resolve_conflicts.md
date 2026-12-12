@@ -17,8 +17,9 @@ needed.
 
 ## Once it is ready to finish
 
-The sheet shows the one command that finishes the operation (for example `git rebase
---continue`). Click **Copy**, then run it in your own Git tool — knotra does not run it for you.
+The sheet shows the one command that finishes the operation (for example `git -C <your project
+folder> rebase --continue`). Click **Copy**, then run it in a terminal or your own Git tool —
+knotra does not run it for you.
 
 Between two steps of a multi-step operation (a cherry-pick or revert of more than one commit),
 the sheet still shows the command and Copy — the next step continues the same way. Stop is

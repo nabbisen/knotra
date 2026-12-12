@@ -486,7 +486,10 @@ pub async fn smart_pull(
         let hint = RecoveryHint {
             project_id: project.id.clone(),
             situation: "jj git fetch failed".to_owned(),
-            suggested_commands: vec![format!("cd {:?} && jj git fetch", project.path)],
+            suggested_commands: vec![super::command_line::jj_command_line(
+                &project.path,
+                &["git", "fetch"],
+            )],
             see_also: Some("https://jj-vcs.github.io/jj/latest/git-compatibility/".to_owned()),
         };
         return (fetch_res, Some(hint));
@@ -500,8 +503,8 @@ pub async fn smart_pull(
             project_id: project.id.clone(),
             situation: "jj detected conflict after fetch".to_owned(),
             suggested_commands: vec![
-                format!("cd {:?} && jj status", project.path),
-                format!("cd {:?} && jj resolve", project.path),
+                super::command_line::jj_command_line(&project.path, &["status"]),
+                super::command_line::jj_command_line(&project.path, &["resolve"]),
             ],
             see_also: Some("https://jj-vcs.github.io/jj/latest/conflicts/".to_owned()),
         })
@@ -546,7 +549,10 @@ pub async fn switch_context(
         Some(RecoveryHint {
             project_id: project.id.clone(),
             situation: format!("jj edit {} failed", target_text),
-            suggested_commands: vec![format!("cd {:?} && jj edit {}", project.path, target_text)],
+            suggested_commands: vec![super::command_line::jj_command_line(
+                &project.path,
+                &["edit", &target_text],
+            )],
             see_also: Some("https://jj-vcs.github.io/jj/latest/working-copy/".to_owned()),
         })
     } else {

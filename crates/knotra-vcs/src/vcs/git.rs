@@ -1012,7 +1012,10 @@ pub async fn smart_pull(
         let hint = RecoveryHint {
             project_id: project.id.clone(),
             situation: "fetch failed".to_owned(),
-            suggested_commands: vec![format!("cd {:?} && git fetch --prune", project.path)],
+            suggested_commands: vec![super::command_line::git_command_line(
+                &project.path,
+                &["fetch", "--prune"],
+            )],
             see_also: None,
         };
         return (fetch_res, Some(hint));
@@ -1054,7 +1057,10 @@ pub async fn smart_pull(
             let hint = RecoveryHint {
                 project_id: project.id.clone(),
                 situation: "stash pop failed — changes remain in stash".to_owned(),
-                suggested_commands: vec![format!("cd {:?} && git stash pop", project.path)],
+                suggested_commands: vec![super::command_line::git_command_line(
+                    &project.path,
+                    &["stash", "pop"],
+                )],
                 see_also: Some("https://git-scm.com/docs/git-stash".to_owned()),
             };
             return (merge, Some(hint));
@@ -1127,9 +1133,9 @@ pub async fn switch_context(
             situation: format!(
                 "working tree is dirty ({uncommitted} uncommitted, {untracked} untracked)"
             ),
-            suggested_commands: vec![format!(
-                "cd {:?} && git stash push -m before-switch",
-                project.path
+            suggested_commands: vec![super::command_line::git_command_line(
+                &project.path,
+                &["stash", "push", "-m", "before-switch"],
             )],
             see_also: None,
         };
@@ -1183,9 +1189,9 @@ pub async fn switch_context(
         Some(RecoveryHint {
             project_id: project.id.clone(),
             situation: format!("switch to '{}' failed", target_text),
-            suggested_commands: vec![format!(
-                "cd {:?} && git switch {}",
-                project.path, target_text
+            suggested_commands: vec![super::command_line::git_command_line(
+                &project.path,
+                &["switch", &target_text],
             )],
             see_also: None,
         })

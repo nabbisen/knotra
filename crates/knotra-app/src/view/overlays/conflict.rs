@@ -335,7 +335,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
 
             if let Some(detail) = detail {
                 if ready_to_finish {
-                    ready_to_finish_content(state, tokens, operations)
+                    ready_to_finish_content(state, tokens, project_id, operations)
                 } else if detail.conflicted_files.is_empty() {
                     text(state.t("plain.resolve.no_files"))
                         .size(snora::design::style::text::body_size(tokens))
@@ -867,6 +867,17 @@ fn project_name_for(state: &AppState, id: &ProjectId) -> String {
         .unwrap_or_else(|| id.to_string())
 }
 
+/// RFC-080 D1: the folder `finish_command` needs to build `git -C <folder>
+/// <op> --continue` — same lookup shape as [`project_name_for`], above.
+fn project_path_for(state: &AppState, id: &ProjectId) -> String {
+    state
+        .workspace
+        .as_ref()
+        .and_then(|ws| ws.projects.iter().find(|p| &p.id == id))
+        .map(|p| p.path.clone())
+        .unwrap_or_default()
+}
+
 /// This phase's own conflict detail for `project_id` — `Browsing`'s own
 /// copy while that is the active phase, `cached` otherwise (Operating and
 /// Done both keep the pre-mutation detail around under the same key, so a
@@ -896,6 +907,7 @@ fn detail_for_project<'a>(
 fn ready_to_finish_content<'a>(
     state: &'a AppState,
     tokens: &Tokens,
+    project_id: &ProjectId,
     operations: &[knotra_vcs::OperationInProgress],
 ) -> Element<'a, Message> {
     let mut col = column![
@@ -907,18 +919,17 @@ fn ready_to_finish_content<'a>(
 
     match operations {
         [one] => {
-            let command = one.operation.finish_command();
+            let folder = project_path_for(state, project_id);
+            let command = one.operation.finish_command(&folder);
             col = col.push(
-                text(command)
+                text(command.clone())
                     .size(snora::design::style::text::body_size(tokens))
                     .line_height(snora::design::style::text::body_line_height(tokens)),
             );
             col = col.push(ghost_control(
                 tokens,
                 state.t("plain.resolve.copy_command"),
-                Message::ConflictOps(ConflictOpsMessage::CopyFinishCommandRequested(
-                    command.to_owned(),
-                )),
+                Message::ConflictOps(ConflictOpsMessage::CopyFinishCommandRequested(command)),
                 crate::view::ids::resolve::copy_command(),
             ));
         }
@@ -1180,26 +1191,43 @@ mod tests {
         );
     }
 
-    /// RFC-077 D2: `git <operation> --continue` for each of the five, as a
-    /// whole string — no operation's command is built, or guessed, from
-    /// anything but this one method.
+    /// RFC-077 D2/RFC-080 D1: `git -C <folder> <operation> --continue` for
+    /// each of the five, as a whole string — no operation's command is
+    /// built, or guessed, from anything but this one method.
     #[test]
     fn finish_command_is_continue_for_every_operation() {
         use knotra_vcs::GitOperation;
-        assert_eq!(GitOperation::Merge.finish_command(), "git merge --continue");
         assert_eq!(
-            GitOperation::CherryPick.finish_command(),
-            "git cherry-pick --continue"
+            GitOperation::Merge.finish_command("/repo"),
+            "git -C /repo merge --continue"
         );
         assert_eq!(
-            GitOperation::Revert.finish_command(),
-            "git revert --continue"
+            GitOperation::CherryPick.finish_command("/repo"),
+            "git -C /repo cherry-pick --continue"
         );
         assert_eq!(
-            GitOperation::Rebase.finish_command(),
-            "git rebase --continue"
+            GitOperation::Revert.finish_command("/repo"),
+            "git -C /repo revert --continue"
         );
-        assert_eq!(GitOperation::Am.finish_command(), "git am --continue");
+        assert_eq!(
+            GitOperation::Rebase.finish_command("/repo"),
+            "git -C /repo rebase --continue"
+        );
+        assert_eq!(
+            GitOperation::Am.finish_command("/repo"),
+            "git -C /repo am --continue"
+        );
+    }
+
+    /// RFC-080 D1: a folder with both a space and a `'` must still produce
+    /// one `git -C` line with neither `cd ` nor `&&` in it.
+    #[test]
+    fn finish_command_has_no_cd_or_double_ampersand() {
+        use knotra_vcs::GitOperation;
+        let command = GitOperation::Rebase.finish_command("it's a folder");
+        assert!(command.starts_with("git -C"));
+        assert!(!command.contains("cd "));
+        assert!(!command.contains("&&"));
     }
 
     /// RFC-077 D4: one whole sentence per operation, naming which one, in
