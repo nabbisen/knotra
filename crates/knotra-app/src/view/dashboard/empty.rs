@@ -5,10 +5,10 @@
 
 use iced::widget::{column, container, text};
 use iced::{Alignment, Element};
-use knotra_ui::widget::{Tokens, primary_control, secondary_control};
+use knotra_ui::widget::{Tokens, primary_control};
 
 use crate::{
-    message::{FilterMessage, Message, WorkspaceMessage},
+    message::{Message, WorkspaceMessage},
     state::AppState,
     view::ids,
 };
@@ -92,24 +92,12 @@ pub(super) fn empty_workspace(state: &AppState) -> Element<'_, Message> {
 
 pub(super) fn no_matches(state: &AppState) -> Element<'_, Message> {
     let tokens = &state.theme.tokens;
-    // RFC-073 Amendment A2/D8: matching the toolbar's own
-    // `clear_filters_button` in both style and size, since it is the same
-    // action. RFC-075 stage 2 §3 (Review 298 inventory §2d): now reachable
-    // by Tab, with its own id distinct from the toolbar's own Clear
-    // filters (`view::ids::empty::clear_filters`).
+    // RFC-073 A8 handoff §4 (W6): the sentence only now — its own Clear
+    // filters button is gone (the toolbar's own is the one Clear filters;
+    // RFC-075 stage 0 inventory §2d's distinct-id reasoning no longer
+    // applies to a button that no longer exists).
     container(
-        column![
-            text(state.t("plain.empty.no_match"))
-                .size(snora::design::style::text::title_size(tokens)),
-            secondary_control(
-                tokens,
-                state.t("dashboard.clear_filters"),
-                Message::Filter(FilterMessage::AllFiltersCleared),
-                ids::empty::clear_filters(),
-            ),
-        ]
-        .spacing(10)
-        .align_x(Alignment::Center),
+        text(state.t("plain.empty.no_match")).size(snora::design::style::text::title_size(tokens)),
     )
     .id(ids::empty::block())
     .into()

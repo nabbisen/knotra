@@ -122,21 +122,15 @@ pub mod empty {
     /// welcome, empty-workspace, placeholder and no-matches each carry
     /// this id (never more than one drawn at a time), purely so a test
     /// can read the *whole block's* own bounds back, distinct from any
-    /// one control inside it (`add_first_project`/`clear_filters`,
-    /// below) — the block's own centring and a control's own centring
-    /// are not always the same question (A11 §2's own vertical check).
+    /// one control inside it (`add_first_project`, below) — the block's
+    /// own centring and a control's own centring are not always the same
+    /// question (A11 §2's own vertical check).
     pub fn block() -> Id {
         Id::new("dashboard.empty.block")
     }
 
     pub fn add_first_project() -> Id {
         Id::new("dashboard.empty.add_first_project")
-    }
-    /// Distinct from [`super::toolbar::clear_filters`] — the no-matches
-    /// empty state's own "Clear filters", drawn in the content area rather
-    /// than the toolbar (RFC-075 stage 0 inventory §2d).
-    pub fn clear_filters() -> Id {
-        Id::new("dashboard.empty.clear_filters")
     }
 }
 

@@ -124,13 +124,30 @@ fn toolbar_get_latest<'a>(state: &'a AppState, tokens: &Tokens) -> Option<Elemen
     ))
 }
 
+/// RFC-073 A8 handoff §4 (W6): while the filter itself matches nothing,
+/// "Select" is hidden outright rather than shown disabled — the same
+/// condition that shows the empty block (`view_body`'s own
+/// `no_matches_case`, `display.sections.is_empty()`). `view_toolbar` is
+/// never drawn at all when the *workspace* has no projects
+/// (`has_no_projects`, checked by `dashboard/mod.rs` before the toolbar is
+/// built), so an empty `sections` reached from here only ever means "the
+/// filter matches nothing" — never "nothing registered yet". Every match
+/// sitting in a closed group (RFC-073 D16 W3) keeps its own reason, shown
+/// on the control below, unchanged.
+pub(crate) fn select_button_visible(state: &AppState) -> bool {
+    !state.dashboard_display().sections.is_empty()
+}
+
 /// RFC-035 R15/Handoff 030 §4.1: the Select control's disabled reason must
 /// be true to its actual cause — `AppState::visible_projects_unavailable_reason_key`
 /// (shared with the command palette's own equivalent check, so the two
 /// cannot pick different wording for the same cause) distinguishes nothing
-/// registered, every match sitting in a closed group (RFC-073 D16 W3), and
-/// the filter itself matching nothing. Task 119: the shared method returns a
-/// key now, not text, so this is the one place that translates it for the
+/// registered and every match sitting in a closed group (RFC-073 D16 W3).
+/// The filter matching nothing is the third cause that method knows about,
+/// but `select_button_visible` above hides the control before this reason
+/// would ever be read for it — only the palette's own equivalent action
+/// still surfaces that one. Task 119: the shared method returns a key now,
+/// not text, so this is the one place that translates it for the
 /// toolbar's own display — `select_mode_button` renders its `reason`
 /// directly, it does not call `t()` a second time.
 fn select_mode_reason(state: &AppState, summary: &SelectionSummary) -> Option<&'static str> {
@@ -188,19 +205,20 @@ fn view_standard_toolbar(state: &AppState) -> Element<'_, Message> {
     let summary = state.selection_summary();
     let select_message = (!summary.visible_ids.is_empty())
         .then_some(Message::Selection(SelectionMessage::ModeEntered));
-    let select = select_mode_button(
-        tokens,
-        state.t("plain.selection.enter"),
-        select_message,
-        select_mode_reason(state, &summary),
-    );
 
     // RFC-073 Amendment A2: aligned to the top (`Start`, not `Center`), so
     // "Select"'s own reason line (rendered beneath it when disabled) grows
     // the row's height without dropping "Arrange" and Search out of line
     // with "Select"'s own top edge.
-    let mut controls_children: Vec<Element<'_, Message>> =
-        vec![arrange, search.into(), clear, select];
+    let mut controls_children: Vec<Element<'_, Message>> = vec![arrange, search.into(), clear];
+    if select_button_visible(state) {
+        controls_children.push(select_mode_button(
+            tokens,
+            state.t("plain.selection.enter"),
+            select_message,
+            select_mode_reason(state, &summary),
+        ));
+    }
     // RFC-074 Stage 2: reading order after "Select"; wraps to its own
     // line like the chip row above, rather than being cut or squeezed.
     if let Some(get_latest) = toolbar_get_latest(state, tokens) {
@@ -378,15 +396,17 @@ fn view_compact_toolbar(state: &AppState) -> Element<'_, Message> {
     let summary = state.selection_summary();
     let select_message = (!summary.visible_ids.is_empty())
         .then_some(Message::Selection(SelectionMessage::ModeEntered));
-    let select = select_mode_button(
-        tokens,
-        state.t("plain.selection.enter"),
-        select_message,
-        select_mode_reason(state, &summary),
-    );
 
     // RFC-073 Amendment A2: top-aligned, same reason as the standard band.
-    let mut controls_children: Vec<Element<'_, Message>> = vec![search.into(), arrange, select];
+    let mut controls_children: Vec<Element<'_, Message>> = vec![search.into(), arrange];
+    if select_button_visible(state) {
+        controls_children.push(select_mode_button(
+            tokens,
+            state.t("plain.selection.enter"),
+            select_message,
+            select_mode_reason(state, &summary),
+        ));
+    }
     // RFC-074 Stage 2: reading order after "Select"; may wrap to its own
     // line in the compact band, but is never cut or squeezed.
     if let Some(get_latest) = toolbar_get_latest(state, tokens) {

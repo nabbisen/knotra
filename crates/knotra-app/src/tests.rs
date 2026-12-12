@@ -5766,6 +5766,77 @@ fn the_no_eligible_targets_reason_renders_exactly_once() {
     );
 }
 
+/// RFC-073 A8 handoff §4 (W6): a filter matching nothing, no project
+/// visible at all.
+fn no_matches_state() -> AppState {
+    let mut state = make_state();
+    let mut workspace = Workspace::new("Main");
+    workspace.projects = vec![Project::new("Alpha", "/tmp")];
+    install_workspaces(&mut state, vec![workspace], 0);
+    state.load_phase = crate::state::LoadPhase::Ready;
+    state.filter.search_text = "zzz-matches-nothing".to_owned();
+    state
+}
+
+/// RFC-073 A8 handoff §4 (W6): "while nothing matches, the toolbar's
+/// Select is hidden" — the condition is the one that shows the empty
+/// block (no section at all), not "every group closed".
+#[test]
+fn select_mode_is_absent_when_the_filter_matches_nothing() {
+    let state = no_matches_state();
+    let mut ui = crate::headless::simulator(
+        crate::view::app_view(&state),
+        iced_test::core::Size::new(1280.0, 720.0),
+    );
+    assert!(
+        ui.find(crate::view::ids::toolbar::select_mode()).is_err(),
+        "\"Select\" must not be drawn at all while the filter matches nothing"
+    );
+}
+
+/// RFC-073 A8 handoff §4 (W6): the empty block's own Clear filters is
+/// gone — the toolbar's own is the only one left, and it still renders
+/// while the filter is active, even with nothing to show.
+#[test]
+fn exactly_one_clear_filters_control_exists_when_nothing_matches() {
+    let state = no_matches_state();
+    let mut ui = crate::headless::simulator(
+        crate::view::app_view(&state),
+        iced_test::core::Size::new(1280.0, 720.0),
+    );
+    assert!(
+        ui.find(crate::view::ids::toolbar::clear_filters()).is_ok(),
+        "the toolbar's own Clear filters must still be reachable"
+    );
+    let label = state.t("dashboard.clear_filters").to_owned();
+    assert_eq!(
+        count_text_occurrences(&mut ui, &label),
+        1,
+        "{label:?} must render exactly once — the empty block no longer has one of its own"
+    );
+}
+
+/// RFC-073 A8 handoff §4 (W6): the no-matches sentence, in both
+/// languages — exactly once, never duplicated by a second empty-block
+/// control carrying the same wording.
+#[test]
+fn the_no_matches_sentence_renders_exactly_once_in_both_languages() {
+    for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        let mut state = no_matches_state();
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+        let sentence = state.t("plain.empty.no_match").to_owned();
+        let mut ui = crate::headless::simulator(
+            crate::view::app_view(&state),
+            iced_test::core::Size::new(1280.0, 720.0),
+        );
+        assert_eq!(
+            count_text_occurrences(&mut ui, &sentence),
+            1,
+            "{sentence:?} ({locale:?}) must render exactly once"
+        );
+    }
+}
+
 fn install_validating_freezer(state: &mut AppState) -> crate::state::OperationLeaseId {
     let lease_id = state
         .operation_interlock

@@ -200,6 +200,20 @@ fn dashboard_no_matches_scene() -> AppState {
     state
 }
 
+/// `dashboard_no_matches_scene` above, with its one project selected and
+/// (by the filter) hidden, in selection mode — A10 §2's own point 2/4
+/// scene, and Amendment A2 §3c's new squeeze-guard scene: an empty block
+/// still drawn, now with the selection bar beside it.
+fn dashboard_no_matches_selection_scene() -> AppState {
+    let mut state = dashboard_no_matches_scene();
+    let project_id = state.workspace.as_ref().expect("built just above").projects[0]
+        .id
+        .clone();
+    state.selection.selected_ids.insert(project_id);
+    state.selection_mode = true;
+    state
+}
+
 /// RFC-033 Amendment A11 §2 (Review 369 P1): a workspace with zero
 /// projects — `empty_workspace`'s own reachable cause, the second of the
 /// four empty blocks `check_empty_block_position` exercises (the first,
@@ -308,7 +322,16 @@ fn scenes() -> Vec<Scene> {
         Scene {
             name: "dashboard, filter applied, no matches".to_owned(),
             build: Box::new(dashboard_no_matches_scene),
-            ids: vec![ids::toolbar::search(), ids::empty::clear_filters()],
+            ids: vec![ids::toolbar::search(), ids::toolbar::clear_filters()],
+        },
+        Scene {
+            name: "dashboard, filter applied, no matches, selection mode".to_owned(),
+            build: Box::new(dashboard_no_matches_selection_scene),
+            ids: vec![
+                ids::toolbar::search(),
+                ids::toolbar::clear_filters(),
+                ids::selection_bar::exit(),
+            ],
         },
         Scene {
             name: "dashboard, workspace with no projects".to_owned(),
@@ -696,21 +719,20 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
 
                         // RFC-033 Amendment A11 §2 (Review 369 P1): any
                         // empty block drawn at this point must have its
-                        // button (`add_first_project`/`clear_filters`;
-                        // the welcome/placeholder block has no button of
-                        // its own and is simply not found below)
-                        // horizontally centred in the full window width,
-                        // in either mode — checked by the button's own
-                        // id alone, independent of whether the block's
-                        // own `ids::empty::block()` wrapper (added by
-                        // this same amendment, so a check against an
-                        // *older* commit's code, which never sets that
-                        // id, must still be able to run this half) is
-                        // found at all.
-                        for button_id in [
-                            crate::view::ids::empty::add_first_project(),
-                            crate::view::ids::empty::clear_filters(),
-                        ] {
+                        // button (`add_first_project`; RFC-073 A8 handoff
+                        // §4 removed the no-matches block's own
+                        // `clear_filters` — the welcome/placeholder/
+                        // no-matches blocks have no button of their own
+                        // and are simply not found below) horizontally
+                        // centred in the full window width, in either
+                        // mode — checked by the button's own id alone,
+                        // independent of whether the block's own
+                        // `ids::empty::block()` wrapper (added by this
+                        // same amendment, so a check against an *older*
+                        // commit's code, which never sets that id, must
+                        // still be able to run this half) is found at
+                        // all.
+                        for button_id in [crate::view::ids::empty::add_first_project()] {
                             let Ok(target) = ui.find(button_id.clone()) else {
                                 continue;
                             };
@@ -722,6 +744,29 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                                     "{context}: empty block's button {button_id:?} centre x \
                                      {button_center_x:.2} is not the window's own centre x \
                                      {window_center_x:.2} (bounds {b:?})"
+                                ));
+                            }
+                        }
+
+                        // Amendment A2 §3c (Review 371 Q2): the no-matches
+                        // block lost its own button (RFC-073 A8 handoff
+                        // §4, W6), so the button-only check above no
+                        // longer reaches it at all — on a deliberate
+                        // mutation setting its own `align_x(Start)`, the
+                        // sentence moved 248px to the left edge and no
+                        // other check failed. Read the block's own
+                        // `ids::empty::block()` wrapper instead, in both
+                        // modes, for every empty block that is drawn —
+                        // this is the check that catches that regression.
+                        if let Ok(block) = ui.find(crate::view::ids::empty::block()) {
+                            let b = block.bounds();
+                            let block_center_x = b.x + b.width / 2.0;
+                            let window_center_x = logical.width / 2.0;
+                            if (block_center_x - window_center_x).abs() > 0.5 {
+                                mode_failures.push(format!(
+                                    "{context}: empty block centre x {block_center_x:.2} is \
+                                     not the window's own centre x {window_center_x:.2} \
+                                     (bounds {b:?}, scrolling={scrolling})"
                                 ));
                             }
                         }
@@ -1178,13 +1223,11 @@ fn scrolling_mode_matches_the_a10_pinned_points() {
     // Point 2: the same scene, in selection mode, with the one project
     // selected and (by the filter) hidden, 1280x720 @100%.
     {
-        let mut state = dashboard_no_matches_scene();
-        let project_id = state.workspace.as_ref().expect("built just above").projects[0]
-            .id
-            .clone();
-        state.selection.selected_ids.insert(project_id);
-        state.selection_mode = true;
-        let r = render_and_measure(state, Size::new(1280.0, 720.0), 100.0);
+        let r = render_and_measure(
+            dashboard_no_matches_selection_scene(),
+            Size::new(1280.0, 720.0),
+            100.0,
+        );
         check_off(
             "A10 point 2, no matches, selection mode, selected hidden, 1280x720 @100%",
             r,
@@ -1193,12 +1236,26 @@ fn scrolling_mode_matches_the_a10_pinned_points() {
     }
 
     // Point 3: filter matches nothing, 800x600 @150% (logical 533.33x400)
-    // — measured here as scrolling on, `combined` 435.00 over `available`
-    // 348.00; pinned to that, not to a value chosen in advance.
+    // — RFC-073 A8 handoff §4 (W6) removed the block's own Clear filters
+    // button; Amendment A2 §3a confirmed this moved the point from "on"
+    // to "off": measured here as 284.60 needed over 348.00 available.
     {
         let label = "A10 point 3, no matches, 800x600 @150%";
         let state = dashboard_no_matches_scene();
-        let (observed, m) = render_and_measure(state, Size::new(800.0, 600.0), 150.0);
+        let r = render_and_measure(state, Size::new(800.0, 600.0), 150.0);
+        check_off(label, r, &mut mismatches);
+    }
+
+    // Point 4 (Amendment A2 §3a): point 2's scene, at 800x600 @150% — an
+    // empty block is still pinned while scrolling. Measured 503.40 needed
+    // over 348.00 available.
+    {
+        let label = "A10 point 4, no matches, selection mode, selected hidden, 800x600 @150%";
+        let (observed, m) = render_and_measure(
+            dashboard_no_matches_selection_scene(),
+            Size::new(800.0, 600.0),
+            150.0,
+        );
         eprintln!("PINNED {label}: observed={observed} {m}");
         if !m.expected_scrolling || !observed {
             mismatches.push(format!(
@@ -1211,26 +1268,28 @@ fn scrolling_mode_matches_the_a10_pinned_points() {
 
     assert!(
         mismatches.is_empty(),
-        "{} of 3 A10 pinned points disagree with instrument measurement:\n{}",
+        "{} of 4 A10 pinned points disagree with instrument measurement:\n{}",
         mismatches.len(),
         mismatches.join("\n")
     );
 }
 
-/// RFC-033 Amendment A10 §2 (Review 368 N2): a real list-mode ->
-/// scrolling-mode crossing, found with this instrument across the
-/// handoff's own matrix (`no_control_is_drawn_smaller_than_its_natural_size`'s
-/// own two physical sizes and two zooms — 800x600/1280x720 physical,
-/// 100%/150% — a window below 800x600 physical is not reachable at all,
-/// the app's own minimum) — of the four, only 800x600 physical @150%
-/// zoom (logical 533.33x400) crosses: six-project Demo fixture names, no
-/// selection mode, typing `mobile-apx` one character at a time matches
-/// `mobile-app` down through the ninth character (`mobile-ap`) and
-/// matches nothing at the tenth (`mobile-apx`), flipping `has_rows` and,
-/// at this one window, the mode with it. Both pinned prefixes' numbers
-/// are asserted; the live capture (evidence, not this test) types the
-/// same sequence through `gui-session.sh`, in the same scene and window,
-/// and checks focus and text survive the crossing.
+/// RFC-033 Amendment A10 §2 (Review 368 N2), rewritten by Amendment A2
+/// §3b: the old no-selection-mode crossing stopped crossing once W6
+/// turned the no-matches point itself "off" (stop-report 238; Review 371
+/// Q1) — pinning `("mobile-apx", false)` there would leave a test named
+/// "crosses" in which nothing crosses. This crossing instead comes from
+/// the Demo fixture's six projects at 800x600 @100% (not 150%), in
+/// selection mode with `mobile-app` selected, with the activity strip
+/// showing the same failed result `dashboard_selection_scene` shows
+/// (Amendment A2's own words): search text empty leaves every project
+/// visible (not scrolling, 529.00 needed over 548.00 available);
+/// typing `m` narrows the list to matches and the mode flips on (578.00
+/// needed over 548.00 available). Both values are asserted, and so is
+/// that the two search texts actually land on different modes — the
+/// live capture (evidence, not this test) types `mob` then backspaces it
+/// through `gui-session.sh`, in this same scene and window, and checks
+/// focus and text survive the crossing both ways.
 #[test]
 #[cfg_attr(
     not(target_os = "linux"),
@@ -1238,6 +1297,11 @@ fn scrolling_mode_matches_the_a10_pinned_points() {
               CI runner (Task 108 A1 §4)"
 )]
 fn scrolling_mode_crosses_mid_typing_at_a_pinned_point() {
+    use crate::state::{LatestOpState, RetryAvailability, RetryUnavailableReason};
+    use knotra_vcs::model::operation::{
+        OperationKind, OperationLog, OperationResult, ProjectOperationOutcome,
+        ProjectOperationResult,
+    };
     use knotra_vcs::{Project, Workspace};
 
     fn demo_fixture_scene() -> AppState {
@@ -1259,15 +1323,65 @@ fn scrolling_mode_crosses_mid_typing_at_a_pinned_point() {
         state
     }
 
+    /// Amendment A2 §3b: selection mode, `mobile-app` selected, and the
+    /// activity strip's failed result — copied from
+    /// `dashboard_selection_scene` above, the only other scene that
+    /// builds this exact `LatestOpState`.
+    fn demo_fixture_selection_failed_scene() -> AppState {
+        let mut state = demo_fixture_scene();
+        let mobile_app_id = state
+            .workspace
+            .as_ref()
+            .expect("built just above")
+            .projects
+            .iter()
+            .find(|p| p.name == "mobile-app")
+            .expect("demo_fixture_scene always names mobile-app")
+            .id
+            .clone();
+        state.selection.selected_ids.insert(mobile_app_id);
+        state.selection_mode = true;
+
+        state.activity.latest = LatestOpState::Completed {
+            log: OperationLog {
+                result: OperationResult {
+                    operation_id: knotra_vcs::OperationId::new(),
+                    kind: OperationKind::SmartPull,
+                    started_at: jiff::Timestamp::now(),
+                    finished_at: jiff::Timestamp::now(),
+                    per_project: vec![ProjectOperationResult {
+                        project_id: knotra_vcs::ProjectId::new(),
+                        project_name: None,
+                        outcome: ProjectOperationOutcome::Failed,
+                        success: false,
+                        skip_reason: None,
+                        commands_executed: Vec::new(),
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        exit_code: Some(1),
+                        error_message: Some("failed".to_owned()),
+                    }],
+                    rollback_attempted: false,
+                    rollback_succeeded: None,
+                },
+                recovery_hints: Vec::new(),
+            },
+            retry: RetryAvailability::Unavailable(RetryUnavailableReason::NoEligibleTargets),
+        };
+
+        state
+    }
+
     let mut mismatches: Vec<String> = Vec::new();
 
     for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
-        let mut state = demo_fixture_scene();
-        state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+        let mut observed_by_text: HashMap<&str, bool> = HashMap::new();
 
-        for (prefix, expect_scrolling) in [("mobile-ap", false), ("mobile-apx", true)] {
-            state.filter.search_text = prefix.to_owned();
-            let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+        for (search_text, expect_scrolling) in [("", false), ("m", true)] {
+            let mut state = demo_fixture_selection_failed_scene();
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.filter.search_text = search_text.to_owned();
+            let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 100.0);
             state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
             state.window_width = logical.width;
             state.window_height = logical.height;
@@ -1275,14 +1389,25 @@ fn scrolling_mode_crosses_mid_typing_at_a_pinned_point() {
                 measure_scroll_decision(&state, state.width_mode, logical.width, logical.height);
             let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
             let observed = ui.find(crate::view::ids::body::body_scroll()).is_ok();
-            eprintln!("A10 crossing locale={locale:?} prefix={prefix:?}: observed={observed} {m}");
+            eprintln!(
+                "A10 crossing locale={locale:?} search={search_text:?}: observed={observed} {m}"
+            );
+            observed_by_text.insert(search_text, observed);
             if m.expected_scrolling != expect_scrolling || observed != expect_scrolling {
                 mismatches.push(format!(
-                    "locale={locale:?} prefix={prefix:?}: expected {expect_scrolling}, \
+                    "locale={locale:?} search={search_text:?}: expected {expect_scrolling}, \
                      measured expected_scrolling={}, observed={observed} ({m})",
                     m.expected_scrolling
                 ));
             }
+        }
+
+        if observed_by_text.get("") == observed_by_text.get("m") {
+            mismatches.push(format!(
+                "locale={locale:?}: the two search texts did not cross — both observed \
+                 scrolling={:?}",
+                observed_by_text.get("")
+            ));
         }
     }
 

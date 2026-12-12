@@ -600,8 +600,13 @@ mod tests {
         );
     }
 
+    /// RFC-073 A8 handoff §4 (W6): the empty block's own Clear filters
+    /// button is gone (the toolbar's own is the one Clear filters now),
+    /// and "Select" is hidden outright while the filter matches nothing
+    /// — so the Tab sequence has nothing left after the toolbar's own
+    /// Clear filters, and wraps straight back to the page's first stop.
     #[test]
-    fn no_matches_clear_filters_is_reachable() {
+    fn no_matches_select_is_absent_and_the_toolbars_own_clear_filters_is_reachable() {
         let mut state = AppState::new(AppConfig::default());
         let alpha = Project::new("Alpha", "/tmp");
         state.workspace = Some(Workspace {
@@ -613,15 +618,22 @@ mod tests {
         let mut rig = Rig::new(SIZE);
 
         // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
-        // Arrange + search + Clear filters (now active) = 13 presses;
-        // Select stays disabled (nothing visible), so the 14th real stop
-        // is the content area's own Clear filters.
-        for _ in 0..14 {
+        // Arrange + search = 12 presses; the 13th reaches the toolbar's
+        // own Clear filters (now active). "Select" is absent, and the
+        // no-matches block carries no focusable control of its own, so
+        // the 14th press wraps straight back to the page's first stop.
+        for _ in 0..13 {
             tab(&mut rig, &mut state);
         }
         assert_eq!(
             focused_id(&mut rig, &state),
-            Some(ids::empty::clear_filters())
+            Some(ids::toolbar::clear_filters())
+        );
+        tab(&mut rig, &mut state);
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::shell::nav_dashboard()),
+            "nothing follows the toolbar's own Clear filters here — Tab must wrap"
         );
     }
 
