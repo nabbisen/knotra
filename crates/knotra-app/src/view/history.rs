@@ -24,12 +24,13 @@ use knotra_ui::widget::{
     status_symbol, strong, style, styled_text_input,
 };
 use knotra_vcs::model::operation::{
-    OperationId, OperationLog, OperationResult, ProjectOperationOutcome,
+    OperationId, OperationLog, OperationResult, ProjectOperationOutcome, ProjectOperationResult,
+    RecoveryHint,
 };
 
 use crate::{
     message::{HistoryMessage, Message},
-    state::{AppState, dashboard::badge_for_operation_outcome},
+    state::AppState,
     view::{dashboard::WidthMode, ids, time},
 };
 
@@ -330,6 +331,7 @@ fn view_log_entry<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a,
             .id(ids::history::copy(&result.operation_id))
             .on_press(Message::CopyToClipboard(export_text(
                 result,
+                &log.recovery_hints,
                 &copied_log_names(state, result),
             )))
             .style(move |_theme, status| style::secondary(&t, status))
@@ -498,9 +500,11 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
     // result — `body`, including the raw command lines (they are the
     // list's own content, not incidental metadata beside something else).
     for pr in &result.per_project {
-        // RFC-073 D9: the same badge the dashboard itself uses, not a
-        // screen-specific glyph.
-        let (tone, glyph) = badge_for_operation_outcome(pr.effective_outcome());
+        // RFC-073 A8 handoff Amendment A4 §2: rollback-aware, not just the
+        // three-way success/failed/skipped badge — a project a later
+        // failure undid is never drawn with `Done`'s badge.
+        let run_outcome = project_run_outcome(result, &log.recovery_hints, pr);
+        let (tone, glyph) = badge_for_project_run_outcome(run_outcome);
         let name = detail_project_name(state, pr);
         rows.push(
             row![
@@ -524,6 +528,38 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
                     .line_height(snora::design::style::text::body_line_height(tokens))
                     .into(),
             );
+        }
+        // RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): on its own
+        // line below the name, same position a skip reason uses — a
+        // project's own rollback state is exactly that kind of "why this
+        // badge" context, for a project this run's badge above no longer
+        // calls "Done".
+        match run_outcome {
+            ProjectRunOutcome::RolledBack => rows.push(
+                container(
+                    text(state.t("history.rollback_note"))
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                )
+                .padding(Padding {
+                    left: 28.0,
+                    ..Padding::ZERO
+                })
+                .into(),
+            ),
+            ProjectRunOutcome::RollbackFailed => rows.push(
+                container(
+                    text(state.t("history.status_rollback_failed"))
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                )
+                .padding(Padding {
+                    left: 28.0,
+                    ..Padding::ZERO
+                })
+                .into(),
+            ),
+            ProjectRunOutcome::Done | ProjectRunOutcome::Failed | ProjectRunOutcome::Skipped => {}
         }
 
         // Commands (transparency).
@@ -638,7 +674,16 @@ fn copied_log_names(state: &AppState, result: &OperationResult) -> Vec<String> {
 /// gain an `&AppState` parameter (see this function's own doc comment
 /// above, R7a); the caller resolves names where `state` is available and
 /// hands the plain strings in.
-fn export_text(result: &OperationResult, names: &[String]) -> String {
+///
+/// `recovery_hints` is the owning [`OperationLog`]'s own field — RFC-073
+/// A8 handoff Amendment A4 §2: without it this export could not tell a
+/// rolled-back project (still `success: true`, Review 373 S2's own
+/// finding) from one that genuinely succeeded.
+fn export_text(
+    result: &OperationResult,
+    recovery_hints: &[RecoveryHint],
+    names: &[String],
+) -> String {
     let kind = result.kind.to_string();
     // Task 120 §1: still UTC, still labelled, on purpose (the copied log
     // leaves the application) — routed through the one shared helper
@@ -649,10 +694,12 @@ fn export_text(result: &OperationResult, names: &[String]) -> String {
     let status_text = format!("{} {}", status.glyph, status.label_en);
     let mut text_parts = vec![format!("# {} — {} — {}", kind, ts, status_text)];
     for (pr, name) in result.per_project.iter().zip(names) {
-        let ok = match pr.effective_outcome() {
-            ProjectOperationOutcome::Succeeded => "ok",
-            ProjectOperationOutcome::Failed => "FAILED",
-            ProjectOperationOutcome::Skipped => "SKIPPED",
+        let ok = match project_run_outcome(result, recovery_hints, pr) {
+            ProjectRunOutcome::Done => "ok",
+            ProjectRunOutcome::Failed => "FAILED",
+            ProjectRunOutcome::Skipped => "SKIPPED",
+            ProjectRunOutcome::RolledBack => "ROLLED BACK",
+            ProjectRunOutcome::RollbackFailed => "ROLLBACK FAILED",
         };
         text_parts.push(format!("  {name} ({}) [{}]", pr.project_id, ok));
         if let Some(reason) = &pr.skip_reason {
@@ -765,6 +812,60 @@ pub(crate) fn aggregate_badge(result: &OperationResult) -> (Tone, snora::Icon) {
     summarise_status(result).badge
 }
 
+/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a project's own
+/// state within a logged run. `ProjectOperationResult` carries no
+/// per-project rollback field of its own — only freezer.rs's own, richer
+/// `FreezeProjectResult` does — so this reasons from the run's aggregate
+/// `rollback_attempted`/`rollback_succeeded` plus its `recovery_hints`
+/// instead: `execute_freeze_with_message` rolls back *everything* already
+/// done in the run as soon as one project fails, so every project that
+/// succeeded in a run with `rollback_attempted` really was subject to one.
+/// `recovery_hints` is keyed by `project_id`; a project named there is one
+/// whose own rollback failed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ProjectRunOutcome {
+    Done,
+    Failed,
+    Skipped,
+    RolledBack,
+    RollbackFailed,
+}
+
+pub(crate) fn project_run_outcome(
+    result: &OperationResult,
+    recovery_hints: &[RecoveryHint],
+    pr: &ProjectOperationResult,
+) -> ProjectRunOutcome {
+    if result.rollback_attempted && pr.effective_outcome() == ProjectOperationOutcome::Succeeded {
+        let has_hint = recovery_hints
+            .iter()
+            .any(|hint| hint.project_id == pr.project_id);
+        if result.rollback_succeeded != Some(true) && has_hint {
+            ProjectRunOutcome::RollbackFailed
+        } else {
+            ProjectRunOutcome::RolledBack
+        }
+    } else {
+        match pr.effective_outcome() {
+            ProjectOperationOutcome::Succeeded => ProjectRunOutcome::Done,
+            ProjectOperationOutcome::Failed => ProjectRunOutcome::Failed,
+            ProjectOperationOutcome::Skipped => ProjectRunOutcome::Skipped,
+        }
+    }
+}
+
+/// RFC-073 D9: exhaustive, so a new [`ProjectRunOutcome`] variant without a
+/// mapping fails to compile.
+pub(crate) fn badge_for_project_run_outcome(outcome: ProjectRunOutcome) -> (Tone, snora::Icon) {
+    match outcome {
+        ProjectRunOutcome::Done => (Tone::Success, status_symbol::all_set()),
+        ProjectRunOutcome::Skipped => (Tone::Info, status_symbol::skipped()),
+        ProjectRunOutcome::Failed
+        | ProjectRunOutcome::RolledBack
+        | ProjectRunOutcome::RollbackFailed => (Tone::Danger, status_symbol::alert()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use knotra_vcs::model::{
@@ -789,7 +890,7 @@ mod tests {
         let mut result = sample_result(Vec::new(), false, None);
         result.started_at = fixed_instant();
         result.finished_at = result.started_at;
-        let text = export_text(&result, &[]);
+        let text = export_text(&result, &[], &[]);
         assert!(
             text.contains("2024-03-04 05:06:07 UTC"),
             "expected the fixed instant formatted as \"2024-03-04 05:06:07 UTC\"; got: {text}"
@@ -908,7 +1009,7 @@ mod tests {
         let id = ProjectId::new();
         let result = sample_result(vec![succeeded_project(id.clone(), "dirty-1")], false, None);
 
-        let text = export_text(&result, &["dirty-1".to_owned()]);
+        let text = export_text(&result, &[], &["dirty-1".to_owned()]);
 
         assert!(
             text.starts_with("# Fetch — "),
@@ -942,7 +1043,7 @@ mod tests {
         );
         let result = sample_result(vec![skipped], false, None);
 
-        let text = export_text(&result, &["clean-1".to_owned()]);
+        let text = export_text(&result, &[], &["clean-1".to_owned()]);
 
         assert!(
             text.contains("retry:not_in_active_workspace"),
@@ -970,7 +1071,7 @@ mod tests {
         };
         let result = sample_result(vec![failed], false, None);
 
-        let text = export_text(&result, &["ahead-1".to_owned()]);
+        let text = export_text(&result, &[], &["ahead-1".to_owned()]);
 
         assert!(
             text.contains("fatal: could not read remote"),
@@ -1221,6 +1322,91 @@ mod tests {
         assert_eq!(
             rollback_body_text(&state, Some(false)),
             "ロールバックは失敗しました。"
+        );
+    }
+
+    /// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): the distinction
+    /// a plain `effective_outcome()` cannot make on its own, since
+    /// `ProjectOperationResult::success` stays `true` for a project a
+    /// later failure in the same run undid -- `project_run_outcome` reads
+    /// the run's own `rollback_attempted`/`rollback_succeeded` and
+    /// `recovery_hints` instead.
+    #[test]
+    fn project_run_outcome_distinguishes_rolled_back_from_rollback_failed() {
+        let rolled_back_id = ProjectId::new();
+        let result = sample_result(
+            vec![succeeded_project(rolled_back_id, "svc")],
+            true,
+            Some(true),
+        );
+        assert_eq!(
+            project_run_outcome(&result, &[], &result.per_project[0]),
+            ProjectRunOutcome::RolledBack
+        );
+
+        let rollback_failed_id = ProjectId::new();
+        let result = sample_result(
+            vec![succeeded_project(rollback_failed_id.clone(), "svc")],
+            true,
+            Some(false),
+        );
+        let hints = vec![RecoveryHint {
+            project_id: rollback_failed_id,
+            situation: "rollback failed".to_owned(),
+            suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
+            see_also: None,
+        }];
+        assert_eq!(
+            project_run_outcome(&result, &hints, &result.per_project[0]),
+            ProjectRunOutcome::RollbackFailed
+        );
+
+        // A project that never succeeded has nothing to roll back, even
+        // inside the same rollback-attempted run.
+        let failed = failed_project(ProjectId::new(), "other");
+        assert_eq!(
+            project_run_outcome(&result, &hints, &failed),
+            ProjectRunOutcome::Failed
+        );
+    }
+
+    /// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): the copied log
+    /// (stays English, R7a) must never tag a rolled-back project `[ok]` —
+    /// its own `success` field says so, but the run undid it.
+    #[test]
+    fn export_text_tags_a_rolled_back_or_rollback_failed_project() {
+        let rolled_back_id = ProjectId::new();
+        let result = sample_result(
+            vec![succeeded_project(rolled_back_id, "svc-a")],
+            true,
+            Some(true),
+        );
+        let text = export_text(&result, &[], &["svc-a".to_owned()]);
+        assert!(
+            text.contains("[ROLLED BACK]"),
+            "expected [ROLLED BACK] tag, got: {text}"
+        );
+        assert!(
+            !text.contains("[ok]"),
+            "a rolled-back project is never [ok]: {text}"
+        );
+
+        let rollback_failed_id = ProjectId::new();
+        let result = sample_result(
+            vec![succeeded_project(rollback_failed_id.clone(), "svc-b")],
+            true,
+            Some(false),
+        );
+        let hints = vec![RecoveryHint {
+            project_id: rollback_failed_id,
+            situation: "rollback failed".to_owned(),
+            suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
+            see_also: None,
+        }];
+        let text = export_text(&result, &hints, &["svc-b".to_owned()]);
+        assert!(
+            text.contains("[ROLLBACK FAILED]"),
+            "expected [ROLLBACK FAILED] tag, got: {text}"
         );
     }
 }

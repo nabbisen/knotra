@@ -1586,6 +1586,86 @@ async fn execute_freeze_with_message_creates_annotated_git_tag() {
     );
 }
 
+/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): two real projects,
+/// the second one's folder missing at execution time (gone between
+/// validation and the run, the race `execute_freeze_with_message`'s own
+/// per-entry `detect_vcs_kind` re-check exists for) -- the first project's
+/// tag really is created, then really is deleted again once the second
+/// fails, and `FreezeProjectResult` still records that first project as
+/// `success: true` (its own operation really did succeed) alongside
+/// `rollback_attempted: true` and `rollback_succeeded: Some(true)`. This is
+/// the documented premise Review 373 S2 names: the view layer's own bug
+/// was reading `success` without `rollback_attempted`, never this.
+/// `error_message` (new this amendment) carries the second project's own
+/// "no repository" reason, since a missing folder leaves `stderr` empty.
+#[tokio::test]
+async fn execute_freeze_with_message_rolls_back_a_completed_project_when_a_later_one_fails() {
+    use knotra_vcs::model::operation::{FreezeValidation, FreezeValidationEntry};
+
+    let dir = tempfile::tempdir().unwrap();
+    init_repo(dir.path());
+    let project = make_project(dir.path());
+
+    let missing_dir = tempfile::tempdir().unwrap();
+    let missing_path = missing_dir.path().join("gone");
+    let missing_project = Project::new("missing-project", missing_path.to_str().unwrap());
+
+    let projects = vec![project.clone(), missing_project.clone()];
+    let validation = FreezeValidation {
+        freeze_name: "v3.0.0".to_owned(),
+        entries: vec![
+            FreezeValidationEntry {
+                project_id: project.id.clone(),
+                project_name: project.name.clone(),
+                notes: Vec::new(),
+                blockers: Vec::new(),
+            },
+            FreezeValidationEntry {
+                project_id: missing_project.id.clone(),
+                project_name: missing_project.name.clone(),
+                notes: Vec::new(),
+                blockers: Vec::new(),
+            },
+        ],
+    };
+
+    let result = VcsAdapter::execute_freeze_with_message(&projects, &validation, None).await;
+
+    assert!(
+        matches!(result.outcome, knotra_vcs::FreezeOutcome::RolledBack),
+        "expected RolledBack, got: {:?}",
+        result.outcome
+    );
+    assert_eq!(result.project_results.len(), 2);
+
+    let first = &result.project_results[0];
+    assert!(first.success, "first project's own tag creation succeeded");
+    assert!(
+        first.rollback_attempted,
+        "first project should be rolled back"
+    );
+    assert_eq!(first.rollback_succeeded, Some(true));
+
+    let tag_list = git_command(&["tag", "-l", "v3.0.0"], dir.path())
+        .output()
+        .unwrap();
+    assert!(
+        String::from_utf8_lossy(&tag_list.stdout).trim().is_empty(),
+        "tag should be gone after rollback"
+    );
+
+    let second = &result.project_results[1];
+    assert!(!second.success);
+    assert!(
+        second
+            .error_message
+            .as_deref()
+            .is_some_and(|msg| msg.contains("no repository")),
+        "expected a 'no repository' error_message, got: {:?}",
+        second.error_message
+    );
+}
+
 // ---------------------------------------------------------------------------
 // §16.4 State 9: Permission-error (simulate with non-existent path)
 // ---------------------------------------------------------------------------

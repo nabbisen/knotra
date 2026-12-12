@@ -392,33 +392,28 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 .project_results
                 .iter()
                 .map(|pr| {
-                    let icon = if pr.success {
-                        "✓"
-                    } else if pr.rollback_attempted && pr.rollback_succeeded == Some(true) {
-                        "⟲"
-                    } else {
-                        "!"
-                    };
-                    let msg = if pr.success {
-                        state.t("plain.release.row_saved")
-                    } else if pr.rollback_attempted && pr.rollback_succeeded == Some(true) {
-                        state.t("plain.release.row_undone")
-                    } else {
-                        // RFC-073 A8 handoff Amendment A4 §1 (Review 373
-                        // S1): "Needs help" is never a result; D19 reserves
-                        // it for a project's own status. §2 rewrites this
-                        // whole function so rollback is asked before
-                        // success — this arm's word is fixed first, on its
-                        // own, since A4 asks for it in this same commit.
-                        state.t("plain.result.failed")
+                    let project_state = freeze_project_state(pr);
+                    let (tone, glyph) = badge_for_freeze_project_state(project_state);
+                    let msg = match project_state {
+                        FreezeProjectState::Done => state.t("plain.result.done"),
+                        FreezeProjectState::Failed => state.t("plain.result.failed"),
+                        FreezeProjectState::RolledBack => state.t("history.rollback_note"),
+                        FreezeProjectState::RollbackFailed => {
+                            state.t("history.status_rollback_failed")
+                        }
                     };
 
                     let mut row_col = column![
                         row![
-                            text(icon)
-                                .size(snora::design::style::text::body_size(tokens))
-                                .line_height(snora::design::style::text::body_line_height(tokens))
-                                .width(ICON_COLUMN_WIDTH),
+                            // RFC-073 D9: `status_badge`, not the plain
+                            // "✓"/"⟲"/"!" glyph this row used to draw.
+                            container(status_badge(
+                                tokens,
+                                tone,
+                                &glyph,
+                                body_badge_diameter(tokens)
+                            ))
+                            .width(ICON_COLUMN_WIDTH),
                             text(&pr.project_name)
                                 .size(snora::design::style::text::body_size(tokens))
                                 .line_height(snora::design::style::text::body_line_height(tokens))
@@ -432,12 +427,32 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     ]
                     .spacing(4);
 
-                    if !pr.success
-                        && state.show_op_details
-                        && let Some(hint) = &pr.recovery_hint
-                    {
-                        for cmd in &hint.suggested_commands {
-                            row_col = row_col.push(continuation_line(tokens, cmd.as_str(), 2));
+                    // RFC-073 A8 handoff Amendment A4 §2: "Show details"
+                    // answers both "why" and "how" -- the recovery command
+                    // for every project that has one (today, only a
+                    // RollbackFailed project ever does; `recovery_hint` is
+                    // set exactly when a rollback itself fails), and the
+                    // failed project's own reason, the first line of
+                    // `stderr` falling back to `error_message` when that is
+                    // empty (a missing folder has no command output at
+                    // all), the same pattern Get latest's own window uses
+                    // for its per-project result rows.
+                    if state.show_op_details {
+                        if project_state == FreezeProjectState::Failed {
+                            let reason = pr
+                                .stderr
+                                .lines()
+                                .next()
+                                .filter(|line| !line.is_empty())
+                                .or(pr.error_message.as_deref());
+                            if let Some(reason) = reason {
+                                row_col = row_col.push(continuation_line(tokens, reason, 2));
+                            }
+                        }
+                        if let Some(hint) = &pr.recovery_hint {
+                            for cmd in &hint.suggested_commands {
+                                row_col = row_col.push(continuation_line(tokens, cmd.as_str(), 2));
+                            }
                         }
                     }
 
@@ -660,6 +675,50 @@ fn impact_depended_on_by_line(state: &AppState, dependent_projects: &[String]) -
 /// VCS kind, branch, counts, keyboard hints) — being gated behind a toggle
 /// is not that; the text underneath is still the reason a user opened the
 /// toggle to read.
+/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a project's own
+/// state within a release run. `FreezeProjectResult::success` stays `true`
+/// for a project whose tag was later undone by a rollback that a *different*
+/// project's failure triggered -- `execute_freeze_with_message` records a
+/// rollback on top of a result it never un-succeeds, by design, since the
+/// project's own operation really did succeed. Reading `success` before
+/// `rollback_attempted` is exactly what let this window call an undone
+/// release point "Saved".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FreezeProjectState {
+    Done,
+    Failed,
+    RolledBack,
+    RollbackFailed,
+}
+
+fn freeze_project_state(
+    pr: &knotra_vcs::model::operation::FreezeProjectResult,
+) -> FreezeProjectState {
+    if pr.rollback_attempted {
+        if pr.rollback_succeeded == Some(true) {
+            FreezeProjectState::RolledBack
+        } else {
+            FreezeProjectState::RollbackFailed
+        }
+    } else if pr.success {
+        FreezeProjectState::Done
+    } else {
+        FreezeProjectState::Failed
+    }
+}
+
+/// RFC-073 D9: a `status_badge`'s tone and glyph for a project's state in
+/// a release run -- exhaustive, so a new `FreezeProjectState` variant
+/// without a mapping fails to compile.
+fn badge_for_freeze_project_state(state: FreezeProjectState) -> (Tone, snora::Icon) {
+    match state {
+        FreezeProjectState::Done => (Tone::Success, status_symbol::all_set()),
+        FreezeProjectState::Failed
+        | FreezeProjectState::RolledBack
+        | FreezeProjectState::RollbackFailed => (Tone::Danger, status_symbol::alert()),
+    }
+}
+
 fn continuation_line<'a>(
     tokens: &Tokens,
     content: impl Into<String>,
@@ -737,10 +796,10 @@ fn note_message(state: &AppState, note: &FreezeNote) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{blocker_message, impact_depended_on_by_line};
+    use super::{blocker_message, impact_depended_on_by_line, tag_modal};
     use crate::config::AppConfig;
     use crate::state::AppState;
-    use knotra_vcs::model::operation::FreezeBlocker;
+    use knotra_vcs::model::operation::{FreezeBlocker, FreezeOutcome};
     use knotra_vcs::{
         ConflictStatus, Project, ProjectId, ProjectStatus, RemoteStatus, RepositoryIdentity,
         VcsKind, WorkingTreeStatus, Workspace, WorkspaceStatus,
@@ -875,5 +934,142 @@ mod tests {
             impact_depended_on_by_line(&ja, &two),
             "依存元: billing-service、payments"
         );
+    }
+
+    /// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): renders
+    /// `tag_modal`'s own result rows, in both languages, for a rolled-back
+    /// run and a rollback-failed run, and asserts "Done"/"完了" never
+    /// appears for the undone project, the right word does, and -- with
+    /// "Show details" open -- the failed project's own reason and the
+    /// rolled-back-failed project's recovery command are both visible.
+    #[test]
+    fn release_rows_never_call_a_rolled_back_project_done_in_both_languages() {
+        use iced_test::core::Size;
+        use knotra_vcs::model::operation::{FreezeProjectResult, FreezeResult, RecoveryHint};
+
+        fn rolled_back_state(locale: knotra_ui::i18n::Locale) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.show_op_details = true;
+            state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
+                freeze_name: "v1.0.0".to_owned(),
+                project_results: vec![
+                    FreezeProjectResult {
+                        project_id: ProjectId::new(),
+                        project_name: "first-project".to_owned(),
+                        success: true,
+                        commands_executed: vec!["git tag v1.0.0".to_owned()],
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        rollback_attempted: true,
+                        rollback_succeeded: Some(true),
+                        recovery_hint: None,
+                        error_message: None,
+                    },
+                    FreezeProjectResult {
+                        project_id: ProjectId::new(),
+                        project_name: "second-project".to_owned(),
+                        success: false,
+                        commands_executed: vec![],
+                        stdout: String::new(),
+                        stderr: "fatal: could not create tag\n".to_owned(),
+                        rollback_attempted: false,
+                        rollback_succeeded: None,
+                        recovery_hint: None,
+                        error_message: None,
+                    },
+                ],
+                outcome: FreezeOutcome::RolledBack,
+            });
+            state
+        }
+
+        fn rollback_failed_state(locale: knotra_ui::i18n::Locale) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.show_op_details = true;
+            let first_id = ProjectId::new();
+            state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
+                freeze_name: "v1.0.0".to_owned(),
+                project_results: vec![
+                    FreezeProjectResult {
+                        project_id: first_id.clone(),
+                        project_name: "first-project".to_owned(),
+                        success: true,
+                        commands_executed: vec!["git tag v1.0.0".to_owned()],
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        rollback_attempted: true,
+                        rollback_succeeded: Some(false),
+                        recovery_hint: Some(RecoveryHint {
+                            project_id: first_id,
+                            situation: "rollback failed".to_owned(),
+                            suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
+                            see_also: None,
+                        }),
+                        error_message: None,
+                    },
+                    FreezeProjectResult {
+                        project_id: ProjectId::new(),
+                        project_name: "second-project".to_owned(),
+                        success: false,
+                        commands_executed: vec![],
+                        stdout: String::new(),
+                        stderr: "fatal: no repository\n".to_owned(),
+                        rollback_attempted: false,
+                        rollback_succeeded: None,
+                        recovery_hint: None,
+                        error_message: None,
+                    },
+                ],
+                outcome: FreezeOutcome::RollbackFailed,
+            });
+            state
+        }
+
+        let size = Size::new(1100.0, 900.0);
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let (done_word, failed_word, rolled_back_word, rollback_failed_word) = match locale {
+                knotra_ui::i18n::Locale::En => ("Done", "Failed", "Rolled back", "Rollback failed"),
+                knotra_ui::i18n::Locale::Ja => {
+                    ("完了", "失敗", "ロールバック済み", "ロールバック失敗")
+                }
+            };
+
+            let rb = rolled_back_state(locale);
+            let mut ui = crate::headless::simulator(tag_modal(&rb), size);
+            assert!(
+                ui.find(done_word).is_err(),
+                "({locale:?}) a rolled-back project must never be drawn {done_word:?}"
+            );
+            assert!(
+                ui.find(rolled_back_word).is_ok(),
+                "({locale:?}) the rolled-back project's row must show {rolled_back_word:?}"
+            );
+            assert!(
+                ui.find(failed_word).is_ok(),
+                "({locale:?}) the failed project's row must show {failed_word:?}"
+            );
+            assert!(
+                ui.find("fatal: could not create tag").is_ok(),
+                "({locale:?}) the failed project's own reason must be visible with details open"
+            );
+
+            let rbf = rollback_failed_state(locale);
+            let mut ui = crate::headless::simulator(tag_modal(&rbf), size);
+            assert!(
+                ui.find(done_word).is_err(),
+                "({locale:?}) a rollback-failed project must never be drawn {done_word:?}"
+            );
+            assert!(
+                ui.find(rollback_failed_word).is_ok(),
+                "({locale:?}) the rollback-failed project's row must show {rollback_failed_word:?}"
+            );
+            assert!(
+                ui.find("git tag -d v1.0.0").is_ok(),
+                "({locale:?}) the recovery command must be visible with details open"
+            );
+        }
     }
 }

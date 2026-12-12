@@ -8,10 +8,21 @@ Select projects and click **Save release point** on the selection bar, or press
 **Workflow**: enter a release name → select projects → run the ready check (looks for
 uncommitted changes, a project still in a conflict — a choice needed, or ready to finish — a
 name already in use, or a project that could not be read) → confirm (blocked if any included
-project has a blocker) → save (sequential, with automatic rollback on failure) → result
-(saved / rolled back / rollback failed, with manual recovery commands).
+project has a blocker) → save (sequential, with automatic rollback on failure) → result.
 
 Never overwrites an existing tag automatically — delete it first if intentional.
+
+## If saving fails
+
+knotra stops at the first project that fails, and removes the release point from the projects
+that already had it. Each project says what happened to it.
+
+| Result | Meaning |
+|---|---|
+| **Done** | The release point was saved. |
+| **Failed** | It could not be saved. Click **Show details** to see why. |
+| **Rolled back** | It was saved, then removed. Nothing is left to do. |
+| **Rollback failed** | It was saved, and could not be removed. Click **Show details** and run the command it shows. |
 
 ## If a project is not ready
 

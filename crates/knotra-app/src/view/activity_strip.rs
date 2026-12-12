@@ -107,25 +107,44 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             // Building the segments as a list and joining them (rather than
             // conditionally appending onto a base string) is what keeps the
             // separator from dangling when a segment is omitted.
-            let n = crate::placeholders::group_thousands(succeeded as u64);
-            let mut segments = vec![crate::placeholders::fill(
-                state.t("plain.activity.succeeded_count"),
-                &[("n", n.as_str())],
-            )];
-            if failed > 0 {
-                let n = crate::placeholders::group_thousands(failed as u64);
-                segments.push(crate::placeholders::fill(
-                    state.t("plain.activity.failed_count"),
+            // RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a run
+            // with a rollback replaces the whole succeeded/failed/skipped
+            // count — those counts are about each project's *own*
+            // operation, and say nothing about a project a later failure
+            // then undid. One word for the whole run instead, the same
+            // two `history` keys the aggregate badge above already
+            // reads for its own tone/icon.
+            let segments = if log.result.rollback_attempted {
+                vec![
+                    if log.result.rollback_succeeded == Some(true) {
+                        state.t("history.rollback_note")
+                    } else {
+                        state.t("history.status_rollback_failed")
+                    }
+                    .to_owned(),
+                ]
+            } else {
+                let n = crate::placeholders::group_thousands(succeeded as u64);
+                let mut segments = vec![crate::placeholders::fill(
+                    state.t("plain.activity.succeeded_count"),
                     &[("n", n.as_str())],
-                ));
-            }
-            if skipped > 0 {
-                let n = crate::placeholders::group_thousands(skipped as u64);
-                segments.push(crate::placeholders::fill(
-                    state.t("plain.activity.skipped_count"),
-                    &[("n", n.as_str())],
-                ));
-            }
+                )];
+                if failed > 0 {
+                    let n = crate::placeholders::group_thousands(failed as u64);
+                    segments.push(crate::placeholders::fill(
+                        state.t("plain.activity.failed_count"),
+                        &[("n", n.as_str())],
+                    ));
+                }
+                if skipped > 0 {
+                    let n = crate::placeholders::group_thousands(skipped as u64);
+                    segments.push(crate::placeholders::fill(
+                        state.t("plain.activity.skipped_count"),
+                        &[("n", n.as_str())],
+                    ));
+                }
+                segments
+            };
             let label = segments_label(
                 state,
                 super::operation_kind_label(state, &log.result.kind),
@@ -240,7 +259,107 @@ fn segments_label(state: &AppState, kind_label: &str, segments: &[String]) -> St
 #[cfg(test)]
 mod tests {
     use crate::config::AppConfig;
-    use crate::state::AppState;
+    use crate::state::{AppState, LatestOpState, RetryAvailability};
+    use knotra_vcs::ProjectId;
+    use knotra_vcs::model::operation::{
+        OperationId, OperationKind, OperationLog, OperationResult, ProjectOperationOutcome,
+        ProjectOperationResult,
+    };
+
+    fn succeeded_project(name: &str) -> ProjectOperationResult {
+        ProjectOperationResult {
+            project_id: ProjectId::new(),
+            project_name: Some(name.to_owned()),
+            outcome: ProjectOperationOutcome::Succeeded,
+            success: true,
+            skip_reason: None,
+            commands_executed: vec!["git tag v1.0.0".to_owned()],
+            stdout: String::new(),
+            stderr: String::new(),
+            exit_code: Some(0),
+            error_message: None,
+        }
+    }
+
+    fn rollback_log(rollback_succeeded: Option<bool>) -> OperationLog {
+        let now = jiff::Timestamp::now();
+        OperationLog {
+            result: OperationResult {
+                operation_id: OperationId::new(),
+                kind: OperationKind::Freeze,
+                started_at: now,
+                finished_at: now,
+                per_project: vec![succeeded_project("svc-a")],
+                rollback_attempted: true,
+                rollback_succeeded,
+            },
+            recovery_hints: Vec::new(),
+        }
+    }
+
+    /// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a run with a
+    /// rollback replaces the whole succeeded/failed/skipped count —
+    /// those counts describe each project's own operation, which really
+    /// did succeed, and say nothing about a run that then undid it.
+    #[test]
+    fn a_run_with_a_rollback_replaces_its_counts_in_both_languages() {
+        for locale_and_words in [
+            (
+                knotra_ui::i18n::Locale::En,
+                "Rolled back",
+                "Rollback failed",
+            ),
+            (
+                knotra_ui::i18n::Locale::Ja,
+                "ロールバック済み",
+                "ロールバック失敗",
+            ),
+        ] {
+            let (locale, rolled_back_word, rollback_failed_word) = locale_and_words;
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            let kind_label =
+                super::super::operation_kind_label(&state, &OperationKind::Freeze).to_owned();
+
+            state.activity.latest = LatestOpState::Completed {
+                log: rollback_log(Some(true)),
+                retry: RetryAvailability::NotApplicable,
+            };
+            {
+                let mut ui = crate::headless::simulator(
+                    super::view(&state).expect("Completed state always renders"),
+                    iced_test::core::Size::new(900.0, 200.0),
+                );
+                let expected =
+                    super::segments_label(&state, &kind_label, &[rolled_back_word.to_owned()]);
+                assert!(
+                    ui.find(expected.as_str()).is_ok(),
+                    "({locale:?}) expected {expected:?} on the strip"
+                );
+                assert!(
+                    ui.find("0 done").is_err(),
+                    "({locale:?}) the count segments must not survive a rollback"
+                );
+            }
+
+            state.activity.latest = LatestOpState::Completed {
+                log: rollback_log(Some(false)),
+                retry: RetryAvailability::NotApplicable,
+            };
+            {
+                let mut ui = crate::headless::simulator(
+                    super::view(&state).expect("Completed state always renders"),
+                    iced_test::core::Size::new(900.0, 200.0),
+                );
+                let expected =
+                    super::segments_label(&state, &kind_label, &[rollback_failed_word.to_owned()]);
+                assert!(
+                    ui.find(expected.as_str()).is_ok(),
+                    "({locale:?}) expected {expected:?} on the strip"
+                );
+            }
+        }
+    }
 
     /// Task 145 §4: `segments_label`'s own separator is the catalog's, not
     /// a literal `", "` -- the Japanese strip reads 「...: ...、...」 with

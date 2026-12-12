@@ -23,15 +23,32 @@ use iced::{
 };
 
 use knotra_ui::widget::{
-    BUTTON_HEIGHT, Tokens, body_badge_diameter, centered_button_row, danger_control, icon, list,
-    reasoned_control_maybe, record_row, secondary_control, status_badge, strong, style,
+    BUTTON_HEIGHT, Tokens, Tone, body_badge_diameter, centered_button_row, danger_control, icon,
+    list, reasoned_control_maybe, record_row, secondary_control, status_badge, strong, style,
 };
+use knotra_vcs::{ProjectId, model::operation::OperationLog};
 
 use crate::{
     message::{DetailPanelMessage, Message, ProjectMessage, WorkspaceMessage},
-    state::{AppState, dashboard::badge_for_operation_outcome, detail_panel::RecentCommitsPhase},
+    state::{AppState, detail_panel::RecentCommitsPhase},
     view::time,
 };
+
+/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): `project_run_outcome`,
+/// the same rollback-aware mapping History's own per-project rows use — a
+/// project a later failure undid is never drawn "Done"'s badge here
+/// either. Split out from `view`'s own `recent_ops` closure so this
+/// mapping is directly testable.
+fn recent_operation_badge(log: &OperationLog, id: &ProjectId) -> (Tone, snora::Icon) {
+    let run_outcome = log
+        .result
+        .per_project
+        .iter()
+        .find(|pp| &pp.project_id == id)
+        .map(|pp| super::history::project_run_outcome(&log.result, &log.recovery_hints, pp))
+        .unwrap_or(super::history::ProjectRunOutcome::Failed);
+    super::history::badge_for_project_run_outcome(run_outcome)
+}
 
 /// RFC-071 Amendment A2 commit 2: the label sits on its own line, the value
 /// directly below it — replaces RFC-048 D3's two-column layout, whose fixed
@@ -199,17 +216,7 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
         .filter(|log| log.result.per_project.iter().any(|pp| &pp.project_id == id))
         .take(5)
         .map(|log| {
-            // RFC-073 handoff Amendment A3 §1: `badge_for_operation_outcome`,
-            // the same exhaustive mapping History's own per-project rows
-            // use — not a screen-specific "✓"/"✗" glyph.
-            let outcome = log
-                .result
-                .per_project
-                .iter()
-                .find(|pp| &pp.project_id == id)
-                .map(|pp| pp.effective_outcome())
-                .unwrap_or(knotra_vcs::model::operation::ProjectOperationOutcome::Failed);
-            let (tone, glyph) = badge_for_operation_outcome(outcome);
+            let (tone, glyph) = recent_operation_badge(log, id);
             // RFC-048 §2: `operation_kind_label` (`view.rs`), not
             // `log.result.kind`'s raw English `Display` — the fourth
             // consumer, after `activity_strip.rs` and `history.rs`'s two.
@@ -464,6 +471,53 @@ mod tests {
         assert_eq!(
             time::format(ts, Some(&tz), "%Y-%m-%d %H:%M"),
             "2024-03-04 14:06"
+        );
+    }
+
+    /// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a project whose
+    /// own operation succeeded, in a run that then rolled it back, must
+    /// never get this panel's success badge — its own `success: true`
+    /// field is not the last word, the run's own rollback fields are.
+    #[test]
+    fn recent_operation_badge_for_a_rolled_back_project_is_not_success() {
+        use knotra_ui::widget::Tone;
+        use knotra_vcs::ProjectId;
+        use knotra_vcs::model::operation::{
+            OperationId, OperationKind, OperationLog, OperationResult, ProjectOperationOutcome,
+            ProjectOperationResult,
+        };
+
+        let id = ProjectId::new();
+        let now = jiff::Timestamp::now();
+        let log = OperationLog {
+            result: OperationResult {
+                operation_id: OperationId::new(),
+                kind: OperationKind::Freeze,
+                started_at: now,
+                finished_at: now,
+                per_project: vec![ProjectOperationResult {
+                    project_id: id.clone(),
+                    project_name: Some("svc".to_owned()),
+                    outcome: ProjectOperationOutcome::Succeeded,
+                    success: true,
+                    skip_reason: None,
+                    commands_executed: vec!["git tag v1.0.0".to_owned()],
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    exit_code: Some(0),
+                    error_message: None,
+                }],
+                rollback_attempted: true,
+                rollback_succeeded: Some(true),
+            },
+            recovery_hints: Vec::new(),
+        };
+
+        let (tone, _glyph) = super::recent_operation_badge(&log, &id);
+        assert_ne!(
+            tone,
+            Tone::Success,
+            "a rolled-back project's own operation succeeded, but the run undid it"
         );
     }
 }

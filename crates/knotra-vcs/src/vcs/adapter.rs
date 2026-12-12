@@ -328,6 +328,7 @@ impl VcsAdapter {
                         rollback_attempted: false,
                         rollback_succeeded: None,
                         recovery_hint: None,
+                        error_message: Some("project not found".to_owned()),
                     });
                     break;
                 }
@@ -365,6 +366,7 @@ impl VcsAdapter {
                 rollback_attempted: false,
                 rollback_succeeded: None,
                 recovery_hint: None,
+                error_message: result.error_message,
             });
 
             if !success {

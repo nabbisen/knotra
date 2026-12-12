@@ -524,6 +524,12 @@ pub struct FreezeProjectResult {
     /// True when the rollback succeeded (only meaningful when `rollback_attempted`).
     pub rollback_succeeded: Option<bool>,
     pub recovery_hint: Option<RecoveryHint>,
+    /// RFC-073 A8 handoff Amendment A4 §2: a reason with no command output
+    /// at all (no repository found at this project's path) left `stderr`
+    /// empty and the reason unrecorded anywhere on this type — "Show
+    /// details" had nothing to show for exactly that failure. Set from the
+    /// underlying operation's own `error_message` when `stderr` is empty.
+    pub error_message: Option<String>,
 }
 
 /// Aggregate result for a complete freeze operation.

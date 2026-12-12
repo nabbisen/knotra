@@ -484,8 +484,6 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "Some projects may need manual cleanup. Show details for instructions.",
     );
     m.insert("plain.release.outcome_nothing", "Nothing to save.");
-    m.insert("plain.release.row_saved", "Saved");
-    m.insert("plain.release.row_undone", "Undone");
     m.insert(
         "plain.release.share_offer",
         "Share this release point with the team?",
@@ -1529,8 +1527,6 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.release.outcome_nothing",
         "保存するものがありません。",
     );
-    m.insert("plain.release.row_saved", "保存済み");
-    m.insert("plain.release.row_undone", "元に戻しました");
     m.insert(
         "plain.release.share_offer",
         "このリリースポイントをチームと共有しますか？",
