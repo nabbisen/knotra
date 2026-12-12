@@ -856,13 +856,22 @@ pub(crate) fn project_run_outcome(
 
 /// RFC-073 D9: exhaustive, so a new [`ProjectRunOutcome`] variant without a
 /// mapping fails to compile.
+///
+/// RFC-073 A8 handoff Amendment A5 §1 (Review 374 T1): `RolledBack` is
+/// `Info`/`skipped`, not `Danger`/`alert` — the accepted RFC's own addendum
+/// gives it the info tone and the skipped symbol specifically so that a red
+/// row is always one that needs acting on, and a rolled-back project does
+/// not; only `RollbackFailed` (the rollback itself did not finish) stays
+/// red.
 pub(crate) fn badge_for_project_run_outcome(outcome: ProjectRunOutcome) -> (Tone, snora::Icon) {
     match outcome {
         ProjectRunOutcome::Done => (Tone::Success, status_symbol::all_set()),
-        ProjectRunOutcome::Skipped => (Tone::Info, status_symbol::skipped()),
-        ProjectRunOutcome::Failed
-        | ProjectRunOutcome::RolledBack
-        | ProjectRunOutcome::RollbackFailed => (Tone::Danger, status_symbol::alert()),
+        ProjectRunOutcome::Skipped | ProjectRunOutcome::RolledBack => {
+            (Tone::Info, status_symbol::skipped())
+        }
+        ProjectRunOutcome::Failed | ProjectRunOutcome::RollbackFailed => {
+            (Tone::Danger, status_symbol::alert())
+        }
     }
 }
 
@@ -1370,6 +1379,38 @@ mod tests {
         );
     }
 
+    /// RFC-073 A8 handoff Amendment A5 §1 (Review 374 T1): the one sign
+    /// mapping both the window and History share. `RolledBack` is
+    /// `Info`/`skipped`, not `Danger`/`alert` — the accepted RFC's own
+    /// addendum gives Rolled back the info tone and the skipped symbol so
+    /// that a red row is always the one that needs acting on. **Seen
+    /// failing first** against the pre-fix code, which gave `RolledBack`
+    /// `(Tone::Danger, status_symbol::alert())` (the same sign as `Failed`
+    /// and `RollbackFailed`).
+    #[test]
+    fn badge_for_project_run_outcome_gives_rolled_back_the_info_sign_not_danger() {
+        assert_eq!(
+            badge_for_project_run_outcome(ProjectRunOutcome::Done),
+            (Tone::Success, status_symbol::all_set())
+        );
+        assert_eq!(
+            badge_for_project_run_outcome(ProjectRunOutcome::Failed),
+            (Tone::Danger, status_symbol::alert())
+        );
+        assert_eq!(
+            badge_for_project_run_outcome(ProjectRunOutcome::Skipped),
+            (Tone::Info, status_symbol::skipped())
+        );
+        assert_eq!(
+            badge_for_project_run_outcome(ProjectRunOutcome::RolledBack),
+            (Tone::Info, status_symbol::skipped())
+        );
+        assert_eq!(
+            badge_for_project_run_outcome(ProjectRunOutcome::RollbackFailed),
+            (Tone::Danger, status_symbol::alert())
+        );
+    }
+
     /// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): the copied log
     /// (stays English, R7a) must never tag a rolled-back project `[ok]` —
     /// its own `success` field says so, but the run undid it.
@@ -1408,5 +1449,88 @@ mod tests {
             text.contains("[ROLLBACK FAILED]"),
             "expected [ROLLBACK FAILED] tag, got: {text}"
         );
+    }
+
+    /// RFC-073 A8 handoff Amendment A4 §2 (test 3), written for real by
+    /// Amendment A5 §2 (Review 374 T2: this test was never actually
+    /// written — reverting `view_log_detail` to the old badge/no-word
+    /// rendering still passed all 626 tests). Renders `view_log_detail`
+    /// directly, in both languages, for a rolled-back run and for a
+    /// rollback-failed run: the outcome word shows on its own line below
+    /// the project's name, and for the rollback-failed run the recovery
+    /// command also shows. **Seen failing first** against the exact
+    /// mutation Review 374 used: the `match run_outcome { ... }` block that
+    /// pushes the word-below-name row reverted to doing nothing, and
+    /// `badge_for_project_run_outcome` reverted to
+    /// `badge_for_operation_outcome(pr.effective_outcome())`.
+    #[test]
+    fn view_log_detail_shows_the_rollback_word_and_command_in_both_languages() {
+        use iced_test::core::Size;
+
+        fn rolled_back_log() -> OperationLog {
+            let id = ProjectId::new();
+            let result = sample_result(
+                vec![succeeded_project(id, "billing-service")],
+                true,
+                Some(true),
+            );
+            OperationLog {
+                result,
+                recovery_hints: vec![],
+            }
+        }
+
+        fn rollback_failed_log() -> OperationLog {
+            let id = ProjectId::new();
+            let result = sample_result(
+                vec![succeeded_project(id.clone(), "billing-service")],
+                true,
+                Some(false),
+            );
+            let hints = vec![RecoveryHint {
+                project_id: id,
+                situation: "rollback failed".to_owned(),
+                suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
+                see_also: None,
+            }];
+            OperationLog {
+                result,
+                recovery_hints: hints,
+            }
+        }
+
+        let size = Size::new(900.0, 700.0);
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let mut state = AppState::new(crate::config::AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+
+            let (rolled_back_word, rollback_failed_word) = match locale {
+                knotra_ui::i18n::Locale::En => ("Rolled back", "Rollback failed"),
+                knotra_ui::i18n::Locale::Ja => ("ロールバック済み", "ロールバック失敗"),
+            };
+
+            let rb_log = rolled_back_log();
+            let mut ui = crate::headless::simulator(view_log_detail(&state, &rb_log), size);
+            assert!(
+                ui.find("billing-service").is_ok(),
+                "({locale:?}) the project's own name must be shown"
+            );
+            assert!(
+                ui.find(rolled_back_word).is_ok(),
+                "({locale:?}) the rollback word must show below the project's name"
+            );
+
+            let rbf_log = rollback_failed_log();
+            let mut ui = crate::headless::simulator(view_log_detail(&state, &rbf_log), size);
+            assert!(
+                ui.find(rollback_failed_word).is_ok(),
+                "({locale:?}) the rollback-failed word must show"
+            );
+            assert!(
+                ui.find("    $ git tag -d v1.0.0").is_ok(),
+                "({locale:?}) the recovery command must show for a rollback-failed run"
+            );
+        }
     }
 }

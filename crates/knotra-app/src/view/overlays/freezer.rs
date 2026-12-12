@@ -25,6 +25,7 @@ use knotra_vcs::model::operation::{FreezeBlocker, FreezeNote, FreezeOutcome};
 use crate::{
     message::{FreezerMessage, Message, TagPushMessage},
     state::AppState,
+    view::history::{ProjectRunOutcome, badge_for_project_run_outcome},
 };
 
 /// The leading icon column every row built on it shares — the validation
@@ -393,13 +394,18 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 .iter()
                 .map(|pr| {
                     let project_state = freeze_project_state(pr);
-                    let (tone, glyph) = badge_for_freeze_project_state(project_state);
+                    let (tone, glyph) = badge_for_project_run_outcome(project_state);
                     let msg = match project_state {
-                        FreezeProjectState::Done => state.t("plain.result.done"),
-                        FreezeProjectState::Failed => state.t("plain.result.failed"),
-                        FreezeProjectState::RolledBack => state.t("history.rollback_note"),
-                        FreezeProjectState::RollbackFailed => {
+                        ProjectRunOutcome::Done => state.t("plain.result.done"),
+                        ProjectRunOutcome::Failed => state.t("plain.result.failed"),
+                        ProjectRunOutcome::RolledBack => state.t("history.rollback_note"),
+                        ProjectRunOutcome::RollbackFailed => {
                             state.t("history.status_rollback_failed")
+                        }
+                        ProjectRunOutcome::Skipped => {
+                            unreachable!(
+                                "Save release point never skips a project; only Get latest does"
+                            )
                         }
                     };
 
@@ -438,7 +444,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     // all), the same pattern Get latest's own window uses
                     // for its per-project result rows.
                     if state.show_op_details {
-                        if project_state == FreezeProjectState::Failed {
+                        if project_state == ProjectRunOutcome::Failed {
                             let reason = pr
                                 .stderr
                                 .lines()
@@ -659,6 +665,42 @@ fn impact_depended_on_by_line(state: &AppState, dependent_projects: &[String]) -
     )
 }
 
+/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a project's own
+/// state within a release run. `FreezeProjectResult::success` stays `true`
+/// for a project whose tag was later undone by a rollback that a *different*
+/// project's failure triggered -- `execute_freeze_with_message` records a
+/// rollback on top of a result it never un-succeeds, by design, since the
+/// project's own operation really did succeed. Reading `success` before
+/// `rollback_attempted` is exactly what let this window call an undone
+/// release point "Saved".
+///
+/// RFC-073 A8 handoff Amendment A5 §1: returns [`ProjectRunOutcome`] rather
+/// than a second, parallel enum of its own — `history.rs`'s own
+/// `project_run_outcome` reasons from a different, aggregate-shaped input
+/// (`OperationResult`/`recovery_hints`, since the persisted
+/// `ProjectOperationResult` carries no per-project rollback field), but this
+/// window's richer `FreezeProjectResult` already has `rollback_attempted`/
+/// `rollback_succeeded`/`success` directly, so the two functions stay
+/// separate while sharing one result type and one sign mapping
+/// (`badge_for_project_run_outcome`) — the mismatch Review 374 T1/T3 found
+/// was two sign mappings for the same four states, not two outcome
+/// functions. This window never produces `ProjectRunOutcome::Skipped`.
+fn freeze_project_state(
+    pr: &knotra_vcs::model::operation::FreezeProjectResult,
+) -> ProjectRunOutcome {
+    if pr.rollback_attempted {
+        if pr.rollback_succeeded == Some(true) {
+            ProjectRunOutcome::RolledBack
+        } else {
+            ProjectRunOutcome::RollbackFailed
+        }
+    } else if pr.success {
+        ProjectRunOutcome::Done
+    } else {
+        ProjectRunOutcome::Failed
+    }
+}
+
 /// A continuation line for a validation/result row — a further reason, a
 /// note, an `Unreadable` diagnostic, or a recovery-hint command. Uses the
 /// same icon/name/content column weights as the row's own first line
@@ -675,50 +717,6 @@ fn impact_depended_on_by_line(state: &AppState, dependent_projects: &[String]) -
 /// VCS kind, branch, counts, keyboard hints) — being gated behind a toggle
 /// is not that; the text underneath is still the reason a user opened the
 /// toggle to read.
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a project's own
-/// state within a release run. `FreezeProjectResult::success` stays `true`
-/// for a project whose tag was later undone by a rollback that a *different*
-/// project's failure triggered -- `execute_freeze_with_message` records a
-/// rollback on top of a result it never un-succeeds, by design, since the
-/// project's own operation really did succeed. Reading `success` before
-/// `rollback_attempted` is exactly what let this window call an undone
-/// release point "Saved".
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FreezeProjectState {
-    Done,
-    Failed,
-    RolledBack,
-    RollbackFailed,
-}
-
-fn freeze_project_state(
-    pr: &knotra_vcs::model::operation::FreezeProjectResult,
-) -> FreezeProjectState {
-    if pr.rollback_attempted {
-        if pr.rollback_succeeded == Some(true) {
-            FreezeProjectState::RolledBack
-        } else {
-            FreezeProjectState::RollbackFailed
-        }
-    } else if pr.success {
-        FreezeProjectState::Done
-    } else {
-        FreezeProjectState::Failed
-    }
-}
-
-/// RFC-073 D9: a `status_badge`'s tone and glyph for a project's state in
-/// a release run -- exhaustive, so a new `FreezeProjectState` variant
-/// without a mapping fails to compile.
-fn badge_for_freeze_project_state(state: FreezeProjectState) -> (Tone, snora::Icon) {
-    match state {
-        FreezeProjectState::Done => (Tone::Success, status_symbol::all_set()),
-        FreezeProjectState::Failed
-        | FreezeProjectState::RolledBack
-        | FreezeProjectState::RollbackFailed => (Tone::Danger, status_symbol::alert()),
-    }
-}
-
 fn continuation_line<'a>(
     tokens: &Tokens,
     content: impl Into<String>,

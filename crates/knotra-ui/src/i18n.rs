@@ -2264,6 +2264,7 @@ mod tests {
         const RESULT_WORD_KEYS: &[&str] = &[
             "plain.activity.succeeded",
             "plain.activity.failed",
+            "plain.result.done",
             "plain.result.failed",
             "plain.result.skipped",
             "history.status_success",

@@ -7727,12 +7727,14 @@ mod stage4_amendment_a1 {
     /// the field's own key handling (which key produces which character,
     /// where the cursor sits) — the "real keystrokes" the doc comment
     /// above (and report 241) claimed was not what ran. Every step below
-    /// now goes through `type_text`/`key`, the same raw-event path
-    /// `typing_in_the_search_box_never_leaves_the_field` already proves
-    /// `Rig` can drive, with each resulting `Message` then run through
-    /// `drive` exactly as a live frame would — `type_text`/`key` only
-    /// *produce* the message (`ui.update`); `app::update` is what actually
-    /// changes `state`.
+    /// now goes through `type_text`/`key`, with each resulting `Message`
+    /// then run through `drive` exactly as a live frame would —
+    /// `type_text`/`key` only *produce* the message (`ui.update`);
+    /// `app::update` is what actually changes `state`. (Amendment A5 §3,
+    /// Review 374: `typing_in_the_search_box_never_leaves_the_field` above
+    /// is not itself an example of this raw-event path — it still sends
+    /// `Message::Filter(FilterMessage::SearchChanged(..))` directly, the
+    /// same shape this test used to and no longer does.)
     #[test]
     #[cfg_attr(
         not(target_os = "linux"),

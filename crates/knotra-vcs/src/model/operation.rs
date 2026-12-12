@@ -528,7 +528,11 @@ pub struct FreezeProjectResult {
     /// at all (no repository found at this project's path) left `stderr`
     /// empty and the reason unrecorded anywhere on this type — "Show
     /// details" had nothing to show for exactly that failure. Set from the
-    /// underlying operation's own `error_message` when `stderr` is empty.
+    /// underlying operation's own `error_message` for every result, whether
+    /// or not `stderr` is also empty (Amendment A5 §3, Review 374: this
+    /// field itself is never conditional on `stderr`); it is the Save
+    /// release point window that prefers `stderr`'s first line and falls
+    /// back to this field only when that is empty.
     pub error_message: Option<String>,
 }
 

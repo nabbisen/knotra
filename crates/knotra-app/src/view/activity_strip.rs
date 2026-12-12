@@ -321,6 +321,22 @@ mod tests {
             let kind_label =
                 super::super::operation_kind_label(&state, &OperationKind::Freeze).to_owned();
 
+            // RFC-073 A8 handoff Amendment A5 §2 (Review 374 T2): the old
+            // code's own whole line for this run's one succeeded project —
+            // `rollback_log` always has exactly one, so the old counts path
+            // would draw "1 done" (`plain.activity.succeeded_count` filled
+            // with `n: "1"`), never "0 done" (which could never appear
+            // either way and so could never catch a regression back to the
+            // old behaviour).
+            let old_counts_line = super::segments_label(
+                &state,
+                &kind_label,
+                &[crate::placeholders::fill(
+                    state.t("plain.activity.succeeded_count"),
+                    &[("n", "1")],
+                )],
+            );
+
             state.activity.latest = LatestOpState::Completed {
                 log: rollback_log(Some(true)),
                 retry: RetryAvailability::NotApplicable,
@@ -337,8 +353,9 @@ mod tests {
                     "({locale:?}) expected {expected:?} on the strip"
                 );
                 assert!(
-                    ui.find("0 done").is_err(),
-                    "({locale:?}) the count segments must not survive a rollback"
+                    ui.find(old_counts_line.as_str()).is_err(),
+                    "({locale:?}) the old counts line {old_counts_line:?} must not survive a \
+                     rollback"
                 );
             }
 
@@ -356,6 +373,11 @@ mod tests {
                 assert!(
                     ui.find(expected.as_str()).is_ok(),
                     "({locale:?}) expected {expected:?} on the strip"
+                );
+                assert!(
+                    ui.find(old_counts_line.as_str()).is_err(),
+                    "({locale:?}) the old counts line {old_counts_line:?} must not survive a \
+                     failed rollback"
                 );
             }
         }

@@ -474,18 +474,38 @@ mod tests {
         );
     }
 
-    /// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a project whose
-    /// own operation succeeded, in a run that then rolled it back, must
-    /// never get this panel's success badge — its own `success: true`
-    /// field is not the last word, the run's own rollback fields are.
+    /// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2), strengthened by
+    /// Amendment A5 §2 (Review 374 T2): a project whose own operation
+    /// succeeded, in a run that then rolled it back, must never get this
+    /// panel's success badge — its own `success: true` field is not the
+    /// last word, the run's own rollback fields are. Rolled back is
+    /// `Tone::Info` specifically (Amendment A5 §1, Review 374 T1: info, not
+    /// danger, so a red row is always one that needs acting on); a project
+    /// whose own rollback failed is `Tone::Danger`, since that one really
+    /// does need acting on.
     #[test]
     fn recent_operation_badge_for_a_rolled_back_project_is_not_success() {
         use knotra_ui::widget::Tone;
         use knotra_vcs::ProjectId;
         use knotra_vcs::model::operation::{
             OperationId, OperationKind, OperationLog, OperationResult, ProjectOperationOutcome,
-            ProjectOperationResult,
+            ProjectOperationResult, RecoveryHint,
         };
+
+        fn project_result(id: ProjectId) -> ProjectOperationResult {
+            ProjectOperationResult {
+                project_id: id,
+                project_name: Some("svc".to_owned()),
+                outcome: ProjectOperationOutcome::Succeeded,
+                success: true,
+                skip_reason: None,
+                commands_executed: vec!["git tag v1.0.0".to_owned()],
+                stdout: String::new(),
+                stderr: String::new(),
+                exit_code: Some(0),
+                error_message: None,
+            }
+        }
 
         let id = ProjectId::new();
         let now = jiff::Timestamp::now();
@@ -495,18 +515,7 @@ mod tests {
                 kind: OperationKind::Freeze,
                 started_at: now,
                 finished_at: now,
-                per_project: vec![ProjectOperationResult {
-                    project_id: id.clone(),
-                    project_name: Some("svc".to_owned()),
-                    outcome: ProjectOperationOutcome::Succeeded,
-                    success: true,
-                    skip_reason: None,
-                    commands_executed: vec!["git tag v1.0.0".to_owned()],
-                    stdout: String::new(),
-                    stderr: String::new(),
-                    exit_code: Some(0),
-                    error_message: None,
-                }],
+                per_project: vec![project_result(id.clone())],
                 rollback_attempted: true,
                 rollback_succeeded: Some(true),
             },
@@ -518,6 +527,36 @@ mod tests {
             tone,
             Tone::Success,
             "a rolled-back project's own operation succeeded, but the run undid it"
+        );
+        assert_eq!(
+            tone,
+            Tone::Info,
+            "a rolled-back project's badge must be the info tone, not danger"
+        );
+
+        let failed_id = ProjectId::new();
+        let rollback_failed_log = OperationLog {
+            result: OperationResult {
+                operation_id: OperationId::new(),
+                kind: OperationKind::Freeze,
+                started_at: now,
+                finished_at: now,
+                per_project: vec![project_result(failed_id.clone())],
+                rollback_attempted: true,
+                rollback_succeeded: Some(false),
+            },
+            recovery_hints: vec![RecoveryHint {
+                project_id: failed_id.clone(),
+                situation: "rollback failed".to_owned(),
+                suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
+                see_also: None,
+            }],
+        };
+        let (tone, _glyph) = super::recent_operation_badge(&rollback_failed_log, &failed_id);
+        assert_eq!(
+            tone,
+            Tone::Danger,
+            "a project whose own rollback failed must get the danger badge"
         );
     }
 }
