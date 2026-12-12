@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
-| Decided by | (the project owner) |
+| Status | Accepted |
+| Decided by | project owner, 2026-12-12 - D1, D2 and D3 accepted as proposed |
 | Priority | High - on Windows, every recovery command knotra shows fails when pasted, and none can be copied |
 | Effort | Small - one function in `knotra-vcs` used at eight places and by the finishing command, one Copy control in three places, tests |
 | Target | 0.38.0 |
@@ -105,3 +105,6 @@ No new texts.
 2. D3, the Copy beside each command (recommended: without it the user retypes a folder path).
 
 The handoff goes out on acceptance. It does not change any text in the catalogs.
+
+**Accepted by the owner on 2026-12-12** ("Yes. Accepted."): D1, D2 and D3, as proposed. The
+handoff is `rfcs/handoffs/080-a-command-knotra-shows-runs-where-you-paste-it/implementation-handoff.md`.
