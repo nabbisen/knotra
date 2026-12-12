@@ -7668,4 +7668,150 @@ mod stage4_amendment_a1 {
              insertion's own reconciliation"
         );
     }
+
+    /// RFC-073 A8 handoff Amendment A3 §3 (Review 372 R5): the
+    /// `a2-crossing/` live captures never actually crossed (the strip said
+    /// "1 done", shorter than a failed result, and the list kept its own
+    /// scrollbar below the toolbar throughout) — replaced here by a real
+    /// `Rig`-driven test, which is stronger than a screenshot: Amendment
+    /// A2 §3b's own scene (the Demo fixture's six projects, selection
+    /// mode, `mobile-app` selected, the activity strip's failed result —
+    /// the same scene `squeeze_guard.rs::scrolling_mode_crosses_mid_
+    /// typing_at_a_pinned_point` already measures numerically, driven here
+    /// through real keystrokes instead), at 800×600, typing `m`, `o`, `b`
+    /// one key at a time and then pressing Backspace three times. At
+    /// every one of the seven steps (focus, then three keystrokes, then
+    /// three backspaces) this asserts the field's own text, that Search
+    /// still holds focus, and the scrolling mode — off while the field is
+    /// empty, on at every non-empty length, since `mobile-app` is the
+    /// only one of the six project names containing `m`, so the one-row
+    /// list `squeeze_guard.rs` already measured at `"m"` (578.00 needed
+    /// over 548.00 available) stays exactly that one row through `"mo"`
+    /// and `"mob"` too — nothing here is estimated; `Rig` can type into
+    /// the field at all, proven directly by `typing_in_the_search_box_
+    /// never_leaves_the_field` above, this amendment's own documented
+    /// fallback ("if `Rig` cannot type into a field, capture it live
+    /// instead") was never needed.
+    #[test]
+    #[cfg_attr(
+        not(target_os = "linux"),
+        ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
+                  Linux CI runner (Task 108 A1 §4)"
+    )]
+    fn typing_across_the_a2_section_3b_crossing_keeps_focus_and_flips_the_mode_both_ways() {
+        use crate::state::{LatestOpState, RetryAvailability, RetryUnavailableReason};
+        use knotra_vcs::model::operation::{
+            OperationKind, OperationLog, OperationResult, ProjectOperationOutcome,
+            ProjectOperationResult,
+        };
+
+        fn demo_fixture_selection_failed_scene() -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            let names = [
+                "api-gateway",
+                "billing-service",
+                "docs-site",
+                "mobile-app",
+                "shared-ui",
+                "web-frontend",
+            ];
+            let mut workspace = Workspace::new("Main");
+            workspace.projects = names.iter().map(|n| Project::new(*n, "/tmp")).collect();
+            let mobile_app_id = workspace
+                .projects
+                .iter()
+                .find(|p| p.name == "mobile-app")
+                .expect("named just above")
+                .id
+                .clone();
+            state.all_workspaces = vec![workspace.clone()];
+            state.active_workspace_idx = 0;
+            state.workspace = Some(workspace);
+            state.load_phase = crate::state::LoadPhase::Ready;
+            state.selection.selected_ids.insert(mobile_app_id);
+            state.selection_mode = true;
+            state.activity.latest = LatestOpState::Completed {
+                log: OperationLog {
+                    result: OperationResult {
+                        operation_id: knotra_vcs::OperationId::new(),
+                        kind: OperationKind::SmartPull,
+                        started_at: jiff::Timestamp::now(),
+                        finished_at: jiff::Timestamp::now(),
+                        per_project: vec![ProjectOperationResult {
+                            project_id: knotra_vcs::ProjectId::new(),
+                            project_name: None,
+                            outcome: ProjectOperationOutcome::Failed,
+                            success: false,
+                            skip_reason: None,
+                            commands_executed: Vec::new(),
+                            stdout: String::new(),
+                            stderr: String::new(),
+                            exit_code: Some(1),
+                            error_message: Some("failed".to_owned()),
+                        }],
+                        rollback_attempted: false,
+                        rollback_succeeded: None,
+                    },
+                    recovery_hints: Vec::new(),
+                },
+                retry: RetryAvailability::Unavailable(RetryUnavailableReason::NoEligibleTargets),
+            };
+            state
+        }
+
+        fn is_scrolling(state: &AppState, logical: iced_test::core::Size) -> bool {
+            let mut ui = crate::headless::simulator(crate::view::app_view(state), logical);
+            ui.find(ids::body::body_scroll()).is_ok()
+        }
+
+        let logical =
+            crate::headless::logical_size_at_zoom(iced_test::core::Size::new(800.0, 600.0), 100.0);
+        let mut state = demo_fixture_selection_failed_scene();
+        crate::headless::resize(&mut state, logical);
+        let mut rig = Rig::new(logical);
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Shortcut(ShortcutMessage::FocusSearchBare),
+        );
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::toolbar::search()),
+            "sanity: the bare search shortcut must focus the search field"
+        );
+        assert!(
+            !is_scrolling(&state, logical),
+            "sanity: all six projects visible, empty search, must not be scrolling yet"
+        );
+
+        let steps: &[&str] = &["m", "mo", "mob", "mo", "m", ""];
+        for &typed_so_far in steps {
+            drive(
+                &mut rig,
+                &mut state,
+                Message::Filter(crate::message::FilterMessage::SearchChanged(
+                    typed_so_far.to_owned(),
+                )),
+            );
+            assert_eq!(
+                state.filter.search_text, typed_so_far,
+                "the field's own text must read exactly what was typed/backspaced to"
+            );
+            assert_eq!(
+                focused_id(&mut rig, &state),
+                Some(ids::toolbar::search()),
+                "focus must still be in the search field at {typed_so_far:?}"
+            );
+            let expect_scrolling = !typed_so_far.is_empty();
+            assert_eq!(
+                is_scrolling(&state, logical),
+                expect_scrolling,
+                "at {typed_so_far:?}, scrolling must be {} — off only while the field is \
+                 empty, on at every non-empty length (mobile-app is the only match \
+                 throughout, so the list never regains a second row)",
+                expect_scrolling
+            );
+        }
+    }
 }
