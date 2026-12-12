@@ -11,8 +11,12 @@ use crate::{
     state::FilterState,
 };
 
+/// `Loading` sorts before every other tier (`#[derive(Ord)]` uses
+/// declaration order) — RFC-073 A8 handoff D21: a project not yet read
+/// shows first, not folded into `NeedsHelp`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum DashboardTier {
+    Loading,
     NeedsHelp,
     InProgress,
     AllSet,
@@ -31,7 +35,6 @@ pub enum DashboardCause {
     ConflictDetectionUnavailable,
     ReadUnavailable,
     DetachedContext,
-    StatusUnknown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -91,9 +94,15 @@ pub fn badge_for_cause(cause: DashboardCause) -> (Tone, snora::Icon) {
         | DashboardCause::ReadyToFinish
         | DashboardCause::ConflictDetectionUnavailable
         | DashboardCause::ReadUnavailable
-        | DashboardCause::DetachedContext
-        | DashboardCause::StatusUnknown => (Tone::Danger, symbol::alert()),
+        | DashboardCause::DetachedContext => (Tone::Danger, symbol::alert()),
     }
+}
+
+/// A loading row's badge (RFC-073 A8 handoff D21): a calm, neutral sign —
+/// `info`, not `danger` — a project not yet read is not a problem.
+#[must_use]
+pub fn badge_for_loading() -> (Tone, snora::Icon) {
+    (Tone::Info, symbol::loading())
 }
 
 /// An in-progress row's badge. `Uncommitted`/`Untracked` are both "work not
@@ -311,11 +320,14 @@ fn classify<'a>(
             (DashboardTier::AllSet, None, None)
         }
     } else {
-        (
-            DashboardTier::NeedsHelp,
-            Some(DashboardCause::StatusUnknown),
-            None,
-        )
+        // RFC-073 A8 handoff D21: not yet read is not a problem — its own
+        // calm `Loading` tier, not folded into `NeedsHelp`. A status that
+        // *could not* be read stays under `NeedsHelp`/`MissingPath` (the
+        // `path_missing` branch above) or `ReadUnavailable` (checked
+        // inside the `Some(status)` branch once a read error comes back) —
+        // both already handled before this final `else`, which is reached
+        // only when no read has completed for this project at all.
+        (DashboardTier::Loading, None, None)
     };
 
     DashboardEntry {
@@ -367,11 +379,7 @@ fn matches_filter(entry: &DashboardEntry<'_>, filter: &FilterState) -> bool {
 fn matches_status_filter(entry: &DashboardEntry<'_>, filter: &StatusFilter) -> bool {
     let usable_status_facts = !matches!(
         entry.cause,
-        Some(
-            DashboardCause::MissingPath
-                | DashboardCause::ReadUnavailable
-                | DashboardCause::StatusUnknown
-        )
+        Some(DashboardCause::MissingPath | DashboardCause::ReadUnavailable)
     );
     match filter {
         StatusFilter::AllSet => entry.tier == DashboardTier::AllSet,
@@ -416,6 +424,11 @@ fn attention_sections<'a>(
     all_set_collapsed: bool,
 ) -> Vec<DashboardSection<'a>> {
     [
+        // RFC-073 A8 handoff D21: first in the list, and never collapsed —
+        // the same as `NeedsHelp` below, which also carries no collapse
+        // toggle. "The group appears only while it has a project in it" is
+        // `filter_map`'s own `(!tier_entries.is_empty())` below, unchanged.
+        (DashboardTier::Loading, false),
         (DashboardTier::NeedsHelp, false),
         (DashboardTier::InProgress, in_progress_collapsed),
         (DashboardTier::AllSet, all_set_collapsed),
@@ -481,6 +494,7 @@ fn sort_entries(entries: &mut [DashboardEntry<'_>], sort: DashboardSort) {
             .tier
             .cmp(&right.tier)
             .then_with(|| match left.tier {
+                DashboardTier::Loading => Ordering::Equal,
                 DashboardTier::NeedsHelp => cause_rank(left.cause).cmp(&cause_rank(right.cause)),
                 DashboardTier::InProgress => compare_progress(left, right),
                 DashboardTier::AllSet => Ordering::Equal,
@@ -509,7 +523,7 @@ fn cause_rank(cause: Option<DashboardCause>) -> u8 {
         Some(DashboardCause::ConflictDetectionUnavailable) => 3,
         Some(DashboardCause::ReadUnavailable) => 4,
         Some(DashboardCause::DetachedContext) => 5,
-        Some(DashboardCause::StatusUnknown) | None => 6,
+        None => 6,
     }
 }
 
@@ -651,10 +665,9 @@ mod tests {
                 DashboardTier::AllSet
             );
         }
-        assert_eq!(
-            entry_for(&project, None, false).cause,
-            Some(DashboardCause::StatusUnknown)
-        );
+        let not_yet_read = entry_for(&project, None, false);
+        assert_eq!(not_yet_read.tier, DashboardTier::Loading);
+        assert_eq!(not_yet_read.cause, None);
     }
 
     #[test]
@@ -708,10 +721,11 @@ mod tests {
             entry_for(&project, Some(&detached), false),
             [false, true, true, true, true],
         ));
-        cases.push((
-            entry_for(&project, None, false),
-            [false, false, false, false, true],
-        ));
+        // RFC-073 A8 handoff D21: not yet read matches no chip at all —
+        // not even "Needs help", unlike every other row in this table.
+        let loading_entry = entry_for(&project, None, false);
+        assert_eq!(loading_entry.tier, DashboardTier::Loading);
+        cases.push((loading_entry, [false, false, false, false, false]));
         cases.push((
             entry_for(&project, Some(&observed), false),
             [false, true, true, true, false],
@@ -918,10 +932,15 @@ mod tests {
             DashboardCause::ConflictDetectionUnavailable,
             DashboardCause::ReadUnavailable,
             DashboardCause::DetachedContext,
-            DashboardCause::StatusUnknown,
         ] {
             assert_eq!(badge_for_cause(cause).0, Tone::Danger, "{cause:?}");
         }
+    }
+
+    /// RFC-073 A8 handoff D21: `Loading` is calm — `info`, not `danger`.
+    #[test]
+    fn badge_for_loading_is_info() {
+        assert_eq!(badge_for_loading().0, Tone::Info);
     }
 
     /// RFC-073 D3: the kind label tells something only when the workspace
@@ -1009,6 +1028,125 @@ mod tests {
         assert_eq!(
             count_for_filter(&projects, Some(&ws_status), &missing, &StatusFilter::Dirty),
             0
+        );
+    }
+
+    /// RFC-073 A8 handoff D21/R9: three points of the same start-up — all
+    /// loading, part-way, done — each checked the same two ways: which
+    /// sections `build_dashboard_display` draws, and what every status
+    /// chip counts (`Loading` must never move one).
+    #[test]
+    fn three_points_of_a_start_up_the_loading_group_and_the_chips() {
+        let alpha = project(1, "alpha", None);
+        let beta = project(2, "beta", None);
+        let gamma = project(3, "gamma", None);
+        let projects = [alpha.clone(), beta.clone(), gamma.clone()];
+        let missing = HashSet::new();
+        let filters = [
+            StatusFilter::AllSet,
+            StatusFilter::Behind,
+            StatusFilter::Ahead,
+            StatusFilter::Dirty,
+            StatusFilter::NeedsHelp,
+        ];
+        let options = DashboardDisplayOptions {
+            grouping: DashboardGrouping::Attention,
+            sort: DashboardSort::Recommended,
+            in_progress_collapsed: false,
+            all_set_collapsed: false,
+        };
+
+        // Point 1 — start-up: no project has been read yet. All three sit
+        // in the one `Loading` section; no chip counts any of them —
+        // not even `NeedsHelp`, the old (pre-D21) home for "unknown".
+        let display =
+            build_dashboard_display(&projects, None, &missing, &FilterState::default(), options);
+        assert_eq!(
+            display.sections.iter().map(|s| &s.key).collect::<Vec<_>>(),
+            vec![&DashboardSectionKey::Tier(DashboardTier::Loading)]
+        );
+        assert_eq!(display.sections[0].entries.len(), 3);
+        for filter in &filters {
+            assert_eq!(
+                count_for_filter(&projects, None, &missing, filter),
+                0,
+                "{filter:?} must stay at 0 while every project is still Loading"
+            );
+        }
+
+        // Point 2 — part-way: Alpha has been read (clean, so `AllSet`);
+        // Beta and Gamma have not. `Loading` holds the two unread
+        // projects; `AllSet`'s own chip — the only one with anything to
+        // count yet — reads 1.
+        let ws_status = knotra_vcs::WorkspaceStatus {
+            projects: vec![status(&alpha)],
+            ..Default::default()
+        };
+        let display = build_dashboard_display(
+            &projects,
+            Some(&ws_status),
+            &missing,
+            &FilterState::default(),
+            options,
+        );
+        assert_eq!(
+            display.sections.iter().map(|s| &s.key).collect::<Vec<_>>(),
+            vec![
+                &DashboardSectionKey::Tier(DashboardTier::Loading),
+                &DashboardSectionKey::Tier(DashboardTier::AllSet),
+            ]
+        );
+        assert_eq!(display.sections[0].entries.len(), 2);
+        assert_eq!(display.sections[1].entries.len(), 1);
+        assert_eq!(
+            count_for_filter(&projects, Some(&ws_status), &missing, &StatusFilter::AllSet),
+            1
+        );
+        assert_eq!(
+            count_for_filter(
+                &projects,
+                Some(&ws_status),
+                &missing,
+                &StatusFilter::NeedsHelp
+            ),
+            0
+        );
+
+        // Point 3 — done: every project has been read. `Loading` holds
+        // nothing, so it does not appear at all — "the group appears
+        // only while it has a project in it" (D21).
+        let mut beta_status = status(&beta);
+        beta_status.conflict.has_conflict = true;
+        let ws_status = knotra_vcs::WorkspaceStatus {
+            projects: vec![status(&alpha), beta_status, status(&gamma)],
+            ..Default::default()
+        };
+        let display = build_dashboard_display(
+            &projects,
+            Some(&ws_status),
+            &missing,
+            &FilterState::default(),
+            options,
+        );
+        assert!(
+            !display
+                .sections
+                .iter()
+                .any(|s| s.key == DashboardSectionKey::Tier(DashboardTier::Loading)),
+            "once every project has been read, Loading must not appear at all"
+        );
+        assert_eq!(
+            count_for_filter(
+                &projects,
+                Some(&ws_status),
+                &missing,
+                &StatusFilter::NeedsHelp
+            ),
+            1
+        );
+        assert_eq!(
+            count_for_filter(&projects, Some(&ws_status), &missing, &StatusFilter::AllSet),
+            2
         );
     }
 }

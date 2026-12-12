@@ -239,15 +239,18 @@ mod tests {
         }
     }
 
-    /// One workspace, one project only, in the NeedsHelp tier (no status
-    /// registered at all — `classify`'s own `StatusUnknown` fallback) —
-    /// small enough that every id in the page's full Tab sequence can be
-    /// named and checked, which is this table row's own requirement ("the
-    /// full sequence by id").
+    /// One workspace, one project only, in the NeedsHelp tier (its own
+    /// folder marked missing — RFC-073 A8 handoff D21 moved "no status
+    /// registered at all" to its own calm `Loading` tier, which carries
+    /// no row action, so a genuine `NeedsHelp` cause is needed here
+    /// instead) — small enough that every id in the page's full Tab
+    /// sequence can be named and checked, which is this table row's own
+    /// requirement ("the full sequence by id").
     fn one_project_state() -> (AppState, ProjectId) {
         let mut state = AppState::new(AppConfig::default());
         let project = Project::new("Alpha", "/tmp");
         let project_id = project.id.clone();
+        state.missing_projects.insert(project_id.clone());
         state.workspace = Some(Workspace {
             projects: vec![project],
             ..Workspace::new("Main")
@@ -1585,12 +1588,36 @@ mod focus_follows_its_id {
     use knotra_vcs::model::status::{RepositoryIdentity, VcsKind, WorkingTreeStatus};
     use knotra_vcs::{Project, ProjectId, ProjectStatus, Workspace, WorkspaceStatus};
 
+    /// Its own status came back with a read error — RFC-073 A8 handoff
+    /// D21 moved "no status registered at all" to its own calm `Loading`
+    /// tier (no row action, no section toggle), so a genuine `NeedsHelp`
+    /// cause is needed here for the tab-order tests that walk through its
+    /// row. A read error (not a missing folder) keeps it fetchable/no
+    /// upstream exactly as the old status-less fallback did, for the
+    /// tests that probe the selection bar's own bulk actions.
     fn one_project_state() -> AppState {
         let mut state = AppState::new(AppConfig::default());
         let project = Project::new("Alpha", "/tmp");
+        let project_id = project.id.clone();
         state.workspace = Some(Workspace {
             projects: vec![project],
             ..Workspace::new("Main")
+        });
+        state.workspace_status = Some(WorkspaceStatus {
+            projects: vec![ProjectStatus {
+                project_id,
+                identity: RepositoryIdentity {
+                    path: "/tmp".into(),
+                    vcs_kind: VcsKind::Git,
+                },
+                context: None,
+                remote: Default::default(),
+                working_tree: WorkingTreeStatus::default(),
+                conflict: Default::default(),
+                refreshed_at: jiff::Timestamp::now(),
+                read_error: Some("read failed".to_owned()),
+            }],
+            last_refresh: None,
         });
         state.load_phase = crate::state::LoadPhase::Ready;
         state
@@ -1623,6 +1650,11 @@ mod focus_follows_its_id {
         }
     }
 
+    /// Both projects' own folders are marked missing — RFC-073 A8 handoff
+    /// D21 moved "no status entry at all" to its own calm `Loading` tier
+    /// (no row action), so a genuine `NeedsHelp` cause is needed for both
+    /// to keep "two needs help projects" literally true, with a real
+    /// `.action` id on each row for the tests that tab to it.
     fn two_needs_help_projects() -> (AppState, ProjectId, ProjectId) {
         let mut state = AppState::new(AppConfig::default());
         let alpha = Project::new("Alpha", "/tmp");
@@ -1632,6 +1664,8 @@ mod focus_follows_its_id {
             projects: vec![alpha, beta],
             ..Workspace::new("Main")
         });
+        state.missing_projects.insert(alpha_id.clone());
+        state.missing_projects.insert(beta_id.clone());
         state.load_phase = crate::state::LoadPhase::Ready;
         (state, alpha_id, beta_id)
     }
@@ -2155,27 +2189,44 @@ mod focus_follows_its_id {
         });
         state.load_phase = crate::state::LoadPhase::Ready;
         // Zed: a real conflict — `Recommended`'s own `cause_rank` 0, so it
-        // ranks first regardless of name. Alpha has no status entry at
-        // all, so it classifies `NeedsHelp`/`StatusUnknown` (`cause_rank`
-        // 5) via the same fallback `two_needs_help_projects` relies on.
+        // ranks first regardless of name. Alpha: a real read error —
+        // `ReadUnavailable` (`cause_rank` 4) — RFC-073 A8 handoff D21
+        // moved "no status entry at all" to its own `Loading` tier, which
+        // ranks *before* `NeedsHelp`, so a project with no entry can no
+        // longer stand in for "some other NeedsHelp cause" here.
         state.workspace_status = Some(WorkspaceStatus {
-            projects: vec![ProjectStatus {
-                project_id: zed_id.clone(),
-                identity: RepositoryIdentity {
-                    path: "/tmp".into(),
-                    vcs_kind: VcsKind::Git,
+            projects: vec![
+                ProjectStatus {
+                    project_id: zed_id.clone(),
+                    identity: RepositoryIdentity {
+                        path: "/tmp".into(),
+                        vcs_kind: VcsKind::Git,
+                    },
+                    context: None,
+                    remote: Default::default(),
+                    working_tree: WorkingTreeStatus::default(),
+                    conflict: knotra_vcs::model::status::ConflictStatus {
+                        has_conflict: true,
+                        conflict_count: None,
+                        detection_unavailable: false,
+                    },
+                    refreshed_at: jiff::Timestamp::now(),
+                    read_error: None,
                 },
-                context: None,
-                remote: Default::default(),
-                working_tree: WorkingTreeStatus::default(),
-                conflict: knotra_vcs::model::status::ConflictStatus {
-                    has_conflict: true,
-                    conflict_count: None,
-                    detection_unavailable: false,
+                ProjectStatus {
+                    project_id: alpha_id.clone(),
+                    identity: RepositoryIdentity {
+                        path: "/tmp".into(),
+                        vcs_kind: VcsKind::Git,
+                    },
+                    context: None,
+                    remote: Default::default(),
+                    working_tree: WorkingTreeStatus::default(),
+                    conflict: knotra_vcs::model::status::ConflictStatus::default(),
+                    refreshed_at: jiff::Timestamp::now(),
+                    read_error: Some("read failed".to_owned()),
                 },
-                refreshed_at: jiff::Timestamp::now(),
-                read_error: None,
-            }],
+            ],
             last_refresh: None,
         });
         let mut rig = Rig::new(SIZE);
@@ -3908,6 +3959,11 @@ mod stage3_amendment_a1_return_on_close {
         );
     }
 
+    /// Both projects' own folders are marked missing — RFC-073 A8 handoff
+    /// D21 moved "no status entry at all" to its own calm `Loading` tier
+    /// (no row action), so a genuine `NeedsHelp` cause is needed for both
+    /// to keep "two needs help projects" literally true, with a real
+    /// `.action` id on each row for the tests that tab to it.
     fn two_needs_help_projects() -> (AppState, ProjectId, ProjectId) {
         let mut state = AppState::new(AppConfig::default());
         let alpha = Project::new("Alpha", "/tmp");
@@ -3917,6 +3973,8 @@ mod stage3_amendment_a1_return_on_close {
             projects: vec![alpha, beta],
             ..Workspace::new("Main")
         });
+        state.missing_projects.insert(alpha_id.clone());
+        state.missing_projects.insert(beta_id.clone());
         state.load_phase = crate::state::LoadPhase::Ready;
         (state, alpha_id, beta_id)
     }
@@ -7148,6 +7206,11 @@ mod stage4_amendment_a1 {
     };
     use knotra_vcs::{Project, ProjectId, ProjectStatus, Workspace, WorkspaceStatus};
 
+    /// Both projects' own folders are marked missing — RFC-073 A8 handoff
+    /// D21 moved "no status entry at all" to its own calm `Loading` tier
+    /// (no row action), so a genuine `NeedsHelp` cause is needed for both
+    /// to keep "two needs help projects" literally true, with a real
+    /// `.action` id on each row for the tests that tab to it.
     fn two_needs_help_projects(a: &str, b: &str) -> (AppState, ProjectId, ProjectId) {
         let mut state = AppState::new(AppConfig::default());
         let pa = Project::new(a, "/tmp");
@@ -7157,6 +7220,8 @@ mod stage4_amendment_a1 {
             projects: vec![pa, pb],
             ..Workspace::new("Main")
         });
+        state.missing_projects.insert(a_id.clone());
+        state.missing_projects.insert(b_id.clone());
         state.load_phase = crate::state::LoadPhase::Ready;
         state.config.dashboard_sort = crate::config::DashboardSort::NameAscending;
         (state, a_id, b_id)
@@ -7271,10 +7336,15 @@ mod stage4_amendment_a1 {
     #[test]
     fn a_project_inserted_above_the_focused_row_by_a_refresh_leaves_focus_on_its_own_project() {
         let (mut state, alpha_id, beta_id) = two_needs_help_projects("Alpha", "Beta");
+        // Both own statuses below, so neither project's folder is
+        // actually missing — clear the helper's default, or `path_missing`
+        // (checked before status in `classify`) would override them back
+        // to `NeedsHelp`/`MissingPath`.
+        state.missing_projects.clear();
         state.workspace_status = Some(WorkspaceStatus {
             projects: vec![
                 in_progress_status(alpha_id.clone()),
-                needs_help_status(beta_id.clone(), false), // StatusUnknown is NeedsHelp
+                needs_help_status(beta_id.clone(), false),
             ],
             last_refresh: None,
         });
@@ -7341,6 +7411,11 @@ mod stage4_amendment_a1 {
     #[test]
     fn the_project_above_the_focused_one_removed_leaves_focus_on_its_own_project() {
         let (mut state, alpha_id, beta_id) = two_needs_help_projects("Alpha", "Beta");
+        // Both own statuses below, so neither project's folder is
+        // actually missing — clear the helper's default, or Alpha's real
+        // `in_progress_status` would be overridden back to `NeedsHelp` by
+        // `path_missing` (checked before status in `classify`).
+        state.missing_projects.clear();
         state.workspace_status = Some(WorkspaceStatus {
             projects: vec![
                 in_progress_status(alpha_id.clone()),

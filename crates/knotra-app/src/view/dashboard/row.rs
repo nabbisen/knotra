@@ -17,7 +17,7 @@ use crate::{
         AppState,
         dashboard::{
             DashboardCause, DashboardEntry, DashboardTier, ProgressKind, badge_for_all_set,
-            badge_for_cause, badge_for_progress, workspace_has_mixed_vcs_kinds,
+            badge_for_cause, badge_for_loading, badge_for_progress, workspace_has_mixed_vcs_kinds,
         },
     },
     view::ids,
@@ -301,15 +301,18 @@ fn row_action_control<'a, M: Clone + 'a>(
 /// `badge_for_*` function that matches what the row's status text already
 /// shows (`cause_label` for `NeedsHelp`, the count line for `InProgress`,
 /// `work_area` for `AllSet`), so the badge is never out of step with the
-/// words beside it. The `None`/fallback cases mirror the status line's own
-/// fallback text exactly: `cause_label` reads a missing cause the same way
-/// `Some(StatusUnknown)` does, and the count line falls back to
-/// `plain.status.uncommitted_changes` when `relevant_count` is `None`.
+/// words beside it. The count line's own fallback to
+/// `plain.status.uncommitted_changes` when `relevant_count` is `None` is
+/// the one remaining fallback case — `NeedsHelp`'s `cause` never is
+/// (see `cause_label`'s own doc comment).
 fn entry_badge(entry: &DashboardEntry<'_>) -> (knotra_ui::widget::Tone, snora::Icon) {
     match entry.tier {
-        DashboardTier::NeedsHelp => {
-            badge_for_cause(entry.cause.unwrap_or(DashboardCause::StatusUnknown))
-        }
+        DashboardTier::Loading => badge_for_loading(),
+        DashboardTier::NeedsHelp => badge_for_cause(
+            entry
+                .cause
+                .expect("a NeedsHelp entry always carries a cause"),
+        ),
         DashboardTier::InProgress => badge_for_progress(
             entry
                 .relevant_count
@@ -360,11 +363,25 @@ fn view_standard_row<'a>(
     let (tone, glyph) = entry_badge(entry);
     let diameter = body_badge_diameter(tokens);
     let middle: Element<'_, Message> = match entry.tier {
-        DashboardTier::NeedsHelp => row![
+        DashboardTier::Loading => row![
             status_badge(tokens, tone, &glyph, diameter),
-            text(cause_label(state, entry.cause))
+            text(state.t("dashboard.loading_row"))
                 .size(snora::design::style::text::body_size(tokens))
                 .line_height(snora::design::style::text::body_line_height(tokens)),
+        ]
+        .spacing(6)
+        .align_y(Alignment::Center)
+        .into(),
+        DashboardTier::NeedsHelp => row![
+            status_badge(tokens, tone, &glyph, diameter),
+            text(cause_label(
+                state,
+                entry
+                    .cause
+                    .expect("a NeedsHelp entry always carries a cause")
+            ))
+            .size(snora::design::style::text::body_size(tokens))
+            .line_height(snora::design::style::text::body_line_height(tokens)),
         ]
         .spacing(6)
         .align_y(Alignment::Center)
@@ -470,6 +487,7 @@ fn view_compact_row<'a>(
 /// less (RFC-032 R10).
 fn compact_status_line(state: &AppState, entry: &DashboardEntry<'_>, work_area: &str) -> String {
     match entry.tier {
+        DashboardTier::Loading => state.t("dashboard.loading_row").to_owned(),
         // RFC-073 D3: the kind label tells something only when the
         // workspace holds both Git and Jujutsu projects.
         DashboardTier::NeedsHelp
@@ -479,9 +497,18 @@ fn compact_status_line(state: &AppState, entry: &DashboardEntry<'_>, work_area: 
                 .status
                 .map(|status| status.identity.vcs_kind.to_string())
                 .unwrap_or_else(|| state.t("status.unknown").to_owned());
-            format!("{vcs} · {}", cause_label(state, entry.cause))
+            let cause = entry
+                .cause
+                .expect("a NeedsHelp entry always carries a cause");
+            format!("{vcs} · {}", cause_label(state, cause))
         }
-        DashboardTier::NeedsHelp => cause_label(state, entry.cause).to_owned(),
+        DashboardTier::NeedsHelp => cause_label(
+            state,
+            entry
+                .cause
+                .expect("a NeedsHelp entry always carries a cause"),
+        )
+        .to_owned(),
         DashboardTier::InProgress => {
             let count = entry
                 .relevant_count
@@ -493,17 +520,21 @@ fn compact_status_line(state: &AppState, entry: &DashboardEntry<'_>, work_area: 
     }
 }
 
-fn cause_label(state: &AppState, cause: Option<DashboardCause>) -> &'static str {
+/// A `NeedsHelp` row always carries a real cause — `classify` never sets
+/// `tier: NeedsHelp` with `cause: None` (RFC-073 A8 handoff D21 moved the
+/// one case that used to, "not yet read", to its own `Loading` tier) — so
+/// this takes `DashboardCause` directly, not `Option`, with no fallback
+/// arm for a case that cannot happen.
+fn cause_label(state: &AppState, cause: DashboardCause) -> &'static str {
     match cause {
-        Some(DashboardCause::MissingPath) => state.t("dashboard.cause.missing_path"),
-        Some(DashboardCause::Conflict) => state.t("dashboard.cause.conflict"),
-        Some(DashboardCause::ReadyToFinish) => state.t("dashboard.cause.ready_to_finish"),
-        Some(DashboardCause::ConflictDetectionUnavailable) => {
+        DashboardCause::MissingPath => state.t("dashboard.cause.missing_path"),
+        DashboardCause::Conflict => state.t("dashboard.cause.conflict"),
+        DashboardCause::ReadyToFinish => state.t("dashboard.cause.ready_to_finish"),
+        DashboardCause::ConflictDetectionUnavailable => {
             state.t("dashboard.cause.conflict_detection_unavailable")
         }
-        Some(DashboardCause::ReadUnavailable) => state.t("dashboard.cause.read_unavailable"),
-        Some(DashboardCause::DetachedContext) => state.t("dashboard.cause.detached_context"),
-        Some(DashboardCause::StatusUnknown) | None => state.t("dashboard.cause.status_unknown"),
+        DashboardCause::ReadUnavailable => state.t("dashboard.cause.read_unavailable"),
+        DashboardCause::DetachedContext => state.t("dashboard.cause.detached_context"),
     }
 }
 
@@ -822,8 +853,8 @@ mod row_get_latest_tests {
                 state_with_project(2, 0, false, Some("origin/main"), false, false);
             state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
 
-            let needs_a_choice = cause_label(&state, Some(DashboardCause::Conflict));
-            let ready_to_finish = cause_label(&state, Some(DashboardCause::ReadyToFinish));
+            let needs_a_choice = cause_label(&state, DashboardCause::Conflict);
+            let ready_to_finish = cause_label(&state, DashboardCause::ReadyToFinish);
 
             let (expect_choice, expect_finish) = match locale {
                 knotra_ui::i18n::Locale::En => ("Needs a choice", "Ready to finish"),

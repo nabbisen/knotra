@@ -140,4 +140,10 @@ pub mod symbol {
     pub fn skipped() -> snora::Icon {
         snora::lucide::Minus.into()
     }
+
+    /// RFC-073 A8 handoff D21: "Loading" — a project not yet read.
+    #[must_use]
+    pub fn loading() -> snora::Icon {
+        snora::lucide::Loader2.into()
+    }
 }

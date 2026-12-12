@@ -127,10 +127,10 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "dashboard.cause.detached_context",
         "Work area is not attached",
     );
-    m.insert(
-        "dashboard.cause.status_unknown",
-        "Project status is not known yet",
-    );
+    // RFC-073 A8 handoff D21: the Loading group's own row text — not a
+    // "cause" (it names no problem), so this key lives beside the tier
+    // text, not in the `dashboard.cause.*` family.
+    m.insert("dashboard.loading_row", "Status not loaded yet");
     m.insert("dashboard.progress.uncommitted", "Changed files");
     m.insert("dashboard.progress.untracked", "New files");
     m.insert("dashboard.progress.ahead", "Local commits");
@@ -246,6 +246,9 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // First-level wording for non-technical users. Expert terms (Fetch, Pull,
     // Tag, Conflict, …) remain available inside "Show details" via the keys
     // above, but the primary interface uses goal-oriented language.
+    // RFC-073 A8 handoff D21: first in the list, a calm group for a
+    // project not yet read — not a problem, so not under "Needs help".
+    m.insert("tier.loading", "Loading");
     m.insert("tier.needs_attention", "Needs help");
     m.insert("tier.active", "In progress");
     m.insert("tier.clean", "All set");
@@ -1216,10 +1219,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "dashboard.cause.detached_context",
         "作業エリアが接続されていません",
     );
-    m.insert(
-        "dashboard.cause.status_unknown",
-        "プロジェクトの状態はまだ不明です",
-    );
+    m.insert("dashboard.loading_row", "状態を読み込み中です");
     m.insert("dashboard.progress.uncommitted", "変更したファイル");
     m.insert("dashboard.progress.untracked", "新しいファイル");
     m.insert("dashboard.progress.ahead", "ローカルのコミット");
@@ -1316,6 +1316,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("confirm.remove_no", "キャンセル");
 
     // --- Plain-language layer (UX review) -----------------------------------
+    m.insert("tier.loading", "読み込み中");
     m.insert("tier.needs_attention", "対応が必要");
     m.insert("tier.active", "作業中");
     m.insert("tier.clean", "問題なし");

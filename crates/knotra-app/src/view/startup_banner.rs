@@ -443,8 +443,14 @@ mod tests {
     )]
     fn at_150_percent_in_800x600_japanese_the_heading_clears_the_banner() {
         let mut state = state_with(Locale::Ja, ConfigRead::Unreadable("boom".to_owned()));
+        let alpha = knotra_vcs::Project::new("alpha", "/tmp");
+        // RFC-073 A8 handoff D21: a project with no status read yet is
+        // its own calm `Loading` tier now, not `NeedsHelp` — mark its
+        // folder missing instead, so the "Needs attention (1)" heading
+        // this test uses as its landmark still appears.
+        state.missing_projects.insert(alpha.id.clone());
         state.workspace = Some(knotra_vcs::model::workspace::Workspace {
-            projects: vec![knotra_vcs::Project::new("alpha", "/tmp")],
+            projects: vec![alpha],
             ..knotra_vcs::model::workspace::Workspace::new("Test")
         });
 

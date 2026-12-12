@@ -70,11 +70,15 @@ fn section_header<'a>(
     let (label, toggle) = match key {
         DashboardSectionKey::Tier(tier) => {
             let label = match tier {
+                DashboardTier::Loading => state.t("tier.loading").to_owned(),
                 DashboardTier::NeedsHelp => state.t("tier.needs_attention").to_owned(),
                 DashboardTier::InProgress => state.t("tier.active").to_owned(),
                 DashboardTier::AllSet => state.t("tier.clean").to_owned(),
             };
-            let toggle = (tier != DashboardTier::NeedsHelp).then_some(tier);
+            // RFC-073 A8 handoff D21: `Loading` carries no collapse toggle
+            // either — the same reason `NeedsHelp` does not.
+            let toggle =
+                matches!(tier, DashboardTier::InProgress | DashboardTier::AllSet).then_some(tier);
             (label, toggle)
         }
         DashboardSectionKey::ProjectGroup(Some(group)) => (group, None),

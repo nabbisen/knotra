@@ -405,6 +405,10 @@ pub(super) fn handle_dashboard(state: &mut AppState, msg: DashboardMessage) -> T
         DashboardMessage::TierToggled(tier) => {
             if state.config.dashboard_grouping == DashboardGrouping::Attention {
                 match tier {
+                    // RFC-073 A8 handoff D21: `Loading` carries no collapse
+                    // toggle either — `section.rs` never dispatches this for
+                    // it, same as `NeedsHelp` below.
+                    crate::state::dashboard::DashboardTier::Loading => {}
                     crate::state::dashboard::DashboardTier::NeedsHelp => {}
                     crate::state::dashboard::DashboardTier::InProgress => {
                         state.config.dashboard_in_progress_collapsed =
