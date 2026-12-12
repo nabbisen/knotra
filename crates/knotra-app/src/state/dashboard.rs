@@ -249,6 +249,18 @@ pub fn build_dashboard_display<'a>(
     }
 }
 
+/// RFC-073 A8 handoff §1: the one condition for "ready to finish" — an
+/// unfinished Git operation whose conflicts are all marked done
+/// (`conflict_count` read as exactly zero, not merely absent). Shared by
+/// [`classify`] (the dashboard's own cause) and `detail_panel.rs`/
+/// `freezer.rs` (which say the same state in their own words), so none of
+/// the three keeps a second copy of this test.
+pub(crate) fn conflict_is_ready_to_finish(
+    conflict: &knotra_vcs::model::status::ConflictStatus,
+) -> bool {
+    conflict.has_conflict && conflict.conflict_count == Some(0)
+}
+
 fn classify<'a>(
     project: &'a Project,
     status: Option<&'a knotra_vcs::ProjectStatus>,
@@ -262,16 +274,12 @@ fn classify<'a>(
         )
     } else if let Some(status) = status {
         if status.conflict.has_conflict {
-            // RFC-077 D1: "at least one file is unmerged" when the count
-            // cannot be read is treated as "needs a choice" — the safer
-            // default when the sheet's own list cannot confirm it is empty.
-            let needs_a_choice = status.conflict.conflict_count.is_none_or(|n| n > 0);
             (
                 DashboardTier::NeedsHelp,
-                Some(if needs_a_choice {
-                    DashboardCause::Conflict
-                } else {
+                Some(if conflict_is_ready_to_finish(&status.conflict) {
                     DashboardCause::ReadyToFinish
+                } else {
+                    DashboardCause::Conflict
                 }),
                 None,
             )

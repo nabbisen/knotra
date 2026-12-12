@@ -420,8 +420,16 @@ pub struct ContextSwitchResult {
 /// reason can never be read as describing a different blocker.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum FreezeBlocker {
-    /// The working copy has an unresolved merge/rebase conflict.
+    /// The working copy has an unresolved merge/rebase conflict: at least
+    /// one file still needs a choice (`conflict_count` is `None` or > 0).
     UnresolvedConflict,
+    /// RFC-073 A8 handoff §1: the merge/rebase conflict's own files are all
+    /// marked done (`conflict_count` is exactly `Some(0)`) — one command
+    /// left to run in the user's own Git/Jujutsu tool, not a choice left to
+    /// make. The same condition as `knotra-app`'s own
+    /// `state::dashboard::conflict_is_ready_to_finish`, computed here from
+    /// the same two fields rather than shared across the crate boundary.
+    ReadyToFinish,
     /// The working copy has uncommitted changes.
     UncommittedChanges,
     /// A Git tag or Jujutsu bookmark with this release name already exists.

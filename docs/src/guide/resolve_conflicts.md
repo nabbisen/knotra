@@ -24,9 +24,9 @@ Between two steps of a multi-step operation (a cherry-pick or revert of more tha
 the sheet still shows the command and Copy — the next step continues the same way. Stop is
 disabled there, since the steps already committed cannot be undone.
 
-## Stopping a fix attempt
+## Stopping
 
-**Stop this fix attempt** discards your edits to the conflicted files and returns the project to
+**Stop resolving** discards your edits to the conflicted files and returns the project to
 how it was before the operation started. It cannot be undone, and knotra confirms before it runs.
 
 Stop is always shown. It works only while exactly one operation is at its own step; otherwise

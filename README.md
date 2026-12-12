@@ -4,7 +4,7 @@
 
 A VCS-agnostic tool for inspecting, organizing, and visualizing changes. Git and Jujutsu supported.
 
-![knotra's dashboard, grouping six repositories by what needs attention: one needing a merge resolution, three in progress with unsaved work, local commits, or an available update, and two up to date](https://raw.githubusercontent.com/nabbisen/knotra/main/docs/src/images/dashboard.png)
+![knotra's dashboard, grouping six repositories by what needs attention: one needing a merge resolution, three in progress with uncommitted changes, local commits, or an available update, and two up to date](https://raw.githubusercontent.com/nabbisen/knotra/main/docs/src/images/dashboard.png)
 
 ---
 
@@ -14,7 +14,7 @@ knotra is a local-first GUI application for developers and release managers
 who work across multiple Git and Jujutsu (jj) repositories simultaneously.
 
 It solves the problem of keeping your multi-repo workspace coherent: knowing
-which repos are behind, which have unsaved work, and performing bulk
+which repos are behind, which have uncommitted changes, and performing bulk
 operations — checking for updates, changing work area, saving release points —
 safely and atomically.
 

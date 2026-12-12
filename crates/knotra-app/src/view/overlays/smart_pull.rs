@@ -918,7 +918,7 @@ fn disposition_plain(
         SmartPullDisposition::FetchOnly => (
             state.t("plain.get_latest.action_check"),
             if is_dirty {
-                state.t("plain.get_latest.note_unsaved")
+                state.t("plain.get_latest.note_uncommitted")
             } else {
                 ""
             },
@@ -1259,15 +1259,15 @@ mod tests {
 
         assert_eq!(
             pull_result_summary_text(&en, 6, 1, 13),
-            "6 done. 1 needs help. 13 skipped."
+            "6 done. 1 failed. 13 skipped."
         );
         assert_eq!(
             pull_result_summary_text(&en, 6, 2, 13),
-            "6 done. 2 need help. 13 skipped."
+            "6 done. 2 failed. 13 skipped."
         );
         assert_eq!(
             pull_result_summary_text(&ja, 1, 1, 1),
-            "1 件完了。1 件が対応を必要としています。1 件スキップ。"
+            "1 件完了。1 件失敗。1 件スキップ。"
         );
     }
 }

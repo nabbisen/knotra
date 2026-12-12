@@ -1,6 +1,6 @@
 # History
 
-Searchable, expandable log of all operations, headed "What happened" on screen. Entries
+Searchable, expandable log of all operations, headed "History" on screen. Entries
 persist across restarts, and each one shows the time it ran in your computer's own time
 zone. Click **Show details** to see per-project outcomes, commands executed, stderr
 excerpts, and recovery hints — the same control then reads **Hide details**. Click

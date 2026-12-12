@@ -304,7 +304,7 @@ fn row_action_control<'a, M: Clone + 'a>(
 /// words beside it. The `None`/fallback cases mirror the status line's own
 /// fallback text exactly: `cause_label` reads a missing cause the same way
 /// `Some(StatusUnknown)` does, and the count line falls back to
-/// `plain.status.unsaved_work` when `relevant_count` is `None`.
+/// `plain.status.uncommitted_changes` when `relevant_count` is `None`.
 fn entry_badge(entry: &DashboardEntry<'_>) -> (knotra_ui::widget::Tone, snora::Icon) {
     match entry.tier {
         DashboardTier::NeedsHelp => {
@@ -373,7 +373,7 @@ fn view_standard_row<'a>(
             let count = entry
                 .relevant_count
                 .map(|count| format!("{}: {}", progress_label(state, count.kind), count.value))
-                .unwrap_or_else(|| state.t("plain.status.unsaved_work").to_owned());
+                .unwrap_or_else(|| state.t("plain.status.uncommitted_changes").to_owned());
             // RFC-071 Amendment A3 D9: one status line, joining the two
             // existing catalog texts with " · " — no new wording — the
             // same one-line shape NeedsHelp and AllSet already use below,
@@ -486,7 +486,7 @@ fn compact_status_line(state: &AppState, entry: &DashboardEntry<'_>, work_area: 
             let count = entry
                 .relevant_count
                 .map(|count| format!("{}: {}", progress_label(state, count.kind), count.value))
-                .unwrap_or_else(|| state.t("plain.status.unsaved_work").to_owned());
+                .unwrap_or_else(|| state.t("plain.status.uncommitted_changes").to_owned());
             format!("{work_area} · {count}")
         }
         DashboardTier::AllSet => work_area.to_owned(),
@@ -826,8 +826,8 @@ mod row_get_latest_tests {
             let ready_to_finish = cause_label(&state, Some(DashboardCause::ReadyToFinish));
 
             let (expect_choice, expect_finish) = match locale {
-                knotra_ui::i18n::Locale::En => ("A resolution choice is needed", "Ready to finish"),
-                knotra_ui::i18n::Locale::Ja => ("解決方法を選ぶ必要があります", "完了待ち"),
+                knotra_ui::i18n::Locale::En => ("Needs a choice", "Ready to finish"),
+                knotra_ui::i18n::Locale::Ja => ("選択が必要", "完了待ち"),
             };
             assert_eq!(needs_a_choice, expect_choice, "locale {locale:?}");
             assert_eq!(ready_to_finish, expect_finish, "locale {locale:?}");

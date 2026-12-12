@@ -453,7 +453,7 @@ mod tests {
 
                     let context = format!("locale={locale:?} zoom={zoom_percent}% width={width}");
 
-                    let note = state.t("plain.get_latest.note_unsaved").to_owned();
+                    let note = state.t("plain.get_latest.note_uncommitted").to_owned();
                     let project_name = "billing-service";
 
                     let mut ui = crate::headless::simulator(

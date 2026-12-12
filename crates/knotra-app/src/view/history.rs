@@ -735,7 +735,7 @@ fn summarise_status(result: &OperationResult) -> StatusSummary {
         StatusSummary {
             glyph: "⚠",
             label_key: "history.status_partial",
-            label_en: "Partial",
+            label_en: "Some failed",
             badge: (Tone::Warning, status_symbol::alert()),
         }
     } else if skipped > 0 && failed == 0 {

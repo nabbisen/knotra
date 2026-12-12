@@ -5,7 +5,8 @@
 | **All set** | Local and remote identical; working tree clean |
 | **Updates available** | Remote has commits not yet pulled |
 | **Local commits** | Local has commits not yet pushed |
-| **Unsaved files** | Modified or staged tracked files |
+| **Uncommitted changes** | Changed or new files that are not committed yet |
+| **Changed files** | Modified or staged tracked files |
 | **Needs a choice** | Merge/rebase/cherry-pick/revert/am conflict, with at least one file still unmerged |
 | **Ready to finish** | Same conflict, every file now marked done — one command away, in your own Git tool |
 | **Unknown** | Status read failed |

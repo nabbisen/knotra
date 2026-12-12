@@ -153,6 +153,15 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
         } else {
             state.t("detail.conflict_no")
         };
+        // RFC-073 A8 handoff §1: the row's label is the state's name, the
+        // same condition the dashboard uses for its `ready_to_finish`
+        // cause (`crate::state::dashboard::conflict_is_ready_to_finish`) —
+        // not a second copy of it.
+        let conflict_label = if crate::state::dashboard::conflict_is_ready_to_finish(&s.conflict) {
+            "detail.label_conflict_ready_to_finish"
+        } else {
+            "detail.label_conflict"
+        };
 
         column![
             strong(
@@ -165,7 +174,7 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
             field_row(tokens, state.t("detail.label_behind"), behind),
             field_row(tokens, state.t("detail.label_dirty"), dirty),
             field_row(tokens, state.t("detail.label_untracked"), untracked),
-            field_row(tokens, state.t("detail.label_conflict"), conflict),
+            field_row(tokens, state.t(conflict_label), conflict),
         ]
         .spacing(3)
     } else {

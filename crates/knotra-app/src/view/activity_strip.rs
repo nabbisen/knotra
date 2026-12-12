@@ -315,7 +315,7 @@ mod tests {
         ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
         assert_eq!(
             crate::placeholders::fill(ja.t("plain.undo.removed"), &[("name", "billing-service")]),
-            "リストから削除しました：billing-service。"
+            "一覧から削除しました：billing-service。"
         );
     }
 
@@ -332,8 +332,8 @@ mod tests {
             (
                 "plain.activity.succeeded_count",
                 "20",
-                "20 succeeded",
-                "20 件成功",
+                "20 done",
+                "20 件完了",
             ),
             ("plain.activity.failed_count", "1", "1 failed", "1 件失敗"),
             (

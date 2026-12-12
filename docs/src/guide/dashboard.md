@@ -27,7 +27,7 @@ Adding one project or a whole folder's worth this way can be undone with the act
 
 Each row shows: project name, VCS badge (Git / jj), current work area
 (branch or change-id), status indicator, and Local commits / Updates
-available / Unsaved files / New files counts.
+available / Changed files / New files counts.
 
 ## Status indicators
 
@@ -38,9 +38,9 @@ is collapsed by default.
 
 Each status indicator uses both colour and text (WCAG AA compliant). The
 chips at the top of the Dashboard are plain-language: **Needs help** /
-**Unsaved work** / **Updates available** / **Local commits** / **All set**.
-A project that needs help says why — commonly "A resolution choice is
-needed", "Ready to finish", or "Project folder is missing" — in its own row
+**Uncommitted changes** / **Updates available** / **Local commits** / **All set**.
+A project that needs help says why — commonly "Needs a choice",
+"Ready to finish", or "Project folder is missing" — in its own row
 and in the detail panel. See [Resolve conflicts](resolve_conflicts.md) for
 the first two.
 

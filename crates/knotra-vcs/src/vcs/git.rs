@@ -1356,7 +1356,14 @@ pub async fn validate_for_freeze(
         let mut notes = vec![];
 
         if conflict.has_conflict {
-            blockers.push(FreezeBlocker::UnresolvedConflict);
+            // RFC-073 A8 handoff §1: a conflict whose files are all marked
+            // done (`conflict_count` read as exactly zero) blocks for a
+            // different reason than one still needing a choice.
+            blockers.push(if conflict.conflict_count == Some(0) {
+                FreezeBlocker::ReadyToFinish
+            } else {
+                FreezeBlocker::UnresolvedConflict
+            });
         }
         if uncommitted > 0 {
             blockers.push(FreezeBlocker::UncommittedChanges);

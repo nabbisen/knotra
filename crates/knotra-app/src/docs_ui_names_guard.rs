@@ -52,6 +52,14 @@ mod tests {
         "Needs a choice",
         "through",
         "refuses to save",
+        // RFC-073 A8 handoff Amendment A1 §3: `save_release_point.md`'s "If
+        // a project is not ready" table bolds each blocker *message's own
+        // opening words* ("the message starts with"), not the whole
+        // sentence — the same reason "Needs a choice" above is listed
+        // colon-free: a prefix of a real catalog value, not a value of its
+        // own.
+        "This release name is already in use",
+        "Couldn't read this project",
     ];
 
     /// `faq.md`'s own question headings (`**Q: …**`) are each different, and

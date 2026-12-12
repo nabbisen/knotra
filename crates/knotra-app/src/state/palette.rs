@@ -171,10 +171,10 @@ fn workspace_has_fetchable_project_unless_busy(state: &AppState) -> PaletteAvail
 /// available whenever any project in the workspace has a shared source —
 /// `BulkPullRequested`'s own empty-selection path already opens the plan
 /// for every project (`app/sync.rs`'s `SmartPullPlanRequested`). No new
-/// catalog text (RFC-074 R6): `plain.disabled.no_upstream` ("These
-/// projects have nowhere to get updates from.") is the one existing key
-/// for "nowhere to get updates from" and reads naturally for the whole
-/// workspace too, with nothing selected to narrow it to.
+/// catalog text (RFC-074 R6): `plain.disabled.no_upstream` ("No shared
+/// source is set for these projects.", renamed by RFC-073 A8) is the one
+/// existing key for this and reads naturally for the whole workspace too,
+/// with nothing selected to narrow it to.
 fn get_latest_available(state: &AppState) -> PaletteAvailability {
     if state.selection_summary().selected_count > 0 {
         return selection_has_upstream(state);

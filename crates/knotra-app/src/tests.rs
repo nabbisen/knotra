@@ -5396,7 +5396,7 @@ fn skip_reason_display_resolves_both_code_families_in_both_languages() {
     state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::En);
     assert_eq!(
         crate::view::skip_reason_display(&state, "skip:no_upstream"),
-        "No update source is configured."
+        "No shared source is set."
     );
     assert_eq!(
         crate::view::skip_reason_display(&state, "retry:status_unavailable"),
@@ -5410,7 +5410,7 @@ fn skip_reason_display_resolves_both_code_families_in_both_languages() {
     state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
     assert_eq!(
         crate::view::skip_reason_display(&state, "skip:no_upstream"),
-        "更新元が設定されていません。"
+        "共有元が設定されていません。"
     );
 }
 
@@ -6038,7 +6038,7 @@ fn app_id_matches_the_desktop_file_name() {
 }
 
 // -----------------------------------------------------------------------
-// RFC-073 Amendment A5 §2: "Operation log size" takes effect at once.
+// RFC-073 Amendment A5 §2: "History size" takes effect at once.
 // -----------------------------------------------------------------------
 
 /// A minimal `OperationLog` at an explicit second — `make_operation_log`'s

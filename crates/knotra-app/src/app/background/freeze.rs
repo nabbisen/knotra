@@ -220,7 +220,7 @@ mod tests {
         );
         assert_eq!(
             tag_push_status_text(&en, 2, 1),
-            "Release point sharing: 2 succeeded, 1 failed."
+            "Release point sharing: 2 done, 1 failed."
         );
 
         let mut ja = AppState::new(AppConfig::default());
@@ -231,7 +231,7 @@ mod tests {
         );
         assert_eq!(
             tag_push_status_text(&ja, 2, 1),
-            "リリースポイントの共有：2 件成功、1 件失敗。"
+            "リリースポイントの共有：2 件完了、1 件失敗。"
         );
     }
 }

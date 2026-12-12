@@ -108,12 +108,12 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // `dashboard.work_area_unknown`, which is reserved for a HEAD that is
     // genuinely unreadable.
     m.insert("dashboard.no_commits_yet", "No commits yet");
-    m.insert("dashboard.resolve", "Choose resolution");
+    m.insert("dashboard.resolve", "Resolve");
     // RFC-071 Amendment A7: gone — a dashboard preference's failed save now
     // shows `settings.save_error` instead, through the same `persist_config`
     // every setting-changing path uses (`app/misc.rs`).
     m.insert("dashboard.cause.missing_path", "Project folder is missing");
-    m.insert("dashboard.cause.conflict", "A resolution choice is needed");
+    m.insert("dashboard.cause.conflict", "Needs a choice");
     m.insert("dashboard.cause.ready_to_finish", "Ready to finish");
     m.insert(
         "dashboard.cause.conflict_detection_unavailable",
@@ -131,7 +131,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "dashboard.cause.status_unknown",
         "Project status is not known yet",
     );
-    m.insert("dashboard.progress.uncommitted", "Unsaved files");
+    m.insert("dashboard.progress.uncommitted", "Changed files");
     m.insert("dashboard.progress.untracked", "New files");
     m.insert("dashboard.progress.ahead", "Local commits");
     m.insert("dashboard.progress.behind", "Updates available");
@@ -148,7 +148,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("filter.all_set", "All set");
     m.insert("filter.behind", "Updates available");
     m.insert("filter.ahead", "Local commits");
-    m.insert("filter.dirty", "Unsaved work");
+    m.insert("filter.dirty", "Uncommitted changes");
     m.insert("filter.needs_help", "Needs help");
     // Group labels
     m.insert("group.ungrouped", "(Ungrouped)");
@@ -156,13 +156,16 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("action.cancel", "Cancel");
     m.insert("action.close", "Close");
     m.insert("plain.activity.details", "Details");
-    m.insert("plain.activity.succeeded", "succeeded");
+    // RFC-073 A8 handoff §1 D19: a per-project operation result is always
+    // Done/Failed/Skipped, "everywhere it appears" — this activity strip's
+    // own words included.
+    m.insert("plain.activity.succeeded", "done");
     m.insert("plain.activity.failed", "failed");
     m.insert("plain.activity.skipped", "skipped");
     // Task 144 §3: whole `{n} <word>` templates for the activity strip's
     // own count segments — joining the bare words above with a raw `{n}`
     // left the Japanese segment with no counter at all.
-    m.insert("plain.activity.succeeded_count", "{n} succeeded");
+    m.insert("plain.activity.succeeded_count", "{n} done");
     m.insert("plain.activity.failed_count", "{n} failed");
     m.insert("plain.activity.skipped_count", "{n} skipped");
     m.insert(
@@ -289,13 +292,13 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.selection.hidden_label", "Selected but not shown");
     m.insert("plain.selection.hidden_suffix", "(not included)");
 
-    m.insert("plain.status.unsaved_work", "Unsaved work");
+    m.insert("plain.status.uncommitted_changes", "Uncommitted changes");
     m.insert("plain.status.checking", "Refreshing…");
 
     m.insert("plain.disabled.choose_one", "Choose at least one project.");
     m.insert(
         "plain.disabled.no_upstream",
-        "These projects have nowhere to get updates from.",
+        "No shared source is set for these projects.",
     );
     m.insert(
         "plain.error.path_missing",
@@ -346,8 +349,8 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.get_latest.check_only", "Only check for updates");
     m.insert("plain.get_latest.get_anyway", "Get anyway");
     m.insert(
-        "plain.get_latest.note_unsaved",
-        "Has unsaved work — only checks for updates by default.",
+        "plain.get_latest.note_uncommitted",
+        "Has uncommitted changes — only checks for updates by default.",
     );
     m.insert(
         "plain.get_latest.note_save_restore",
@@ -359,7 +362,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.get_latest.note_no_upstream",
-        "No update source is configured.",
+        "No shared source is set.",
     );
     m.insert(
         "plain.get_latest.note_not_selected",
@@ -374,7 +377,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "Project was not found — skipped.",
     );
     m.insert("plain.get_latest.done_row", "Done");
-    m.insert("plain.get_latest.needs_help_row", "Needs help");
+    m.insert("plain.get_latest.needs_help_row", "Failed");
     m.insert("plain.get_latest.skipped_row", "Skipped");
     // Task 144 §3: whole result-summary templates, one per branch
     // `pull_result_view` already has, in place of `all_done_prefix`/
@@ -399,13 +402,18 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.get_latest.summary_done_skipped",
         "{done} done. {skipped} skipped.",
     );
+    // RFC-073 A8 handoff §1 D19: a per-project operation result is always
+    // Done/Failed/Skipped — "failed" does not conjugate by count the way
+    // "needs help"/"need help" did, so the two keys read identically now;
+    // both stay (RFC-065 D2/R3's own singular/plural selection is
+    // unaffected, and a future count-sensitive word would need it again).
     m.insert(
         "plain.get_latest.summary_done_failed_skipped_singular",
-        "{done} done. {failed} needs help. {skipped} skipped.",
+        "{done} done. {failed} failed. {skipped} skipped.",
     );
     m.insert(
         "plain.get_latest.summary_done_failed_skipped_plural",
-        "{done} done. {failed} need help. {skipped} skipped.",
+        "{done} done. {failed} failed. {skipped} skipped.",
     );
     m.insert(
         "plain.get_latest.review_help_rows",
@@ -495,7 +503,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.release.share_failed_count",
-        "Release point sharing: {done} succeeded, {failed} failed.",
+        "Release point sharing: {done} done, {failed} failed.",
     );
     m.insert(
         "plain.release.blocker_name_used",
@@ -503,9 +511,28 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.release.blocker_needs_choice",
-        "Needs your choice — resolve it first.",
+        "Needs a choice: some files are not settled. Use Resolve on the dashboard.",
     );
-    m.insert("plain.release.blocker_unsaved", "Has unsaved work.");
+    // RFC-073 A8 handoff Amendment A1 §1: the state's name, why it blocks,
+    // and where to act — new key, same condition as
+    // `state::dashboard::conflict_is_ready_to_finish`.
+    m.insert(
+        "plain.release.blocker_ready_to_finish",
+        "Ready to finish: one step is left. Resolve on the dashboard shows how.",
+    );
+    // RFC-073 A8 handoff Amendment A1 §2: "uncommitted", not "unsaved" —
+    // and Git's own wording, since the release point would not include
+    // these changes (Jujutsu's own key, `blocker_uncommitted_jj`, differs:
+    // its release point is a bookmark on the working-copy commit, which
+    // does include them).
+    m.insert(
+        "plain.release.blocker_uncommitted",
+        "Uncommitted changes: the release point would not include them. Commit them first.",
+    );
+    m.insert(
+        "plain.release.blocker_uncommitted_jj",
+        "Uncommitted changes: commit them first.",
+    );
     m.insert(
         "plain.release.blocker_unreadable",
         "Couldn't read this project. Make sure its folder still exists.",
@@ -531,11 +558,11 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.switch.reason_conflict",
-        "Finish the current fix before changing work area.",
+        "Finish resolving before changing work area.",
     );
     m.insert(
         "plain.switch.reason_dirty",
-        "Save or clear unsaved work first.",
+        "Commit or clear uncommitted changes first.",
     );
     m.insert("plain.switch.kind_local", "Local work area");
     m.insert("plain.switch.kind_shared", "From shared source");
@@ -543,7 +570,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.switch.kind_change", "Change");
     m.insert(
         "plain.switch.dirty_hint",
-        "This project has unsaved work. Review it before changing work area.",
+        "This project has uncommitted changes. Review them before changing work area.",
     );
     m.insert("plain.switch.working", "Changing work area…");
     m.insert("plain.switch.done_title", "Work area changed.");
@@ -566,7 +593,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.resolve.open_merge_tool", "Open in comparison tool");
     m.insert("plain.resolve.mark_done", "Mark done");
     m.insert("plain.resolve.jj_finish_hint", "Finish with:");
-    m.insert("plain.resolve.stop_attempt", "Stop this fix attempt");
+    m.insert("plain.resolve.stop_attempt", "Stop resolving");
     m.insert(
         "plain.resolve.stop_multiple_in_progress",
         "More than one Git operation is in progress. Stop them in your own Git tool.",
@@ -609,16 +636,16 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.resolve.stopped.am",
         "Stopped. The project is back where it was before the patches were applied.",
     );
-    m.insert("plain.resolve.stop_confirm_title", "Stop this fix attempt?");
+    m.insert("plain.resolve.stop_confirm_title", "Stop resolving?");
     m.insert(
         "plain.resolve.stop_confirm_body",
-        "Your edits to the files in this fix will be lost, and the project will go back to how it was before.",
+        "Your edits to these files will be lost, and the project will go back to how it was before.",
     );
-    m.insert("plain.resolve.stop_confirm_keep", "Keep fixing");
+    m.insert("plain.resolve.stop_confirm_keep", "Keep resolving");
     m.insert("plain.resolve.stop_confirm_stop", "Stop and discard edits");
-    m.insert("plain.resolve.loading", "Checking files…");
+    m.insert("plain.resolve.loading", "Reading files…");
     m.insert("plain.resolve.marking", "Marking file done…");
-    m.insert("plain.resolve.stopping", "Stopping this fix attempt…");
+    m.insert("plain.resolve.stopping", "Stopping…");
     m.insert(
         "plain.resolve.working_hint",
         "This usually takes a few seconds.",
@@ -631,7 +658,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.resolve.stop_unavailable",
-        "This fix attempt cannot be stopped here.",
+        "This cannot be stopped here.",
     );
     m.insert(
         "plain.resolve.editor_not_configured",
@@ -904,7 +931,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "That action is not available.",
     );
     // History screen
-    m.insert("history.title", "What happened");
+    m.insert("history.title", "History");
     m.insert("history.search_hint", "Search history…");
     m.insert("history.empty", "No operations recorded yet.");
     m.insert("history.no_match", "No entries match the search.");
@@ -943,7 +970,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // is composed in view/history.rs, not stored here (see StatusSummary).
     m.insert("history.status_rollback_failed", "Rollback failed");
     m.insert("history.status_success", "Success");
-    m.insert("history.status_partial", "Partial");
+    m.insert("history.status_partial", "Some failed");
     m.insert("history.status_skipped", "Skipped");
     m.insert("history.status_failed", "Failed");
     // Settings screen
@@ -990,7 +1017,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("settings.merge_tool_hint", "/usr/bin/meld (optional)");
     // RFC-073 D12 (D16): "Max operation log entries" → "Operation log
     // size".
-    m.insert("settings.max_logs_label", "Operation log size");
+    m.insert("settings.max_logs_label", "History size");
     // RFC-071 Amendment A7: `settings.save`/`settings.saved_ok` are gone —
     // there is no "Save settings" button or success flash any more, every
     // setting is saved when it changes (`app/misc.rs`'s `persist_config`).
@@ -1040,9 +1067,12 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("detail.label_branch", "Work area:");
     m.insert("detail.label_ahead", "Local commits:");
     m.insert("detail.label_behind", "Updates available:");
-    m.insert("detail.label_dirty", "Unsaved files:");
+    m.insert("detail.label_dirty", "Changed files:");
     m.insert("detail.label_untracked", "New files:");
     m.insert("detail.label_conflict", "Needs a choice:");
+    // RFC-073 A8 handoff §1: a row whose label is the state's name, like
+    // every other row — a ready-to-finish project is not a conflict.
+    m.insert("detail.label_conflict_ready_to_finish", "Ready to finish:");
     m.insert("detail.conflict_yes", "Yes");
     m.insert("detail.conflict_unknown", "Unknown");
     m.insert("detail.conflict_no", "No");
@@ -1165,14 +1195,14 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("dashboard.arrange", "並べ方");
     m.insert("dashboard.clear_filters", "絞り込みを解除");
     m.insert("dashboard.all_projects", "すべてのプロジェクト");
-    m.insert("dashboard.work_area_unknown", "作業場所を確認できません");
+    m.insert("dashboard.work_area_unknown", "作業エリアを確認できません");
     m.insert("dashboard.no_commits_yet", "まだコミットがありません");
-    m.insert("dashboard.resolve", "解決方法を選ぶ");
+    m.insert("dashboard.resolve", "解決");
     m.insert(
         "dashboard.cause.missing_path",
         "プロジェクトのフォルダーが見つかりません",
     );
-    m.insert("dashboard.cause.conflict", "解決方法を選ぶ必要があります");
+    m.insert("dashboard.cause.conflict", "選択が必要");
     m.insert("dashboard.cause.ready_to_finish", "完了待ち");
     m.insert(
         "dashboard.cause.conflict_detection_unavailable",
@@ -1184,13 +1214,13 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "dashboard.cause.detached_context",
-        "作業場所が接続されていません",
+        "作業エリアが接続されていません",
     );
     m.insert(
         "dashboard.cause.status_unknown",
         "プロジェクトの状態はまだ不明です",
     );
-    m.insert("dashboard.progress.uncommitted", "未保存のファイル");
+    m.insert("dashboard.progress.uncommitted", "変更したファイル");
     m.insert("dashboard.progress.untracked", "新しいファイル");
     m.insert("dashboard.progress.ahead", "ローカルのコミット");
     m.insert("dashboard.progress.behind", "更新あり");
@@ -1204,7 +1234,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("filter.all_set", "問題なし");
     m.insert("filter.behind", "更新あり");
     m.insert("filter.ahead", "ローカルのコミット");
-    m.insert("filter.dirty", "未保存の作業");
+    m.insert("filter.dirty", "未コミットの変更");
     m.insert("filter.needs_help", "対応が必要");
     // Group labels
     m.insert("group.ungrouped", "(グループなし)");
@@ -1212,10 +1242,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("action.cancel", "キャンセル");
     m.insert("action.close", "閉じる");
     m.insert("plain.activity.details", "詳細");
-    m.insert("plain.activity.succeeded", "成功");
+    m.insert("plain.activity.succeeded", "完了");
     m.insert("plain.activity.failed", "失敗");
     m.insert("plain.activity.skipped", "対象外");
-    m.insert("plain.activity.succeeded_count", "{n} 件成功");
+    m.insert("plain.activity.succeeded_count", "{n} 件完了");
     m.insert("plain.activity.failed_count", "{n} 件失敗");
     m.insert("plain.activity.skipped_count", "{n} 件対象外");
     m.insert(
@@ -1237,7 +1267,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.activity.retry_context_again",
-        "作業場所の変更をもう一度開いてください。",
+        "作業エリアの変更をもう一度開いてください。",
     );
     m.insert(
         "plain.activity.retry_freeze_again",
@@ -1329,17 +1359,14 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.selection.hidden_label", "選択中で非表示");
     m.insert("plain.selection.hidden_suffix", "件（対象外）");
 
-    m.insert("plain.status.unsaved_work", "未保存の作業");
+    m.insert("plain.status.uncommitted_changes", "未コミットの変更");
     m.insert("plain.status.checking", "再読み込み中…");
 
     m.insert(
         "plain.disabled.choose_one",
         "プロジェクトを1つ以上選んでください。",
     );
-    m.insert(
-        "plain.disabled.no_upstream",
-        "更新の取得元が設定されていません。",
-    );
+    m.insert("plain.disabled.no_upstream", "共有元が設定されていません。");
     m.insert(
         "plain.error.path_missing",
         "プロジェクトフォルダーが見つかりません。",
@@ -1380,8 +1407,8 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.get_latest.check_only", "更新の確認のみ");
     m.insert("plain.get_latest.get_anyway", "そのまま取得");
     m.insert(
-        "plain.get_latest.note_unsaved",
-        "未保存の作業あり — 既定では更新の確認のみ",
+        "plain.get_latest.note_uncommitted",
+        "未コミットの変更あり — デフォルトでは更新の確認のみ",
     );
     m.insert(
         "plain.get_latest.note_save_restore",
@@ -1393,7 +1420,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.get_latest.note_no_upstream",
-        "更新元が設定されていません。",
+        "共有元が設定されていません。",
     );
     m.insert(
         "plain.get_latest.note_not_selected",
@@ -1408,7 +1435,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "プロジェクトが見つからないためスキップします。",
     );
     m.insert("plain.get_latest.done_row", "完了");
-    m.insert("plain.get_latest.needs_help_row", "対応が必要");
+    m.insert("plain.get_latest.needs_help_row", "失敗");
     m.insert("plain.get_latest.skipped_row", "スキップ");
     m.insert(
         "plain.get_latest.progress_of_total",
@@ -1428,11 +1455,11 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.get_latest.summary_done_failed_skipped_singular",
-        "{done} 件完了。{failed} 件が対応を必要としています。{skipped} 件スキップ。",
+        "{done} 件完了。{failed} 件失敗。{skipped} 件スキップ。",
     );
     m.insert(
         "plain.get_latest.summary_done_failed_skipped_plural",
-        "{done} 件完了。{failed} 件が対応を必要としています。{skipped} 件スキップ。",
+        "{done} 件完了。{failed} 件失敗。{skipped} 件スキップ。",
     );
     m.insert(
         "plain.get_latest.review_help_rows",
@@ -1519,7 +1546,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.release.share_failed_count",
-        "リリースポイントの共有：{done} 件成功、{failed} 件失敗。",
+        "リリースポイントの共有：{done} 件完了、{failed} 件失敗。",
     );
     m.insert(
         "plain.release.blocker_name_used",
@@ -1527,9 +1554,20 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.release.blocker_needs_choice",
-        "選択が必要 — 先に解決してください。",
+        "選択が必要：未解決のファイルがあります。ダッシュボードの「解決」で選んでください。",
     );
-    m.insert("plain.release.blocker_unsaved", "未保存の作業があります。");
+    m.insert(
+        "plain.release.blocker_ready_to_finish",
+        "完了待ち：最後の手順が残っています。ダッシュボードの「解決」で確認できます。",
+    );
+    m.insert(
+        "plain.release.blocker_uncommitted",
+        "未コミットの変更があります。このままではリリースポイントに含まれません。先にコミットしてください。",
+    );
+    m.insert(
+        "plain.release.blocker_uncommitted_jj",
+        "未コミットの変更があります。先にコミットしてください。",
+    );
     m.insert(
         "plain.release.blocker_unreadable",
         "このプロジェクトを読み取れませんでした。フォルダーがあるか確認してください。",
@@ -1558,11 +1596,11 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.switch.reason_conflict",
-        "現在の修正を完了してから作業エリアを変更してください。",
+        "解決を終えてから作業エリアを変更してください。",
     );
     m.insert(
         "plain.switch.reason_dirty",
-        "未保存の作業を保存または片付けてください。",
+        "先に未コミットの変更をコミットするか、片付けてください。",
     );
     m.insert("plain.switch.kind_local", "ローカル作業エリア");
     m.insert("plain.switch.kind_shared", "共有元から");
@@ -1570,7 +1608,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.switch.kind_change", "変更");
     m.insert(
         "plain.switch.dirty_hint",
-        "このプロジェクトには未保存の作業があります。変更前に内容を確認してください。",
+        "このプロジェクトには未コミットの変更があります。作業エリアを変更する前に内容を確認してください。",
     );
     m.insert("plain.switch.working", "作業エリアを変更中…");
     m.insert("plain.switch.done_title", "作業エリアを変更しました。");
@@ -1593,7 +1631,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.resolve.open_merge_tool", "比較ツールで開く");
     m.insert("plain.resolve.mark_done", "完了としてマーク");
     m.insert("plain.resolve.jj_finish_hint", "次のコマンドで完了:");
-    m.insert("plain.resolve.stop_attempt", "この修正を中断");
+    m.insert("plain.resolve.stop_attempt", "解決を中断");
     m.insert(
         "plain.resolve.stop_multiple_in_progress",
         "複数の Git 操作が進行中です。お使いの Git ツールで止めてください。",
@@ -1636,19 +1674,16 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.resolve.stopped.am",
         "中断しました。パッチを適用する前の状態に戻りました。",
     );
-    m.insert(
-        "plain.resolve.stop_confirm_title",
-        "この修正を中断しますか？",
-    );
+    m.insert("plain.resolve.stop_confirm_title", "解決を中断しますか？");
     m.insert(
         "plain.resolve.stop_confirm_body",
-        "この修正でファイルに加えた編集は失われ、プロジェクトは修正前の状態に戻ります。",
+        "これらのファイルに加えた編集は失われ、プロジェクトは元の状態に戻ります。",
     );
-    m.insert("plain.resolve.stop_confirm_keep", "修正を続ける");
+    m.insert("plain.resolve.stop_confirm_keep", "解決を続ける");
     m.insert("plain.resolve.stop_confirm_stop", "中断して編集を破棄");
-    m.insert("plain.resolve.loading", "ファイルを確認中…");
+    m.insert("plain.resolve.loading", "ファイルを読み込み中…");
     m.insert("plain.resolve.marking", "ファイルを完了としてマーク中…");
-    m.insert("plain.resolve.stopping", "この修正を中断中…");
+    m.insert("plain.resolve.stopping", "中断中…");
     m.insert("plain.resolve.working_hint", "通常は数秒かかります。");
     m.insert("plain.resolve.failed", "この操作を完了できませんでした。");
     m.insert(
@@ -1659,10 +1694,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.resolve.unsupported",
         "この操作は Git プロジェクトでのみ利用できます。",
     );
-    m.insert(
-        "plain.resolve.stop_unavailable",
-        "この修正はここでは中断できません。",
-    );
+    m.insert("plain.resolve.stop_unavailable", "ここでは中断できません。");
     m.insert(
         "plain.resolve.editor_not_configured",
         "先に設定でエディタを選んでください。",
@@ -1826,7 +1858,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.empty.no_match",
         "現在のフィルターに一致するプロジェクトはありません。",
     );
-    m.insert("plain.undo.removed", "リストから削除しました：{name}。");
+    m.insert("plain.undo.removed", "一覧から削除しました：{name}。");
     m.insert("plain.undo.undo", "元に戻す");
     m.insert("plain.undo.dismiss", "閉じる");
     m.insert("plain.undo.added_count", "追加したプロジェクト: {n} 件");
@@ -1876,8 +1908,11 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "このワークスペースを削除できませんでした。",
     );
     m.insert("plain.remove.title", "このプロジェクトを削除しますか？");
-    m.insert("plain.remove.body",          "knotra のリストから削除するだけです。プロジェクトフォルダーはこのコンピューターに残ります。");
-    m.insert("plain.remove.confirm", "リストから削除");
+    m.insert(
+        "plain.remove.body",
+        "knotra の一覧から削除するだけです。プロジェクトフォルダーはこのコンピューターに残ります。",
+    );
+    m.insert("plain.remove.confirm", "一覧から削除");
     // Command palette
     m.insert("palette.title", "コマンドパレット");
     m.insert(
@@ -1935,7 +1970,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert("palette.disabled.already_open", "すでに開いています。");
     m.insert("palette.disabled.unavailable", "この操作は利用できません。");
-    m.insert("history.title", "実行内容");
+    m.insert("history.title", "履歴");
     m.insert("history.search_hint", "履歴を検索…");
     m.insert("history.empty", "まだ操作が記録されていません。");
     m.insert("history.no_match", "検索に一致する項目はありません。");
@@ -1997,7 +2032,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("settings.editor_hint", "/usr/bin/nvim （任意）");
     m.insert("settings.merge_tool_label", "比較ツールのパス");
     m.insert("settings.merge_tool_hint", "/usr/bin/meld （任意）");
-    m.insert("settings.max_logs_label", "操作ログの保持数");
+    m.insert("settings.max_logs_label", "履歴の保存件数");
     m.insert("settings.save_error", "設定を保存できませんでした:");
     m.insert(
         "settings.fs_watch_enable_label",
@@ -2020,9 +2055,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("detail.label_branch", "作業エリア:");
     m.insert("detail.label_ahead", "ローカルのコミット:");
     m.insert("detail.label_behind", "更新あり:");
-    m.insert("detail.label_dirty", "未保存のファイル:");
+    m.insert("detail.label_dirty", "変更したファイル:");
     m.insert("detail.label_untracked", "新しいファイル:");
     m.insert("detail.label_conflict", "選択が必要:");
+    m.insert("detail.label_conflict_ready_to_finish", "完了待ち:");
     m.insert("detail.conflict_yes", "はい");
     m.insert("detail.conflict_unknown", "不明");
     m.insert("detail.conflict_no", "いいえ");
@@ -2112,22 +2148,17 @@ mod tests {
         &["plain.", "tier.", "workspace.", "dashboard.", "filter."];
 
     /// Words that must never appear in first-level English wording.
+    ///
+    /// RFC-073 A8 handoff Amendment A1 §2: "uncommitted" (and "commit",
+    /// the verb it names) are first-level vocabulary now — "Uncommitted
+    /// changes" replaces "Unsaved work" precisely because it says, in
+    /// plain words, what the user needs to do next. The exemption this
+    /// list once needed for "commit" (`filter.ahead`/
+    /// `dashboard.progress.ahead`, below) is gone with it, not merely
+    /// emptied.
     const FORBIDDEN_EN: &[&str] = &[
-        "fetch",
-        "pull",
-        "tag",
-        "branch",
-        "conflict",
-        "uncommitted",
-        "detached",
-        "upstream",
-        "rollback",
-        "execute",
-        "cli",
-        "stash",
-        "merge",
-        "commit",
-        "repo",
+        "fetch", "pull", "tag", "branch", "conflict", "detached", "upstream", "rollback",
+        "execute", "cli", "stash", "merge", "repo",
     ];
 
     #[test]
@@ -2139,9 +2170,6 @@ mod tests {
             }
             let lower = value.to_lowercase();
             for bad in FORBIDDEN_EN {
-                if *bad == "commit" && matches!(*key, "filter.ahead" | "dashboard.progress.ahead") {
-                    continue;
-                }
                 // RFC-077 D4: the Stopped sentence for a merge names the
                 // operation it undid, by the RFC's own verbatim table —
                 // the same "which action" naming "cherry-pick"/"revert"/
@@ -2157,6 +2185,28 @@ mod tests {
                     "first-level key `{key}` = {value:?} contains forbidden \
                      developer term `{bad}`; move expert wording behind \
                      \"Show details\""
+                );
+            }
+        }
+    }
+
+    /// RFC-073 A8 handoff Amendment A1 §2: "unsaved"/「未保存」 is not used
+    /// for a project's state anywhere, under any key — not only the
+    /// first-level ones `first_level_wording_has_no_developer_jargon`
+    /// above already scopes to. **Seen failing first**, before the §2
+    /// rename, against `plain.status.unsaved_work`, `filter.dirty`,
+    /// `plain.get_latest.note_unsaved`, `plain.release.blocker_unsaved`,
+    /// `plain.switch.reason_dirty`/`dirty_hint`, and their Japanese
+    /// counterparts.
+    #[test]
+    fn no_catalog_value_says_unsaved_anywhere() {
+        for (locale_name, strings) in [("en", en_strings()), ("ja", ja_strings())] {
+            for (key, value) in strings.iter() {
+                let lower = value.to_lowercase();
+                assert!(
+                    !lower.contains("unsaved") && !value.contains("未保存"),
+                    "{locale_name} key `{key}` = {value:?} still says \"unsaved\"/「未保存」 — \
+                     a project's state is \"uncommitted changes\" everywhere now"
                 );
             }
         }
@@ -2245,7 +2295,7 @@ mod tests {
     /// verbatim.
     ///
     /// Amendment A7 §2 reworded the four values Stage 4 had found and
-    /// exempted here (`plain.get_latest.note_unsaved`,
+    /// exempted here (`plain.get_latest.note_uncommitted`,
     /// `plain.empty.welcome_body`, `plain.release.blocker_unreadable`,
     /// `plain.switch.dirty_hint`) — the owner-approved texts no longer use
     /// "check" at all (`note_unsaved`'s own "only checks for updates" is

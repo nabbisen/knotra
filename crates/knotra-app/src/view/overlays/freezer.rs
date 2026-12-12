@@ -205,7 +205,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                             entry
                                 .blockers
                                 .first()
-                                .map(|b| blocker_message(state, b))
+                                .map(|b| blocker_message(state, b, &entry.project_id))
                                 .unwrap_or_default(),
                         )
                     } else {
@@ -246,7 +246,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     for blocker in entry.blockers.iter().skip(1) {
                         row_col = row_col.push(continuation_line(
                             tokens,
-                            blocker_message(state, blocker),
+                            blocker_message(state, blocker, &entry.project_id),
                             3,
                         ));
                     }
@@ -679,13 +679,45 @@ fn continuation_line<'a>(
 /// producer's own diagnostic string and let a Jujutsu "bookmark … already
 /// exists" fall through to a generic "Needs help" message since it only
 /// knew the word `tag`.
-fn blocker_message(state: &AppState, blocker: &FreezeBlocker) -> &'static str {
+fn blocker_message(
+    state: &AppState,
+    blocker: &FreezeBlocker,
+    project_id: &knotra_vcs::ProjectId,
+) -> &'static str {
     match blocker {
         FreezeBlocker::UnresolvedConflict => state.t("plain.release.blocker_needs_choice"),
-        FreezeBlocker::UncommittedChanges => state.t("plain.release.blocker_unsaved"),
+        FreezeBlocker::ReadyToFinish => state.t("plain.release.blocker_ready_to_finish"),
+        // RFC-073 A8 handoff Amendment A1 §1: Jujutsu's own release point is
+        // a bookmark on the working-copy commit, which *does* include
+        // uncommitted changes — its own blocker says only to commit first,
+        // never "the release point would not include them" (true for Git,
+        // false for Jujutsu).
+        FreezeBlocker::UncommittedChanges => match project_vcs_kind(state, project_id) {
+            knotra_vcs::model::status::VcsKind::Jujutsu => {
+                state.t("plain.release.blocker_uncommitted_jj")
+            }
+            knotra_vcs::model::status::VcsKind::Git => state.t("plain.release.blocker_uncommitted"),
+        },
         FreezeBlocker::NameInUse => state.t("plain.release.blocker_name_used"),
         FreezeBlocker::Unreadable { .. } => state.t("plain.release.blocker_unreadable"),
     }
+}
+
+/// The project's own VCS kind, read from its last-known status — falls
+/// back to `Git` only when no status has ever been read for it (the Freezer
+/// never opens on a project that could not be read at all, so this is a
+/// defensive default, not a real-world fallback this function expects to
+/// take).
+fn project_vcs_kind(
+    state: &AppState,
+    project_id: &knotra_vcs::ProjectId,
+) -> knotra_vcs::model::status::VcsKind {
+    state
+        .workspace_status
+        .as_ref()
+        .and_then(|ws| ws.projects.iter().find(|ps| &ps.project_id == project_id))
+        .map(|ps| ps.identity.vcs_kind)
+        .unwrap_or(knotra_vcs::model::status::VcsKind::Git)
 }
 
 /// Maps a `FreezeNote` to its rendered "label: count" line (RFC-038 Stage 4
@@ -699,9 +731,115 @@ fn note_message(state: &AppState, note: &FreezeNote) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::impact_depended_on_by_line;
+    use super::{blocker_message, impact_depended_on_by_line};
     use crate::config::AppConfig;
     use crate::state::AppState;
+    use knotra_vcs::model::operation::FreezeBlocker;
+    use knotra_vcs::{
+        ConflictStatus, Project, ProjectId, ProjectStatus, RemoteStatus, RepositoryIdentity,
+        VcsKind, WorkingTreeStatus, Workspace, WorkspaceStatus,
+    };
+
+    /// A state holding one project of the given VCS kind, with no other
+    /// status fields relevant to `blocker_message`'s own lookup.
+    fn state_with_one_project(vcs_kind: VcsKind) -> (AppState, ProjectId) {
+        let mut state = AppState::new(AppConfig::default());
+        let project = Project::new("svc", "/tmp");
+        let id = project.id.clone();
+        state.workspace = Some(Workspace {
+            projects: vec![project],
+            ..Workspace::new("Main")
+        });
+        state.workspace_status = Some(WorkspaceStatus {
+            projects: vec![ProjectStatus {
+                project_id: id.clone(),
+                identity: RepositoryIdentity {
+                    path: "/tmp".into(),
+                    vcs_kind,
+                },
+                context: None,
+                remote: RemoteStatus {
+                    ahead: 0,
+                    behind: 0,
+                    upstream: None,
+                },
+                working_tree: WorkingTreeStatus {
+                    uncommitted_count: 0,
+                    untracked_count: 0,
+                },
+                conflict: ConflictStatus {
+                    has_conflict: false,
+                    conflict_count: None,
+                    detection_unavailable: false,
+                },
+                refreshed_at: jiff::Timestamp::now(),
+                read_error: None,
+            }],
+            last_refresh: None,
+        });
+        (state, id)
+    }
+
+    /// RFC-073 A8 handoff Amendment A1 §1: one test per row of the release
+    /// blocker table, in both languages — the Git and jj rows for
+    /// `UncommittedChanges` must differ (Jujutsu's own release point is a
+    /// bookmark on the working-copy commit, which *does* include
+    /// uncommitted changes, so its text never says "would not include
+    /// them").
+    #[test]
+    fn blocker_message_matches_the_table_in_both_languages_git_and_jj_differ() {
+        let (en_git, git_id) = state_with_one_project(VcsKind::Git);
+        let (en_jj, jj_id) = state_with_one_project(VcsKind::Jujutsu);
+        let mut ja_git = AppState::new(AppConfig::default());
+        ja_git.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+        ja_git.workspace_status = en_git.workspace_status.clone();
+        ja_git.workspace = en_git.workspace.clone();
+        let mut ja_jj = AppState::new(AppConfig::default());
+        ja_jj.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+        ja_jj.workspace_status = en_jj.workspace_status.clone();
+        ja_jj.workspace = en_jj.workspace.clone();
+
+        assert_eq!(
+            blocker_message(&en_git, &FreezeBlocker::UnresolvedConflict, &git_id),
+            "Needs a choice: some files are not settled. Use Resolve on the dashboard."
+        );
+        assert_eq!(
+            blocker_message(&ja_git, &FreezeBlocker::UnresolvedConflict, &git_id),
+            "選択が必要：未解決のファイルがあります。ダッシュボードの「解決」で選んでください。"
+        );
+
+        assert_eq!(
+            blocker_message(&en_git, &FreezeBlocker::ReadyToFinish, &git_id),
+            "Ready to finish: one step is left. Resolve on the dashboard shows how."
+        );
+        assert_eq!(
+            blocker_message(&ja_git, &FreezeBlocker::ReadyToFinish, &git_id),
+            "完了待ち：最後の手順が残っています。ダッシュボードの「解決」で確認できます。"
+        );
+
+        let en_git_uncommitted =
+            blocker_message(&en_git, &FreezeBlocker::UncommittedChanges, &git_id);
+        let en_jj_uncommitted = blocker_message(&en_jj, &FreezeBlocker::UncommittedChanges, &jj_id);
+        assert_eq!(
+            en_git_uncommitted,
+            "Uncommitted changes: the release point would not include them. Commit them first."
+        );
+        assert_eq!(en_jj_uncommitted, "Uncommitted changes: commit them first.");
+        assert_ne!(en_git_uncommitted, en_jj_uncommitted);
+
+        let ja_git_uncommitted =
+            blocker_message(&ja_git, &FreezeBlocker::UncommittedChanges, &git_id);
+        let ja_jj_uncommitted = blocker_message(&ja_jj, &FreezeBlocker::UncommittedChanges, &jj_id);
+        assert_eq!(
+            ja_git_uncommitted,
+            "未コミットの変更があります。このままではリリースポイントに含まれません。先にコミットしてください。"
+        );
+        assert_eq!(
+            ja_jj_uncommitted,
+            "未コミットの変更があります。先にコミットしてください。"
+        );
+        assert_ne!(ja_git_uncommitted, ja_jj_uncommitted);
+    }
 
     /// Task 145 §4: `impact_depended_on_by_line`'s own separator is the
     /// catalog's, not a literal `", "` -- "依存元: a、b" in Japanese, with
