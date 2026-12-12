@@ -965,6 +965,66 @@ mod findings {
              checkbox appear, not lost to the tree gaining new siblings"
         );
     }
+
+    /// RFC-080 D3: the release window's own Copy, beside a shown recovery
+    /// command, is a real Tab stop — Tab, pressed repeatedly from the
+    /// window's own entry, reaches it within a bounded number of presses
+    /// (not "somewhere, eventually, unbounded" — a stray Tab stop that
+    /// only a very long press sequence ever reaches would still fail a
+    /// user tabbing through by hand).
+    #[test]
+    fn save_release_point_result_row_copy_is_reachable_by_tab() {
+        use crate::state::ActiveModal;
+        use crate::state::freezer::FreezerPhase;
+        use knotra_vcs::model::operation::{FreezeOutcome, FreezeProjectResult, RecoveryHint};
+        use knotra_vcs::{FreezeResult, ProjectId};
+
+        let mut state = AppState::new(AppConfig::default());
+        state.active_modal = ActiveModal::Tag;
+        state.show_op_details = true;
+        let project_id = ProjectId::new();
+        state.freezer.phase = FreezerPhase::Done(FreezeResult {
+            freeze_name: "v1.0.0".to_owned(),
+            project_results: vec![FreezeProjectResult {
+                project_id: project_id.clone(),
+                project_name: "svc".to_owned(),
+                success: true,
+                commands_executed: vec![],
+                stdout: String::new(),
+                stderr: String::new(),
+                rollback_attempted: true,
+                rollback_succeeded: Some(false),
+                recovery_hint: Some(RecoveryHint {
+                    project_id: project_id.clone(),
+                    situation: "rollback failed".to_owned(),
+                    suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
+                    see_also: None,
+                }),
+                error_message: None,
+            }],
+            outcome: FreezeOutcome::RollbackFailed,
+        });
+
+        let mut rig = Rig::new(SIZE);
+        let want = ids::freezer::copy_command(&project_id, 0);
+        let mut found = false;
+        for _ in 0..30 {
+            drive(
+                &mut rig,
+                &mut state,
+                Message::Shortcut(ShortcutMessage::FocusNext),
+            );
+            if focused_id(&mut rig, &state) == Some(want.clone()) {
+                found = true;
+                break;
+            }
+        }
+        assert!(
+            found,
+            "Tab never reached the release window's result-row Copy ({want:?}) within 30 \
+             presses"
+        );
+    }
 }
 
 /// RFC-075 stage 3 §3/§7 row 4 — every window's own `entry_id`, called

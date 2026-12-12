@@ -38,6 +38,14 @@ pub enum Message {
     FsWatchTick,
     /// Request to write text to the system clipboard.
     CopyToClipboard(String),
+    /// RFC-080 D3: a Copy beside a shown recovery/finishing command —
+    /// writes it to the clipboard and shows "Copied.", the same feedback
+    /// `ConflictOpsMessage::CopyFinishCommandRequested` gives the Resolve
+    /// sheet's own Copy. Unlike `CopyToClipboard` above, which gives no
+    /// feedback at all (History's export text), every command this
+    /// carries is itself the one thing the user asked to copy, so saying
+    /// so is always right.
+    CopyCommand(String),
     /// Toggle "Show details / Hide details" in modal result screens (RFC-0021 Phase 2).
     ToggleOpDetails,
     Tick,

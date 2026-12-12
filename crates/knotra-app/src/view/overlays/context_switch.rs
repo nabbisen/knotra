@@ -27,6 +27,7 @@ use knotra_vcs::ContextTarget;
 use crate::{
     message::{ContextMessage, Message},
     state::AppState,
+    view::command_copy_row::command_copy_row,
 };
 
 /// RFC-075 stage 3 §3: Change work area's own entry per phase — the
@@ -345,12 +346,16 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                             .size(snora::design::style::text::body_size(tokens))
                             .line_height(snora::design::style::text::body_line_height(tokens)),
                     );
-                    for cmd in &hint.suggested_commands {
-                        detail_col = detail_col.push(
-                            text(format!("  {}", cmd))
-                                .size(snora::design::style::text::body_size(tokens))
-                                .line_height(snora::design::style::text::body_line_height(tokens)),
-                        );
+                    for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
+                        detail_col = detail_col.push(command_copy_row(
+                            state,
+                            tokens,
+                            cmd,
+                            crate::view::ids::context_switch::copy_command(
+                                &result.project_id,
+                                cmd_index,
+                            ),
+                        ));
                     }
                 }
                 for cmd in &result.operation_result.commands_executed {
@@ -412,4 +417,81 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
         ),
         &[],
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::switch_modal;
+    use crate::config::AppConfig;
+    use crate::message::Message;
+    use crate::state::AppState;
+    use crate::state::context::ContextPhase;
+    use iced_test::core::Size;
+    use knotra_vcs::ProjectId;
+    use knotra_vcs::model::operation::{
+        ContextSwitchResult, ProjectOperationOutcome, ProjectOperationResult, RecoveryHint,
+    };
+
+    fn switch_failed_state(locale: knotra_ui::i18n::Locale) -> AppState {
+        let mut state = AppState::new(AppConfig::default());
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+        state.show_op_details = true;
+        let project_id = ProjectId::new();
+        state.context_ops.phase = ContextPhase::Done(ContextSwitchResult {
+            project_id: project_id.clone(),
+            project_name: "svc".to_owned(),
+            target: "feature/foo".to_owned(),
+            operation_result: ProjectOperationResult {
+                project_id: project_id.clone(),
+                project_name: Some("svc".to_owned()),
+                outcome: ProjectOperationOutcome::Failed,
+                success: false,
+                skip_reason: None,
+                commands_executed: vec![],
+                stdout: String::new(),
+                stderr: "fatal: could not switch\n".to_owned(),
+                exit_code: Some(1),
+                error_message: None,
+            },
+            recovery_hint: Some(RecoveryHint {
+                project_id,
+                situation: "switch failed".to_owned(),
+                suggested_commands: vec!["git switch feature/foo".to_owned()],
+                see_also: None,
+            }),
+        });
+        state
+    }
+
+    /// RFC-080 D3: Change work area's own result shows the recovery
+    /// command and Copy copies exactly that text, in both languages.
+    #[test]
+    fn switch_failed_copy_copies_exactly_the_shown_command_in_both_languages() {
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let state = switch_failed_state(locale);
+            let copy_label = state.t("plain.resolve.copy_command").to_owned();
+            let size = Size::new(900.0, 700.0);
+            let mut ui = crate::headless::simulator(switch_modal(&state), size);
+
+            assert!(
+                ui.find("git switch feature/foo").is_ok(),
+                "({locale:?}) the command must be shown before it can be copied"
+            );
+            ui.click(copy_label.as_str())
+                .unwrap_or_else(|e| panic!("({locale:?}) Copy must be clickable: {e}"));
+            let messages: Vec<Message> = ui.into_messages().collect();
+            assert_eq!(
+                messages.len(),
+                1,
+                "({locale:?}) Copy must publish exactly one message"
+            );
+            match &messages[0] {
+                Message::CopyCommand(copied) => assert_eq!(
+                    copied, "git switch feature/foo",
+                    "({locale:?}) Copy must publish exactly the shown command text"
+                ),
+                other => panic!("({locale:?}) expected Message::CopyCommand, got {other:?}"),
+            }
+        }
+    }
 }

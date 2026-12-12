@@ -4,6 +4,7 @@
 //! Views are pure — they only read `AppState` and emit `Message`s.
 pub mod activity_strip;
 pub mod add_project_modal;
+pub mod command_copy_row;
 pub mod command_palette;
 pub mod detail_panel;
 pub mod overlays;

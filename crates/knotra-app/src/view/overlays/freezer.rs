@@ -25,7 +25,10 @@ use knotra_vcs::model::operation::{FreezeBlocker, FreezeNote, FreezeOutcome};
 use crate::{
     message::{FreezerMessage, Message, TagPushMessage},
     state::AppState,
-    view::history::{ProjectRunOutcome, badge_for_project_run_outcome},
+    view::{
+        command_copy_row::command_copy_row,
+        history::{ProjectRunOutcome, badge_for_project_run_outcome},
+    },
 };
 
 /// The leading icon column every row built on it shares — the validation
@@ -456,8 +459,24 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                             }
                         }
                         if let Some(hint) = &pr.recovery_hint {
-                            for cmd in &hint.suggested_commands {
-                                row_col = row_col.push(continuation_line(tokens, cmd.as_str(), 2));
+                            for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
+                                row_col = row_col.push(
+                                    row![
+                                        Space::new().width(ICON_COLUMN_WIDTH),
+                                        Space::new().width(Length::FillPortion(2)),
+                                        container(command_copy_row(
+                                            state,
+                                            tokens,
+                                            cmd,
+                                            crate::view::ids::freezer::copy_command(
+                                                &pr.project_id,
+                                                cmd_index,
+                                            ),
+                                        ))
+                                        .width(Length::FillPortion(2)),
+                                    ]
+                                    .spacing(ICON_COLUMN_SPACING),
+                                );
                             }
                         }
                     }
@@ -1068,6 +1087,72 @@ mod tests {
                 ui.find("git tag -d v1.0.0").is_ok(),
                 "({locale:?}) the recovery command must be visible with details open"
             );
+        }
+    }
+
+    /// RFC-080 D3: the command shown and the command copied are the exact
+    /// same text — pressing Copy publishes `Message::CopyCommand` with
+    /// exactly what `ui.find` found on screen, in both languages.
+    #[test]
+    fn result_row_copy_copies_exactly_the_shown_command_in_both_languages() {
+        use crate::message::Message;
+        use iced_test::core::Size;
+        use knotra_vcs::model::operation::{FreezeProjectResult, FreezeResult, RecoveryHint};
+
+        fn rollback_failed_state(locale: knotra_ui::i18n::Locale) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.show_op_details = true;
+            let project_id = ProjectId::new();
+            state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
+                freeze_name: "v1.0.0".to_owned(),
+                project_results: vec![FreezeProjectResult {
+                    project_id: project_id.clone(),
+                    project_name: "first-project".to_owned(),
+                    success: true,
+                    commands_executed: vec!["git tag v1.0.0".to_owned()],
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    rollback_attempted: true,
+                    rollback_succeeded: Some(false),
+                    recovery_hint: Some(RecoveryHint {
+                        project_id,
+                        situation: "rollback failed".to_owned(),
+                        suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
+                        see_also: None,
+                    }),
+                    error_message: None,
+                }],
+                outcome: FreezeOutcome::RollbackFailed,
+            });
+            state
+        }
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let rbf = rollback_failed_state(locale);
+            let copy_label = rbf.t("plain.resolve.copy_command").to_owned();
+            let size = Size::new(1100.0, 900.0);
+            let mut ui = crate::headless::simulator(tag_modal(&rbf), size);
+
+            assert!(
+                ui.find("git tag -d v1.0.0").is_ok(),
+                "({locale:?}) the command must be shown before it can be copied"
+            );
+            ui.click(copy_label.as_str())
+                .unwrap_or_else(|e| panic!("({locale:?}) Copy must be clickable: {e}"));
+            let messages: Vec<Message> = ui.into_messages().collect();
+            assert_eq!(
+                messages.len(),
+                1,
+                "({locale:?}) Copy must publish exactly one message"
+            );
+            match &messages[0] {
+                Message::CopyCommand(copied) => assert_eq!(
+                    copied, "git tag -d v1.0.0",
+                    "({locale:?}) Copy must publish exactly the shown command text"
+                ),
+                other => panic!("({locale:?}) expected Message::CopyCommand, got {other:?}"),
+            }
         }
     }
 }

@@ -251,7 +251,7 @@ pub mod smart_pull {
 }
 
 pub mod freezer {
-    use super::Id;
+    use super::{Id, ProjectId};
 
     pub fn close() -> Id {
         Id::new("freezer.close")
@@ -288,13 +288,29 @@ pub mod freezer {
     pub fn release_note() -> Id {
         Id::new("release-note")
     }
+    /// RFC-080 D3: one id per recovery command shown in a result row's
+    /// own "Show details" — `index` counts every command for that one
+    /// project (today always 0, since a `RollbackFailed` project's hint
+    /// carries exactly one), so a future second command cannot collide.
+    pub fn copy_command(project_id: &ProjectId, index: usize) -> Id {
+        Id::from(format!("freezer.result.{project_id}.copy_command.{index}"))
+    }
 }
 
 pub mod context_switch {
-    use super::Id;
+    use super::{Id, ProjectId};
 
     pub fn close() -> Id {
         Id::new("context_switch.close")
+    }
+    /// RFC-080 D3: one id per recovery command shown in the result's own
+    /// "Show details" — `index` counts every command for this one switch
+    /// (today always 0, since `suggested_commands` here carries exactly
+    /// one), so a future second command cannot collide.
+    pub fn copy_command(project_id: &ProjectId, index: usize) -> Id {
+        Id::from(format!(
+            "context_switch.result.{project_id}.copy_command.{index}"
+        ))
     }
     pub fn confirm() -> Id {
         Id::new("context_switch.confirm")
@@ -586,6 +602,13 @@ pub mod history {
     }
     pub fn copy(id: &OperationId) -> Id {
         Id::from(format!("history.entry.{id}.copy"))
+    }
+    /// RFC-080 D3: one id per recovery/finishing command shown in this
+    /// entry's detail — `index` counts every command across every hint in
+    /// the entry (the jj conflict hint's own two lines included), so two
+    /// commands in the same entry never collide.
+    pub fn copy_command(id: &OperationId, index: usize) -> Id {
+        Id::from(format!("history.entry.{id}.copy_command.{index}"))
     }
 }
 

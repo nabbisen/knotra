@@ -31,7 +31,7 @@ use knotra_vcs::model::operation::{
 use crate::{
     message::{HistoryMessage, Message},
     state::AppState,
-    view::{dashboard::WidthMode, ids, time},
+    view::{command_copy_row::command_copy_row, dashboard::WidthMode, ids, time},
 };
 
 /// Matches `view/settings.rs`'s own bounded-form width (`FORM_MAX_WIDTH`) —
@@ -599,6 +599,7 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
                 .line_height(snora::design::style::text::body_line_height(tokens))
                 .into(),
         );
+        let mut command_index = 0usize;
         for hint in &log.recovery_hints {
             rows.push(
                 text(format!("  {}", hint.situation))
@@ -607,12 +608,23 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
                     .into(),
             );
             for cmd in &hint.suggested_commands {
+                // RFC-080 D3: `cmd` is rendered and copied as exactly the
+                // same text — no `    $ ` prefix baked into the string
+                // itself, as it was before. The indent is layout
+                // (`Space`), not characters inside `cmd`.
                 rows.push(
-                    text(format!("    $ {cmd}"))
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens))
-                        .into(),
+                    row![
+                        Space::new().width(Length::Fixed(16.0)),
+                        command_copy_row(
+                            state,
+                            tokens,
+                            cmd,
+                            ids::history::copy_command(&result.operation_id, command_index),
+                        ),
+                    ]
+                    .into(),
                 );
+                command_index += 1;
             }
         }
     }
@@ -1528,9 +1540,113 @@ mod tests {
                 "({locale:?}) the rollback-failed word must show"
             );
             assert!(
-                ui.find("    $ git tag -d v1.0.0").is_ok(),
+                ui.find("git tag -d v1.0.0").is_ok(),
                 "({locale:?}) the recovery command must show for a rollback-failed run"
             );
+        }
+    }
+
+    /// RFC-080 D3: History's own Copy copies exactly the command it
+    /// shows, in both languages.
+    #[test]
+    fn detail_copy_copies_exactly_the_shown_command_in_both_languages() {
+        use iced_test::core::Size;
+
+        fn rollback_failed_log() -> OperationLog {
+            let id = ProjectId::new();
+            let result = sample_result(
+                vec![succeeded_project(id.clone(), "billing-service")],
+                true,
+                Some(false),
+            );
+            let hints = vec![RecoveryHint {
+                project_id: id,
+                situation: "rollback failed".to_owned(),
+                suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
+                see_also: None,
+            }];
+            OperationLog {
+                result,
+                recovery_hints: hints,
+            }
+        }
+
+        let size = Size::new(900.0, 700.0);
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let mut state = AppState::new(crate::config::AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            let copy_label = state.t("plain.resolve.copy_command").to_owned();
+
+            let log = rollback_failed_log();
+            let mut ui = crate::headless::simulator(view_log_detail(&state, &log), size);
+            assert!(
+                ui.find("git tag -d v1.0.0").is_ok(),
+                "({locale:?}) the command must be shown before it can be copied"
+            );
+            ui.click(copy_label.as_str())
+                .unwrap_or_else(|e| panic!("({locale:?}) Copy must be clickable: {e}"));
+            let messages: Vec<Message> = ui.into_messages().collect();
+            assert_eq!(
+                messages.len(),
+                1,
+                "({locale:?}) Copy must publish exactly one message"
+            );
+            match &messages[0] {
+                Message::CopyCommand(copied) => assert_eq!(
+                    copied, "git tag -d v1.0.0",
+                    "({locale:?}) Copy must publish exactly the shown command text"
+                ),
+                other => panic!("({locale:?}) expected Message::CopyCommand, got {other:?}"),
+            }
+        }
+    }
+
+    /// RFC-080's own "what stays as it is" clause: a History entry saved
+    /// before this RFC carries the old `cd "<path>" && <command>` text
+    /// verbatim — that text is never rewritten. This entry must still
+    /// display its original text correctly, with its own working Copy
+    /// beside it (copying that same old text, unchanged — Copy does not
+    /// know or care whether a command predates RFC-080).
+    #[test]
+    fn an_old_pre_rfc_080_entry_still_displays_and_copies_its_saved_text() {
+        use iced_test::core::Size;
+
+        let old_command = "cd \"/home/user/My Project\" && git tag -d v1.0.0".to_owned();
+        let id = ProjectId::new();
+        let result = sample_result(
+            vec![succeeded_project(id.clone(), "billing-service")],
+            true,
+            Some(false),
+        );
+        let hints = vec![RecoveryHint {
+            project_id: id,
+            situation: "rollback failed".to_owned(),
+            suggested_commands: vec![old_command.clone()],
+            see_also: None,
+        }];
+        let log = OperationLog {
+            result,
+            recovery_hints: hints,
+        };
+
+        let state = AppState::new(crate::config::AppConfig::default());
+        let copy_label = state.t("plain.resolve.copy_command").to_owned();
+        let mut ui =
+            crate::headless::simulator(view_log_detail(&state, &log), Size::new(900.0, 700.0));
+        assert!(
+            ui.find(old_command.as_str()).is_ok(),
+            "an old entry's saved command text must still display correctly, unrewritten"
+        );
+        ui.click(copy_label.as_str())
+            .unwrap_or_else(|e| panic!("its own Copy must still be clickable: {e}"));
+        let messages: Vec<Message> = ui.into_messages().collect();
+        assert_eq!(messages.len(), 1, "Copy must publish exactly one message");
+        match &messages[0] {
+            Message::CopyCommand(copied) => assert_eq!(
+                copied, &old_command,
+                "Copy must publish exactly the old saved text, unchanged"
+            ),
+            other => panic!("expected Message::CopyCommand, got {other:?}"),
         }
     }
 }

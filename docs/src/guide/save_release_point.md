@@ -22,7 +22,7 @@ that already had it. Each project says what happened to it.
 | **Done** | The release point was saved. |
 | **Failed** | It could not be saved. Click **Show details** to see why. |
 | **Rolled back** | It was saved, then removed. Nothing is left to do. |
-| **Rollback failed** | It was saved, and could not be removed. Click **Show details** and run the command it shows. |
+| **Rollback failed** | It was saved, and could not be removed. Click **Show details**, click **Copy** beside the command it shows, and run it in a terminal. |
 
 ## If a project is not ready
 

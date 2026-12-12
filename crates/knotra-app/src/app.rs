@@ -311,6 +311,10 @@ fn update_inner(state: &mut AppState, message: Message) -> Task<Message> {
         Message::DetailPanel(dp) => detail_panel::handle_detail_panel(state, dp),
 
         Message::CopyToClipboard(text) => clipboard::write(text),
+        Message::CopyCommand(text) => {
+            state.status_bar = Some(state.t("plain.resolve.copied").to_owned());
+            clipboard::write(text)
+        }
         Message::ToggleOpDetails => {
             state.show_op_details = !state.show_op_details;
             Task::none()
