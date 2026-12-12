@@ -396,3 +396,21 @@ and `detail.label_dirty`. "Commit" and "uncommitted" are now allowed in first-le
   name everywhere else is 「未コミットの変更」 (the owner, 2026-12-12).
 - **Jujutsu has its own blocker text** because its release point is a bookmark on the working-copy
   commit (`jj.rs`, `bookmark create -r @`), which does include those changes.
+
+### A8 addendum (2026-12-12): what a release run says about each project
+
+D19 says "everywhere it appears". The release window's result rows were not named there, so this
+states it. Every word below is already one of D19's; none is new.
+
+| What happened to the project | English | Japanese | Sign |
+|---|---|---|---|
+| The release point was saved | Done | 完了 | success, check |
+| Saving failed | Failed | 失敗 | danger, alert |
+| It was saved, then undone because another project failed | Rolled back | ロールバック済み | info, the skipped symbol |
+| It was saved, and undoing it failed | Rollback failed | ロールバック失敗 | danger, alert |
+
+- It replaces "Saved" / 「保存済み」, "Undone" / 「元に戻しました」 and "Needs help" / 「対応が必要」 in
+  those rows. The window's title and its sentence below are unchanged.
+- **A project whose release point was undone is never shown as saved or done:** not in the window,
+  the activity strip, History, the detail panel, or the copied log.
+- Rolled back is not red, so the red row is the one to act on.
