@@ -262,15 +262,33 @@ mod tests {
         }
     }
 
-    /// Windows counterpart of the round trip above. The built, quoted
-    /// argument is embedded in a one-line PowerShell script that writes it
-    /// to a temporary file with an explicit, BOM-less UTF-8 encoding —
-    /// reading the file instead of stdout avoids the console's own code
-    /// page, which can silently mangle non-ASCII bytes (RFC-080's own
-    /// `プロジェクト` case) independent of anything this module does.
-    /// `-EncodedCommand` (base64 UTF-16LE) sidesteps a second, outer layer
-    /// of PowerShell quoting that would otherwise apply to the script text
-    /// itself, which is not what this test means to exercise.
+    /// Windows counterpart of the round trip above. Two earlier versions
+    /// of this test failed in CI for two different reasons, both now
+    /// avoided here:
+    ///
+    /// 1. Splicing `built_arg` into a parenthesised, comma-separated
+    ///    `[IO.File]::WriteAllText(...)` argument list parses in
+    ///    PowerShell *expression* mode, which rejects a bare token like
+    ///    `-n` ("Missing expression after ','").
+    /// 2. Routing the script through `-EncodedCommand` and a nested
+    ///    `bash.exe` to echo the argument back lost the interior space of
+    ///    `"a b"` somewhere in that chain (came back as `"ab"`), for a
+    ///    reason this test does not need to pin down.
+    ///
+    /// This version instead reuses the exact, already-proven mechanism
+    /// `adapter.rs`'s own `release_point_undo_command_deletes_the_tag_
+    /// from_any_cwd` uses for a real folder path containing both a space
+    /// and a `'`: the built text is run through a real shell via
+    /// `-Command` (not `-EncodedCommand`), invoking `git` itself — a
+    /// native command receiving `built_arg` in argument mode, exactly as
+    /// it would from a user's own paste. `git config`'s value storage
+    /// round-trips arbitrary content (including a leading `-`, embedded
+    /// quotes, `$`, backticks and non-ASCII — confirmed for every case
+    /// this test uses), so the written value is read back afterward
+    /// through a second, plain `git config --get` invoked directly (no
+    /// shell, no console involved — sidesteps the console code page that
+    /// can otherwise mangle non-ASCII bytes, RFC-080's own `プロジェクト`
+    /// case, independent of anything this module does).
     #[cfg(windows)]
     #[test]
     fn powershell_round_trip_through_a_real_shell() {
@@ -280,76 +298,37 @@ mod tests {
             } else {
                 quote(Shell::PowerShell, arg)
             };
-            // A pre-created, still-open `NamedTempFile` is exclusively
-            // locked on Windows (no `FILE_SHARE_WRITE`), so a writer
-            // started afterward fails with "the process cannot access
-            // the file because it is being used by another process" —
-            // seen failing exactly this way in CI. Reserving a directory
-            // and a not-yet-existing path inside it holds no handle open.
             let dir = tempfile::tempdir().expect("create temp dir");
-            let tmp_path_buf = dir.path().join("out.txt");
-            let tmp_path = tmp_path_buf.to_str().expect("temp path is valid UTF-8");
-            // `built_arg` must be handed to a *native* command, exactly
-            // as `git`/`jj` receive it when a user pastes the real,
-            // built command line — not spliced into a parenthesised
-            // PowerShell expression list, which parses in expression
-            // mode and rejects a bare token like `-n` (seen failing
-            // exactly this way in CI: "Missing expression after ','").
-            // Git for Windows' own `bash.exe` (present on windows-latest,
-            // confirmed by this project's own CI shell) stands in as
-            // that native command: PowerShell forwards `built_arg` to it
-            // as one raw argv element, `bash -c '…' $0 $1 $2` hands that
-            // same element to the script unparsed as `$1` (no further
-            // bash-level escaping involved, only PowerShell's own), and
-            // the script writes it to the output file in raw UTF-8.
-            let script = format!(
-                "& 'C:\\Program Files\\Git\\bin\\bash.exe' -c 'printf %s \"$1\" > \"$2\"' bash {built_arg} '{tmp_path}'"
-            );
-            let utf16: Vec<u8> = script
-                .encode_utf16()
-                .flat_map(|u| u.to_le_bytes())
-                .collect();
-            let encoded = base64_encode(&utf16);
+            let config_path = dir.path().join("rfc080.gitconfig");
+            let config_path_str = config_path.to_str().expect("temp path is valid UTF-8");
+            let script =
+                format!("git config -f '{config_path_str}' --replace-all rfc080.test {built_arg}");
             let output = crate::process::host_command("powershell", None)
-                .args(["-NoProfile", "-NonInteractive", "-EncodedCommand", &encoded])
+                .args(["-NoProfile", "-NonInteractive", "-Command", &script])
                 .output()
                 .unwrap_or_else(|e| panic!("powershell failed to run: {e}"));
             assert!(
                 output.status.success(),
-                "powershell exited with {:?}: stderr={}",
+                "powershell exited with {:?} running {script:?}: stderr={}",
                 output.status,
                 String::from_utf8_lossy(&output.stderr)
             );
-            let got = std::fs::read_to_string(&tmp_path_buf)
-                .unwrap_or_else(|e| panic!("reading temp file failed: {e}"));
+            let read_back = crate::process::host_command("git", Some(dir.path()))
+                .args(["config", "-f", config_path_str, "--get", "rfc080.test"])
+                .output()
+                .unwrap_or_else(|e| panic!("git config --get failed to run: {e}"));
+            assert!(
+                read_back.status.success(),
+                "git config --get exited with {:?}: stderr={}",
+                read_back.status,
+                String::from_utf8_lossy(&read_back.stderr)
+            );
+            let got = String::from_utf8_lossy(&read_back.stdout);
+            let got = got.strip_suffix('\n').unwrap_or(&got);
             assert_eq!(
                 got, arg,
-                "argument {arg:?} came back as {got:?} through powershell"
+                "argument {arg:?} came back as {got:?} through powershell running {script:?}"
             );
         }
-    }
-
-    #[cfg(windows)]
-    fn base64_encode(bytes: &[u8]) -> String {
-        const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-        for chunk in bytes.chunks(3) {
-            let b0 = chunk[0];
-            let b1 = chunk.get(1).copied();
-            let b2 = chunk.get(2).copied();
-            out.push(ALPHABET[(b0 >> 2) as usize] as char);
-            out.push(ALPHABET[(((b0 & 0x03) << 4) | (b1.unwrap_or(0) >> 4)) as usize] as char);
-            if let Some(b1) = b1 {
-                out.push(ALPHABET[(((b1 & 0x0f) << 2) | (b2.unwrap_or(0) >> 6)) as usize] as char);
-            } else {
-                out.push('=');
-            }
-            if let Some(b2) = b2 {
-                out.push(ALPHABET[(b2 & 0x3f) as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-        out
     }
 }
