@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Implemented (main: 0d134a9, f43b5d4, cb2ba3b..1ee8aa3), with handoff Amendment A1 (94d8d73, a5f43e0) |
 | Decided by | project owner, 2026-12-12 - D1, D2 and D3 accepted as proposed |
 | Priority | High - on Windows, every recovery command knotra shows fails when pasted, and none can be copied |
 | Effort | Small - one function in `knotra-vcs` used at eight places and by the finishing command, one Copy control in three places, tests |
@@ -108,3 +108,7 @@ The handoff goes out on acceptance. It does not change any text in the catalogs.
 
 **Accepted by the owner on 2026-12-12** ("Yes. Accepted."): D1, D2 and D3, as proposed. The
 handoff is `rfcs/handoffs/080-a-command-knotra-shows-runs-where-you-paste-it/implementation-handoff.md`.
+
+**Implemented** in `0d134a9` (D1, D2) and `f43b5d4` (D3), with fixes to the Windows test in
+`cb2ba3b`..`1ee8aa3`, and handoff Amendment A1 (`94d8d73`, `a5f43e0`: quote what a shell reads as
+syntax). Reviews 378 and 379.
