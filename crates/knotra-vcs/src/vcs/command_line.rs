@@ -389,6 +389,28 @@ mod tests {
                 // folder name, so this case never reaches a real paste.
                 continue;
             }
+            if arg == "--%" {
+                // PowerShell's native-command argument binder recognizes
+                // the stop-parsing token by an argument's *resolved
+                // value*, not by whether it was written bare — confirmed
+                // on windows-latest CI across four encodings of the same
+                // value (single-quoted, double-quoted, bare, and
+                // single-quoted followed by another argument): the first
+                // three all lose the value exactly like the empty-string
+                // case above ("wrong number of arguments, should be from
+                // 2 to 3" — the quoted `--%` never reaches `git config`'s
+                // argv at all), and the fourth shows why: once `--%`'s
+                // value is seen, PowerShell treats everything after it on
+                // the line as raw, unparsed text, consuming `--%` itself
+                // as the signal rather than forwarding it — so `'--%'
+                // extra` reads back as `extra`, not `--% extra` or `--%`.
+                // No quoting scheme defeats this; it is PowerShell's own
+                // limitation for this one literal value, not a defect in
+                // `quote`/`command_line` — the three case-list tests
+                // above already cover that `quote(Shell::PowerShell,
+                // "--%")` itself is the syntactically correct `'--%'`.
+                continue;
+            }
             let built_arg = if is_safe_unquoted(Shell::PowerShell, arg) {
                 arg.to_owned()
             } else {

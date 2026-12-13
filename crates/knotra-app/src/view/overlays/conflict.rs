@@ -1193,29 +1193,34 @@ mod tests {
 
     /// RFC-077 D2/RFC-080 D1: `git -C <folder> <operation> --continue` for
     /// each of the five, as a whole string — no operation's command is
-    /// built, or guessed, from anything but this one method.
+    /// built, or guessed, from anything but this one method. The folder
+    /// itself is quoted only on `PowerShell` (Amendment A1: `/repo` does
+    /// not start with a letter or `-`/`--` then a letter, so it is not
+    /// structurally safe to leave unquoted there, even though it holds no
+    /// character `is_safe_unquoted` itself disallows).
     #[test]
     fn finish_command_is_continue_for_every_operation() {
         use knotra_vcs::GitOperation;
+        let folder = if cfg!(windows) { "'/repo'" } else { "/repo" };
         assert_eq!(
             GitOperation::Merge.finish_command("/repo"),
-            "git -C /repo merge --continue"
+            format!("git -C {folder} merge --continue")
         );
         assert_eq!(
             GitOperation::CherryPick.finish_command("/repo"),
-            "git -C /repo cherry-pick --continue"
+            format!("git -C {folder} cherry-pick --continue")
         );
         assert_eq!(
             GitOperation::Revert.finish_command("/repo"),
-            "git -C /repo revert --continue"
+            format!("git -C {folder} revert --continue")
         );
         assert_eq!(
             GitOperation::Rebase.finish_command("/repo"),
-            "git -C /repo rebase --continue"
+            format!("git -C {folder} rebase --continue")
         );
         assert_eq!(
             GitOperation::Am.finish_command("/repo"),
-            "git -C /repo am --continue"
+            format!("git -C {folder} am --continue")
         );
     }
 
