@@ -580,4 +580,69 @@ mod tests {
             );
         }
     }
+
+    /// RFC-073 A8 follow-up §3 test 3: a Get latest run with five done
+    /// projects and one skipped gives the strip its success tone and the
+    /// all-set symbol -- `aggregate_badge` is `summarise_status`'s own
+    /// badge field (`history.rs`), so the fix there carries through
+    /// unchanged. Rendered in both languages, so a panic down either
+    /// locale's path would still fail this test. **Seen failing first**
+    /// against the pre-fix `summarise_status`, which gave this run
+    /// `(Tone::Info, status_symbol::skipped())`.
+    #[test]
+    fn strip_badge_for_a_done_and_skipped_run_is_the_success_sign_in_both_languages() {
+        use knotra_ui::widget::{Tone, status_symbol};
+
+        fn done_and_skipped_log() -> OperationLog {
+            let mut per_project: Vec<ProjectOperationResult> = (0..5)
+                .map(|i| succeeded_project(&format!("p{i}")))
+                .collect();
+            per_project.push(ProjectOperationResult {
+                project_id: ProjectId::new(),
+                project_name: Some("p5".to_owned()),
+                outcome: ProjectOperationOutcome::Skipped,
+                success: true,
+                skip_reason: Some("retry:needs_a_choice".to_owned()),
+                commands_executed: Vec::new(),
+                stdout: String::new(),
+                stderr: String::new(),
+                exit_code: None,
+                error_message: None,
+            });
+            let now = jiff::Timestamp::now();
+            OperationLog {
+                result: OperationResult {
+                    operation_id: OperationId::new(),
+                    kind: OperationKind::Fetch,
+                    started_at: now,
+                    finished_at: now,
+                    per_project,
+                    rollback_attempted: false,
+                    rollback_succeeded: None,
+                },
+                recovery_hints: Vec::new(),
+            }
+        }
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+
+            let log = done_and_skipped_log();
+            assert_eq!(
+                super::super::history::aggregate_badge(&log.result),
+                (Tone::Success, status_symbol::all_set()),
+                "({locale:?}) a run with done and skipped projects must give the success sign"
+            );
+
+            state.activity.latest = LatestOpState::Completed {
+                log,
+                retry: RetryAvailability::NotApplicable,
+            };
+            let _ = crate::headless::simulator(
+                super::view(&state).expect("Completed state always renders"),
+                iced_test::core::Size::new(900.0, 200.0),
+            );
+        }
+    }
 }

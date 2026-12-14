@@ -783,7 +783,11 @@ fn summarise_status(result: &OperationResult) -> StatusSummary {
                 badge: (Tone::Danger, status_symbol::alert()),
             }
         }
-    } else if succeeded > 0 && failed == 0 && skipped == 0 {
+    } else if succeeded > 0 && failed == 0 {
+        // RFC-073 A8 follow-up §2: a run with at least one done project and
+        // no failures reads Done even when another project was skipped (the
+        // most common Get latest run, where one project needed a choice) —
+        // skipped is only its own arm below when nothing was done at all.
         StatusSummary {
             glyph: "✓",
             label_key: "history.status_success",
@@ -1162,6 +1166,22 @@ mod tests {
                 sample_result(vec![failed_project(id.clone(), "p")], false, None),
                 "history.status_failed",
             ),
+            (
+                // RFC-073 A8 follow-up §3 test 1: the most common Get
+                // latest run, where one project needed a choice, reads
+                // Done — not Skipped, which is only the arm for a run
+                // where nothing was done at all.
+                "done and skipped",
+                sample_result(
+                    vec![
+                        succeeded_project(id.clone(), "p"),
+                        skipped_project(id.clone(), "p", None),
+                    ],
+                    false,
+                    None,
+                ),
+                "history.status_success",
+            ),
         ];
 
         for (case, result, expected_key) in cases {
@@ -1178,6 +1198,61 @@ mod tests {
                 "label_en drifted from the English catalog for the `{case}` status arm \
                  (label_key = `{}`)",
                 summary.label_key
+            );
+        }
+    }
+
+    /// RFC-073 A8 follow-up §3 test 2: the History entry for a Get latest
+    /// run with five done projects and one skipped (a project that needs a
+    /// choice) renders Done / 完了 with the success sign, in both
+    /// languages — and never Skipped / スキップ beside the operation's
+    /// name. Checks the whole text node (the catalog's exact strings), not
+    /// a fragment of either. **Seen failing first** against the pre-fix
+    /// `summarise_status`, which read Skipped/`(Tone::Info, status_symbol::
+    /// skipped())` for this run.
+    #[test]
+    fn history_entry_with_done_and_skipped_projects_reads_done_in_both_languages() {
+        use iced_test::core::Size;
+
+        fn done_and_skipped_log() -> OperationLog {
+            let mut per_project: Vec<ProjectOperationResult> = (0..5)
+                .map(|i| succeeded_project(ProjectId::new(), &format!("p{i}")))
+                .collect();
+            per_project.push(skipped_project(
+                ProjectId::new(),
+                "p5",
+                Some("retry:needs_a_choice".to_owned()),
+            ));
+            OperationLog {
+                result: sample_result(per_project, false, None),
+                recovery_hints: Vec::new(),
+            }
+        }
+
+        let log = done_and_skipped_log();
+        assert_eq!(
+            summarise_status(&log.result).badge,
+            (Tone::Success, status_symbol::all_set()),
+            "a run with done and skipped projects must carry the success sign"
+        );
+
+        let size = Size::new(900.0, 700.0);
+        for locale_and_words in [
+            (knotra_ui::i18n::Locale::En, "Done", "Skipped"),
+            (knotra_ui::i18n::Locale::Ja, "完了", "スキップ"),
+        ] {
+            let (locale, done_word, skipped_word) = locale_and_words;
+            let mut state = AppState::new(crate::config::AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+
+            let mut ui = crate::headless::simulator(view_log_entry(&state, &log), size);
+            assert!(
+                ui.find(done_word).is_ok(),
+                "({locale:?}) a run with done and skipped projects must read {done_word}"
+            );
+            assert!(
+                ui.find(skipped_word).is_err(),
+                "({locale:?}) must never show {skipped_word} beside the operation's name"
             );
         }
     }
