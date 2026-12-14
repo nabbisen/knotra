@@ -9,6 +9,106 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.38.0] — 2026-12-14
+
+**Every result says what happened, and what to do next.**
+
+### Changed — every result says what happened, and what to do next
+
+A project's result is now Done, Failed or Skipped, and a whole run is Done, Some failed, Failed,
+Rolled back or Rollback failed. Each thing has one name on every screen: "Save release point" on
+the button, in the window, on the activity strip and in History. A blocker says what is wrong,
+why, and what to do, and "Uncommitted changes" replaces "Unsaved work". While knotra starts,
+projects show as Loading instead of as a problem.
+
+### Fixed — an undone release point is no longer shown as "Saved"
+
+When a release point is undone because another project failed, its project now reads Rolled back.
+If the undo itself fails, it reads Rollback failed, and shows the command that removes it.
+
+### Added — a recovery command can be copied, and runs on Windows
+
+When knotra shows a command that puts things right, a **Copy** beside it puts it on the clipboard.
+Commands now name their folder (`git -C <folder> …`, `jj -R <folder> …`), so they run from any
+folder, in PowerShell as well as on macOS and Linux. Before, they did not run in Windows
+PowerShell. Names are quoted for your shell, so a pasted command does only what it shows.
+
+### Added — a conflict always shows its way forward
+
+The dashboard tells "a file needs your choice" apart from "ready to finish". When every file is
+marked done, Resolve shows the one command that finishes the operation, with **Copy**. A
+cherry-pick or revert of several commits is recognised between its steps, and the dashboard row
+updates after Mark done and Stop. Resolve never opens with the focus on the action that throws your
+work away. The guide has a new page on conflicts.
+
+### Fixed — Stop stops the operation that is really in progress
+
+Stop in Resolve now ends whichever operation is in progress: a merge, cherry-pick, revert, rebase
+or `am`. Before, it always tried to stop a merge. A conflict during a rebase or `am` is now
+detected.
+
+### Fixed — a settings file knotra cannot read is kept
+
+If knotra cannot read its settings file, it no longer overwrites it. One wrong value resets only
+that value. A banner says what happened, with **Read again** and **Use default settings**, and
+where your earlier file was kept. A workspace file knotra cannot read is reported, instead of
+disappearing from the app.
+
+### Changed — every dialog ends the same way
+
+Cancel and the main action sit together on the right of every dialog's footer, and Cancel and
+Close are plain text. A disabled action says why, once, in its place. A dialog is as tall as its
+content, scrolls only when the content does not fit, and its footer stays on screen at every zoom.
+Save a release point shows its action, and its ready check, in its footer from the start.
+
+### Changed — the dashboard fits a small window
+
+No button or field is drawn smaller than its size. When the window is too small for everything,
+the page below the top bar scrolls as one, and keyboard focus scrolls into view. A filter that
+matches nothing keeps its message and **Clear filters** centred. With one workspace there is no
+workspace switcher, and the switcher's Delete is a plain action.
+
+### Changed — the keyboard stays where you were
+
+After you switch screens with the keyboard, focus stays on the tab you pressed. The current tab is
+now a Tab stop, and pressing it does nothing.
+
+### Changed — sentences read whole in both languages
+
+Summaries such as Get latest safely's are whole sentences, in English and Japanese, instead of
+pieces joined with doubled full stops. Lists in Japanese are joined with 「、」.
+
+### Changed — notices and focus are easier to see
+
+A notice shows its kind by a mark as well as by colour. The focus ring sits a little further from
+the control it surrounds, and ticks, chevrons and × are drawn from the same font as the rest.
+
+### Added — the downloads include the licences of the libraries knotra uses
+
+Every download now carries `THIRD-PARTY-LICENSES.txt`.
+
+### Security
+
+`serde_json` 1.0.157 fixes RUSTSEC-2026-0649 and RUSTSEC-2026-0650. Two yanked library releases
+were replaced.
+
+### Changed — for developers using knotra-ui or knotra-vcs
+
+`knotra-ui` now uses snora 0.69: `Tokens` and `Icon` are snora 0.69's, and `Icon` is
+`#[non_exhaustive]`. `widget::notice` takes its sentences as a list, a list of actions, an
+optional dismiss action and optional details, and `NoticeAction` gains `id`.
+`widget::overlay::surface` takes a `SurfaceSize` in place of a `ResolvedWidth`. New:
+`overlay::dialog_footer`, `overlay::surface_card_id`, `status_symbol::loading` and
+`BOXED_NOTICE_ID`.
+
+`knotra-vcs` adds `GitOperation`, `OperationStage` and `OperationInProgress`, with
+`VcsAdapter::operations_in_progress`, `operations_in_progress_detailed` and `stop_in_progress`.
+`VcsAdapter::abort_merge` is deprecated: use `stop_in_progress`. `FreezeBlocker` gains
+`ReadyToFinish` and `FreezeProjectResult` gains `error_message`, so exhaustive matches and struct
+literals need updating. `SmartPullSkipReason` gains `code` and `from_code`. The commands in
+`RecoveryHint::suggested_commands` are now `git -C <folder> …` or `jj -R <folder> …`, quoted for
+the platform's shell.
+
 ## [0.37.0] — 2026-11-30
 
 **Add a whole folder of projects in one step.**

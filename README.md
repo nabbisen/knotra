@@ -61,6 +61,9 @@ cargo build --release -p knotra
 # repository, or a folder of them, and choose which to add.
 ```
 
+Dependencies are checked with `cargo-deny`: security advisories (the RustSec database),
+licences, and sources.
+
 ---
 
 ## Features / Design Notes
