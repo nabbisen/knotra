@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed (revision 2, 2026-12-15) |
-| Decided by | (the project owner) |
+| Status | Accepted (2026-12-15), with the recommendations and D9 |
+| Decided by | The project owner: "Accepted with the recommendations. Make them safe operations." |
 | Priority | High - Get latest can report "Done" while the user's files hold Git's conflict markers and their work sits in Git's stash, and then offers no way to resolve it |
 | Effort | Medium to large - two result rules, one detection fix, one placement rule, one name check, nine steps, seven texts, tests |
 | Target | 0.39.0 |
@@ -175,6 +175,46 @@ project." stays for when something could be ticked.
 
 `shortcut.overlay_title`: "Keyboard Shortcuts" → **"Keyboard shortcuts"**. Japanese unchanged.
 
+### D9. Safe operations (the owner, at acceptance)
+
+Each rule closes a way a change in this RFC, or the code it touches, could harm the user's work.
+
+- **S1. knotra restores only the work it saved, in this run.**
+  - Get anyway reads `refs/stash` before and after `git stash push`.
+  - **No new entry** (Git saved nothing: probed, `git stash push` prints "No local changes to save"
+    and exits 0) means knotra stops before getting the latest and changes nothing. The project is
+    Failed with `get_latest_failed`. Today, restore would pop whatever entry is on top: in the
+    probe, it applied **the user's own older stash** and removed it from the list. It is not
+    reachable through untracked files, which endringer does not count as dirty, but it is
+    reachable whenever Git saves less than endringer counted, or the files change between the check
+    and the save.
+  - **Restore finds knotra's entry by its commit id** in `git stash list --format=%H` and pops
+    exactly that `stash@{n}`. If the entry is gone, knotra restores nothing, keeps the result
+    Failed, and shows `work_not_found`:
+
+| Key | English | Japanese |
+|---|---|---|
+| `plain.recovery.work_not_found` (Git) | Got the latest, but knotra did not restore your saved work, because it is no longer where knotra saved it in Git's stash. Look for "knotra-smart-pull" in your usual Git tool. | 最新を取得しましたが、保存した作業は復元しませんでした。Git の stash 内の保存場所に見つからなかったためです。普段お使いの Git ツールで「knotra-smart-pull」を探してください。 |
+
+  - knotra never drops, applies or pops any other entry. It never drops its own entry when the
+    restore stops (D1).
+- **S2. A choice and an unknown state come before any override.** Get latest checks for "needs a
+  choice" and for an unreadable state **before** the user's Get anyway (`state/sync.rs:212` checks
+  the override first today). An override never pulls such a project.
+  - When the unmerged-file count cannot be read, `ConflictStatus` reports `detection_unavailable`,
+    never "no files". Get latest skips the project with the existing "Status is not available —
+    skipped.", and the dashboard shows its existing cause.
+- **S3. A name is refused before any project is touched.** The D4 check also runs at the start of
+  the Save release point operation in `knotra-vcs`, so no caller can tag one project with a name
+  the check refuses, then roll back.
+- **S4. Classifying a failure only reads.** The split-history check (D2) runs only after
+  `merge --ff-only` was refused, uses read-only commands, and falls back to `get_latest_failed` if
+  it cannot tell.
+- **S5. The result rule changes what is shown and recorded, never what runs next.** It triggers no
+  rollback. A retry re-reads every project's state first, so S2 applies.
+- **S6. History written by 0.38.0 still loads.** A file saved by 0.38.0 opens unchanged, and the
+  tests prove it.
+
 ## Tests
 
 - **D1:** a real Git repository, as probed:
@@ -191,6 +231,13 @@ project." stays for when something could be ticked.
 - **D4:** the oracle test as in D4; the field shows one sentence per rule.
 - **D5:** every `RecoveryHint` carries a situation (a guard, like RFC-080's); no `situation`
   string is drawn; an old History entry draws no English.
+- **D9:** each S-rule has a test that fails without it:
+  - S1 by a real repository: an older user stash and a save that creates no entry. The user's
+    stash is untouched, and nothing changed. A moved entry is found by id; a dropped one gives
+    `work_not_found`.
+  - S2 with an override set on a project that needs a choice, and on one with an unreadable count.
+  - S3 by calling the operation with a refused name: no command runs.
+  - S6 with a fixture saved by 0.38.0.
 - **D6-D8:** each text rendered on its screen in both languages, with details open and closed
   where both apply. The catalog tests: every key in both catalogs; no unused key.
 
@@ -200,7 +247,11 @@ project." stays for when something could be ticked.
   Git tool.
 - Git's and Jujutsu's own messages: they are evidence, shown as the tool wrote them.
 
-## Decision needed
+## Decisions (2026-12-15)
+
+The owner accepted every recommendation below and added D9. The one text D9 adds,
+`work_not_found`, is listed for the owner's approval in the handoff. It is the only text not yet
+approved.
 
 1. **D1 and D2:** Failed for a project that needs the user's action; Git's unmerged files count as
    needing a choice; every Failed project carries a step.
