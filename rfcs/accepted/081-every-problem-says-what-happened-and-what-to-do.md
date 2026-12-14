@@ -250,8 +250,7 @@ Each rule closes a way a change in this RFC, or the code it touches, could harm 
 ## Decisions (2026-12-15)
 
 The owner accepted every recommendation below and added D9. The one text D9 adds,
-`work_not_found`, is listed for the owner's approval in the handoff. It is the only text not yet
-approved.
+`work_not_found`, was approved as written the same day ("Yes. Approved.").
 
 1. **D1 and D2:** Failed for a project that needs the user's action; Git's unmerged files count as
    needing a choice; every Failed project carries a step.
