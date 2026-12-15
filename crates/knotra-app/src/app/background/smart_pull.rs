@@ -158,6 +158,8 @@ pub(super) fn smart_pull_project_completed(
             skip_reason: Some(exclusion.reason.code().to_owned()),
             commands_executed: Vec::new(),
             stderr: String::new(),
+            error_message: None,
+            recovery_hint: None,
         })
         .collect();
     // Task 103: computed before the `&mut state.sync.phase` match below,
@@ -195,6 +197,8 @@ pub(super) fn smart_pull_project_completed(
                 skip_reason: progress.result.skip_reason.clone(),
                 commands_executed: progress.result.commands_executed.clone(),
                 stderr: progress.result.stderr.clone(),
+                error_message: progress.result.error_message.clone(),
+                recovery_hint: progress.recovery_hint.clone(),
             };
             operation_results.push(progress.result.clone());
             completed.push(outcome);
@@ -226,10 +230,6 @@ pub(super) fn smart_pull_project_completed(
             if *phase_lease_id != lease_id {
                 return Task::none();
             }
-            if let Some(hint) = progress.recovery_hint.clone() {
-                // Recovery hint collected.
-                let _ = hint;
-            }
             completed.push(progress.clone());
 
             let expected = plan.entries.len();
@@ -244,6 +244,8 @@ pub(super) fn smart_pull_project_completed(
                         skip_reason: p.result.skip_reason.clone(),
                         commands_executed: p.result.commands_executed.clone(),
                         stderr: p.result.stderr.clone(),
+                        error_message: p.result.error_message.clone(),
+                        recovery_hint: p.recovery_hint.clone(),
                     })
                     .collect();
                 outcomes.extend(retry_outcomes);

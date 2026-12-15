@@ -486,6 +486,8 @@ fn case_smart_pull_done() -> AppState {
             skip_reason: None,
             commands_executed: Vec::new(),
             stderr: String::new(),
+            error_message: None,
+            recovery_hint: None,
         }],
     });
     state
@@ -719,10 +721,16 @@ fn cases() -> Vec<Case> {
             build: case_freezer_validation_ready_unreadable,
         },
         Case {
-            name: "freezer Done (Close, with Show details)",
+            // RFC-081 D3: a failed project's reason and its step are
+            // always shown now, never gated behind "Show details" —
+            // that control was this branch's only use of the flag, so
+            // it was removed entirely rather than left as a no-op
+            // (`view/overlays/freezer.rs`'s own `FreezerPhase::Done`
+            // arm). Close sits alone now.
+            name: "freezer Done (Close alone)",
             action_id: crate::view::ids::freezer::done_close(),
             cancel_id: None,
-            leading_ids: vec![crate::view::ids::freezer::show_details()],
+            leading_ids: vec![],
             cancel_is_not_the_right_edge: false,
             build: case_freezer_done,
         },

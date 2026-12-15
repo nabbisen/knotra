@@ -3,8 +3,8 @@
 use knotra_vcs::{
     OperationId, ProjectId, WorkspaceId, WorkspaceStatus,
     model::operation::{
-        ProjectOperationOutcome, SmartPullDisposition, SmartPullPlan, SmartPullPlanEntry,
-        SmartPullProgress, SmartPullSkipReason,
+        ProjectOperationOutcome, RecoveryHint, SmartPullDisposition, SmartPullPlan,
+        SmartPullPlanEntry, SmartPullProgress, SmartPullSkipReason,
     },
 };
 
@@ -75,6 +75,17 @@ pub struct ProjectOutcome {
     pub skip_reason: Option<String>,
     pub commands_executed: Vec<String>,
     pub stderr: String,
+    /// RFC-081 D3: carried through so Get latest's own result rows can
+    /// show a failed project's step — `view::reason_line`'s fallback
+    /// when `stderr` has nothing usable.
+    pub error_message: Option<String>,
+    /// RFC-081 D3: a failed project's step, shown always under its own
+    /// row (never gated behind Show details) — before this field, the
+    /// hint `progress.recovery_hint` carried was dropped before it ever
+    /// reached this type, even though `SyncPhase::PullRunning`'s own
+    /// completion collected it into the `OperationLog`'s
+    /// `recovery_hints` for History.
+    pub recovery_hint: Option<RecoveryHint>,
 }
 
 impl SyncResult {

@@ -2244,4 +2244,220 @@ mod tests {
         )
         .unwrap();
     }
+
+    /// RFC-081 D3: the longest step sentence (`plain.recovery.
+    /// work_not_restored`, RFC-081's own accepted text — not yet wired
+    /// through the catalog, commit 4's own job, so the exact strings are
+    /// copied here directly) wraps inside its row rather than being cut,
+    /// at 800×600/150% (533×400 logical), in both languages, in each of
+    /// the three windows this step is now always shown in. Checked the
+    /// same way `release_window_copy_is_never_squeezed_at_533x400_
+    /// japanese_with_a_wrapping_command` above checks a wrapping
+    /// command: the wrapped height must exceed the single-line height a
+    /// huge reference window gives the same text — proof it actually
+    /// wrapped onto more than one line, not proof merely that `find`
+    /// matched it (a clamp could still truncate within one line's own
+    /// height without failing that alone).
+    #[test]
+    #[cfg_attr(
+        not(target_os = "linux"),
+        ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
+                  Linux CI runner -- the widths this test measures would be some other \
+                  font's elsewhere"
+    )]
+    fn the_longest_step_sentence_wraps_at_533x400_in_every_window_in_both_languages() {
+        use knotra_vcs::ProjectId;
+        use knotra_vcs::model::operation::{
+            ProjectOperationOutcome, ProjectOperationResult, RecoveryHint, RecoverySituation,
+        };
+
+        const WORK_NOT_RESTORED_EN: &str = "Your saved work could not be restored after \
+            getting the latest, because the latest changed the same places. Press Resolve on \
+            this project and choose what to keep in each file. A copy of your work stays in \
+            Git's stash.";
+        const WORK_NOT_RESTORED_JA: &str = "最新を取得した後、保存した作業を復元できませんでした。\
+            最新の変更と同じ箇所が変更されていたためです。このプロジェクトの「解決」を押し、各\
+            ファイルで残す内容を選んでください。作業のコピーは Git の stash に残っています。";
+
+        fn hint(project_id: ProjectId, sentence: &str) -> RecoveryHint {
+            RecoveryHint {
+                project_id,
+                situation: sentence.to_owned(),
+                situation_kind: Some(RecoverySituation::WorkNotRestored),
+                suggested_commands: vec![],
+                see_also: None,
+            }
+        }
+
+        let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+
+        for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let sentence = match locale {
+                knotra_ui::i18n::Locale::En => WORK_NOT_RESTORED_EN,
+                knotra_ui::i18n::Locale::Ja => WORK_NOT_RESTORED_JA,
+            };
+
+            // Get latest safely's result.
+            {
+                use crate::state::sync::{ProjectOutcome, SyncPhase, SyncResult};
+
+                let project_id = ProjectId::new();
+                let mut state = AppState::new(AppConfig::default());
+                state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                state.sync.phase = SyncPhase::Done(SyncResult {
+                    per_project: vec![ProjectOutcome {
+                        project_name: "billing-service".to_owned(),
+                        outcome: ProjectOperationOutcome::Failed,
+                        skip_reason: None,
+                        commands_executed: vec![],
+                        stderr: String::new(),
+                        error_message: None,
+                        recovery_hint: Some(hint(project_id, sentence)),
+                    }],
+                });
+                let mut ui =
+                    crate::headless::simulator(crate::view::overlays::pull_modal(&state), logical);
+                let mut reference = crate::headless::simulator(
+                    crate::view::overlays::pull_modal(&state),
+                    REFERENCE_SIZE,
+                );
+                let wrapped = ui
+                    .find(sentence)
+                    .unwrap_or_else(|e| {
+                        panic!("({locale:?}) get latest: step sentence not found: {e}")
+                    })
+                    .bounds()
+                    .height;
+                let single_line = reference
+                    .find(sentence)
+                    .unwrap_or_else(|e| {
+                        panic!(
+                            "({locale:?}) get latest: step sentence not found at reference size: {e}"
+                        )
+                    })
+                    .bounds()
+                    .height;
+                assert!(
+                    wrapped > single_line + 0.5,
+                    "({locale:?}) get latest: the step sentence must wrap at 533x400 \
+                     ({wrapped}) vs its single-line height at the reference size \
+                     ({single_line})"
+                );
+            }
+
+            // Save release point's result.
+            {
+                use knotra_vcs::FreezeOutcome;
+                use knotra_vcs::model::operation::{FreezeProjectResult, FreezeResult};
+
+                let project_id = ProjectId::new();
+                let mut state = AppState::new(AppConfig::default());
+                state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
+                    freeze_name: "v1.0.0".to_owned(),
+                    project_results: vec![FreezeProjectResult {
+                        project_id: project_id.clone(),
+                        project_name: "billing-service".to_owned(),
+                        success: false,
+                        commands_executed: vec![],
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        rollback_attempted: false,
+                        rollback_succeeded: None,
+                        recovery_hint: Some(hint(project_id, sentence)),
+                        error_message: None,
+                    }],
+                    outcome: FreezeOutcome::RollbackFailed,
+                });
+                let mut ui =
+                    crate::headless::simulator(crate::view::overlays::tag_modal(&state), logical);
+                let mut reference = crate::headless::simulator(
+                    crate::view::overlays::tag_modal(&state),
+                    REFERENCE_SIZE,
+                );
+                let wrapped = ui
+                    .find(sentence)
+                    .unwrap_or_else(|e| {
+                        panic!("({locale:?}) save release point: step sentence not found: {e}")
+                    })
+                    .bounds()
+                    .height;
+                let single_line = reference
+                    .find(sentence)
+                    .unwrap_or_else(|e| {
+                        panic!(
+                            "({locale:?}) save release point: step sentence not found at \
+                             reference size: {e}"
+                        )
+                    })
+                    .bounds()
+                    .height;
+                assert!(
+                    wrapped > single_line + 0.5,
+                    "({locale:?}) save release point: the step sentence must wrap at \
+                     533x400 ({wrapped}) vs its single-line height at the reference size \
+                     ({single_line})"
+                );
+            }
+
+            // Change work area's result.
+            {
+                use knotra_vcs::model::operation::ContextSwitchResult;
+
+                let project_id = ProjectId::new();
+                let mut state = AppState::new(AppConfig::default());
+                state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                state.context_ops.phase =
+                    crate::state::context::ContextPhase::Done(ContextSwitchResult {
+                        project_id: project_id.clone(),
+                        project_name: "billing-service".to_owned(),
+                        target: "feature/foo".to_owned(),
+                        operation_result: ProjectOperationResult {
+                            project_id: project_id.clone(),
+                            project_name: Some("billing-service".to_owned()),
+                            outcome: ProjectOperationOutcome::Failed,
+                            success: false,
+                            skip_reason: None,
+                            commands_executed: vec![],
+                            stdout: String::new(),
+                            stderr: String::new(),
+                            exit_code: Some(1),
+                            error_message: None,
+                        },
+                        recovery_hint: Some(hint(project_id, sentence)),
+                    });
+                let mut ui = crate::headless::simulator(
+                    crate::view::overlays::switch_modal(&state),
+                    logical,
+                );
+                let mut reference = crate::headless::simulator(
+                    crate::view::overlays::switch_modal(&state),
+                    REFERENCE_SIZE,
+                );
+                let wrapped = ui
+                    .find(sentence)
+                    .unwrap_or_else(|e| {
+                        panic!("({locale:?}) change work area: step sentence not found: {e}")
+                    })
+                    .bounds()
+                    .height;
+                let single_line = reference
+                    .find(sentence)
+                    .unwrap_or_else(|e| {
+                        panic!(
+                            "({locale:?}) change work area: step sentence not found at \
+                             reference size: {e}"
+                        )
+                    })
+                    .bounds()
+                    .height;
+                assert!(
+                    wrapped > single_line + 0.5,
+                    "({locale:?}) change work area: the step sentence must wrap at 533x400 \
+                     ({wrapped}) vs its single-line height at the reference size \
+                     ({single_line})"
+                );
+            }
+        }
+    }
 }

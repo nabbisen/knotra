@@ -388,6 +388,8 @@ fn start_bulk_fetch(
                 skip_reason: result.skip_reason,
                 commands_executed: result.commands_executed,
                 stderr: result.stderr,
+                error_message: result.error_message,
+                recovery_hint: None,
             });
         }
     }

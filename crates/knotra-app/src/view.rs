@@ -490,3 +490,24 @@ pub(crate) fn skip_reason_display<'a>(state: &'a AppState, reason: &'a str) -> &
     }
     reason
 }
+
+/// RFC-081 D3: a failed project's own one-line reason, shown always
+/// (never gated behind Show details) beside its row — the same
+/// derivation Save release point's own window already used only for
+/// itself (`overlays/freezer.rs`, before this was pulled out here),
+/// now shared by every surface that reports a failed project.
+///
+/// Git's own `stderr` often leads with a `hint:` line of its own (e.g.
+/// "hint: Please commit your changes or stash them"), which is advice
+/// about the error, not the reason itself — every such line is skipped
+/// in favour of the first one that is not. `error_message` (knotra's
+/// own English, Copy log only — RFC-038 A1) is the fallback when
+/// `stderr` has nothing usable at all (a missing folder has no command
+/// output).
+pub(crate) fn reason_line<'a>(stderr: &'a str, error_message: Option<&'a str>) -> Option<&'a str> {
+    stderr
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty() && !line.starts_with("hint:"))
+        .or(error_message)
+}

@@ -436,60 +436,55 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     ]
                     .spacing(4);
 
-                    // RFC-073 A8 handoff Amendment A4 §2: "Show details"
-                    // answers both "why" and "how" -- the recovery command
-                    // for every project that has one (today, only a
-                    // RollbackFailed project ever does; `recovery_hint` is
-                    // set exactly when a rollback itself fails), and the
-                    // failed project's own reason, the first line of
-                    // `stderr` falling back to `error_message` when that is
-                    // empty (a missing folder has no command output at
-                    // all), the same pattern Get latest's own window uses
-                    // for its per-project result rows.
-                    if state.show_op_details {
-                        if project_state == ProjectRunOutcome::Failed {
-                            let reason = pr
-                                .stderr
-                                .lines()
-                                .next()
-                                .filter(|line| !line.is_empty())
-                                .or(pr.error_message.as_deref());
-                            if let Some(reason) = reason {
-                                row_col = row_col.push(continuation_line(tokens, reason, 2));
-                            }
-                        }
-                        if let Some(hint) = &pr.recovery_hint {
-                            for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
-                                row_col = row_col.push(
-                                    row![
-                                        Space::new().width(ICON_COLUMN_WIDTH),
-                                        Space::new().width(Length::FillPortion(2)),
-                                        container(command_copy_row(
-                                            state,
-                                            tokens,
-                                            cmd,
-                                            crate::view::ids::freezer::copy_command(
-                                                &pr.project_id,
-                                                cmd_index,
-                                            ),
-                                        ))
-                                        .width(Length::FillPortion(2)),
-                                    ]
-                                    .spacing(ICON_COLUMN_SPACING),
-                                );
-                            }
+                    // RFC-081 D3: a failed project's own reason and its
+                    // step's suggested commands are shown always, not
+                    // gated behind "Show details" — the whole point of a
+                    // step is that the user should not need a second
+                    // click to see it. `view::reason_line` is the shared
+                    // "first non-`hint:` stderr line, else
+                    // `error_message`" derivation this window's own copy
+                    // used before RFC-081, now shared with Get latest's
+                    // and Change work area's own result rows.
+                    if project_state == ProjectRunOutcome::Failed
+                        && let Some(reason) =
+                            crate::view::reason_line(&pr.stderr, pr.error_message.as_deref())
+                    {
+                        row_col = row_col.push(continuation_line(tokens, reason, 2));
+                    }
+                    // RFC-081 D3: the step's own sentence — not every
+                    // reason has one (`reason_line` can be empty, as it
+                    // genuinely is for a stopped restore: S6's real
+                    // artifact has no `stderr` at all), and a hint's
+                    // sentence can exist with no `reason_line` either —
+                    // so this is shown whenever there is a hint, never
+                    // conditioned on `reason_line` having found anything.
+                    if let Some(hint) = &pr.recovery_hint {
+                        row_col =
+                            row_col.push(continuation_line(tokens, hint.situation.as_str(), 2));
+                        for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
+                            row_col = row_col.push(
+                                row![
+                                    Space::new().width(ICON_COLUMN_WIDTH),
+                                    Space::new().width(Length::FillPortion(2)),
+                                    container(command_copy_row(
+                                        state,
+                                        tokens,
+                                        cmd,
+                                        crate::view::ids::freezer::copy_command(
+                                            &pr.project_id,
+                                            cmd_index,
+                                        ),
+                                    ))
+                                    .width(Length::FillPortion(2)),
+                                ]
+                                .spacing(ICON_COLUMN_SPACING),
+                            );
                         }
                     }
 
                     row_col.into()
                 })
                 .collect();
-
-            let details_label = if state.show_op_details {
-                state.t("plain.hide_details")
-            } else {
-                state.t("plain.show_details")
-            };
 
             let push_offer: Element<'_, Message> = match &state.pending_tag_push {
                 Some(push)
@@ -541,17 +536,12 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 _ => Space::new().height(Length::Fixed(0.0)).into(),
             };
 
-            // RFC-033 Amendment A1: "Show details" is another action, on
-            // the left; this dialog only reports now, so Close sits alone
-            // on the right.
+            // RFC-081 D3: no "Show details" here any more — a failed
+            // project's reason and its step are both always shown above
+            // now, so there is nothing left to reveal; Close sits alone.
             let footer = dialog_footer(
                 tokens,
-                vec![ghost_control(
-                    tokens,
-                    details_label,
-                    Message::ToggleOpDetails,
-                    crate::view::ids::freezer::show_details(),
-                )],
+                vec![],
                 ghost_control_maybe(
                     tokens,
                     state.t("action.close"),
@@ -969,7 +959,10 @@ mod tests {
         fn rolled_back_state(locale: knotra_ui::i18n::Locale) -> AppState {
             let mut state = AppState::new(AppConfig::default());
             state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-            state.show_op_details = true;
+            // RFC-081 D3: a failed project's reason and step are
+            // always shown now, never gated behind Show details —
+            // left false here on purpose to prove that.
+            state.show_op_details = false;
             state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
                 freeze_name: "v1.0.0".to_owned(),
                 project_results: vec![
@@ -1006,7 +999,10 @@ mod tests {
         fn rollback_failed_state(locale: knotra_ui::i18n::Locale) -> AppState {
             let mut state = AppState::new(AppConfig::default());
             state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-            state.show_op_details = true;
+            // RFC-081 D3: a failed project's reason and step are
+            // always shown now, never gated behind Show details —
+            // left false here on purpose to prove that.
+            state.show_op_details = false;
             let first_id = ProjectId::new();
             state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
                 freeze_name: "v1.0.0".to_owned(),
@@ -1073,7 +1069,7 @@ mod tests {
             );
             assert!(
                 ui.find("fatal: could not create tag").is_ok(),
-                "({locale:?}) the failed project's own reason must be visible with details open"
+                "({locale:?}) the failed project's own reason must always be visible"
             );
 
             let rbf = rollback_failed_state(locale);
@@ -1088,7 +1084,7 @@ mod tests {
             );
             assert!(
                 ui.find("git tag -d v1.0.0").is_ok(),
-                "({locale:?}) the recovery command must be visible with details open"
+                "({locale:?}) the recovery command must always be visible"
             );
         }
     }
@@ -1107,7 +1103,10 @@ mod tests {
         fn rollback_failed_state(locale: knotra_ui::i18n::Locale) -> AppState {
             let mut state = AppState::new(AppConfig::default());
             state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-            state.show_op_details = true;
+            // RFC-081 D3: a failed project's reason and step are
+            // always shown now, never gated behind Show details —
+            // left false here on purpose to prove that.
+            state.show_op_details = false;
             let project_id = ProjectId::new();
             state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
                 freeze_name: "v1.0.0".to_owned(),
@@ -1141,6 +1140,10 @@ mod tests {
             let mut ui = crate::headless::simulator(tag_modal(&rbf), size);
 
             assert!(
+                ui.find("rollback failed").is_ok(),
+                "({locale:?}) the step's own sentence must always be visible"
+            );
+            assert!(
                 ui.find("git tag -d v1.0.0").is_ok(),
                 "({locale:?}) the command must be shown before it can be copied"
             );
@@ -1159,6 +1162,15 @@ mod tests {
                 ),
                 other => panic!("({locale:?}) expected Message::CopyCommand, got {other:?}"),
             }
+
+            // RFC-081 D3: unlike Get latest's and Change work area's
+            // own result rows, this window never showed a project's raw
+            // `commands_executed` list in `FreezerPhase::Done` at all
+            // (confirmed by grep before removing "Show details" from
+            // this branch's footer) — there is no deeper "tool's
+            // message" here left to reveal with details open, so there
+            // is nothing more to check with it open that isn't already
+            // covered above with it closed.
         }
     }
 }

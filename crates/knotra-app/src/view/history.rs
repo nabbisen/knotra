@@ -499,6 +499,14 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
     // block is list content/reasons, read to understand and act on a
     // result — `body`, including the raw command lines (they are the
     // list's own content, not incidental metadata beside something else).
+    //
+    // RFC-081 D3: `command_index` counts every recovery command across
+    // every project's own hint in this one entry (not reset per
+    // project) — `ids::history::copy_command` is keyed by this entry's
+    // own `OperationId`, since the same project can appear, with its
+    // own hint, in more than one entry open at once, and a project-id-
+    // keyed id would collide between them.
+    let mut command_index = 0usize;
     for pr in &result.per_project {
         // RFC-073 A8 handoff Amendment A4 §2: rollback-aware, not just the
         // three-way success/failed/skipped badge — a project a later
@@ -589,18 +597,18 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
                     .into(),
             );
         }
-    }
 
-    // Recovery hints.
-    if !log.recovery_hints.is_empty() {
-        rows.push(
-            text(state.t("history.recovery_header"))
-                .size(snora::design::style::text::body_size(tokens))
-                .line_height(snora::design::style::text::body_line_height(tokens))
-                .into(),
-        );
-        let mut command_index = 0usize;
-        for hint in &log.recovery_hints {
+        // RFC-081 D3: a step sits under its project, always shown — no
+        // longer a separate "Recovery steps" section un-attributed to
+        // any one project below every row. Looked up by `project_id`
+        // since `log.recovery_hints` is keyed that way, not carried on
+        // `pr` itself (RFC-073 D9's own doc comment on this function's
+        // `recovery_hints` parameter).
+        if let Some(hint) = log
+            .recovery_hints
+            .iter()
+            .find(|hint| hint.project_id == pr.project_id)
+        {
             rows.push(
                 text(format!("  {}", hint.situation))
                     .size(snora::design::style::text::body_size(tokens))
@@ -1620,6 +1628,60 @@ mod tests {
             assert!(
                 ui.find("git tag -d v1.0.0").is_ok(),
                 "({locale:?}) the recovery command must show for a rollback-failed run"
+            );
+        }
+    }
+
+    /// RFC-081 D3: no more un-attributed "Recovery steps" section below
+    /// every row — a project's own step sits under its own row, and
+    /// only under that project's row, never a different one's.
+    #[test]
+    fn a_project_s_step_sits_under_its_own_row_only_in_both_languages() {
+        use iced_test::core::Size;
+
+        let with_hint_id = ProjectId::new();
+        let without_hint_id = ProjectId::new();
+        let result = sample_result(
+            vec![
+                failed_project(with_hint_id.clone(), "billing-service"),
+                succeeded_project(without_hint_id, "payments-service"),
+            ],
+            false,
+            None,
+        );
+        let log = OperationLog {
+            result,
+            recovery_hints: vec![RecoveryHint {
+                project_id: with_hint_id,
+                situation: "history has split".to_owned(),
+                situation_kind: Some(RecoverySituation::HistorySplit),
+                suggested_commands: vec!["git merge origin/main".to_owned()],
+                see_also: None,
+            }],
+        };
+
+        let size = Size::new(900.0, 700.0);
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let mut state = AppState::new(crate::config::AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            let old_header = match locale {
+                knotra_ui::i18n::Locale::En => "Recovery steps",
+                knotra_ui::i18n::Locale::Ja => "回復手順",
+            };
+
+            let mut ui = crate::headless::simulator(view_log_detail(&state, &log), size);
+            assert!(
+                ui.find(old_header).is_err(),
+                "({locale:?}) the old un-attributed \"Recovery steps\" heading must be gone"
+            );
+            assert!(
+                ui.find("  history has split").is_ok(),
+                "({locale:?}) the step's own sentence must still show, under its project"
+            );
+            assert!(
+                ui.find("git merge origin/main").is_ok(),
+                "({locale:?}) the step's own command must still show, under its project"
             );
         }
     }

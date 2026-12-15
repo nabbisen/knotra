@@ -32,6 +32,7 @@ use knotra_vcs::{
 use crate::{
     message::{Message, SyncMessage},
     state::{AppState, dashboard::badge_for_operation_outcome},
+    view::command_copy_row::command_copy_row,
 };
 
 /// RFC-075 stage 3 §3: Get latest safely's own entry per phase.
@@ -668,12 +669,57 @@ fn pull_result_view<'a>(
             ]
             .spacing(4);
 
-            // Show commands under "Show details" if failed. RFC-071
-            // Amendment A3 D14: moved to `body` — this is the diagnostic
-            // text a user opened "Show details" to read in order to
-            // understand the failure, not the incidental metadata (a
-            // timestamp, a count, a keyboard hint) D14 reserves
-            // `body_small` for.
+            // RFC-081 D3: a failed project's own reason and its step
+            // are shown always, never gated behind "Show details" — the
+            // raw executed-command list just below stays behind that
+            // toggle as deeper diagnostic detail, but the step itself
+            // must not need a second click.
+            if pp.outcome == ProjectOperationOutcome::Failed
+                && let Some(reason) =
+                    crate::view::reason_line(&pp.stderr, pp.error_message.as_deref())
+            {
+                row_col = row_col.push(row![
+                    Space::new().width(Length::Fixed(20.0)),
+                    text(reason)
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                ]);
+            }
+            // RFC-081 D3: the step's own sentence — a hint can exist
+            // with no `reason_line` to show at all (a stopped restore
+            // that the merge itself didn't fail at has no `stderr`),
+            // so this is shown whenever there is a hint, not
+            // conditioned on the reason above having found anything.
+            if let Some(hint) = &pp.recovery_hint {
+                row_col = row_col.push(row![
+                    Space::new().width(Length::Fixed(20.0)),
+                    text(hint.situation.as_str())
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                ]);
+                for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
+                    row_col =
+                        row_col.push(row![
+                            Space::new().width(Length::Fixed(20.0)),
+                            command_copy_row(
+                                state,
+                                tokens,
+                                cmd,
+                                crate::view::ids::smart_pull::copy_command(
+                                    &hint.project_id,
+                                    cmd_index,
+                                ),
+                            ),
+                        ]);
+                }
+            }
+
+            // Show the raw executed commands under "Show details" if
+            // failed. RFC-071 Amendment A3 D14: moved to `body` — this
+            // is diagnostic text a user opened "Show details" to read in
+            // order to understand the failure, not the incidental
+            // metadata (a timestamp, a count, a keyboard hint) D14
+            // reserves `body_small` for.
             if pp.outcome == ProjectOperationOutcome::Failed
                 && !pp.commands_executed.is_empty()
                 && state.show_op_details
@@ -681,13 +727,6 @@ fn pull_result_view<'a>(
                 for cmd in &pp.commands_executed {
                     row_col = row_col.push(
                         text(format!("  {}", cmd))
-                            .size(snora::design::style::text::body_size(tokens))
-                            .line_height(snora::design::style::text::body_line_height(tokens)),
-                    );
-                }
-                if !pp.stderr.is_empty() {
-                    row_col = row_col.push(
-                        text(format!("  {}", pp.stderr.lines().next().unwrap_or("")))
                             .size(snora::design::style::text::body_size(tokens))
                             .line_height(snora::design::style::text::body_line_height(tokens)),
                     );
@@ -1322,6 +1361,8 @@ mod tests {
                 skip_reason: None,
                 commands_executed: Vec::new(),
                 stderr: String::new(),
+                error_message: None,
+                recovery_hint: None,
             }
         }
 
@@ -1389,6 +1430,80 @@ mod tests {
                      D19 forbids a result word doubling as a status word"
                 );
             }
+        }
+    }
+
+    /// RFC-081 D3: a failed project's own reason and its step's
+    /// suggested command are shown always, never gated behind "Show
+    /// details" — `show_op_details` is left `false` on purpose, to
+    /// prove it.
+    #[test]
+    fn a_failed_project_s_step_is_always_shown_in_both_languages() {
+        use crate::state::sync::{ProjectOutcome, SyncResult};
+        use iced_test::core::Size;
+        use knotra_vcs::model::operation::{RecoveryHint, RecoverySituation};
+
+        fn failed_with_a_step_state(locale: knotra_ui::i18n::Locale) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.show_op_details = false;
+            let project_id = ProjectId::new();
+            state.sync.phase = crate::state::sync::SyncPhase::Done(SyncResult {
+                per_project: vec![ProjectOutcome {
+                    project_name: "billing-service".to_owned(),
+                    outcome: ProjectOperationOutcome::Failed,
+                    skip_reason: None,
+                    commands_executed: vec!["git merge --ff-only @{u}".to_owned()],
+                    stderr: "CONFLICT (content): Merge conflict in shared.txt\n".to_owned(),
+                    error_message: None,
+                    recovery_hint: Some(RecoveryHint {
+                        project_id,
+                        situation: "history has split".to_owned(),
+                        situation_kind: Some(RecoverySituation::HistorySplit),
+                        suggested_commands: vec!["git merge origin/main".to_owned()],
+                        see_also: None,
+                    }),
+                }],
+            });
+            state
+        }
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let state = failed_with_a_step_state(locale);
+            let size = Size::new(1100.0, 900.0);
+            let mut ui = crate::headless::simulator(pull_modal(&state), size);
+
+            assert!(
+                ui.find("CONFLICT (content): Merge conflict in shared.txt")
+                    .is_ok(),
+                "({locale:?}) the failed project's own reason must always be visible"
+            );
+            assert!(
+                ui.find("history has split").is_ok(),
+                "({locale:?}) the step's own sentence must always be visible"
+            );
+            assert!(
+                ui.find("git merge origin/main").is_ok(),
+                "({locale:?}) the step's own suggested command must always be visible"
+            );
+            assert!(
+                ui.find("git merge --ff-only @{u}").is_err(),
+                "({locale:?}) the raw executed-command list stays behind Show details"
+            );
+
+            // With details open, the step stays and the raw executed
+            // command also appears.
+            let mut open_state = failed_with_a_step_state(locale);
+            open_state.show_op_details = true;
+            let mut ui = crate::headless::simulator(pull_modal(&open_state), size);
+            assert!(
+                ui.find("history has split").is_ok(),
+                "({locale:?}) the step's own sentence must still be visible with details open"
+            );
+            assert!(
+                ui.find("  git merge --ff-only @{u}").is_ok(),
+                "({locale:?}) the raw executed command must show with details open"
+            );
         }
     }
 }

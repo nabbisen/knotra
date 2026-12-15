@@ -219,7 +219,7 @@ pub mod activity_strip {
 /// window, not one per window *and* per phase, since a window's own
 /// header close button is the same control throughout its own lifetime.
 pub mod smart_pull {
-    use super::Id;
+    use super::{Id, ProjectId};
 
     pub fn close() -> Id {
         Id::new("smart_pull.close")
@@ -247,6 +247,14 @@ pub mod smart_pull {
     }
     pub fn done_close() -> Id {
         Id::new("smart_pull.done_close")
+    }
+    /// RFC-081 D3: one id per recovery command shown under a failed
+    /// project's own row, always — `index` counts every command for
+    /// that one project, so a future second command cannot collide.
+    pub fn copy_command(project_id: &ProjectId, index: usize) -> Id {
+        Id::from(format!(
+            "smart_pull.result.{project_id}.copy_command.{index}"
+        ))
     }
 }
 

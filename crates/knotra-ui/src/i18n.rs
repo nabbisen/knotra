@@ -952,7 +952,6 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // Task 103.
     m.insert("history.removed_project", "Removed project");
     m.insert("history.commands_header", "Commands");
-    m.insert("history.recovery_header", "Recovery steps");
     m.insert("history.rollback_note", "Rolled back");
     // Task 144 §3: whole per-outcome sentences for `view_log_detail`'s own
     // body line, in place of `rollback_note` joined with the bare
@@ -1979,7 +1978,6 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     // Task 103.
     m.insert("history.removed_project", "削除済みのプロジェクト");
     m.insert("history.commands_header", "コマンド");
-    m.insert("history.recovery_header", "回復手順");
     m.insert("history.rollback_note", "ロールバック済み");
     m.insert("history.rollback_succeeded", "ロールバックは成功しました。");
     m.insert("history.rollback_failed", "ロールバックは失敗しました。");

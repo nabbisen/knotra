@@ -304,13 +304,26 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             let (title, body, badge) = if result.operation_result.success {
                 (
                     state.t("plain.switch.done_title"),
-                    state.t("plain.no_next_step"),
+                    state.t("plain.no_next_step").to_owned(),
                     (Tone::Success, status_symbol::all_set()),
                 )
             } else {
+                // RFC-081 D3/D5: Change work area gains the reason line
+                // — the actual reason, always shown, in place of the
+                // old generic "Show details for the exact reason" (P4:
+                // this window never showed Git's own reason at all).
+                // The generic text stays only as a fallback for the
+                // rare case neither `stderr` nor `error_message` has
+                // anything usable.
+                let reason = crate::view::reason_line(
+                    &result.operation_result.stderr,
+                    result.operation_result.error_message.as_deref(),
+                )
+                .map(str::to_owned)
+                .unwrap_or_else(|| state.t("plain.switch.failed_hint").to_owned());
                 (
                     state.t("plain.switch.failed_title"),
-                    state.t("plain.switch.failed_hint"),
+                    reason,
                     (Tone::Danger, status_symbol::alert()),
                 )
             };
@@ -334,30 +347,37 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             ]
             .spacing(8);
 
-            // RFC-071 Amendment A3 D14: moved to `body` — this diagnostic
-            // detail is read, under "Show details", to understand why the
-            // switch failed and how to recover; D14's `body_small` bucket
-            // is incidental metadata only (timestamps, VCS kind, branch,
-            // counts, keyboard hints), which this is not.
-            if !result.operation_result.success && state.show_op_details {
-                if let Some(hint) = &result.recovery_hint {
-                    detail_col = detail_col.push(
-                        text(hint.situation.as_str())
-                            .size(snora::design::style::text::body_size(tokens))
-                            .line_height(snora::design::style::text::body_line_height(tokens)),
-                    );
-                    for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
-                        detail_col = detail_col.push(command_copy_row(
-                            state,
-                            tokens,
-                            cmd,
-                            crate::view::ids::context_switch::copy_command(
-                                &result.project_id,
-                                cmd_index,
-                            ),
-                        ));
-                    }
+            // RFC-081 D3: the step's own sentence and its suggested
+            // commands are shown always, never gated behind "Show
+            // details" — only the raw executed-command list (RFC-071
+            // Amendment A3 D14's diagnostic `body` text) stays behind
+            // that toggle, as deeper detail the reason line above and
+            // the step below it already don't need. A hint can exist
+            // with no `reason_line` to show at all (a stopped restore
+            // the merge itself didn't fail at has no `stderr`), so the
+            // sentence is shown whenever there is a hint, not
+            // conditioned on the reason line having found anything.
+            if !result.operation_result.success
+                && let Some(hint) = &result.recovery_hint
+            {
+                detail_col = detail_col.push(
+                    text(hint.situation.as_str())
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                );
+                for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
+                    detail_col = detail_col.push(command_copy_row(
+                        state,
+                        tokens,
+                        cmd,
+                        crate::view::ids::context_switch::copy_command(
+                            &result.project_id,
+                            cmd_index,
+                        ),
+                    ));
                 }
+            }
+            if !result.operation_result.success && state.show_op_details {
                 for cmd in &result.operation_result.commands_executed {
                     detail_col = detail_col.push(
                         text(format!("  {}", cmd))
@@ -436,7 +456,10 @@ mod tests {
     fn switch_failed_state(locale: knotra_ui::i18n::Locale) -> AppState {
         let mut state = AppState::new(AppConfig::default());
         state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-        state.show_op_details = true;
+        // RFC-081 D3: the step's own command is always shown now, never
+        // gated behind Show details — left false here on purpose to
+        // prove that.
+        state.show_op_details = false;
         let project_id = ProjectId::new();
         state.context_ops.phase = ContextPhase::Done(ContextSwitchResult {
             project_id: project_id.clone(),
@@ -448,7 +471,7 @@ mod tests {
                 outcome: ProjectOperationOutcome::Failed,
                 success: false,
                 skip_reason: None,
-                commands_executed: vec![],
+                commands_executed: vec!["git switch --force feature/foo".to_owned()],
                 stdout: String::new(),
                 stderr: "fatal: could not switch\n".to_owned(),
                 exit_code: Some(1),
@@ -494,6 +517,51 @@ mod tests {
                 ),
                 other => panic!("({locale:?}) expected Message::CopyCommand, got {other:?}"),
             }
+        }
+    }
+
+    /// RFC-081 D3/D5: Change work area gains the reason line — the
+    /// actual reason (here, `stderr`'s own first line) is shown always,
+    /// not the old generic "Show details for the exact reason" filler,
+    /// and not gated behind Show details at all (`switch_failed_state`
+    /// leaves it `false`).
+    #[test]
+    fn switch_failed_shows_the_real_reason_always_in_both_languages() {
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let state = switch_failed_state(locale);
+            let size = Size::new(900.0, 700.0);
+            let mut ui = crate::headless::simulator(switch_modal(&state), size);
+
+            assert!(
+                ui.find("fatal: could not switch").is_ok(),
+                "({locale:?}) the real reason must be shown with Show details left closed"
+            );
+            assert!(
+                ui.find("switch failed").is_ok(),
+                "({locale:?}) the step's own sentence must always be visible"
+            );
+            assert!(
+                ui.find(state.t("plain.switch.failed_hint")).is_err(),
+                "({locale:?}) the old generic filler must not appear when a real reason exists"
+            );
+            assert!(
+                ui.find("git switch --force feature/foo").is_err(),
+                "({locale:?}) the raw executed command stays behind Show details"
+            );
+
+            // With details open, the step stays and the raw executed
+            // command also appears.
+            let mut open_state = switch_failed_state(locale);
+            open_state.show_op_details = true;
+            let mut ui = crate::headless::simulator(switch_modal(&open_state), size);
+            assert!(
+                ui.find("switch failed").is_ok(),
+                "({locale:?}) the step's own sentence must still be visible with details open"
+            );
+            assert!(
+                ui.find("  git switch --force feature/foo").is_ok(),
+                "({locale:?}) the raw executed command must show with details open"
+            );
         }
     }
 }
