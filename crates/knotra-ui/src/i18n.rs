@@ -447,10 +447,20 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "A name can't end with \".lock\".",
     );
     // Task 143 §4: the disabled "Run the ready check" button's own reason
-    // while the name is empty or invalid — never a repeat of
-    // `name_invalid`'s own field-level text, which already names what is
-    // wrong with a non-empty name.
+    // while the name is empty — never a repeat of `name_invalid`'s own
+    // field-level text, which already names what is wrong with a
+    // non-empty name.
     m.insert("plain.release.name_required", "Enter a release name.");
+    // RFC-081 Amendment A3 §3/A4 (Review 386 F3): the same button's own
+    // reason once a name has been entered but breaks a rule — distinct
+    // from `name_required` above, which is never shown while the field
+    // holds text. The field's own error (through `NameProblem::
+    // message_key`) already names which rule broke; this is the
+    // button's own, shorter prompt to act on it.
+    m.insert(
+        "plain.release.name_fix",
+        "Fix the release name you entered.",
+    );
     m.insert("plain.release.note_label", "Note for later (optional)");
     m.insert("plain.release.note_hint", "");
     m.insert("plain.release.check_readiness", "Run the ready check");
@@ -1557,6 +1567,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "plain.release.name_required",
         "リリース名を入力してください。",
+    );
+    m.insert(
+        "plain.release.name_fix",
+        "入力したリリース名を修正してください。",
     );
     m.insert("plain.release.note_label", "後のためのメモ（任意）");
     m.insert("plain.release.note_hint", "");

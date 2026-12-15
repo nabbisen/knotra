@@ -129,12 +129,23 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
             let is_busy = state.operation_interlock.is_busy();
             let name_valid = freezer.freeze_name_is_valid();
 
+            // RFC-081 Amendment A3 §3/A4 (Review 386 F3): an empty name
+            // and a broken one get their own, different reasons — an
+            // empty field says to enter a name (`name_required`,
+            // unchanged); a name that was typed but breaks a rule says
+            // to fix it (`name_fix`), rather than repeating the same
+            // "enter a release name" text over a name that is already
+            // there. Mirrors the field's own "no error until typed"
+            // gate above (`name_error`), which already treats
+            // `freeze_name.is_empty()` as its own, separate case.
             let validate_reason: Option<&str> = if is_validating {
                 Some(state.t("plain.release.checking"))
             } else if is_busy {
                 Some(state.t("plain.activity.busy"))
-            } else if !name_valid {
+            } else if freezer.freeze_name.is_empty() {
                 Some(state.t("plain.release.name_required"))
+            } else if !name_valid {
+                Some(state.t("plain.release.name_fix"))
             } else {
                 None
             };
@@ -487,8 +498,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                                             &pr.project_id,
                                             cmd_index,
                                         ),
-                                    ))
-                                    .width(Length::FillPortion(2)),
+                                    ),
                                 ]
                                 .spacing(ICON_COLUMN_SPACING),
                             );
@@ -922,6 +932,59 @@ mod tests {
                 assert!(
                     ui.find(ui_text.as_str()).is_ok(),
                     "({locale:?}) name {name:?} must show {key:?}'s own sentence"
+                );
+            }
+        }
+    }
+
+    /// RFC-081 Amendment A3 §3/A4 (Review 386 F3): the disabled "Run the
+    /// ready check" button's own reason distinguishes an empty name from
+    /// one that was typed but breaks a rule — `name_required` only while
+    /// the field holds nothing, `name_fix` once it holds a broken name.
+    #[test]
+    fn ready_check_reason_is_name_fix_for_a_broken_name_and_name_required_only_while_empty_in_both_languages()
+     {
+        use iced_test::core::Size;
+
+        let size = Size::new(1100.0, 900.0);
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            let name_required = state.t("plain.release.name_required").to_owned();
+            let name_fix = state.t("plain.release.name_fix").to_owned();
+            let name_double_dot = state.t("plain.release.name_double_dot").to_owned();
+
+            // Empty name: name_required, never name_fix.
+            state.freezer.freeze_name = String::new();
+            {
+                let mut ui = crate::headless::simulator(tag_modal(&state), size);
+                assert!(
+                    ui.find(name_required.as_str()).is_ok(),
+                    "({locale:?}) an empty name must show name_required as the button's reason"
+                );
+                assert!(
+                    ui.find(name_fix.as_str()).is_err(),
+                    "({locale:?}) an empty name must never show name_fix"
+                );
+            }
+
+            // A name typed but broken (two dots in a row): the field
+            // shows name_double_dot, the button's reason is name_fix —
+            // never name_required, since the field now holds text.
+            state.freezer.freeze_name = "v1..2".to_owned();
+            {
+                let mut ui = crate::headless::simulator(tag_modal(&state), size);
+                assert!(
+                    ui.find(name_double_dot.as_str()).is_ok(),
+                    "({locale:?}) \"v1..2\" must show the field's own name_double_dot sentence"
+                );
+                assert!(
+                    ui.find(name_fix.as_str()).is_ok(),
+                    "({locale:?}) \"v1..2\" must show name_fix as the button's reason"
+                );
+                assert!(
+                    ui.find(name_required.as_str()).is_err(),
+                    "({locale:?}) name_required must never show once the field holds text"
                 );
             }
         }
