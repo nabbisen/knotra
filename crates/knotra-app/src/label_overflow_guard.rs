@@ -2454,4 +2454,81 @@ mod tests {
             }
         }
     }
+
+    /// RFC-081 Amendment A3 §2 (Review 386 F2): extends the guard above —
+    /// Save release point's own step is laid out at the row's full width,
+    /// not confined to the result column (previously `FillPortion(2)` of
+    /// a `name`/`result` 2+2 split, capping the step's own container at
+    /// roughly half the row). `release_point_not_removed` is the longest
+    /// step sentence reachable in this window specifically (not the
+    /// longest overall — `work_not_restored`, used above, cannot actually
+    /// occur here; it is Get latest's own situation).
+    ///
+    /// Measured directly before writing this assertion: at 533x400
+    /// logical (800x600 at 150%), Japanese, this sentence's own rendered
+    /// width is 480.0 — essentially the full available row width (533.33
+    /// minus the icon column and the modal's own padding) — against a
+    /// `name`/`result` column width of 235.67 at the very same render.
+    /// The threshold below (400.0) sits well above what a 2+2
+    /// `FillPortion` confinement could ever produce (at most roughly
+    /// half of 480, i.e. ~250) and well under the measured 480, so this
+    /// assertion fails under the pre-fix layout and passes under the
+    /// fixed one with real headroom on both sides.
+    #[test]
+    #[cfg_attr(
+        not(target_os = "linux"),
+        ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
+                  Linux CI runner -- the widths this test measures would be some other \
+                  font's elsewhere"
+    )]
+    fn release_point_not_removed_step_spans_the_row_s_full_width_at_533x400_japanese() {
+        use knotra_vcs::FreezeOutcome;
+        use knotra_vcs::ProjectId;
+        use knotra_vcs::model::operation::{
+            FreezeProjectResult, FreezeResult, RecoveryHint, RecoverySituation,
+        };
+
+        let project_id = ProjectId::new();
+        let mut state = AppState::new(AppConfig::default());
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
+        let sentence = state
+            .t("plain.recovery.release_point_not_removed")
+            .to_owned();
+        state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
+            freeze_name: "v1.0.0".to_owned(),
+            project_results: vec![FreezeProjectResult {
+                project_id: project_id.clone(),
+                project_name: "billing-service".to_owned(),
+                success: false,
+                commands_executed: vec![],
+                stdout: String::new(),
+                stderr: String::new(),
+                rollback_attempted: false,
+                rollback_succeeded: None,
+                recovery_hint: Some(RecoveryHint {
+                    project_id,
+                    situation: "SENTINEL-situation-never-drawn".to_owned(),
+                    situation_kind: Some(RecoverySituation::ReleasePointNotRemoved),
+                    suggested_commands: vec![],
+                    see_also: None,
+                }),
+                error_message: None,
+            }],
+            outcome: FreezeOutcome::RollbackFailed,
+        });
+
+        let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+        let mut ui = crate::headless::simulator(crate::view::overlays::tag_modal(&state), logical);
+        let step_width = ui
+            .find(sentence.as_str())
+            .unwrap_or_else(|e| panic!("step sentence not found at 533x400: {e}"))
+            .bounds()
+            .width;
+        assert!(
+            step_width > 400.0,
+            "the step must span close to the row's full width at 533x400, got {step_width} -- \
+             a result-column-confined layout (2+2 FillPortion) could not exceed roughly half \
+             of that"
+        );
+    }
 }

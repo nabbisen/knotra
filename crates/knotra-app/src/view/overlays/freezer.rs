@@ -457,22 +457,29 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     // is a hint with a `situation_kind` (`None` only for
                     // a pre-0.38.0 History entry, S6), never conditioned
                     // on `reason_line` having found anything.
+                    // RFC-081 Amendment A3 §2 (Review 386 F2): the step's
+                    // sentence and its commands take the row's full width
+                    // below the name, as Get latest's own result row does
+                    // (`view/overlays/smart_pull.rs`) — not confined to
+                    // the result column, as a plain `continuation_line`
+                    // (indented under the name *and* the result column)
+                    // would draw them.
                     if let Some(hint) = &pr.recovery_hint
                         && let Some(kind) = hint.situation_kind
                     {
-                        row_col = row_col.push(continuation_line(
-                            tokens,
-                            crate::view::situation_sentence(state, kind, None),
-                            2,
-                        ));
+                        row_col = row_col.push(row![
+                            Space::new().width(ICON_COLUMN_WIDTH),
+                            text(crate::view::situation_sentence(state, kind, None))
+                                .size(snora::design::style::text::body_size(tokens))
+                                .line_height(snora::design::style::text::body_line_height(tokens)),
+                        ]);
                     }
                     if let Some(hint) = &pr.recovery_hint {
                         for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
                             row_col = row_col.push(
                                 row![
                                     Space::new().width(ICON_COLUMN_WIDTH),
-                                    Space::new().width(Length::FillPortion(2)),
-                                    container(command_copy_row(
+                                    command_copy_row(
                                         state,
                                         tokens,
                                         cmd,
