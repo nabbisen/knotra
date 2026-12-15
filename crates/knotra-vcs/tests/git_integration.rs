@@ -2546,3 +2546,240 @@ async fn jj_unreadable_working_tree_becomes_a_read_error_not_a_clean_status() {
         "HEAD itself resolved fine; only worktree_status() failed"
     );
 }
+
+// ---------------------------------------------------------------------------
+// RFC-081 D1 detection / D9 S1 — safe stash handling in `smart_pull`.
+// ---------------------------------------------------------------------------
+
+/// A bare remote plus a clone with an upstream set, so `fetch` +
+/// `merge --ff-only @{u}` have something real to do. Returns the clone's
+/// directory and the bare remote's directory.
+fn clone_with_upstream() -> (tempfile::TempDir, tempfile::TempDir) {
+    let remote_dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    git(&["init", "--bare", "-b", "main"], remote_dir.path());
+    git_command(
+        &["clone", remote_dir.path().to_str().unwrap(), "."],
+        dir.path(),
+    )
+    .status()
+    .unwrap();
+    git(&["config", "user.email", "test@test.local"], dir.path());
+    git(&["config", "user.name", "Test"], dir.path());
+    git(&["config", "core.autocrlf", "false"], dir.path());
+    fs::write(dir.path().join("shared.txt"), "base\n").unwrap();
+    git(&["add", "shared.txt"], dir.path());
+    git(&["commit", "-m", "initial"], dir.path());
+    git(&["push", "-u", "origin", "main"], dir.path());
+    (dir, remote_dir)
+}
+
+fn stash_list(dir: &Path) -> Vec<String> {
+    let out = git_command(&["stash", "list", "--format=%H"], dir)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "git stash list failed");
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(|l| l.trim().to_owned())
+        .collect()
+}
+
+/// RFC-081 D9 S1: a stopped restore — the latest changed the same place
+/// the user's stashed work also changed, so `stash pop` ends in conflict.
+/// Probed directly with Git 2.56.1 before writing this test: `merge`
+/// succeeds, `stash pop` exits 1 with `UU shared.txt`, and `stash list`
+/// still shows one entry. This proves D1's detection fix end to end: the
+/// stash entry is never dropped, and the real `read_conflict_cli`/
+/// `ConflictStatus` this RFC changes reports `has_conflict: true` even
+/// though no Git operation (`MERGE_HEAD` etc.) is in progress — only a
+/// `git stash pop` was, and it already finished (unsuccessfully).
+#[tokio::test]
+async fn a_stopped_restore_keeps_the_stash_and_is_detected_as_needing_a_choice() {
+    let (dir, remote_dir) = clone_with_upstream();
+
+    // A second clone plays "someone else pushed a change to the same
+    // place" — pushed to the shared bare remote before this project's own
+    // Get latest runs.
+    let other_dir = tempfile::tempdir().unwrap();
+    git_command(
+        &["clone", remote_dir.path().to_str().unwrap(), "."],
+        other_dir.path(),
+    )
+    .status()
+    .unwrap();
+    git(
+        &["config", "user.email", "test@test.local"],
+        other_dir.path(),
+    );
+    git(&["config", "user.name", "Test"], other_dir.path());
+    fs::write(other_dir.path().join("shared.txt"), "remote change\n").unwrap();
+    git(&["add", "shared.txt"], other_dir.path());
+    git(&["commit", "-m", "remote change"], other_dir.path());
+    git(&["push", "origin", "main"], other_dir.path());
+
+    // Back in the project under test: an uncommitted change to the same
+    // line, never committed — this is what `stash_dirty` must save.
+    fs::write(dir.path().join("shared.txt"), "local change\n").unwrap();
+
+    let project = make_project(dir.path());
+    let (result, hint) = VcsAdapter::smart_pull(&project, true).await;
+
+    assert!(
+        hint.is_some(),
+        "a stopped restore must carry a recovery hint, got none; result: {result:?}"
+    );
+
+    // The stash entry must still exist — knotra never drops it when the
+    // restore stops.
+    let after = stash_list(dir.path());
+    assert_eq!(
+        after.len(),
+        1,
+        "the stash entry must be kept when the restore stops, got: {after:?}"
+    );
+
+    // Git's own conflict markers are in the file, as the plan promised to
+    // avoid silently losing ("UU" — unmerged, both modified).
+    let out = git_command(&["diff", "--diff-filter=U", "--name-only"], dir.path())
+        .output()
+        .unwrap();
+    let unmerged = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        unmerged.lines().any(|l| l == "shared.txt"),
+        "shared.txt must be left unmerged, got: {unmerged:?}"
+    );
+
+    // RFC-081 D1 detection rule: with no Git operation in progress at all
+    // (no `MERGE_HEAD`, no rebase — only a finished, failed `stash pop`),
+    // the project must still read as needing a choice.
+    assert!(
+        VcsAdapter::operations_in_progress(&project)
+            .await
+            .is_empty(),
+        "a stopped `stash pop` leaves no Git operation in progress"
+    );
+    let status = VcsAdapter::read_project_status(&project).await;
+    assert!(
+        status.conflict.has_conflict,
+        "a project with an unmerged file must read as needing a choice even with no \
+         operation in progress (RFC-081 D1), got: {:?}",
+        status.conflict
+    );
+    assert_eq!(status.conflict.conflict_count, Some(1));
+    assert!(!status.conflict.detection_unavailable);
+
+    // Mark the file resolved and confirm the project leaves "needs a
+    // choice" — the same existing Resolve mechanics RFC-077 already
+    // proved, now reachable through a cause RFC-077 itself could not
+    // reach (no operation marker).
+    fs::write(dir.path().join("shared.txt"), "resolved\n").unwrap();
+    let mark = VcsAdapter::mark_resolved(&project, "shared.txt").await;
+    assert!(
+        mark.success,
+        "mark_resolved failed: {:?}",
+        mark.error_message
+    );
+    let after_resolve = VcsAdapter::read_project_status(&project).await;
+    assert_eq!(
+        after_resolve.conflict.conflict_count,
+        Some(0),
+        "after Mark done on the only unmerged file, the count must be exactly zero"
+    );
+}
+
+/// RFC-081 D9 S1: Git's own `git stash push` prints "No local changes to
+/// save" and exits 0 when there is nothing it considers worth stashing —
+/// reachable even though `is_dirty()` (gix) reports the project dirty,
+/// because a submodule whose own working tree holds an untracked file
+/// makes the superproject "dirty" by gix's content-level comparison
+/// (confirmed directly: `git status --porcelain` on such a project prints
+/// `M <submodule>`, yet `git stash push` still finds nothing to save,
+/// since the submodule's recorded commit itself never moved and plain
+/// `git stash push` does not recurse into a submodule's own working
+/// tree). This is the handoff's "a case knotra does reach" — not the
+/// untracked-file case `is_dirty()` already excludes, and not a timing
+/// race, but a real, deterministic place the two checks disagree. Before
+/// this fix, that mismatch would have popped whichever entry was already
+/// on top — here, an older stash entry the *user* made by hand, applying
+/// it and removing it from the list even though knotra had no part in it.
+#[tokio::test]
+async fn no_new_stash_entry_stops_before_the_merge_and_leaves_an_older_entry_untouched() {
+    let sub_remote = tempfile::tempdir().unwrap();
+    git(&["init", "-b", "main"], sub_remote.path());
+    git(
+        &["config", "user.email", "test@test.local"],
+        sub_remote.path(),
+    );
+    git(&["config", "user.name", "Test"], sub_remote.path());
+    fs::write(sub_remote.path().join("f.txt"), "hi\n").unwrap();
+    git(&["add", "f.txt"], sub_remote.path());
+    git(&["commit", "-m", "initial"], sub_remote.path());
+
+    let (dir, _remote_dir) = clone_with_upstream();
+    let add_submodule = git_command(
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            sub_remote.path().to_str().unwrap(),
+            "sub",
+        ],
+        dir.path(),
+    )
+    .status()
+    .unwrap();
+    assert!(add_submodule.success(), "git submodule add failed");
+    git(&["commit", "-m", "add submodule"], dir.path());
+
+    // The user's own, older stash entry — made entirely outside this run.
+    // It must still be there, unmoved, afterward.
+    fs::write(dir.path().join("shared.txt"), "user's own unrelated edit\n").unwrap();
+    let user_stash = git_command(&["stash", "push", "-m", "users-own-entry"], dir.path())
+        .status()
+        .unwrap();
+    assert!(user_stash.success(), "the user's own stash push failed");
+    let user_entry_id = stash_list(dir.path());
+    assert_eq!(user_entry_id.len(), 1, "expected the user's own entry only");
+
+    // Untracked content *inside* the submodule's own working tree — gix's
+    // `is_dirty()` reads this as a modified gitlink; plain `git stash
+    // push` at the superproject level does not.
+    fs::write(dir.path().join("sub/untracked-inside.txt"), "x\n").unwrap();
+    let status_before = git_command(&["status", "--porcelain"], dir.path())
+        .output()
+        .unwrap();
+    assert!(
+        String::from_utf8_lossy(&status_before.stdout).contains(" M sub"),
+        "expected the submodule gitlink to show modified, got: {:?}",
+        String::from_utf8_lossy(&status_before.stdout)
+    );
+
+    let head_before = head_sha(dir.path());
+    let project = make_project(dir.path());
+    let (result, hint) = VcsAdapter::smart_pull(&project, true).await;
+
+    assert!(
+        !result.success,
+        "get latest must stop, not merge, when stash push saves nothing"
+    );
+    assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
+    assert!(hint.is_some(), "a stopped get latest must carry a step");
+
+    // The merge must never have run — HEAD is unchanged (fetch alone only
+    // moves the remote-tracking ref, never local HEAD).
+    let head_after = head_sha(dir.path());
+    assert_eq!(
+        head_after, head_before,
+        "fetch may update the tracking ref, but merge must not have run"
+    );
+
+    // The user's own, unrelated stash entry must be exactly as it was —
+    // same single entry, same commit id — never touched by this run.
+    let after = stash_list(dir.path());
+    assert_eq!(
+        after, user_entry_id,
+        "knotra must never touch a stash entry it did not just create"
+    );
+}

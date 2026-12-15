@@ -90,9 +90,11 @@ impl WorkingTreeStatus {
 pub struct ConflictStatus {
     /// True when a Git operation (merge, cherry-pick, revert, rebase or
     /// `am`) is in progress — regardless of whether any file still needs a
-    /// choice (RFC-077 D1). This is "needs a choice" **or** "ready to
-    /// finish", not "needs a choice" alone; [`Self::conflict_count`] tells
-    /// the two apart.
+    /// choice (RFC-077 D1) — **or** when no operation is in progress but at
+    /// least one file is unmerged (RFC-081 D1: a stopped `git stash pop`
+    /// leaves files this way with no operation marker). This is "needs a
+    /// choice" **or** "ready to finish", not "needs a choice" alone;
+    /// [`Self::conflict_count`] tells the two apart.
     pub has_conflict: bool,
     /// For Git (RFC-077 D1): `Some(n)`, the exact count from the same `git
     /// diff --diff-filter=U` the Resolve sheet lists — `Some(0)` with
@@ -102,8 +104,10 @@ pub struct ConflictStatus {
     /// [`Self::has_conflict`] could be.
     pub conflict_count: Option<u32>,
     /// True when the conflict-detection mechanism was unavailable
-    /// (e.g. the `jj` binary is absent for a jj repository).
-    /// The UI should show "Unknown" rather than "No conflict."
+    /// (e.g. the `jj` binary is absent for a jj repository, or — RFC-081
+    /// D9 S2 — Git's unmerged-file count could not be read while no
+    /// operation was in progress, so [`Self::has_conflict`] cannot be
+    /// decided). The UI should show "Unknown" rather than "No conflict."
     #[serde(default)]
     pub detection_unavailable: bool,
 }

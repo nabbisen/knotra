@@ -498,7 +498,7 @@ fn read_conflict_cli(path: &str) -> ConflictStatus {
             };
         }
     };
-    let has_conflict = !detect_operations(&git_dir).is_empty();
+    let operation_in_progress = !detect_operations(&git_dir).is_empty();
     // RFC-077 D1: the same `git diff --diff-filter=U` the Resolve sheet
     // lists (`list_conflicted_files`), so the dashboard row and the
     // sheet's own list can never disagree about which files still need a
@@ -506,10 +506,32 @@ fn read_conflict_cli(path: &str) -> ConflictStatus {
     // an operation is in progress, but no file is unmerged.
     let conflict_count = git_stdout(&["diff", "--diff-filter=U", "--name-only"], path)
         .map(|out| out.lines().filter(|l| !l.trim().is_empty()).count() as u32);
+
+    // RFC-081 D1 detection rule: a project needs a choice when an
+    // operation is in progress, **or** when any file is unmerged even with
+    // no operation in progress (a stopped `git stash pop` leaves files this
+    // way, with no `MERGE_HEAD`/rebase/etc. marker at all — P2). "Ready to
+    // finish" is unchanged: it still needs `operation_in_progress`, which
+    // alone already makes `has_conflict` true regardless of the count.
+    //
+    // RFC-081 D9 S2: when no operation is in progress, `has_conflict`
+    // depends on `conflict_count` actually being read. If the read itself
+    // fails, that is `detection_unavailable`, never a silent "no files" —
+    // the old code never reached this branch, since `has_conflict` used to
+    // come from `operation_in_progress` alone.
+    let (has_conflict, detection_unavailable) = if operation_in_progress {
+        (true, false)
+    } else {
+        match conflict_count {
+            Some(n) => (n > 0, false),
+            None => (false, true),
+        }
+    };
+
     ConflictStatus {
         has_conflict,
         conflict_count,
-        detection_unavailable: false,
+        detection_unavailable,
     }
 }
 
@@ -1039,35 +1061,129 @@ pub async fn smart_pull(
         );
     }
 
-    let stash_applied = if is_dirty && stash_dirty {
-        let r = run_git(project, &["stash", "push", "-m", "knotra-smart-pull"]).await;
-        if !r.success {
-            return (r, None);
+    // RFC-081 D9 S1: knotra restores only the work it saved, in this run.
+    // `refs/stash` is read before and after `git stash push`, so the entry
+    // `git stash push` just created — if any — is known by its own commit
+    // id, never by "whatever is on top of the stack now" (which could be a
+    // user's own older entry: Git itself does not refuse to push "no local
+    // changes to save" and still leave an older entry on top).
+    let stash_commit_id = if is_dirty && stash_dirty {
+        let before = stash_top_commit_id(&project.path);
+        let push_res = run_git(project, &["stash", "push", "-m", "knotra-smart-pull"]).await;
+        if !push_res.success {
+            return (push_res, None);
         }
-        true
+        let after = stash_top_commit_id(&project.path);
+        if before == after {
+            // "No local changes to save" (Git still exits 0): nothing was
+            // saved, so getting the latest must not run at all — there is
+            // nothing of the user's for a later restore to protect, and
+            // continuing would make the row look like Get latest reached
+            // the merge when it never did.
+            return (
+                ProjectOperationResult {
+                    project_id: project.id.clone(),
+                    project_name: Some(project.name.clone()),
+                    outcome: ProjectOperationOutcome::Failed,
+                    success: false,
+                    skip_reason: None,
+                    commands_executed: push_res.commands_executed,
+                    stdout: push_res.stdout,
+                    stderr: push_res.stderr,
+                    exit_code: push_res.exit_code,
+                    error_message: Some(
+                        "stash push reported no local changes to save, so get latest was not run"
+                            .to_owned(),
+                    ),
+                },
+                Some(RecoveryHint {
+                    project_id: project.id.clone(),
+                    situation: "could not get the latest for this project".to_owned(),
+                    suggested_commands: vec![],
+                    see_also: None,
+                }),
+            );
+        }
+        // `push_res.success` with a changed `refs/stash` means Git created
+        // a new entry; it is always on top (`stash@{0}`) right after the
+        // push, so this is never `None`.
+        after
     } else {
-        false
+        None
     };
 
     let merge = run_git(project, &["merge", "--ff-only", "@{u}"]).await;
 
-    if stash_applied {
-        let pop = run_git(project, &["stash", "pop"]).await;
-        if !pop.success {
-            let hint = RecoveryHint {
-                project_id: project.id.clone(),
-                situation: "stash pop failed — changes remain in stash".to_owned(),
-                suggested_commands: vec![super::command_line::git_command_line(
-                    &project.path,
-                    &["stash", "pop"],
-                )],
-                see_also: Some("https://git-scm.com/docs/git-stash".to_owned()),
-            };
-            return (merge, Some(hint));
+    if let Some(commit_id) = stash_commit_id {
+        let list = git_stdout(&["stash", "list", "--format=%H"], &project.path);
+        match list
+            .as_deref()
+            .and_then(|out| stash_slot_for(out, &commit_id))
+        {
+            Some(slot) => {
+                // RFC-081 D9 S1: pop exactly the entry knotra just saved,
+                // never bare `stash pop` (which would act on whatever is
+                // on top *now* — possibly moved if another entry was
+                // pushed meanwhile).
+                let pop = run_git(project, &["stash", "pop", &slot]).await;
+                if !pop.success {
+                    // RFC-081 D1: the latest changed the same places, so
+                    // restoring stopped — Git leaves the stash entry and
+                    // the conflict markers exactly as it always has. knotra
+                    // never drops, applies or pops anything else here.
+                    let hint = RecoveryHint {
+                        project_id: project.id.clone(),
+                        situation:
+                            "your saved work could not be restored after getting the latest, \
+                             because the latest changed the same places"
+                                .to_owned(),
+                        suggested_commands: vec![],
+                        see_also: Some("https://git-scm.com/docs/git-stash".to_owned()),
+                    };
+                    return (merge, Some(hint));
+                }
+            }
+            None => {
+                // RFC-081 D9 S1: the entry knotra saved is no longer where
+                // it was saved — knotra restores nothing (never touches a
+                // different entry) and reports `work_not_found`.
+                let hint = RecoveryHint {
+                    project_id: project.id.clone(),
+                    situation:
+                        "got the latest, but knotra did not restore your saved work, because it \
+                         is no longer where knotra saved it in Git's stash"
+                            .to_owned(),
+                    suggested_commands: vec![],
+                    see_also: Some("https://git-scm.com/docs/git-stash".to_owned()),
+                };
+                return (merge, Some(hint));
+            }
         }
     }
 
     (merge, None)
+}
+
+/// `git rev-parse -q --verify refs/stash` — the stash stack's own top
+/// commit id, or `None` when the stack is empty. `-q --verify` makes
+/// "absent" a plain, silent non-zero exit (no `fatal:` text to parse),
+/// which `git_stdout` already turns into `None` — the same value it would
+/// give for a real read failure, but there is no other failure mode here
+/// once the working tree itself is known to be readable (RFC-081 D9 S1).
+fn stash_top_commit_id(path: &str) -> Option<String> {
+    git_stdout(&["rev-parse", "-q", "--verify", "refs/stash"], path)
+}
+
+/// Finds `commit_id` in `git stash list --format=%H`'s output (newest
+/// first, `stash@{0}` on the first line) and returns its `stash@{n}`
+/// reference — by position, not by assuming it is still `stash@{0}`,
+/// since another entry may have been pushed since (RFC-081 D9 S1: "a
+/// moved entry... is found by id").
+fn stash_slot_for(list_output: &str, commit_id: &str) -> Option<String> {
+    list_output
+        .lines()
+        .position(|line| line.trim() == commit_id)
+        .map(|idx| format!("stash@{{{idx}}}"))
 }
 
 pub async fn switch_context(
@@ -1128,15 +1244,18 @@ pub async fn switch_context(
     let untracked = wt_status.untracked.len();
 
     if uncommitted > 0 {
+        // RFC-081 D5/Decision 4: no command here. A `git stash push`
+        // suggestion would hide the user's work in a stash without saying
+        // how to get it back, and the plan's own reason (commit or clear
+        // first) offers no such command — and D9 S1's own guard requires
+        // that knotra never even *suggest* a stash subcommand beyond the
+        // three `smart_pull` uses it actually runs and accounts for.
         let hint = RecoveryHint {
             project_id: project.id.clone(),
             situation: format!(
                 "working tree is dirty ({uncommitted} uncommitted, {untracked} untracked)"
             ),
-            suggested_commands: vec![super::command_line::git_command_line(
-                &project.path,
-                &["stash", "push", "-m", "before-switch"],
-            )],
+            suggested_commands: vec![],
             see_also: None,
         };
         return (
@@ -1419,5 +1538,43 @@ mod tests {
             !status.has_conflict,
             "an unavailable detection must not also claim a conflict"
         );
+    }
+
+    // -----------------------------------------------------------------
+    // RFC-081 D9 S1: `stash_slot_for` — the stash-entry lookup `smart_pull`
+    // uses at restore time, by commit id rather than by always assuming
+    // `stash@{0}`.
+    // -----------------------------------------------------------------
+
+    /// The common case: knotra's entry is still on top, `stash@{0}`.
+    #[test]
+    fn stash_slot_for_finds_the_entry_on_top() {
+        let list = "aaa111\nbbb222\nccc333\n";
+        assert_eq!(stash_slot_for(list, "aaa111"), Some("stash@{0}".to_owned()));
+    }
+
+    /// RFC-081 D9 S1's "a moved entry... is found by id": another entry
+    /// was pushed after knotra's own, so knotra's entry is no longer on
+    /// top — it must still be found, by position, not assumed to be
+    /// `stash@{0}`.
+    #[test]
+    fn stash_slot_for_finds_a_moved_entry_by_position() {
+        let list = "zzz999\naaa111\nbbb222\n";
+        assert_eq!(stash_slot_for(list, "aaa111"), Some("stash@{1}".to_owned()));
+    }
+
+    /// RFC-081 D9 S1's "a dropped one gives `work_not_found`": knotra's
+    /// entry is no longer in the list at all (someone else popped or
+    /// dropped it) — the lookup must report "not found", never guess at a
+    /// different entry.
+    #[test]
+    fn stash_slot_for_reports_none_when_the_entry_is_gone() {
+        let list = "zzz999\nbbb222\n";
+        assert_eq!(stash_slot_for(list, "aaa111"), None);
+    }
+
+    #[test]
+    fn stash_slot_for_handles_an_empty_stash() {
+        assert_eq!(stash_slot_for("", "aaa111"), None);
     }
 }

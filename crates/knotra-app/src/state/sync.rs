@@ -195,9 +195,16 @@ impl SyncCenterState {
                 let status = statuses.iter().find(|s| s.project_id == p.id);
                 let is_dirty = status.map(|s| s.working_tree.is_dirty()).unwrap_or(false);
                 let has_conflict = status.map(|s| s.conflict.has_conflict).unwrap_or(false);
+                let detection_unavailable = status
+                    .map(|s| s.conflict.detection_unavailable)
+                    .unwrap_or(false);
                 let has_upstream = status.and_then(|s| s.remote.upstream.as_ref()).is_some();
 
-                // Default disposition.
+                // RFC-081 D9 S2: a choice and an unknown state come before
+                // any override — an override must never reach a project
+                // that needs a choice, or whose state is unknown, so it is
+                // checked here, after those two, not before them as it was
+                // before this RFC.
                 let (disposition, skip_reason) = if !selected {
                     (
                         SmartPullDisposition::Excluded,
@@ -208,6 +215,19 @@ impl SyncCenterState {
                         SmartPullDisposition::Excluded,
                         Some(SmartPullSkipReason::MissingStatus),
                     )
+                } else if detection_unavailable {
+                    // Same skip reason/text as "no status" — the project's
+                    // conflict state could not be read, which is no safer
+                    // a basis for an override than no status at all.
+                    (
+                        SmartPullDisposition::Excluded,
+                        Some(SmartPullSkipReason::MissingStatus),
+                    )
+                } else if has_conflict {
+                    (
+                        SmartPullDisposition::Excluded,
+                        Some(SmartPullSkipReason::Conflict),
+                    )
                 } else if let Some(d) = self.disposition_overrides.get(&p.id) {
                     (d.clone(), None)
                 } else if status.is_some_and(would_pull) {
@@ -216,11 +236,6 @@ impl SyncCenterState {
                     // below so a row's own button (which only ever asks
                     // this one question) can never disagree with the plan.
                     (SmartPullDisposition::Pull, None)
-                } else if has_conflict {
-                    (
-                        SmartPullDisposition::Excluded,
-                        Some(SmartPullSkipReason::Conflict),
-                    )
                 } else if !has_upstream {
                     (
                         SmartPullDisposition::Excluded,
@@ -474,6 +489,66 @@ mod tests {
         assert_eq!(
             plan.entries[0].disposition,
             SmartPullDisposition::StashAndPull
+        );
+    }
+
+    /// RFC-081 D9 S2: "a choice ... come[s] before any override" — an
+    /// override must never pull a project that needs a choice, even when
+    /// the user set one before the conflict was known.
+    #[test]
+    fn user_override_never_reaches_a_project_that_needs_a_choice() {
+        let p = make_project("svc");
+        let status = make_status(p.id.clone(), 0, true);
+        let ws = WorkspaceStatus {
+            projects: vec![status],
+            last_refresh: None,
+        };
+
+        let mut sc = SyncCenterState::default();
+        sc.project_selection.insert(p.id.clone(), true);
+        sc.disposition_overrides
+            .insert(p.id.clone(), SmartPullDisposition::Pull);
+
+        let plan = sc.build_plan(std::slice::from_ref(&p), Some(&ws));
+        assert_eq!(
+            plan.entries[0].disposition,
+            SmartPullDisposition::Excluded,
+            "an override must not reach a project that needs a choice"
+        );
+        assert_eq!(
+            plan.entries[0].skip_reason,
+            Some(SmartPullSkipReason::Conflict)
+        );
+    }
+
+    /// RFC-081 D9 S2: "... and an unknown state come before any override".
+    /// When the unmerged-file count could not be read, `detection_unavailable`
+    /// must behave the same as "no status" for an override's purposes —
+    /// never pulled, skipped with the existing missing-status reason.
+    #[test]
+    fn user_override_never_reaches_a_project_with_an_unreadable_state() {
+        let p = make_project("svc");
+        let mut status = make_status(p.id.clone(), 0, false);
+        status.conflict.detection_unavailable = true;
+        let ws = WorkspaceStatus {
+            projects: vec![status],
+            last_refresh: None,
+        };
+
+        let mut sc = SyncCenterState::default();
+        sc.project_selection.insert(p.id.clone(), true);
+        sc.disposition_overrides
+            .insert(p.id.clone(), SmartPullDisposition::Pull);
+
+        let plan = sc.build_plan(std::slice::from_ref(&p), Some(&ws));
+        assert_eq!(
+            plan.entries[0].disposition,
+            SmartPullDisposition::Excluded,
+            "an override must not reach a project whose conflict state is unreadable"
+        );
+        assert_eq!(
+            plan.entries[0].skip_reason,
+            Some(SmartPullSkipReason::MissingStatus)
         );
     }
 

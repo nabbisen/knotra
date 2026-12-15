@@ -36,4 +36,6 @@ pub use watcher::{FsChangeEvent, FsPoller};
 #[cfg(test)]
 mod shell_safety_guard;
 #[cfg(test)]
+mod stash_guard;
+#[cfg(test)]
 mod tests;
