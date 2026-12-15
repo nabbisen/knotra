@@ -257,6 +257,11 @@ The owner accepted every recommendation below and added D9. The one text D9 adds
 as `first_level_wording_has_no_developer_jargon` requires. The tables above hold the amended
 texts.
 
+**Added 2026-12-15 (Review 386, handoff Amendments A3 and A4, the owner: "Yes. Approved."):**
+`plain.release.name_fix`: "Fix the release name you entered." / 「入力したリリース名を修正してください。」.
+It is the disabled "Run the ready check"'s reason when a name is entered but breaks a D4 rule;
+`name_required` stays for an empty name.
+
 1. **D1 and D2:** Failed for a project that needs the user's action; Git's unmerged files count as
    needing a choice; every Failed project carries a step.
 2. **D4's characters.** **Recommended:** the set the field's message already names. Every name
