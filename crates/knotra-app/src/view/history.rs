@@ -570,40 +570,13 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
             ProjectRunOutcome::Done | ProjectRunOutcome::Failed | ProjectRunOutcome::Skipped => {}
         }
 
-        // Commands (transparency).
-        if !pr.commands_executed.is_empty() {
-            rows.push(
-                text(state.t("history.commands_header"))
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens))
-                    .into(),
-            );
-            for cmd in &pr.commands_executed {
-                rows.push(
-                    text(format!("    $ {cmd}"))
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens))
-                        .into(),
-                );
-            }
-        }
-
-        // Stderr excerpt on failure.
-        if pr.is_failed() && !pr.stderr.is_empty() {
-            rows.push(
-                text(indented_stderr_preview(&pr.stderr, 3))
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens))
-                    .into(),
-            );
-        }
-
-        // RFC-081 D3: a step sits under its project, always shown — no
-        // longer a separate "Recovery steps" section un-attributed to
-        // any one project below every row. Looked up by `project_id`
-        // since `log.recovery_hints` is keyed that way, not carried on
-        // `pr` itself (RFC-073 D9's own doc comment on this function's
-        // `recovery_hints` parameter).
+        // RFC-081 Amendment A3 §1 (Review 386 F1): the step sits right
+        // under the project, before the commands run and the tool's own
+        // message — the order a reader needs (what happened and what to
+        // do, first; the transparency detail after). Looked up by
+        // `project_id` since `log.recovery_hints` is keyed that way, not
+        // carried on `pr` itself (RFC-073 D9's own doc comment on this
+        // function's `recovery_hints` parameter).
         if let Some(hint) = log
             .recovery_hints
             .iter()
@@ -644,6 +617,34 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
                 );
                 command_index += 1;
             }
+        }
+
+        // Commands (transparency).
+        if !pr.commands_executed.is_empty() {
+            rows.push(
+                text(state.t("history.commands_header"))
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens))
+                    .into(),
+            );
+            for cmd in &pr.commands_executed {
+                rows.push(
+                    text(format!("    $ {cmd}"))
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens))
+                        .into(),
+                );
+            }
+        }
+
+        // Stderr excerpt on failure.
+        if pr.is_failed() && !pr.stderr.is_empty() {
+            rows.push(
+                text(indented_stderr_preview(&pr.stderr, 3))
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens))
+                    .into(),
+            );
         }
     }
 
@@ -1702,6 +1703,103 @@ mod tests {
             assert!(
                 ui.find("git merge origin/main").is_ok(),
                 "({locale:?}) the step's own command must still show, under its project"
+            );
+        }
+    }
+
+    /// RFC-081 Amendment A3 §1 (Review 386 F1): the step sits right under
+    /// its project — before the commands run and the tool's own message,
+    /// not after them. For an entry with two failed projects, each
+    /// project's step sentence comes after its own name and before the
+    /// next project's name, and before its own commands run.
+    #[test]
+    fn a_project_s_step_comes_right_after_its_name_and_before_its_own_commands_run_in_both_languages()
+     {
+        use iced_test::core::Size;
+
+        fn failed_project_with_commands(id: ProjectId, name: &str) -> ProjectOperationResult {
+            ProjectOperationResult {
+                commands_executed: vec!["git fetch".to_owned()],
+                stderr: "fatal: a tool message".to_owned(),
+                ..failed_project(id, name)
+            }
+        }
+
+        let first_id = ProjectId::new();
+        let second_id = ProjectId::new();
+        let result = sample_result(
+            vec![
+                failed_project_with_commands(first_id.clone(), "billing-service"),
+                failed_project_with_commands(second_id.clone(), "payments-service"),
+            ],
+            false,
+            None,
+        );
+        let log = OperationLog {
+            result,
+            recovery_hints: vec![
+                RecoveryHint {
+                    project_id: first_id,
+                    situation: "unused".to_owned(),
+                    situation_kind: Some(RecoverySituation::HistorySplit),
+                    suggested_commands: vec!["git merge origin/main".to_owned()],
+                    see_also: None,
+                },
+                RecoveryHint {
+                    project_id: second_id,
+                    situation: "unused".to_owned(),
+                    situation_kind: Some(RecoverySituation::SwitchFailed),
+                    suggested_commands: vec![],
+                    see_also: None,
+                },
+            ],
+        };
+
+        let size = Size::new(900.0, 900.0);
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let mut state = AppState::new(crate::config::AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+
+            let mut ui = crate::headless::simulator(view_log_detail(&state, &log), size);
+
+            let first_name_y = ui
+                .find("billing-service")
+                .unwrap_or_else(|e| panic!("({locale:?}) first project name must be found: {e}"))
+                .bounds()
+                .y;
+            let first_step_sentence = format!("  {}", state.t("plain.recovery.history_split"));
+            let first_step_y = ui
+                .find(first_step_sentence.as_str())
+                .unwrap_or_else(|e| panic!("({locale:?}) first project's step must be found: {e}"))
+                .bounds()
+                .y;
+            let first_commands_header_y = ui
+                .find(state.t("history.commands_header"))
+                .unwrap_or_else(|e| panic!("({locale:?}) a commands-run header must be found: {e}"))
+                .bounds()
+                .y;
+            let second_name_y = ui
+                .find("payments-service")
+                .unwrap_or_else(|e| panic!("({locale:?}) second project name must be found: {e}"))
+                .bounds()
+                .y;
+
+            assert!(
+                first_name_y < first_step_y,
+                "({locale:?}) the step must come after the project's own name: \
+                 name_y={first_name_y}, step_y={first_step_y}"
+            );
+            assert!(
+                first_step_y < first_commands_header_y,
+                "({locale:?}) the step must come before the commands run: \
+                 step_y={first_step_y}, commands_y={first_commands_header_y}"
+            );
+            assert!(
+                first_commands_header_y < second_name_y,
+                "({locale:?}) the first project's own commands run must come before the next \
+                 project's name: commands_y={first_commands_header_y}, \
+                 second_name_y={second_name_y}"
             );
         }
     }
