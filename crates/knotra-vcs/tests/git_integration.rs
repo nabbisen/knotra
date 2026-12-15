@@ -2625,9 +2625,19 @@ async fn a_stopped_restore_keeps_the_stash_and_is_detected_as_needing_a_choice()
     let project = make_project(dir.path());
     let (result, hint) = VcsAdapter::smart_pull(&project, true).await;
 
+    let hint = hint.as_ref().unwrap_or_else(|| {
+        panic!("a stopped restore must carry a recovery hint, got none; result: {result:?}")
+    });
+    assert_eq!(
+        hint.situation_kind,
+        Some(RecoverySituation::WorkNotRestored)
+    );
+    // RFC-081 handoff Amendment A1 §1: a `stash pop` here would apply the
+    // work a second time — this step suggests no command at all.
     assert!(
-        hint.is_some(),
-        "a stopped restore must carry a recovery hint, got none; result: {result:?}"
+        hint.suggested_commands.is_empty(),
+        "work_not_restored must suggest no command, got: {:?}",
+        hint.suggested_commands
     );
 
     // The stash entry must still exist — knotra never drops it when the

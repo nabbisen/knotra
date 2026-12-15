@@ -451,16 +451,27 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     {
                         row_col = row_col.push(continuation_line(tokens, reason, 2));
                     }
-                    // RFC-081 D3: the step's own sentence — not every
-                    // reason has one (`reason_line` can be empty, as it
-                    // genuinely is for a stopped restore: S6's real
-                    // artifact has no `stderr` at all), and a hint's
-                    // sentence can exist with no `reason_line` either —
-                    // so this is shown whenever there is a hint, never
-                    // conditioned on `reason_line` having found anything.
+                    // RFC-081 D3/D5: the step's own sentence, through
+                    // the catalog — never `hint.situation` itself (Copy
+                    // log only). Not every reason has one (`reason_line`
+                    // can be empty, as it genuinely is for a stopped
+                    // restore: S6's real artifact has no `stderr` at
+                    // all), and a hint's sentence can exist with no
+                    // `reason_line` either — so this is shown whenever
+                    // there is a hint with a `situation_kind` (`None`
+                    // only for a pre-0.38.0 History entry, S6), never
+                    // conditioned on `reason_line` having found
+                    // anything.
+                    if let Some(hint) = &pr.recovery_hint
+                        && let Some(kind) = hint.situation_kind
+                    {
+                        row_col = row_col.push(continuation_line(
+                            tokens,
+                            crate::view::situation_sentence(state, kind, None),
+                            2,
+                        ));
+                    }
                     if let Some(hint) = &pr.recovery_hint {
-                        row_col =
-                            row_col.push(continuation_line(tokens, hint.situation.as_str(), 2));
                         for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
                             row_col = row_col.push(
                                 row![
@@ -1121,7 +1132,11 @@ mod tests {
                     rollback_succeeded: Some(false),
                     recovery_hint: Some(RecoveryHint {
                         project_id,
-                        situation: "rollback failed".to_owned(),
+                        // RFC-081 D5: a sentinel, deliberately different
+                        // from the catalog's own sentence for this
+                        // situation — this string must never appear on
+                        // screen (`situation` is Copy log only).
+                        situation: "SENTINEL-situation-never-drawn".to_owned(),
                         situation_kind: Some(RecoverySituation::ReleasePointNotRemoved),
                         suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
                         see_also: None,
@@ -1140,8 +1155,14 @@ mod tests {
             let mut ui = crate::headless::simulator(tag_modal(&rbf), size);
 
             assert!(
-                ui.find("rollback failed").is_ok(),
-                "({locale:?}) the step's own sentence must always be visible"
+                ui.find(rbf.t("plain.recovery.release_point_not_removed"))
+                    .is_ok(),
+                "({locale:?}) the step's own sentence, through the catalog, must always be \
+                 visible"
+            );
+            assert!(
+                ui.find("SENTINEL-situation-never-drawn").is_err(),
+                "({locale:?}) the raw `situation` string must never be drawn on screen"
             );
             assert!(
                 ui.find("git tag -d v1.0.0").is_ok(),

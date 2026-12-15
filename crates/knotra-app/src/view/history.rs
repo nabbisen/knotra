@@ -609,12 +609,22 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
             .iter()
             .find(|hint| hint.project_id == pr.project_id)
         {
-            rows.push(
-                text(format!("  {}", hint.situation))
+            // RFC-081 D5/S6: the sentence, through the catalog — never
+            // `hint.situation` itself (Copy log only). `situation_kind`
+            // is `None` only for a History file saved before this field
+            // existed; such an old entry draws no sentence at all, only
+            // its commands (if it has any).
+            if let Some(kind) = hint.situation_kind {
+                rows.push(
+                    text(format!(
+                        "  {}",
+                        super::situation_sentence(state, kind, None)
+                    ))
                     .size(snora::design::style::text::body_size(tokens))
                     .line_height(snora::design::style::text::body_line_height(tokens))
                     .into(),
-            );
+                );
+            }
             for cmd in &hint.suggested_commands {
                 // RFC-080 D3: `cmd` is rendered and copied as exactly the
                 // same text — no `    $ ` prefix baked into the string
@@ -1653,7 +1663,11 @@ mod tests {
             result,
             recovery_hints: vec![RecoveryHint {
                 project_id: with_hint_id,
-                situation: "history has split".to_owned(),
+                // RFC-081 D5: a sentinel, deliberately different from
+                // the catalog's own sentence for this situation — this
+                // string must never appear on screen (`situation` is
+                // Copy log only).
+                situation: "SENTINEL-situation-never-drawn".to_owned(),
                 situation_kind: Some(RecoverySituation::HistorySplit),
                 suggested_commands: vec!["git merge origin/main".to_owned()],
                 see_also: None,
@@ -1669,6 +1683,7 @@ mod tests {
                 knotra_ui::i18n::Locale::En => "Recovery steps",
                 knotra_ui::i18n::Locale::Ja => "回復手順",
             };
+            let step_sentence = format!("  {}", state.t("plain.recovery.history_split"));
 
             let mut ui = crate::headless::simulator(view_log_detail(&state, &log), size);
             assert!(
@@ -1676,8 +1691,13 @@ mod tests {
                 "({locale:?}) the old un-attributed \"Recovery steps\" heading must be gone"
             );
             assert!(
-                ui.find("  history has split").is_ok(),
-                "({locale:?}) the step's own sentence must still show, under its project"
+                ui.find("SENTINEL-situation-never-drawn").is_err(),
+                "({locale:?}) the raw `situation` string must never be drawn on screen"
+            );
+            assert!(
+                ui.find(step_sentence.as_str()).is_ok(),
+                "({locale:?}) the step's own sentence, through the catalog, must still show, \
+                 under its project"
             );
             assert!(
                 ui.find("git merge origin/main").is_ok(),

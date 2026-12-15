@@ -293,13 +293,11 @@ impl RecoverySituation {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RecoveryHint {
     pub project_id: ProjectId,
-    /// Plain-language description of the situation, in English
-    /// (developer-written). RFC-081 D3 draws it on screen, always, under
-    /// its own failed project — an interim step only: D5/D6-D8 (commit
-    /// 4) replace this with [`Self::situation_kind`]'s own
-    /// [`RecoverySituation::message_key`] through the catalog, once that
-    /// catalog has the texts to look up. Until then this field is the
-    /// only sentence there is to show.
+    /// Plain-language description of the situation, in English, for Copy
+    /// log only (RFC-038 A1) — never drawn on screen (RFC-081 D5's own
+    /// test: "no `situation` string is drawn"). [`Self::situation_kind`]
+    /// is what the UI actually renders, through its own
+    /// [`RecoverySituation::message_key`] and the catalog.
     pub situation: String,
     /// RFC-081 D5: which situation this is, so the UI can render it in
     /// the user's own language instead of drawing [`Self::situation`]

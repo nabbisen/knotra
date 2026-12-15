@@ -685,18 +685,25 @@ fn pull_result_view<'a>(
                         .line_height(snora::design::style::text::body_line_height(tokens)),
                 ]);
             }
-            // RFC-081 D3: the step's own sentence — a hint can exist
-            // with no `reason_line` to show at all (a stopped restore
-            // that the merge itself didn't fail at has no `stderr`),
-            // so this is shown whenever there is a hint, not
-            // conditioned on the reason above having found anything.
-            if let Some(hint) = &pp.recovery_hint {
+            // RFC-081 D3/D5: the step's own sentence, through the
+            // catalog — never `hint.situation` itself (Copy log only).
+            // A hint can exist with no `reason_line` to show at all (a
+            // stopped restore that the merge itself didn't fail at has
+            // no `stderr`), so this is shown whenever there is a hint
+            // with a `situation_kind` (`None` only for a pre-0.38.0
+            // History entry, S6), not conditioned on the reason above
+            // having found anything.
+            if let Some(hint) = &pp.recovery_hint
+                && let Some(kind) = hint.situation_kind
+            {
                 row_col = row_col.push(row![
                     Space::new().width(Length::Fixed(20.0)),
-                    text(hint.situation.as_str())
+                    text(crate::view::situation_sentence(state, kind, None))
                         .size(snora::design::style::text::body_size(tokens))
                         .line_height(snora::design::style::text::body_line_height(tokens)),
                 ]);
+            }
+            if let Some(hint) = &pp.recovery_hint {
                 for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
                     row_col =
                         row_col.push(row![
@@ -1454,11 +1461,22 @@ mod tests {
                     outcome: ProjectOperationOutcome::Failed,
                     skip_reason: None,
                     commands_executed: vec!["git merge --ff-only @{u}".to_owned()],
-                    stderr: "CONFLICT (content): Merge conflict in shared.txt\n".to_owned(),
+                    // RFC-081 handoff §3's own probed split-history
+                    // stderr, exactly — a leading `hint:` line Git adds
+                    // of its own accord, which `reason_line` must skip
+                    // in favour of the real reason below it.
+                    stderr: "hint: Diverging branches can't be fast-forwarded, you need to \
+                              merge or rebase them.\nfatal: Not possible to fast-forward, \
+                              aborting.\n"
+                        .to_owned(),
                     error_message: None,
                     recovery_hint: Some(RecoveryHint {
                         project_id,
-                        situation: "history has split".to_owned(),
+                        // RFC-081 D5: a sentinel, deliberately different
+                        // from the catalog's own sentence for this
+                        // situation — this string must never appear on
+                        // screen (`situation` is Copy log only).
+                        situation: "SENTINEL-situation-never-drawn".to_owned(),
                         situation_kind: Some(RecoverySituation::HistorySplit),
                         suggested_commands: vec!["git merge origin/main".to_owned()],
                         see_also: None,
@@ -1474,13 +1492,27 @@ mod tests {
             let mut ui = crate::headless::simulator(pull_modal(&state), size);
 
             assert!(
-                ui.find("CONFLICT (content): Merge conflict in shared.txt")
+                ui.find("fatal: Not possible to fast-forward, aborting.")
                     .is_ok(),
-                "({locale:?}) the failed project's own reason must always be visible"
+                "({locale:?}) the failed project's own reason must always be visible, and \
+                 skip the leading `hint:` line"
             );
             assert!(
-                ui.find("history has split").is_ok(),
-                "({locale:?}) the step's own sentence must always be visible"
+                ui.find(
+                    "hint: Diverging branches can't be fast-forwarded, you need to merge \
+                         or rebase them."
+                )
+                .is_err(),
+                "({locale:?}) the `hint:` line itself must never be shown as the reason"
+            );
+            assert!(
+                ui.find(state.t("plain.recovery.history_split")).is_ok(),
+                "({locale:?}) the step's own sentence, through the catalog, must always be \
+                 visible"
+            );
+            assert!(
+                ui.find("SENTINEL-situation-never-drawn").is_err(),
+                "({locale:?}) the raw `situation` string must never be drawn on screen"
             );
             assert!(
                 ui.find("git merge origin/main").is_ok(),
@@ -1497,13 +1529,92 @@ mod tests {
             open_state.show_op_details = true;
             let mut ui = crate::headless::simulator(pull_modal(&open_state), size);
             assert!(
-                ui.find("history has split").is_ok(),
+                ui.find(open_state.t("plain.recovery.history_split"))
+                    .is_ok(),
                 "({locale:?}) the step's own sentence must still be visible with details open"
             );
             assert!(
                 ui.find("  git merge --ff-only @{u}").is_ok(),
                 "({locale:?}) the raw executed command must show with details open"
             );
+        }
+    }
+
+    /// RFC-081 handoff Amendment A1 §1: `WorkNotFound`'s own step now
+    /// carries a real, read-only command (`git stash list`) — this
+    /// proves it is shown under its project, through the catalog's own
+    /// `work_not_found` sentence, and is Copy-able, in both languages,
+    /// with details closed (RFC-081 D3: never gated behind "Show
+    /// details").
+    #[test]
+    fn work_not_found_shows_its_own_command_with_copy_in_both_languages() {
+        use crate::message::Message;
+        use crate::state::sync::{ProjectOutcome, SyncResult};
+        use iced_test::core::Size;
+        use knotra_vcs::model::operation::{RecoveryHint, RecoverySituation};
+
+        const COMMAND: &str = "git -C /repo/billing-service stash list";
+
+        fn work_not_found_state(locale: knotra_ui::i18n::Locale) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.show_op_details = false;
+            let project_id = ProjectId::new();
+            state.sync.phase = crate::state::sync::SyncPhase::Done(SyncResult {
+                per_project: vec![ProjectOutcome {
+                    project_name: "billing-service".to_owned(),
+                    outcome: ProjectOperationOutcome::Failed,
+                    skip_reason: None,
+                    commands_executed: vec![],
+                    stderr: String::new(),
+                    error_message: None,
+                    recovery_hint: Some(RecoveryHint {
+                        project_id,
+                        situation: "SENTINEL-situation-never-drawn".to_owned(),
+                        situation_kind: Some(RecoverySituation::WorkNotFound),
+                        suggested_commands: vec![COMMAND.to_owned()],
+                        see_also: None,
+                    }),
+                }],
+            });
+            state
+        }
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let state = work_not_found_state(locale);
+            let copy_label = state.t("plain.resolve.copy_command").to_owned();
+            let size = Size::new(1100.0, 900.0);
+            let mut ui = crate::headless::simulator(pull_modal(&state), size);
+
+            assert!(
+                ui.find(state.t("plain.recovery.work_not_found")).is_ok(),
+                "({locale:?}) the step's own sentence, through the catalog, must always be \
+                 visible"
+            );
+            assert!(
+                ui.find("SENTINEL-situation-never-drawn").is_err(),
+                "({locale:?}) the raw `situation` string must never be drawn on screen"
+            );
+            assert!(
+                ui.find(COMMAND).is_ok(),
+                "({locale:?}) the command must be shown before it can be copied"
+            );
+
+            ui.click(copy_label.as_str())
+                .unwrap_or_else(|e| panic!("({locale:?}) Copy must be clickable: {e}"));
+            let messages: Vec<Message> = ui.into_messages().collect();
+            assert_eq!(
+                messages.len(),
+                1,
+                "({locale:?}) Copy must publish exactly one message"
+            );
+            match &messages[0] {
+                Message::CopyCommand(copied) => assert_eq!(
+                    copied, COMMAND,
+                    "({locale:?}) Copy must publish exactly the shown command text"
+                ),
+                other => panic!("({locale:?}) expected Message::CopyCommand, got {other:?}"),
+            }
         }
     }
 }

@@ -2271,18 +2271,14 @@ mod tests {
             ProjectOperationOutcome, ProjectOperationResult, RecoveryHint, RecoverySituation,
         };
 
-        const WORK_NOT_RESTORED_EN: &str = "Your saved work could not be restored after \
-            getting the latest, because the latest changed the same places. Press Resolve on \
-            this project and choose what to keep in each file. A copy of your work stays in \
-            Git's stash.";
-        const WORK_NOT_RESTORED_JA: &str = "最新を取得した後、保存した作業を復元できませんでした。\
-            最新の変更と同じ箇所が変更されていたためです。このプロジェクトの「解決」を押し、各\
-            ファイルで残す内容を選んでください。作業のコピーは Git の stash に残っています。";
-
-        fn hint(project_id: ProjectId, sentence: &str) -> RecoveryHint {
+        // RFC-081 D5: the sentence rendered is always the catalog's own
+        // `plain.recovery.work_not_restored` (through `situation_kind`)
+        // — never `situation` itself, a sentinel here on purpose, since
+        // D5's own guard requires it is never drawn.
+        fn hint(project_id: ProjectId) -> RecoveryHint {
             RecoveryHint {
                 project_id,
-                situation: sentence.to_owned(),
+                situation: "SENTINEL-situation-never-drawn".to_owned(),
                 situation_kind: Some(RecoverySituation::WorkNotRestored),
                 suggested_commands: vec![],
                 see_also: None,
@@ -2292,11 +2288,6 @@ mod tests {
         let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
 
         for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
-            let sentence = match locale {
-                knotra_ui::i18n::Locale::En => WORK_NOT_RESTORED_EN,
-                knotra_ui::i18n::Locale::Ja => WORK_NOT_RESTORED_JA,
-            };
-
             // Get latest safely's result.
             {
                 use crate::state::sync::{ProjectOutcome, SyncPhase, SyncResult};
@@ -2304,6 +2295,7 @@ mod tests {
                 let project_id = ProjectId::new();
                 let mut state = AppState::new(AppConfig::default());
                 state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                let sentence = state.t("plain.recovery.work_not_restored");
                 state.sync.phase = SyncPhase::Done(SyncResult {
                     per_project: vec![ProjectOutcome {
                         project_name: "billing-service".to_owned(),
@@ -2312,7 +2304,7 @@ mod tests {
                         commands_executed: vec![],
                         stderr: String::new(),
                         error_message: None,
-                        recovery_hint: Some(hint(project_id, sentence)),
+                        recovery_hint: Some(hint(project_id)),
                     }],
                 });
                 let mut ui =
@@ -2353,6 +2345,7 @@ mod tests {
                 let project_id = ProjectId::new();
                 let mut state = AppState::new(AppConfig::default());
                 state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                let sentence = state.t("plain.recovery.work_not_restored");
                 state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
                     freeze_name: "v1.0.0".to_owned(),
                     project_results: vec![FreezeProjectResult {
@@ -2364,7 +2357,7 @@ mod tests {
                         stderr: String::new(),
                         rollback_attempted: false,
                         rollback_succeeded: None,
-                        recovery_hint: Some(hint(project_id, sentence)),
+                        recovery_hint: Some(hint(project_id)),
                         error_message: None,
                     }],
                     outcome: FreezeOutcome::RollbackFailed,
@@ -2407,6 +2400,7 @@ mod tests {
                 let project_id = ProjectId::new();
                 let mut state = AppState::new(AppConfig::default());
                 state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                let sentence = state.t("plain.recovery.work_not_restored");
                 state.context_ops.phase =
                     crate::state::context::ContextPhase::Done(ContextSwitchResult {
                         project_id: project_id.clone(),
@@ -2424,7 +2418,7 @@ mod tests {
                             exit_code: Some(1),
                             error_message: None,
                         },
-                        recovery_hint: Some(hint(project_id, sentence)),
+                        recovery_hint: Some(hint(project_id)),
                     });
                 let mut ui = crate::headless::simulator(
                     crate::view::overlays::switch_modal(&state),

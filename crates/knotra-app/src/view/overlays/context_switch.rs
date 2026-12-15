@@ -347,24 +347,36 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             ]
             .spacing(8);
 
-            // RFC-081 D3: the step's own sentence and its suggested
-            // commands are shown always, never gated behind "Show
-            // details" — only the raw executed-command list (RFC-071
-            // Amendment A3 D14's diagnostic `body` text) stays behind
-            // that toggle, as deeper detail the reason line above and
-            // the step below it already don't need. A hint can exist
-            // with no `reason_line` to show at all (a stopped restore
-            // the merge itself didn't fail at has no `stderr`), so the
-            // sentence is shown whenever there is a hint, not
-            // conditioned on the reason line having found anything.
+            // RFC-081 D3/D5: the step's own sentence, through the
+            // catalog — never `hint.situation` itself (Copy log only) —
+            // and its suggested commands, are shown always, never gated
+            // behind "Show details" — only the raw executed-command
+            // list (RFC-071 Amendment A3 D14's diagnostic `body` text)
+            // stays behind that toggle, as deeper detail the reason
+            // line above and the step below it already don't need. A
+            // hint can exist with no `reason_line` to show at all (a
+            // stopped restore the merge itself didn't fail at has no
+            // `stderr`), so the sentence is shown whenever there is a
+            // hint with a `situation_kind` (`None` only for a
+            // pre-0.38.0 History entry, S6), not conditioned on the
+            // reason line having found anything.
+            if !result.operation_result.success
+                && let Some(hint) = &result.recovery_hint
+                && let Some(kind) = hint.situation_kind
+            {
+                detail_col = detail_col.push(
+                    text(crate::view::situation_sentence(
+                        state,
+                        kind,
+                        Some(result.target.as_str()),
+                    ))
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens)),
+                );
+            }
             if !result.operation_result.success
                 && let Some(hint) = &result.recovery_hint
             {
-                detail_col = detail_col.push(
-                    text(hint.situation.as_str())
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens)),
-                );
                 for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
                     detail_col = detail_col.push(command_copy_row(
                         state,
@@ -479,7 +491,11 @@ mod tests {
             },
             recovery_hint: Some(RecoveryHint {
                 project_id,
-                situation: "switch failed".to_owned(),
+                // RFC-081 D5: a sentinel, deliberately different from
+                // the catalog's own sentence for this situation — this
+                // string must never appear on screen (`situation` is
+                // Copy log only).
+                situation: "SENTINEL-situation-never-drawn".to_owned(),
                 situation_kind: Some(RecoverySituation::SwitchFailed),
                 suggested_commands: vec!["git switch feature/foo".to_owned()],
                 see_also: None,
@@ -536,9 +552,18 @@ mod tests {
                 ui.find("fatal: could not switch").is_ok(),
                 "({locale:?}) the real reason must be shown with Show details left closed"
             );
+            let step_sentence = crate::placeholders::fill(
+                state.t("plain.recovery.switch_failed"),
+                &[("target", "feature/foo")],
+            );
             assert!(
-                ui.find("switch failed").is_ok(),
-                "({locale:?}) the step's own sentence must always be visible"
+                ui.find(step_sentence.as_str()).is_ok(),
+                "({locale:?}) the step's own sentence, through the catalog, must always be \
+                 visible"
+            );
+            assert!(
+                ui.find("SENTINEL-situation-never-drawn").is_err(),
+                "({locale:?}) the raw `situation` string must never be drawn on screen"
             );
             assert!(
                 ui.find(state.t("plain.switch.failed_hint")).is_err(),
@@ -555,7 +580,7 @@ mod tests {
             open_state.show_op_details = true;
             let mut ui = crate::headless::simulator(switch_modal(&open_state), size);
             assert!(
-                ui.find("switch failed").is_ok(),
+                ui.find(step_sentence.as_str()).is_ok(),
                 "({locale:?}) the step's own sentence must still be visible with details open"
             );
             assert!(

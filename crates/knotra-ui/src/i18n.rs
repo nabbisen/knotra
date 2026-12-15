@@ -585,6 +585,61 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "Show details for the exact reason and suggested steps.",
     );
 
+    // RFC-081 D1/D2/D5/D9: a failed project's own step, one sentence per
+    // `RecoverySituation` variant (`message_key()` names these keys
+    // exactly) — the only text ever drawn for a step; `RecoveryHint::
+    // situation` (English, developer-written) is for Copy log only and
+    // is never drawn on screen (D5's own test: "no `situation` string
+    // is drawn").
+    m.insert(
+        "plain.recovery.work_not_restored",
+        "Your saved work could not be restored after getting the latest, because the latest \
+         changed the same places. Press Resolve on this project and choose what to keep in each \
+         file. Git also keeps a copy of your work, so nothing is lost.",
+    );
+    m.insert(
+        "plain.recovery.choice_needed_after_update",
+        "Some files in this project need your choice after getting the latest. Press Resolve on \
+         this project and choose in each one.",
+    );
+    m.insert(
+        "plain.recovery.work_not_found",
+        "Got the latest, but knotra did not restore your saved work, because it is no longer \
+         where knotra saved it. Run the command below to list the copies of work that Git keeps.",
+    );
+    m.insert(
+        "plain.recovery.history_split",
+        "This project and the shared source both have new commits, so knotra left the project \
+         unchanged. Combine them in your usual Git tool, then try Get latest safely again.",
+    );
+    m.insert(
+        "plain.recovery.get_latest_failed",
+        "Could not get the latest for this project. The reason is in the details.",
+    );
+    m.insert(
+        "plain.recovery.release_point_not_saved",
+        "Could not save the release point in this project. The reason is in the details.",
+    );
+    m.insert(
+        "plain.recovery.fetch_failed",
+        "Could not check the shared source for updates. Check your network connection and your \
+         access to the shared source, then try Get latest safely again.",
+    );
+    m.insert(
+        "plain.recovery.switch_blocked_by_changes",
+        "The work area was not changed, because this project now has uncommitted changes. \
+         Commit or clear them, then try again.",
+    );
+    m.insert(
+        "plain.recovery.switch_failed",
+        "Could not change the work area to \"{target}\". The reason is in the details.",
+    );
+    m.insert(
+        "plain.recovery.release_point_not_removed",
+        "This release point could not be removed from this project. Run the command below to \
+         remove it.",
+    );
+
     // Conflict resolve panel
     m.insert("plain.resolve.title", "Resolve");
     m.insert(
@@ -1616,6 +1671,58 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "詳細を表示して原因と対処法を確認してください。",
     );
 
+    // RFC-081 D1/D2/D5/D9: a failed project's own step — see the
+    // English block's own comment.
+    m.insert(
+        "plain.recovery.work_not_restored",
+        "最新を取得した後、保存した作業を復元できませんでした。最新の変更と同じ箇所が変更されていた\
+         ためです。このプロジェクトの「解決」を押し、各ファイルで残す内容を選んでください。作業の\
+         コピーも Git に残っているため、失われることはありません。",
+    );
+    m.insert(
+        "plain.recovery.choice_needed_after_update",
+        "最新を取得した後、このプロジェクトには選択が必要なファイルがあります。このプロジェクトの\
+         「解決」を押し、各ファイルで選んでください。",
+    );
+    m.insert(
+        "plain.recovery.work_not_found",
+        "最新を取得しましたが、保存した作業は復元しませんでした。knotra が保存した場所に見つから\
+         なかったためです。下のコマンドを実行すると、Git が保持している作業のコピーを一覧できます。",
+    );
+    m.insert(
+        "plain.recovery.history_split",
+        "このプロジェクトと共有元の両方に新しいコミットがあるため、knotra はプロジェクトを変更しません\
+         でした。普段お使いの Git ツールで両方をまとめてから、もう一度「安全に最新を取得」をお試し\
+         ください。",
+    );
+    m.insert(
+        "plain.recovery.get_latest_failed",
+        "このプロジェクトの最新を取得できませんでした。理由は詳細に表示されます。",
+    );
+    m.insert(
+        "plain.recovery.release_point_not_saved",
+        "このプロジェクトにリリースポイントを保存できませんでした。理由は詳細に表示されます。",
+    );
+    m.insert(
+        "plain.recovery.fetch_failed",
+        "共有元の更新を確認できませんでした。ネットワーク接続と共有元へのアクセス権を確認してから、\
+         もう一度「安全に最新を取得」をお試しください。",
+    );
+    m.insert(
+        "plain.recovery.switch_blocked_by_changes",
+        "このプロジェクトに未コミットの変更があるため、作業エリアは変更されませんでした。変更を\
+         コミットするか片付けてから、もう一度お試しください。",
+    );
+    m.insert(
+        "plain.recovery.switch_failed",
+        "作業エリアを「{target}」に変更できませんでした。理由は詳細に表示されます。",
+    );
+    m.insert(
+        "plain.recovery.release_point_not_removed",
+        "このプロジェクトからリリースポイントを削除できませんでした。下のコマンドを実行して削除\
+         してください。",
+    );
+
     // Conflict resolve panel
     m.insert("plain.resolve.title", "解決");
     m.insert(
@@ -2158,6 +2265,11 @@ mod tests {
     #[test]
     fn first_level_wording_has_no_developer_jargon() {
         let en = en_strings();
+        // Collect every violation across every key before asserting, and
+        // sort by key, so the failure output does not depend on
+        // `HashMap`'s non-deterministic iteration order and never hides a
+        // second violation behind the first one `assert!` would have hit.
+        let mut violations: Vec<(Key, &'static str)> = Vec::new();
         for (key, value) in en.iter() {
             if !FIRST_LEVEL_PREFIXES.iter().any(|p| key.starts_with(p)) {
                 continue;
@@ -2172,16 +2284,25 @@ mod tests {
                 if *bad == "merge" && *key == "plain.resolve.stopped.merge" {
                     continue;
                 }
-                assert!(
-                    !lower
-                        .split(|c: char| !c.is_alphanumeric())
-                        .any(|w| w == *bad),
-                    "first-level key `{key}` = {value:?} contains forbidden \
-                     developer term `{bad}`; move expert wording behind \
-                     \"Show details\""
-                );
+                if lower
+                    .split(|c: char| !c.is_alphanumeric())
+                    .any(|w| w == *bad)
+                {
+                    violations.push((*key, *bad));
+                }
             }
         }
+        violations.sort_unstable();
+        assert!(
+            violations.is_empty(),
+            "first-level keys contain forbidden developer terms (move \
+             expert wording behind \"Show details\"): {}",
+            violations
+                .iter()
+                .map(|(key, bad)| format!("`{key}` contains `{bad}` ({:?})", en[key]))
+                .collect::<Vec<_>>()
+                .join("; ")
+        );
     }
 
     /// RFC-073 A8 handoff Amendment A1 §2: "unsaved"/「未保存」 is not used

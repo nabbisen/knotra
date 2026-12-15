@@ -511,3 +511,71 @@ pub(crate) fn reason_line<'a>(stderr: &'a str, error_message: Option<&'a str>) -
         .find(|line| !line.is_empty() && !line.starts_with("hint:"))
         .or(error_message)
 }
+
+/// RFC-081 D3/D5: a step's own sentence, through the catalog — the only
+/// text a `RecoveryHint` ever draws on screen. `RecoveryHint::situation`
+/// itself (English, developer-written) is for Copy log only and is never
+/// drawn (D5's own test: "no `situation` string is drawn"); an old
+/// History entry with `situation_kind: None` (RFC-081 S6, a file saved
+/// before this field existed) draws no sentence at all.
+///
+/// `target` fills `RecoverySituation::SwitchFailed`'s own `{target}`
+/// placeholder — the only situation with one. Every other situation's
+/// sentence has no placeholder, so `target` is ignored for it. `None`
+/// (History's own generic per-project rendering has no target name to
+/// give) leaves that one placeholder empty rather than drawing it
+/// literally.
+pub(crate) fn situation_sentence(
+    state: &AppState,
+    kind: knotra_vcs::model::operation::RecoverySituation,
+    target: Option<&str>,
+) -> String {
+    let template = state.t(kind.message_key());
+    if kind == knotra_vcs::model::operation::RecoverySituation::SwitchFailed {
+        crate::placeholders::fill(template, &[("target", target.unwrap_or(""))])
+    } else {
+        template.to_owned()
+    }
+}
+
+#[cfg(test)]
+mod reason_line_tests {
+    use super::reason_line;
+
+    /// RFC-081 handoff §3's own probed split-history `stderr`, exactly:
+    /// "The reason line, given the probed split-history `stderr`, is
+    /// 'fatal: Not possible to fast-forward, aborting.'"
+    #[test]
+    fn skips_the_leading_hint_line_for_the_handoff_s_own_probed_split_history_stderr() {
+        let stderr = "hint: Diverging branches can't be fast-forwarded, you need to merge or \
+                       rebase them.\nfatal: Not possible to fast-forward, aborting.\n";
+        assert_eq!(
+            reason_line(stderr, None),
+            Some("fatal: Not possible to fast-forward, aborting.")
+        );
+    }
+
+    #[test]
+    fn skips_more_than_one_leading_hint_line() {
+        let stderr = "hint: one\nhint: two\nfatal: the real reason\n";
+        assert_eq!(reason_line(stderr, None), Some("fatal: the real reason"));
+    }
+
+    #[test]
+    fn falls_back_to_error_message_when_stderr_has_nothing_usable() {
+        assert_eq!(
+            reason_line("", Some("a missing folder has no command output")),
+            Some("a missing folder has no command output")
+        );
+        assert_eq!(
+            reason_line("hint: only advice, no reason\n", Some("the fallback")),
+            Some("the fallback")
+        );
+    }
+
+    #[test]
+    fn is_none_when_neither_stderr_nor_error_message_has_anything() {
+        assert_eq!(reason_line("", None), None);
+        assert_eq!(reason_line("hint: only advice\n", None), None);
+    }
+}

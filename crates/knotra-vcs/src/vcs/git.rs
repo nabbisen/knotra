@@ -1157,7 +1157,13 @@ pub async fn smart_pull(
                          is no longer where knotra saved it in Git's stash"
                             .to_owned(),
                     situation_kind: Some(RecoverySituation::WorkNotFound),
-                    suggested_commands: vec![],
+                    // RFC-081 handoff Amendment A1 §1: a read-only command
+                    // to list the copies of work Git keeps — the stash
+                    // guard's allowed list already permits `stash list`.
+                    suggested_commands: vec![super::command_line::git_command_line(
+                        &project.path,
+                        &["stash", "list"],
+                    )],
                     see_also: Some("https://git-scm.com/docs/git-stash".to_owned()),
                 };
                 return (merge, Some(hint));
