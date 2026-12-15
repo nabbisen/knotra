@@ -76,7 +76,7 @@ closed, and it uses the words the rest of knotra already uses for the same thing
 
 | Key | English | Japanese |
 |---|---|---|
-| `plain.recovery.work_not_restored` (Git) | Your saved work could not be restored after getting the latest, because the latest changed the same places. Press Resolve on this project and choose what to keep in each file. A copy of your work stays in Git's stash. | 最新を取得した後、保存した作業を復元できませんでした。最新の変更と同じ箇所が変更されていたためです。このプロジェクトの「解決」を押し、各ファイルで残す内容を選んでください。作業のコピーは Git の stash に残っています。 |
+| `plain.recovery.work_not_restored` (Git) | Your saved work could not be restored after getting the latest, because the latest changed the same places. Press Resolve on this project and choose what to keep in each file. Git also keeps a copy of your work, so nothing is lost. | 最新を取得した後、保存した作業を復元できませんでした。最新の変更と同じ箇所が変更されていたためです。このプロジェクトの「解決」を押し、各ファイルで残す内容を選んでください。作業のコピーも Git に残っているため、失われることはありません。 |
 | `plain.recovery.choice_needed_after_update` (Jujutsu) | Some files in this project need your choice after getting the latest. Press Resolve on this project and choose in each one. | 最新を取得した後、このプロジェクトには選択が必要なファイルがあります。このプロジェクトの「解決」を押し、各ファイルで選んでください。 |
 
 - **Why Failed:** the plan promised to restore the work, and it did not. The sentence starts with
@@ -157,7 +157,7 @@ closed, and it uses the words the rest of knotra already uses for the same thing
 | `plain.release.fix_some` | Fix highlighted items before saving. | Fix {n} items before saving. | 保存前に {n} 件修正してください。 |
 | `plain.release.outcome_undone_hint` | Nothing was saved. Try again after fixing the highlighted items. | Nothing was saved. Fix the projects marked Failed, then try again. | 何も保存されていません。「失敗」と表示されたプロジェクトを修正してから、もう一度お試しください。 |
 | `plain.release.outcome_partial` | We could not undo everything. | The release point could not be removed from every project. | 一部のプロジェクトからリリースポイントを削除できませんでした。 |
-| `plain.release.outcome_partial_hint` | Some projects may need manual cleanup. Show details for instructions. | Copy the command under each project marked Rollback failed, and run it in a terminal. | 「ロールバック失敗」と表示された各プロジェクトのコマンドをコピーし、ターミナルで実行してください。 |
+| `plain.release.outcome_partial_hint` | Some projects may need manual cleanup. Show details for instructions. | Copy the command under each project it could not be removed from, and run it in a terminal. | 削除できなかった各プロジェクトの下にあるコマンドをコピーし、ターミナルで実行してください。 |
 
 - `fix_some` now matches `fix_one` ("Fix 1 item before saving.").
 - `review_help_rows` is true because of D2, D3 and their guard.
@@ -194,7 +194,7 @@ Each rule closes a way a change in this RFC, or the code it touches, could harm 
 
 | Key | English | Japanese |
 |---|---|---|
-| `plain.recovery.work_not_found` (Git) | Got the latest, but knotra did not restore your saved work, because it is no longer where knotra saved it in Git's stash. Look for "knotra-smart-pull" in your usual Git tool. | 最新を取得しましたが、保存した作業は復元しませんでした。Git の stash 内の保存場所に見つからなかったためです。普段お使いの Git ツールで「knotra-smart-pull」を探してください。 |
+| `plain.recovery.work_not_found` (Git; its command: `git -C <folder> stash list`, which only reads) | Got the latest, but knotra did not restore your saved work, because it is no longer where knotra saved it. Run the command below to list the copies of work that Git keeps. | 最新を取得しましたが、保存した作業は復元しませんでした。knotra が保存した場所に見つからなかったためです。下のコマンドを実行すると、Git が保持している作業のコピーを一覧できます。 |
 
   - knotra never drops, applies or pops any other entry. It never drops its own entry when the
     restore stops (D1).
@@ -251,6 +251,11 @@ Each rule closes a way a change in this RFC, or the code it touches, could harm 
 
 The owner accepted every recommendation below and added D9. The one text D9 adds,
 `work_not_found`, was approved as written the same day ("Yes. Approved.").
+
+**Amended 2026-12-15 (Review 384, the owner: "Yes."):** `work_not_restored`, `work_not_found` and
+`outcome_partial_hint` reworded so first-level text carries no tool term (stash, pull, rollback),
+as `first_level_wording_has_no_developer_jargon` requires. The tables above hold the amended
+texts.
 
 1. **D1 and D2:** Failed for a project that needs the user's action; Git's unmerged files count as
    needing a choice; every Failed project carries a step.
