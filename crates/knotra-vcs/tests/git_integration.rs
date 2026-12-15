@@ -3063,3 +3063,139 @@ async fn both_sides_diverged_is_detected_as_history_split() {
     let head_after = head_sha(clone2_dir.path());
     assert_eq!(head_after, head_before);
 }
+
+// ---------------------------------------------------------------------------
+// RFC-081 Amendment A2 §2 (Review 385 F1): four failure paths Get latest
+// safely and Change work area can genuinely reach that build no
+// `RecoveryHint` of their own at this layer — proof each is real, at the
+// `VcsAdapter` level, before `knotra-app`'s own fallback
+// (`shared::apply_recovery_result_rule`) gives the Failed result it
+// returns a step. These tests assert the gap's own raw shape
+// (`!success`, `hint.is_none()`); `knotra-app`'s own render-level tests
+// (`view/overlays/smart_pull.rs`, `view/overlays/context_switch.rs`)
+// assert a step is shown under the row once that exact shape passes
+// through the fallback.
+// ---------------------------------------------------------------------------
+
+/// Reuses `init_repo_with_corrupt_index` (garbage bytes over `.git/index`)
+/// — the same technique, and the same reason it reads as "unreadable" to
+/// both `git` itself and `endringer_git::GitBackend`, that
+/// `an_unreadable_working_tree_becomes_a_read_error_not_a_clean_status`
+/// already proves for `read_project_status`. Not `chmod` (`#[cfg(unix)]`),
+/// since this corruption is already proven, cross-platform, and exercises
+/// `GitBackend::is_dirty()`'s own read failure, the one `smart_pull`
+/// actually calls.
+#[tokio::test]
+async fn smart_pull_reports_failed_with_no_hint_when_the_working_tree_cannot_be_read() {
+    let dir = tempfile::tempdir().unwrap();
+    init_repo_with_corrupt_index(dir.path());
+    let project = make_project(dir.path());
+
+    let (result, hint) = VcsAdapter::smart_pull(&project, true).await;
+
+    assert!(
+        !result.success,
+        "an unreadable working tree must never be treated as clean"
+    );
+    assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
+    assert!(
+        hint.is_none(),
+        "this is exactly the gap Amendment A2 §2's fallback exists for — \
+         `smart_pull` itself builds no RecoveryHint here, got: {hint:?}"
+    );
+}
+
+/// The same fixture, against `switch_context` — Review 385 F1's "Change
+/// work area" half of the same two shapes.
+#[tokio::test]
+async fn switch_context_reports_failed_with_no_hint_when_the_working_tree_cannot_be_read() {
+    let dir = tempfile::tempdir().unwrap();
+    init_repo_with_corrupt_index(dir.path());
+    let project = make_project(dir.path());
+    let target = ContextTarget::GitLocalBranch {
+        name: "main".to_owned(),
+    };
+
+    let (result, hint) = VcsAdapter::switch_context(&project, &target).await;
+
+    assert!(!result.success);
+    assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
+    assert!(
+        hint.is_none(),
+        "switch_context's own unreadable-working-tree path builds no \
+         RecoveryHint either, got: {hint:?}"
+    );
+}
+
+/// `git stash push` itself failing: `.git/objects` made read-only
+/// (`#[cfg(unix)]`, `chmod 555`) stops Git from writing the new blob/tree/
+/// commit objects a stash entry needs, so the CLI `stash push` itself
+/// exits non-zero ("insufficient permission for adding an object to
+/// repository database") — distinct from the "no local changes to save"
+/// case this suite already covers elsewhere, which exits 0, and from an
+/// unreadable working tree (gix's own `is_dirty()` only reads, and reads
+/// `.git/objects` fine here; only the CLI's own write is blocked).
+#[tokio::test]
+#[cfg(unix)]
+async fn smart_pull_reports_failed_with_no_hint_when_stash_push_itself_fails() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    init_repo(dir.path());
+    // A *tracked* file's own modification, not a new untracked file —
+    // plain `git stash push` (no `-u`) never looks at untracked files at
+    // all, so an untracked-only change would make it find nothing to
+    // stash and exit 0 before ever trying to write an object, missing
+    // the write-permission failure this test exists to reach.
+    fs::write(dir.path().join("README.md"), "# test, modified\n").unwrap();
+    let objects_dir = dir.path().join(".git/objects");
+    fs::set_permissions(&objects_dir, fs::Permissions::from_mode(0o555)).unwrap();
+    let project = make_project(dir.path());
+
+    let (result, hint) = VcsAdapter::smart_pull(&project, true).await;
+
+    // Restore write permission before the `TempDir` tries to clean itself
+    // up on drop — a still-read-only `.git/objects` would otherwise leak
+    // the directory on teardown.
+    fs::set_permissions(&objects_dir, fs::Permissions::from_mode(0o755)).unwrap();
+
+    assert!(
+        !result.success,
+        "git stash push must fail while .git/objects cannot be written to, got: {result:?}"
+    );
+    assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
+    assert!(
+        hint.is_none(),
+        "a failed `git stash push` itself (Decision::SaveFailed) carries \
+         no hint from smart_pull — Amendment A2 §2's own fallback is what \
+         gives it one, got: {hint:?}"
+    );
+}
+
+/// The project's folder removed after planning: `smart_pull` is handed a
+/// `Project` whose path was valid when the plan was built, but the
+/// directory is gone by the time this runs — the same "state moved under
+/// us" shape a real concurrent delete/unmount would produce.
+#[tokio::test]
+async fn smart_pull_reports_failed_with_no_hint_when_the_project_s_folder_is_removed_after_planning()
+ {
+    let dir = tempfile::tempdir().unwrap();
+    init_repo(dir.path());
+    let project = make_project(dir.path());
+    let removed_path = dir.path().to_path_buf();
+    drop(dir); // removes the temp directory and everything under it
+
+    let project = Project::new(&project.name, removed_path.to_str().unwrap());
+    let (result, hint) = VcsAdapter::smart_pull(&project, true).await;
+
+    assert!(
+        !result.success,
+        "a vanished project folder must never read as clean"
+    );
+    assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
+    assert!(
+        hint.is_none(),
+        "the vanished-folder read failure carries no hint from smart_pull \
+         either, got: {hint:?}"
+    );
+}

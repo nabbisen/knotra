@@ -1062,25 +1062,23 @@ pub async fn smart_pull(
         );
     }
 
-    // RFC-081 D9 S1: knotra restores only the work it saved, in this run.
-    // `refs/stash` is read before and after `git stash push`, so the entry
-    // `git stash push` just created — if any — is known by its own commit
-    // id, never by "whatever is on top of the stack now" (which could be a
-    // user's own older entry: Git itself does not refuse to push "no local
-    // changes to save" and still leave an older entry on top).
+    // RFC-081 D9 S1 / Amendment A2 F3: knotra restores only the work it
+    // saved, in this run. `refs/stash` is read before and after `git
+    // stash push`, so the entry `git stash push` just created — if any —
+    // is known by its own commit id, never by "whatever is on top of the
+    // stack now" (which could be a user's own older entry: Git itself
+    // does not refuse to push "no local changes to save" and still leave
+    // an older entry on top). `before`/`after` are told apart as `Absent`,
+    // `Present(id)` or `Unreadable` (never collapsed to one `None`, which
+    // let an unreadable read before the save silently take the user's own
+    // entry for knotra's, and let an unreadable read after a real save
+    // report nothing to restore).
     let stash_commit_id = if is_dirty && stash_dirty {
-        let before = stash_top_commit_id(&project.path);
-        let push_res = run_git(project, &["stash", "push", "-m", "knotra-smart-pull"]).await;
-        if !push_res.success {
-            return (push_res, None);
-        }
-        let after = stash_top_commit_id(&project.path);
-        if before == after {
-            // "No local changes to save" (Git still exits 0): nothing was
-            // saved, so getting the latest must not run at all — there is
-            // nothing of the user's for a later restore to protect, and
-            // continuing would make the row look like Get latest reached
-            // the merge when it never did.
+        let before = read_refs_stash(&project.path);
+        if before == StashRead::Unreadable {
+            // Decision::DoNotSave: a read this unreliable must not be
+            // trusted to tell "nothing there yet" from "something there
+            // already" — knotra never pushes without that answer.
             return (
                 ProjectOperationResult {
                     project_id: project.id.clone(),
@@ -1088,13 +1086,12 @@ pub async fn smart_pull(
                     outcome: ProjectOperationOutcome::Failed,
                     success: false,
                     skip_reason: None,
-                    commands_executed: push_res.commands_executed,
-                    stdout: push_res.stdout,
-                    stderr: push_res.stderr,
-                    exit_code: push_res.exit_code,
+                    commands_executed: vec![],
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    exit_code: None,
                     error_message: Some(
-                        "stash push reported no local changes to save, so get latest was not run"
-                            .to_owned(),
+                        "could not read refs/stash before saving, so nothing was saved".to_owned(),
                     ),
                 },
                 Some(RecoveryHint {
@@ -1106,10 +1103,96 @@ pub async fn smart_pull(
                 }),
             );
         }
-        // `push_res.success` with a changed `refs/stash` means Git created
-        // a new entry; it is always on top (`stash@{0}`) right after the
-        // push, so this is never `None`.
-        after
+
+        let push_res = run_git(project, &["stash", "push", "-m", "knotra-smart-pull"]).await;
+        if !push_res.success {
+            // Decision::SaveFailed — no step is attached here: Amendment
+            // A2 §2's fallback gives every Failed row with none its
+            // operation's generic step.
+            return (push_res, None);
+        }
+
+        let mut after = read_refs_stash(&project.path);
+        if after == StashRead::Unreadable {
+            // Read once more before accepting it — a single flaky read
+            // must not throw away a save that genuinely just happened.
+            after = read_refs_stash(&project.path);
+        }
+
+        match decide_stash_push(&before, true, &after) {
+            StashPushDecision::AfterUnreadable => {
+                // The push itself succeeded, but the read after it still
+                // cannot say what is on `refs/stash` now — knotra cannot
+                // tell whether its own entry is on top, moved, or already
+                // gone, so it does not guess: no merge, no pop.
+                return (
+                    ProjectOperationResult {
+                        project_id: project.id.clone(),
+                        project_name: Some(project.name.clone()),
+                        outcome: ProjectOperationOutcome::Failed,
+                        success: false,
+                        skip_reason: None,
+                        commands_executed: push_res.commands_executed,
+                        stdout: push_res.stdout,
+                        stderr: push_res.stderr,
+                        exit_code: push_res.exit_code,
+                        error_message: Some(
+                            "the work was saved as \"knotra-smart-pull\" and not restored, \
+                             because refs/stash could not be read back afterward"
+                                .to_owned(),
+                        ),
+                    },
+                    Some(RecoveryHint {
+                        project_id: project.id.clone(),
+                        situation: "could not get the latest for this project".to_owned(),
+                        situation_kind: Some(RecoverySituation::GetLatestFailed),
+                        suggested_commands: vec![super::command_line::git_command_line(
+                            &project.path,
+                            &["stash", "list"],
+                        )],
+                        see_also: None,
+                    }),
+                );
+            }
+            StashPushDecision::NothingSaved => {
+                // "No local changes to save" (Git still exits 0): nothing
+                // was saved, so getting the latest must not run at all —
+                // there is nothing of the user's for a later restore to
+                // protect, and continuing would make the row look like
+                // Get latest reached the merge when it never did.
+                return (
+                    ProjectOperationResult {
+                        project_id: project.id.clone(),
+                        project_name: Some(project.name.clone()),
+                        outcome: ProjectOperationOutcome::Failed,
+                        success: false,
+                        skip_reason: None,
+                        commands_executed: push_res.commands_executed,
+                        stdout: push_res.stdout,
+                        stderr: push_res.stderr,
+                        exit_code: push_res.exit_code,
+                        error_message: Some(
+                            "stash push reported no local changes to save, so get latest was not run"
+                                .to_owned(),
+                        ),
+                    },
+                    Some(RecoveryHint {
+                        project_id: project.id.clone(),
+                        situation: "could not get the latest for this project".to_owned(),
+                        situation_kind: Some(RecoverySituation::GetLatestFailed),
+                        suggested_commands: vec![],
+                        see_also: None,
+                    }),
+                );
+            }
+            StashPushDecision::Saved(id) => Some(id),
+            // `before` was already checked above; the push already
+            // returned on failure above — the decision function cannot
+            // reach either variant from this call site.
+            StashPushDecision::DoNotSave | StashPushDecision::SaveFailed => unreachable!(
+                "decide_stash_push: before and save-success were already handled above"
+            ),
+        }
     } else {
         None
     };
@@ -1223,14 +1306,86 @@ fn is_history_split(path: &str) -> bool {
     ahead > 0 && behind > 0
 }
 
-/// `git rev-parse -q --verify refs/stash` — the stash stack's own top
-/// commit id, or `None` when the stack is empty. `-q --verify` makes
-/// "absent" a plain, silent non-zero exit (no `fatal:` text to parse),
-/// which `git_stdout` already turns into `None` — the same value it would
-/// give for a real read failure, but there is no other failure mode here
-/// once the working tree itself is known to be readable (RFC-081 D9 S1).
-fn stash_top_commit_id(path: &str) -> Option<String> {
-    git_stdout(&["rev-parse", "-q", "--verify", "refs/stash"], path)
+/// `git rev-parse -q --verify refs/stash`'s own answer about the stash
+/// stack's top, told apart into three shapes (RFC-081 Amendment A2 F3):
+/// a plain "there is no entry" must never be confused with "the read
+/// itself did not work" — the first means knotra's own save, if any, is
+/// genuinely the only thing there; the second means knotra does not know
+/// and must not guess.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum StashRead {
+    /// Exit code 1, empty stdout and empty stderr — `-q` makes "no such
+    /// ref" a plain, silent non-zero exit with nothing to parse.
+    Absent,
+    /// Exit code 0 — the commit id on stdout.
+    Present(String),
+    /// Anything else, including the command failing to start at all.
+    Unreadable,
+}
+
+fn read_refs_stash(path: &str) -> StashRead {
+    match git_cmd(&["rev-parse", "-q", "--verify", "refs/stash"], path) {
+        Ok(out) if out.status.success() => {
+            StashRead::Present(String::from_utf8_lossy(&out.stdout).trim().to_owned())
+        }
+        Ok(out)
+            if out.status.code() == Some(1) && out.stdout.is_empty() && out.stderr.is_empty() =>
+        {
+            StashRead::Absent
+        }
+        _ => StashRead::Unreadable,
+    }
+}
+
+/// What `smart_pull` does after `git stash push`, decided from the
+/// `refs/stash` read taken before the push, whether the push itself
+/// succeeded, and the read taken after it (RFC-081 Amendment A2 F3). Pure
+/// and exhaustively unit-tested — no I/O, no retry: a caller that gets an
+/// `Unreadable` `after` back from Git decides for itself whether to read
+/// again before calling this.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum StashPushDecision {
+    /// `before` was `Unreadable`: knotra cannot tell "nothing there yet"
+    /// from "something there already", so it must not push at all.
+    DoNotSave,
+    /// `git stash push` itself failed.
+    SaveFailed,
+    /// The push succeeded, but `after` is still `Unreadable`: knotra
+    /// cannot tell whether its own entry is on top, moved, or already
+    /// gone, so it restores nothing.
+    AfterUnreadable,
+    /// `after` resolves to the same value as `before` ("No local changes
+    /// to save", which Git still exits 0 for): nothing was saved.
+    NothingSaved,
+    /// `after` is a new, different `Present` id: knotra's own entry.
+    Saved(String),
+}
+
+fn decide_stash_push(
+    before: &StashRead,
+    save_succeeded: bool,
+    after: &StashRead,
+) -> StashPushDecision {
+    if *before == StashRead::Unreadable {
+        return StashPushDecision::DoNotSave;
+    }
+    if !save_succeeded {
+        return StashPushDecision::SaveFailed;
+    }
+    if *after == StashRead::Unreadable {
+        return StashPushDecision::AfterUnreadable;
+    }
+    if after == before {
+        return StashPushDecision::NothingSaved;
+    }
+    match after {
+        StashRead::Present(id) => StashPushDecision::Saved(id.clone()),
+        // `after` differs from `before` and is not `Unreadable`, so by
+        // elimination it is `Present` — `Absent` can only equal an
+        // already-`Absent` `before` (a successful push cannot un-create a
+        // stash entry), which `after == before` above already returned.
+        StashRead::Absent | StashRead::Unreadable => StashPushDecision::NothingSaved,
+    }
 }
 
 /// Finds `commit_id` in `git stash list --format=%H`'s output (newest
@@ -1637,6 +1792,146 @@ mod tests {
     #[test]
     fn stash_slot_for_handles_an_empty_stash() {
         assert_eq!(stash_slot_for("", "aaa111"), None);
+    }
+
+    // -----------------------------------------------------------------
+    // RFC-081 Amendment A2 F3: `decide_stash_push` — every combination of
+    // (before, save succeeded, after) the three-way `StashRead` makes
+    // possible, decided by one pure function.
+    // -----------------------------------------------------------------
+
+    #[test]
+    fn before_unreadable_never_saves_regardless_of_the_rest() {
+        assert_eq!(
+            decide_stash_push(
+                &StashRead::Unreadable,
+                true,
+                &StashRead::Present("after".to_owned())
+            ),
+            StashPushDecision::DoNotSave
+        );
+        assert_eq!(
+            decide_stash_push(&StashRead::Unreadable, false, &StashRead::Absent),
+            StashPushDecision::DoNotSave
+        );
+    }
+
+    #[test]
+    fn a_failed_push_is_reported_as_such_regardless_of_after() {
+        assert_eq!(
+            decide_stash_push(&StashRead::Absent, false, &StashRead::Unreadable),
+            StashPushDecision::SaveFailed
+        );
+        assert_eq!(
+            decide_stash_push(
+                &StashRead::Present("before".to_owned()),
+                false,
+                &StashRead::Present("before".to_owned())
+            ),
+            StashPushDecision::SaveFailed
+        );
+    }
+
+    #[test]
+    fn after_unreadable_following_a_successful_push_restores_nothing() {
+        assert_eq!(
+            decide_stash_push(&StashRead::Absent, true, &StashRead::Unreadable),
+            StashPushDecision::AfterUnreadable
+        );
+        assert_eq!(
+            decide_stash_push(
+                &StashRead::Present("before".to_owned()),
+                true,
+                &StashRead::Unreadable
+            ),
+            StashPushDecision::AfterUnreadable
+        );
+    }
+
+    #[test]
+    fn after_equal_to_before_is_nothing_saved() {
+        assert_eq!(
+            decide_stash_push(&StashRead::Absent, true, &StashRead::Absent),
+            StashPushDecision::NothingSaved
+        );
+        assert_eq!(
+            decide_stash_push(
+                &StashRead::Present("same".to_owned()),
+                true,
+                &StashRead::Present("same".to_owned())
+            ),
+            StashPushDecision::NothingSaved
+        );
+    }
+
+    #[test]
+    fn after_a_new_present_id_is_knotra_s_own_save() {
+        assert_eq!(
+            decide_stash_push(
+                &StashRead::Absent,
+                true,
+                &StashRead::Present("new".to_owned())
+            ),
+            StashPushDecision::Saved("new".to_owned())
+        );
+        // A user's own entry already existed before knotra's push; the
+        // push still finds its own by id (RFC-081 D9 S1), not by assuming
+        // the stack was empty.
+        assert_eq!(
+            decide_stash_push(
+                &StashRead::Present("user-s-old-entry".to_owned()),
+                true,
+                &StashRead::Present("knotra-s-new-entry".to_owned())
+            ),
+            StashPushDecision::Saved("knotra-s-new-entry".to_owned())
+        );
+    }
+
+    /// Review 385 F3's first consequence, reproduced directly: "the read
+    /// before the save fails while the user has an entry, and the save
+    /// saves nothing" (the reachable case commit 1 already covers end to
+    /// end — a submodule's own dirty working tree that plain `git stash
+    /// push` does not recurse into). The new, three-way read correctly
+    /// refuses to push at all. The *old* logic — `Option<String>`,
+    /// `before == after` deciding "pop" vs. "nothing saved" — is ported
+    /// here verbatim as a reference and shown choosing "pop": it collapses
+    /// "could not read" and "nothing there" to the same `None`, so an
+    /// unreadable `before` reads as an empty stack, and the user's
+    /// pre-existing, completely untouched entry (now the first readable
+    /// `after`) looks like a brand-new one knotra itself must have saved.
+    #[test]
+    fn before_unreadable_with_a_real_user_entry_and_nothing_saved_chooses_do_not_save_where_the_old_logic_chose_pop()
+     {
+        let new_decision = decide_stash_push(
+            &StashRead::Unreadable,
+            true,
+            &StashRead::Present("user-s-pre-existing-entry".to_owned()),
+        );
+        assert_eq!(
+            new_decision,
+            StashPushDecision::DoNotSave,
+            "an unreadable `before` must refuse to push, never guess"
+        );
+
+        /// `smart_pull`'s own logic before RFC-081 Amendment A2 (ported
+        /// verbatim as a reference, not used anywhere outside this test):
+        /// `stash_top_commit_id` returned `Option<String>`, `None` for
+        /// both "absent" and "unreadable" alike.
+        fn old_decide(before: Option<&str>, after: Option<&str>) -> &'static str {
+            if before == after {
+                "nothing_saved"
+            } else {
+                "pop"
+            }
+        }
+        let old_before: Option<&str> = None; // unreadable, collapsed to "absent"
+        let old_after: Option<&str> = Some("user-s-pre-existing-entry");
+        assert_eq!(
+            old_decide(old_before, old_after),
+            "pop",
+            "the old Option-based comparison took the user's own, untouched entry for knotra's \
+             own save and would have popped it"
+        );
     }
 
     // -----------------------------------------------------------------
