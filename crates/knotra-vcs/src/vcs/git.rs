@@ -1641,13 +1641,18 @@ mod tests {
 
     struct HistorySplitRepo {
         dir: tempfile::TempDir,
+        // RFC-081 D2 S4: `/dev/null` has no equivalent on Windows
+        // (`git_integration.rs`'s own `nonexistent_global_gitconfig`
+        // doc comment) — a path inside this repo's own tempdir that is
+        // never created works identically on every platform.
+        nonexistent_global_gitconfig: std::path::PathBuf,
     }
 
     impl HistorySplitRepo {
         fn run(&self, args: &[&str]) -> String {
             let output = crate::process::host_command("git", Some(self.dir.path()))
                 .args(args)
-                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .env("GIT_CONFIG_GLOBAL", &self.nonexistent_global_gitconfig)
                 .env("GIT_CONFIG_NOSYSTEM", "1")
                 .env("GIT_AUTHOR_NAME", "Test")
                 .env("GIT_AUTHOR_EMAIL", "test@test.local")
@@ -1670,8 +1675,11 @@ mod tests {
         /// A repo with one shared commit, `@{u}` tracking a remote ref
         /// pinned at that same commit — no divergence yet.
         fn new_at_common_base() -> Self {
+            let dir = tempfile::tempdir().expect("create tempdir");
+            let nonexistent_global_gitconfig = dir.path().join("no-such-gitconfig");
             let repo = Self {
-                dir: tempfile::tempdir().expect("create tempdir"),
+                dir,
+                nonexistent_global_gitconfig,
             };
             repo.run(&["init", "-b", "main"]);
             std::fs::write(repo.dir.path().join("base.txt"), "base\n").unwrap();

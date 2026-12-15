@@ -1,21 +1,21 @@
 {
   "result": {
-    "operation_id": "c851cb81-31e3-4a3e-af33-2bcd4de21c61",
+    "operation_id": "cf507818-8296-4cde-8bee-d80d0802e80a",
     "kind": "SmartPull",
     "started_at": "2025-12-06T05:46:40Z",
     "finished_at": "2025-12-06T05:46:40Z",
     "per_project": [
       {
-        "project_id": "20c83554-8262-45aa-a368-4e2ab1080887",
-        "project_name": "billing-service",
-        "outcome": "Failed",
-        "success": false,
+        "project_id": "c1459c95-4db6-4e28-b9fc-9cb7672cc25e",
+        "project_name": "test-repo",
+        "outcome": "Succeeded",
+        "success": true,
         "commands_executed": [
           "git merge --ff-only @{u}"
         ],
-        "stdout": "",
-        "stderr": "CONFLICT (content): Merge conflict in shared.txt",
-        "exit_code": 1,
+        "stdout": "Updating 171db94..6b01e51\nFast-forward\n shared.txt | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)\n",
+        "stderr": "",
+        "exit_code": 0,
         "error_message": null
       }
     ],
@@ -24,7 +24,7 @@
   },
   "recovery_hints": [
     {
-      "project_id": "20c83554-8262-45aa-a368-4e2ab1080887",
+      "project_id": "c1459c95-4db6-4e28-b9fc-9cb7672cc25e",
       "situation": "your saved work could not be restored after getting the latest, because the latest changed the same places",
       "suggested_commands": [],
       "see_also": "https://git-scm.com/docs/git-stash"

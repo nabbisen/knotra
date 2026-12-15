@@ -593,9 +593,21 @@ mod tests {
     /// existed (knotra 0.38.0, generated for real from a worktree at
     /// `b22ebbf` — the last commit before this field was added, same
     /// "genuine artifact, not hand-written" precedent as
-    /// `v0.27.0-prose-skip-reason.json` above) still loads: the missing
-    /// field becomes `None` (`#[serde(default)]`), not a parse failure,
-    /// and every other field survives untouched.
+    /// `v0.27.0-prose-skip-reason.json` above — actually running the
+    /// stopped-restore scenario through `b22ebbf`'s real `smart_pull`
+    /// and dumping the `OperationLog` it produces, not hand-written)
+    /// still loads: the missing field is absent from the JSON entirely
+    /// (not `null`), so it becomes `None` (`#[serde(default)]`), not a
+    /// parse failure, and every other field survives untouched.
+    ///
+    /// This fixture is also, incidentally, a real specimen of the exact
+    /// defect RFC-081 D1 fixes: at `b22ebbf`, the merge itself succeeded
+    /// (`outcome: Succeeded, success: true`) even though the stash pop
+    /// after it failed and a step was attached — D1's result rule
+    /// (commit 2) only changes what a *new* run records; it does not
+    /// retroactively reinterpret an old log, so this one keeps reading
+    /// `Succeeded` exactly as written, same forward/backward-
+    /// compatibility precedent `RFC-046 D4` already set for this file.
     #[test]
     fn a_pre_situation_kind_hint_still_loads() {
         let log: OperationLog =
@@ -614,7 +626,13 @@ mod tests {
         );
         assert_eq!(
             log.result.per_project[0].outcome,
-            ProjectOperationOutcome::Failed
+            ProjectOperationOutcome::Succeeded,
+            "the old log keeps reading exactly as it was written -- RFC-081's fix governs \
+             new runs, it does not rewrite history"
+        );
+        assert_eq!(
+            log.result.per_project[0].project_id, log.recovery_hints[0].project_id,
+            "the hint must still be attributed to the same project the old log recorded"
         );
     }
 
