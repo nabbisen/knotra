@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted (2026-12-15), with the recommendations and D9 |
+| Status | Implemented (main: b22ebbf, e459dc4, 012ea4f, b15f17d, 2d9bd02, e7aa98e), with handoff Amendments A1 (2d9bd02), A2 (3b6a428, b6af769, f1001e5), A3 and A4 (aa50050, 12e5dbf, e42826e). Accepted 2026-12-15, with the recommendations and D9 |
 | Decided by | The project owner: "Accepted with the recommendations. Make them safe operations." |
 | Priority | High - Get latest can report "Done" while the user's files hold Git's conflict markers and their work sits in Git's stash, and then offers no way to resolve it |
 | Effort | Medium to large - two result rules, one detection fix, one placement rule, one name check, nine steps, seven texts, tests |
