@@ -976,7 +976,9 @@ mod findings {
     fn save_release_point_result_row_copy_is_reachable_by_tab() {
         use crate::state::ActiveModal;
         use crate::state::freezer::FreezerPhase;
-        use knotra_vcs::model::operation::{FreezeOutcome, FreezeProjectResult, RecoveryHint};
+        use knotra_vcs::model::operation::{
+            FreezeOutcome, FreezeProjectResult, RecoveryHint, RecoverySituation,
+        };
         use knotra_vcs::{FreezeResult, ProjectId};
 
         let mut state = AppState::new(AppConfig::default());
@@ -997,6 +999,7 @@ mod findings {
                 recovery_hint: Some(RecoveryHint {
                     project_id: project_id.clone(),
                     situation: "rollback failed".to_owned(),
+                    situation_kind: Some(RecoverySituation::ReleasePointNotRemoved),
                     suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
                     see_also: None,
                 }),

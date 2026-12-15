@@ -131,25 +131,34 @@ pub(super) fn freeze_execution_done(
         .unwrap_or_else(jiff::Timestamp::now);
     let finished_at = jiff::Timestamp::now();
 
-    // Build per-project entries for the operation log.
+    // Build per-project entries for the operation log. RFC-081 D1: the
+    // one place the result and the step meet for Save release point —
+    // same rule as the other two operations. This is also where a
+    // rollback-undo failure (D5 `release_point_not_removed`) is caught:
+    // `r.success` stays `true` (the tag *was* created), but a step means
+    // Failed regardless, same as `shared::apply_recovery_result_rule`'s
+    // own doc comment explains.
     let per_project: Vec<_> = result
         .project_results
         .iter()
-        .map(|r| knotra_vcs::model::operation::ProjectOperationResult {
-            project_id: r.project_id.clone(),
-            project_name: Some(r.project_name.clone()),
-            outcome: ProjectOperationOutcome::from_success(r.success),
-            success: r.success,
-            skip_reason: None,
-            commands_executed: r.commands_executed.clone(),
-            stdout: r.stdout.clone(),
-            stderr: r.stderr.clone(),
-            exit_code: None,
-            error_message: if r.success {
-                None
-            } else {
-                Some("freeze failed".to_owned())
-            },
+        .map(|r| {
+            let result = knotra_vcs::model::operation::ProjectOperationResult {
+                project_id: r.project_id.clone(),
+                project_name: Some(r.project_name.clone()),
+                outcome: ProjectOperationOutcome::from_success(r.success),
+                success: r.success,
+                skip_reason: None,
+                commands_executed: r.commands_executed.clone(),
+                stdout: r.stdout.clone(),
+                stderr: r.stderr.clone(),
+                exit_code: None,
+                error_message: if r.success {
+                    None
+                } else {
+                    Some("freeze failed".to_owned())
+                },
+            };
+            shared::apply_recovery_result_rule(result, r.recovery_hint.clone()).0
         })
         .collect();
 

@@ -6,7 +6,10 @@
 //! better name.
 
 use iced::Task;
-use knotra_vcs::VcsAdapter;
+use knotra_vcs::{
+    VcsAdapter,
+    model::operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint},
+};
 
 use crate::{
     config::{ConfigRead, keep_unreadable_copy, save_config},
@@ -16,6 +19,32 @@ use crate::{
         topology::TopologyPhase,
     },
 };
+
+/// RFC-081 D1: the one place the result and the step meet, for all
+/// three operations this RFC covers (Get latest safely, Save release
+/// point, Change work area) — a project that carries a [`RecoveryHint`]
+/// is always `Failed`, never `Succeeded`, no matter what the underlying
+/// command's own exit code said (the rollback-undo-failed case is
+/// exactly this: the tag *was* created, `success` stays `true`, but
+/// undoing it failed, so the project must still read as Failed).
+///
+/// S5: this only ever raises `outcome` to `Failed` — it never lowers a
+/// `Failed` back down, and it never touches `success`, which keeps
+/// meaning "did the underlying command exit 0" for anything that reads
+/// it directly. Every reader of the result that matters for *what
+/// happens next* (retry eligibility, rollback, skip/pull/fail counts)
+/// already goes through `outcome`/`effective_outcome()`, not a separate
+/// decision of its own — so this changes what is shown and recorded,
+/// never what runs next.
+pub(super) fn apply_recovery_result_rule(
+    mut result: ProjectOperationResult,
+    hint: Option<RecoveryHint>,
+) -> (ProjectOperationResult, Option<RecoveryHint>) {
+    if hint.is_some() {
+        result.outcome = ProjectOperationOutcome::Failed;
+    }
+    (result, hint)
+}
 
 pub(super) fn find_project(
     state: &AppState,
@@ -333,5 +362,73 @@ mod tests {
         persist_config(&mut state);
         let on_disk_again = std::fs::read(&state.paths.config_file).expect("read config.toml");
         assert_eq!(on_disk_again, original);
+    }
+
+    fn sample_result(outcome: ProjectOperationOutcome, success: bool) -> ProjectOperationResult {
+        ProjectOperationResult {
+            project_id: knotra_vcs::ProjectId::new(),
+            project_name: Some("sample".to_owned()),
+            outcome,
+            success,
+            skip_reason: None,
+            commands_executed: vec![],
+            stdout: String::new(),
+            stderr: String::new(),
+            exit_code: None,
+            error_message: None,
+        }
+    }
+
+    fn sample_hint() -> RecoveryHint {
+        RecoveryHint {
+            project_id: knotra_vcs::ProjectId::new(),
+            situation: "something needs attention".to_owned(),
+            situation_kind: Some(knotra_vcs::RecoverySituation::GetLatestFailed),
+            suggested_commands: vec![],
+            see_also: None,
+        }
+    }
+
+    /// RFC-081 D1: a project that carries a step is Failed, even when
+    /// the underlying command's own result said Succeeded — this is
+    /// exactly the restore-stopped case (the merge itself succeeded;
+    /// `success` stays `true`).
+    #[test]
+    fn a_hint_raises_a_succeeded_result_to_failed() {
+        let result = sample_result(ProjectOperationOutcome::Succeeded, true);
+        let (result, hint) = apply_recovery_result_rule(result, Some(sample_hint()));
+        assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
+        assert!(result.success, "success is left untouched by the rule");
+        assert!(hint.is_some());
+    }
+
+    /// A result with no hint is passed through unchanged, whatever its
+    /// own outcome already was — the rule only ever raises to Failed, it
+    /// never invents one.
+    #[test]
+    fn no_hint_leaves_the_result_unchanged() {
+        for outcome in [
+            ProjectOperationOutcome::Succeeded,
+            ProjectOperationOutcome::Failed,
+            ProjectOperationOutcome::Skipped,
+        ] {
+            let result = sample_result(
+                outcome.clone(),
+                outcome == ProjectOperationOutcome::Succeeded,
+            );
+            let (after, hint) = apply_recovery_result_rule(result.clone(), None);
+            assert_eq!(after.outcome, result.outcome);
+            assert_eq!(after.success, result.success);
+            assert!(hint.is_none());
+        }
+    }
+
+    /// A hint alongside an already-Failed result is a no-op on `outcome`
+    /// — the rule never needs to, and must never, lower it back down.
+    #[test]
+    fn a_hint_on_an_already_failed_result_stays_failed() {
+        let result = sample_result(ProjectOperationOutcome::Failed, false);
+        let (result, _) = apply_recovery_result_rule(result, Some(sample_hint()));
+        assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
     }
 }

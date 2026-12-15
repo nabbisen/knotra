@@ -555,6 +555,11 @@ mod tests {
             "v0.27.0-prose-skip-reason" => {
                 include_str!("../tests/fixtures/chrono-log-fixtures/v0.27.0-prose-skip-reason.json")
             }
+            "v0.38.0-pre-situation-kind" => {
+                include_str!(
+                    "../tests/fixtures/chrono-log-fixtures/v0.38.0-pre-situation-kind.json"
+                )
+            }
             other => panic!("unknown fixture {other}"),
         }
     }
@@ -582,6 +587,35 @@ mod tests {
             Some("このプロジェクトは今は確認できません。")
         );
         assert_eq!(log.result.per_project[0].project_name, None);
+    }
+
+    /// RFC-081 S6: a `RecoveryHint` written before `situation_kind`
+    /// existed (knotra 0.38.0, generated for real from a worktree at
+    /// `b22ebbf` — the last commit before this field was added, same
+    /// "genuine artifact, not hand-written" precedent as
+    /// `v0.27.0-prose-skip-reason.json` above) still loads: the missing
+    /// field becomes `None` (`#[serde(default)]`), not a parse failure,
+    /// and every other field survives untouched.
+    #[test]
+    fn a_pre_situation_kind_hint_still_loads() {
+        let log: OperationLog =
+            serde_json::from_str(fixture("v0.38.0-pre-situation-kind")).unwrap();
+        assert_eq!(log.recovery_hints.len(), 1);
+        let hint = &log.recovery_hints[0];
+        assert_eq!(hint.situation_kind, None);
+        assert_eq!(
+            hint.situation,
+            "your saved work could not be restored after getting the latest, because the \
+             latest changed the same places"
+        );
+        assert_eq!(
+            hint.see_also.as_deref(),
+            Some("https://git-scm.com/docs/git-stash")
+        );
+        assert_eq!(
+            log.result.per_project[0].outcome,
+            ProjectOperationOutcome::Failed
+        );
     }
 
     /// A log jiff writes must load again to the same value — the other

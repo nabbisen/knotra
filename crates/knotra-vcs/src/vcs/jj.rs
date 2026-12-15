@@ -10,7 +10,7 @@ use std::path::Path;
 use endringer_async::AsyncRepository;
 
 use crate::model::{
-    operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint},
+    operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint, RecoverySituation},
     project::Project,
     status::{
         ContextTarget, ProjectStatus, RemoteStatus, RepositoryIdentity, VcsContext, VcsKind,
@@ -486,6 +486,7 @@ pub async fn smart_pull(
         let hint = RecoveryHint {
             project_id: project.id.clone(),
             situation: "jj git fetch failed".to_owned(),
+            situation_kind: Some(RecoverySituation::FetchFailed),
             suggested_commands: vec![super::command_line::jj_command_line(
                 &project.path,
                 &["git", "fetch"],
@@ -502,6 +503,7 @@ pub async fn smart_pull(
         Some(RecoveryHint {
             project_id: project.id.clone(),
             situation: "jj detected conflict after fetch".to_owned(),
+            situation_kind: Some(RecoverySituation::ChoiceNeededAfterUpdate),
             suggested_commands: vec![
                 super::command_line::jj_command_line(&project.path, &["status"]),
                 super::command_line::jj_command_line(&project.path, &["resolve"]),
@@ -549,6 +551,7 @@ pub async fn switch_context(
         Some(RecoveryHint {
             project_id: project.id.clone(),
             situation: format!("jj edit {} failed", target_text),
+            situation_kind: Some(RecoverySituation::SwitchFailed),
             suggested_commands: vec![super::command_line::jj_command_line(
                 &project.path,
                 &["edit", &target_text],

@@ -235,12 +235,78 @@ impl OperationResult {
     }
 }
 
+/// RFC-081 D5: what went wrong, in the user's own language — one variant
+/// per case a [`RecoveryHint`] can carry, each naming its own catalog key
+/// through [`Self::message_key`]. `#[non_exhaustive]`: a future RFC adds a
+/// case here, in this crate, where a non-exhaustive match is a compile
+/// error — not a silent fallthrough at every reader across `knotra-app`,
+/// the same shape [`crate::model::conflict::GitOperation::stopped_message_key`]
+/// already uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum RecoverySituation {
+    /// D1 (Git): a stopped restore — the latest changed the same places
+    /// the user's stashed work also changed.
+    WorkNotRestored,
+    /// D1 (Jujutsu): some files need a choice after getting the latest.
+    ChoiceNeededAfterUpdate,
+    /// D9 S1: knotra's own stash entry is no longer where it was saved.
+    WorkNotFound,
+    /// D2 (Git): both sides have new commits; `merge --ff-only` refused.
+    HistorySplit,
+    /// D2/D5: checking the shared source for updates failed.
+    FetchFailed,
+    /// D2: any other Get latest safely failure.
+    GetLatestFailed,
+    /// D2: any other Save release point failure.
+    ReleasePointNotSaved,
+    /// D5: Change work area refused — uncommitted changes appeared after
+    /// the plan was built.
+    SwitchBlockedByChanges,
+    /// D5: Change work area failed.
+    SwitchFailed,
+    /// D5: undoing (rolling back) a release point failed.
+    ReleasePointNotRemoved,
+}
+
+impl RecoverySituation {
+    /// The catalog key this situation's sentence lives under in both
+    /// locales (D1/D2/D5's own tables name these exactly).
+    pub fn message_key(self) -> &'static str {
+        match self {
+            Self::WorkNotRestored => "plain.recovery.work_not_restored",
+            Self::ChoiceNeededAfterUpdate => "plain.recovery.choice_needed_after_update",
+            Self::WorkNotFound => "plain.recovery.work_not_found",
+            Self::HistorySplit => "plain.recovery.history_split",
+            Self::FetchFailed => "plain.recovery.fetch_failed",
+            Self::GetLatestFailed => "plain.recovery.get_latest_failed",
+            Self::ReleasePointNotSaved => "plain.recovery.release_point_not_saved",
+            Self::SwitchBlockedByChanges => "plain.recovery.switch_blocked_by_changes",
+            Self::SwitchFailed => "plain.recovery.switch_failed",
+            Self::ReleasePointNotRemoved => "plain.recovery.release_point_not_removed",
+        }
+    }
+}
+
 /// Hint presented to the user when manual recovery is required.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RecoveryHint {
     pub project_id: ProjectId,
-    /// Plain-language description of the situation.
+    /// Plain-language description of the situation, in English, for Copy
+    /// log only (RFC-038 A1) — never drawn on screen. RFC-081 D5:
+    /// [`Self::situation_kind`] is what the UI actually renders, through
+    /// its own [`RecoverySituation::message_key`] and the catalog.
     pub situation: String,
+    /// RFC-081 D5: which situation this is, so the UI can render it in
+    /// the user's own language instead of drawing [`Self::situation`]
+    /// (English, developer-written) directly. `None` only for a
+    /// [`RecoveryHint`] loaded from a History file written before this
+    /// field existed (RFC-081 S6) — never for one newly constructed; a
+    /// guard test enforces that every construction site in this crate
+    /// sets one.
+    #[serde(default)]
+    pub situation_kind: Option<RecoverySituation>,
     /// One or more shell commands the user can run to recover.
     pub suggested_commands: Vec<String>,
     /// Documentation link or further reading, if available.

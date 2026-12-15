@@ -2176,7 +2176,9 @@ mod tests {
     )]
     fn release_window_copy_is_never_squeezed_at_533x400_japanese_with_a_wrapping_command() {
         use knotra_vcs::ProjectId;
-        use knotra_vcs::model::operation::{FreezeProjectResult, FreezeResult, RecoveryHint};
+        use knotra_vcs::model::operation::{
+            FreezeProjectResult, FreezeResult, RecoveryHint, RecoverySituation,
+        };
 
         let long_command = "git -C /home/user/とても長いプロジェクトのフォルダーの名前/サブ\
                              ディレクトリ/さらに深い階層のフォルダー tag -d v1.0.0"
@@ -2200,6 +2202,7 @@ mod tests {
                 recovery_hint: Some(RecoveryHint {
                     project_id,
                     situation: "rollback failed".to_owned(),
+                    situation_kind: Some(RecoverySituation::ReleasePointNotRemoved),
                     suggested_commands: vec![long_command.clone()],
                     see_also: None,
                 }),

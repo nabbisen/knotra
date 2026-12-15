@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::model::{
     conflict::{GitOperation, OperationInProgress},
-    operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint},
+    operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint, RecoverySituation},
     project::Project,
     status::{ContextTarget, ProjectStatus, VcsKind, WorkspaceStatus},
     workspace::Workspace,
@@ -327,7 +327,16 @@ impl VcsAdapter {
                         stderr: String::new(),
                         rollback_attempted: false,
                         rollback_succeeded: None,
-                        recovery_hint: None,
+                        // RFC-081 D2: every failed Save release point carries
+                        // a step — "project not found" has no more specific
+                        // case of its own, so it takes the generic default.
+                        recovery_hint: Some(RecoveryHint {
+                            project_id: entry.project_id.clone(),
+                            situation: "project not found".to_owned(),
+                            situation_kind: Some(RecoverySituation::ReleasePointNotSaved),
+                            suggested_commands: vec![],
+                            see_also: None,
+                        }),
                         error_message: Some("project not found".to_owned()),
                     });
                     break;
@@ -356,6 +365,17 @@ impl VcsAdapter {
             };
 
             let success = result.success;
+            // RFC-081 D2: every failed Save release point carries a step —
+            // `tag_create`/`bookmark_create` (and the no-repository case
+            // above) have no more specific case of their own, so a failure
+            // here takes the generic default.
+            let recovery_hint = (!success).then(|| RecoveryHint {
+                project_id: project.id.clone(),
+                situation: "could not save a release point for this project".to_owned(),
+                situation_kind: Some(RecoverySituation::ReleasePointNotSaved),
+                suggested_commands: vec![],
+                see_also: None,
+            });
             completed.push(FreezeProjectResult {
                 project_id: project.id.clone(),
                 project_name: entry.project_name.clone(),
@@ -365,7 +385,7 @@ impl VcsAdapter {
                 stderr: result.stderr,
                 rollback_attempted: false,
                 rollback_succeeded: None,
-                recovery_hint: None,
+                recovery_hint,
                 error_message: result.error_message,
             });
 
@@ -446,6 +466,7 @@ impl VcsAdapter {
                         "rollback failed — tag/bookmark '{}' may still exist on this project",
                         freeze_name
                     ),
+                    situation_kind: Some(RecoverySituation::ReleasePointNotRemoved),
                     suggested_commands: vec![cmd],
                     see_also: None,
                 });
@@ -1051,6 +1072,79 @@ mod tests {
         assert!(
             !tags.contains("v1"),
             "tag v1 should be gone after running the undo command, still present: {tags:?}"
+        );
+    }
+
+    /// RFC-081 D2: Save release point's "project not found" failure path
+    /// (the entry's own project id is not in `projects`) carries a step —
+    /// it has no more specific situation of its own, so it takes the
+    /// generic `release_point_not_saved` default.
+    #[tokio::test]
+    async fn a_missing_project_carries_a_release_point_not_saved_step() {
+        use crate::model::operation::{FreezeOutcome, FreezeValidationEntry, RecoverySituation};
+
+        let missing_id = ProjectId::new();
+        let validation = crate::model::operation::FreezeValidation {
+            freeze_name: "v1".to_owned(),
+            entries: vec![FreezeValidationEntry {
+                project_id: missing_id.clone(),
+                project_name: "missing-project".to_owned(),
+                notes: Vec::new(),
+                blockers: Vec::new(),
+            }],
+        };
+
+        let result = super::VcsAdapter::execute_freeze_with_message(&[], &validation, None).await;
+
+        // Nothing succeeded, so there is nothing to roll back — this is
+        // `execute_freeze_with_message`'s own existing outcome for that
+        // shape, not a new RFC-081 behaviour.
+        assert_eq!(result.outcome, FreezeOutcome::RolledBack);
+        assert_eq!(result.project_results.len(), 1);
+        let project_result = &result.project_results[0];
+        assert!(!project_result.success);
+        let hint = project_result
+            .recovery_hint
+            .as_ref()
+            .expect("a failed Save release point must carry a step");
+        assert_eq!(
+            hint.situation_kind,
+            Some(RecoverySituation::ReleasePointNotSaved)
+        );
+    }
+
+    /// RFC-081 D2: a project with no repository at its path (so Save
+    /// release point's own `tag_create`/`bookmark_create` is never even
+    /// reached) still carries a step — same generic default.
+    #[tokio::test]
+    async fn a_project_with_no_repository_carries_a_release_point_not_saved_step() {
+        use crate::model::operation::{FreezeOutcome, RecoverySituation};
+
+        let dir = tempfile::tempdir().expect("create tempdir");
+        let project = Project::new("not-a-repo", dir.path().to_str().unwrap());
+        let validation = crate::model::operation::FreezeValidation {
+            freeze_name: "v1".to_owned(),
+            entries: vec![ready_entry(project.id.clone(), "not-a-repo")],
+        };
+
+        let result = super::VcsAdapter::execute_freeze_with_message(
+            std::slice::from_ref(&project),
+            &validation,
+            None,
+        )
+        .await;
+
+        assert_eq!(result.outcome, FreezeOutcome::RolledBack);
+        assert_eq!(result.project_results.len(), 1);
+        let project_result = &result.project_results[0];
+        assert!(!project_result.success);
+        let hint = project_result
+            .recovery_hint
+            .as_ref()
+            .expect("a failed Save release point must carry a step");
+        assert_eq!(
+            hint.situation_kind,
+            Some(RecoverySituation::ReleasePointNotSaved)
         );
     }
 }

@@ -19,8 +19,8 @@ pub use model::{
     operation::{
         ContextSwitchResult, FreezeBlocker, FreezeNote, FreezeOutcome, FreezeProjectResult,
         FreezeResult, FreezeValidation, FreezeValidationEntry, OperationId, OperationLog,
-        OperationPlan, OperationResult, RecoveryHint, SmartPullDisposition, SmartPullPlan,
-        SmartPullPlanEntry, SmartPullProgress,
+        OperationPlan, OperationResult, RecoveryHint, RecoverySituation, SmartPullDisposition,
+        SmartPullPlan, SmartPullPlanEntry, SmartPullProgress,
     },
     project::{Project, ProjectId},
     status::{

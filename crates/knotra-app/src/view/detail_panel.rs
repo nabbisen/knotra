@@ -489,7 +489,7 @@ mod tests {
         use knotra_vcs::ProjectId;
         use knotra_vcs::model::operation::{
             OperationId, OperationKind, OperationLog, OperationResult, ProjectOperationOutcome,
-            ProjectOperationResult, RecoveryHint,
+            ProjectOperationResult, RecoveryHint, RecoverySituation,
         };
 
         fn project_result(id: ProjectId) -> ProjectOperationResult {
@@ -548,6 +548,7 @@ mod tests {
             recovery_hints: vec![RecoveryHint {
                 project_id: failed_id.clone(),
                 situation: "rollback failed".to_owned(),
+                situation_kind: Some(RecoverySituation::ReleasePointNotRemoved),
                 suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
                 see_also: None,
             }],

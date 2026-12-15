@@ -962,7 +962,9 @@ mod tests {
     #[test]
     fn release_rows_never_call_a_rolled_back_project_done_in_both_languages() {
         use iced_test::core::Size;
-        use knotra_vcs::model::operation::{FreezeProjectResult, FreezeResult, RecoveryHint};
+        use knotra_vcs::model::operation::{
+            FreezeProjectResult, FreezeResult, RecoveryHint, RecoverySituation,
+        };
 
         fn rolled_back_state(locale: knotra_ui::i18n::Locale) -> AppState {
             let mut state = AppState::new(AppConfig::default());
@@ -1021,6 +1023,7 @@ mod tests {
                         recovery_hint: Some(RecoveryHint {
                             project_id: first_id,
                             situation: "rollback failed".to_owned(),
+                            situation_kind: Some(RecoverySituation::ReleasePointNotRemoved),
                             suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
                             see_also: None,
                         }),
@@ -1097,7 +1100,9 @@ mod tests {
     fn result_row_copy_copies_exactly_the_shown_command_in_both_languages() {
         use crate::message::Message;
         use iced_test::core::Size;
-        use knotra_vcs::model::operation::{FreezeProjectResult, FreezeResult, RecoveryHint};
+        use knotra_vcs::model::operation::{
+            FreezeProjectResult, FreezeResult, RecoveryHint, RecoverySituation,
+        };
 
         fn rollback_failed_state(locale: knotra_ui::i18n::Locale) -> AppState {
             let mut state = AppState::new(AppConfig::default());
@@ -1118,6 +1123,7 @@ mod tests {
                     recovery_hint: Some(RecoveryHint {
                         project_id,
                         situation: "rollback failed".to_owned(),
+                        situation_kind: Some(RecoverySituation::ReleasePointNotRemoved),
                         suggested_commands: vec!["git tag -d v1.0.0".to_owned()],
                         see_also: None,
                     }),

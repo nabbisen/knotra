@@ -8,8 +8,9 @@ use knotra_vcs::{
     VcsAdapter,
     model::{
         operation::{
-            OperationId, ProjectOperationOutcome, ProjectOperationResult, RetryExclusionReason,
-            SmartPullDisposition, SmartPullProgress, SmartPullSkipReason,
+            OperationId, ProjectOperationOutcome, ProjectOperationResult, RecoveryHint,
+            RecoverySituation, RetryExclusionReason, SmartPullDisposition, SmartPullProgress,
+            SmartPullSkipReason,
         },
         project::Project,
     },
@@ -24,6 +25,22 @@ use crate::{
         sync::{ProjectOutcome, SyncPhase, SyncResult},
     },
 };
+
+/// RFC-081 D2: the fetch-only path's own failure case — Get latest
+/// safely never reaches a merge here, so a failed fetch has no more
+/// specific situation of its own; it takes the generic `fetch_failed`
+/// default. Pulled out of `handle_sync`'s own match arm so it can be
+/// exercised directly, without driving a whole `Task::perform`.
+fn fetch_only_result(r: ProjectOperationResult) -> (ProjectOperationResult, Option<RecoveryHint>) {
+    let hint = (!r.success).then(|| RecoveryHint {
+        project_id: r.project_id.clone(),
+        situation: "fetch failed".to_owned(),
+        situation_kind: Some(RecoverySituation::FetchFailed),
+        suggested_commands: vec![],
+        see_also: None,
+    });
+    shared::apply_recovery_result_rule(r, hint)
+}
 
 pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Message> {
     match msg {
@@ -205,17 +222,19 @@ pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Messag
                         },
                         SmartPullDisposition::FetchOnly => {
                             let r = VcsAdapter::fetch(&project).await;
+                            let (r, hint) = fetch_only_result(r);
                             SmartPullProgress {
                                 project_id: project.id.clone(),
                                 project_name: entry.project_name.clone(),
                                 result: r,
-                                recovery_hint: None,
+                                recovery_hint: hint,
                             }
                         }
                         SmartPullDisposition::Pull | SmartPullDisposition::StashAndPull => {
                             let stash =
                                 matches!(entry.disposition, SmartPullDisposition::StashAndPull);
                             let (r, hint) = VcsAdapter::smart_pull(&project, stash).await;
+                            let (r, hint) = shared::apply_recovery_result_rule(r, hint);
                             SmartPullProgress {
                                 project_id: project.id.clone(),
                                 project_name: entry.project_name.clone(),
@@ -473,5 +492,43 @@ mod tests {
             result.per_project[0].skip_reason.as_deref(),
             Some(RetryExclusionReason::ProjectPathMissing.code())
         );
+    }
+
+    fn fetch_result(success: bool) -> ProjectOperationResult {
+        ProjectOperationResult {
+            project_id: knotra_vcs::ProjectId::new(),
+            project_name: Some("sample".to_owned()),
+            outcome: ProjectOperationOutcome::from_success(success),
+            success,
+            skip_reason: None,
+            commands_executed: vec!["git fetch --prune".to_owned()],
+            stdout: String::new(),
+            stderr: if success {
+                String::new()
+            } else {
+                "fatal: could not read from remote repository".to_owned()
+            },
+            exit_code: Some(if success { 0 } else { 1 }),
+            error_message: None,
+        }
+    }
+
+    /// RFC-081 D2: the fetch-only path's own failure carries a step —
+    /// Get latest safely never reaches a merge here, so it is the
+    /// generic `fetch_failed` default.
+    #[test]
+    fn a_failed_fetch_carries_a_fetch_failed_step() {
+        let (result, hint) = fetch_only_result(fetch_result(false));
+        assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
+        let hint = hint.expect("a failed fetch must carry a step");
+        assert_eq!(hint.situation_kind, Some(RecoverySituation::FetchFailed));
+    }
+
+    /// A successful fetch carries no step at all.
+    #[test]
+    fn a_successful_fetch_carries_no_step() {
+        let (result, hint) = fetch_only_result(fetch_result(true));
+        assert_eq!(result.outcome, ProjectOperationOutcome::Succeeded);
+        assert!(hint.is_none());
     }
 }

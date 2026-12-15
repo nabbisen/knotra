@@ -48,6 +48,8 @@ mod process_command_guard;
 #[cfg(test)]
 mod reason_or_hidden_guard;
 #[cfg(test)]
+mod recovery_hint_guard;
+#[cfg(test)]
 mod selection_raw_read_guard;
 #[cfg(test)]
 mod squeeze_guard;

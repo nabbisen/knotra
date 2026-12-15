@@ -1,0 +1,33 @@
+{
+  "result": {
+    "operation_id": "c851cb81-31e3-4a3e-af33-2bcd4de21c61",
+    "kind": "SmartPull",
+    "started_at": "2025-12-06T05:46:40Z",
+    "finished_at": "2025-12-06T05:46:40Z",
+    "per_project": [
+      {
+        "project_id": "20c83554-8262-45aa-a368-4e2ab1080887",
+        "project_name": "billing-service",
+        "outcome": "Failed",
+        "success": false,
+        "commands_executed": [
+          "git merge --ff-only @{u}"
+        ],
+        "stdout": "",
+        "stderr": "CONFLICT (content): Merge conflict in shared.txt",
+        "exit_code": 1,
+        "error_message": null
+      }
+    ],
+    "rollback_attempted": false,
+    "rollback_succeeded": null
+  },
+  "recovery_hints": [
+    {
+      "project_id": "20c83554-8262-45aa-a368-4e2ab1080887",
+      "situation": "your saved work could not be restored after getting the latest, because the latest changed the same places",
+      "suggested_commands": [],
+      "see_also": "https://git-scm.com/docs/git-stash"
+    }
+  ]
+}

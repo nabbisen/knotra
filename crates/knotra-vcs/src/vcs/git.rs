@@ -16,7 +16,7 @@ use endringer_core::types::SortOrder;
 
 use crate::model::{
     conflict::{GitOperation, OperationInProgress, OperationStage},
-    operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint},
+    operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint, RecoverySituation},
     project::Project,
     status::{
         ConflictStatus, ContextTarget, ProjectStatus, RemoteStatus, RepositoryIdentity, VcsContext,
@@ -1034,6 +1034,7 @@ pub async fn smart_pull(
         let hint = RecoveryHint {
             project_id: project.id.clone(),
             situation: "fetch failed".to_owned(),
+            situation_kind: Some(RecoverySituation::FetchFailed),
             suggested_commands: vec![super::command_line::git_command_line(
                 &project.path,
                 &["fetch", "--prune"],
@@ -1099,6 +1100,7 @@ pub async fn smart_pull(
                 Some(RecoveryHint {
                     project_id: project.id.clone(),
                     situation: "could not get the latest for this project".to_owned(),
+                    situation_kind: Some(RecoverySituation::GetLatestFailed),
                     suggested_commands: vec![],
                     see_also: None,
                 }),
@@ -1137,6 +1139,7 @@ pub async fn smart_pull(
                             "your saved work could not be restored after getting the latest, \
                              because the latest changed the same places"
                                 .to_owned(),
+                        situation_kind: Some(RecoverySituation::WorkNotRestored),
                         suggested_commands: vec![],
                         see_also: Some("https://git-scm.com/docs/git-stash".to_owned()),
                     };
@@ -1153,6 +1156,7 @@ pub async fn smart_pull(
                         "got the latest, but knotra did not restore your saved work, because it \
                          is no longer where knotra saved it in Git's stash"
                             .to_owned(),
+                    situation_kind: Some(RecoverySituation::WorkNotFound),
                     suggested_commands: vec![],
                     see_also: Some("https://git-scm.com/docs/git-stash".to_owned()),
                 };
@@ -1161,7 +1165,56 @@ pub async fn smart_pull(
         }
     }
 
+    if !merge.success {
+        // RFC-081 D2 S4: classifying the failure only reads — run after
+        // `merge --ff-only` was refused, using read-only commands, with a
+        // fallback to the generic default if it cannot tell.
+        let (situation, situation_kind) = if is_history_split(&project.path) {
+            (
+                "history has split: both this project and the shared source have new commits"
+                    .to_owned(),
+                RecoverySituation::HistorySplit,
+            )
+        } else {
+            (
+                "could not get the latest for this project".to_owned(),
+                RecoverySituation::GetLatestFailed,
+            )
+        };
+        let hint = RecoveryHint {
+            project_id: project.id.clone(),
+            situation,
+            situation_kind: Some(situation_kind),
+            suggested_commands: vec![],
+            see_also: None,
+        };
+        return (merge, Some(hint));
+    }
+
     (merge, None)
+}
+
+/// RFC-081 D2: true when both this project's branch and the shared
+/// source have commits the other lacks — `merge --ff-only` was already
+/// refused by the time this runs, so this only explains why, through
+/// read-only `git rev-list --left-right --count HEAD...@{u}` (S4: never
+/// a write). Any other shape (a read failure, or either side at zero) is
+/// not history having split and falls back to the generic default.
+fn is_history_split(path: &str) -> bool {
+    let Some(out) = git_stdout(
+        &["rev-list", "--left-right", "--count", "HEAD...@{u}"],
+        path,
+    ) else {
+        return false;
+    };
+    let mut counts = out.split_whitespace();
+    let (Some(ahead), Some(behind)) = (counts.next(), counts.next()) else {
+        return false;
+    };
+    let (Ok(ahead), Ok(behind)) = (ahead.parse::<u32>(), behind.parse::<u32>()) else {
+        return false;
+    };
+    ahead > 0 && behind > 0
 }
 
 /// `git rev-parse -q --verify refs/stash` — the stash stack's own top
@@ -1255,6 +1308,7 @@ pub async fn switch_context(
             situation: format!(
                 "working tree is dirty ({uncommitted} uncommitted, {untracked} untracked)"
             ),
+            situation_kind: Some(RecoverySituation::SwitchBlockedByChanges),
             suggested_commands: vec![],
             see_also: None,
         };
@@ -1308,6 +1362,7 @@ pub async fn switch_context(
         Some(RecoveryHint {
             project_id: project.id.clone(),
             situation: format!("switch to '{}' failed", target_text),
+            situation_kind: Some(RecoverySituation::SwitchFailed),
             suggested_commands: vec![super::command_line::git_command_line(
                 &project.path,
                 &["switch", &target_text],
@@ -1576,5 +1631,112 @@ mod tests {
     #[test]
     fn stash_slot_for_handles_an_empty_stash() {
         assert_eq!(stash_slot_for("", "aaa111"), None);
+    }
+
+    // -----------------------------------------------------------------
+    // RFC-081 D2 S4: `is_history_split` — read-only, run only after
+    // `merge --ff-only` was already refused, to say whether that was
+    // because both sides have new commits.
+    // -----------------------------------------------------------------
+
+    struct HistorySplitRepo {
+        dir: tempfile::TempDir,
+    }
+
+    impl HistorySplitRepo {
+        fn run(&self, args: &[&str]) -> String {
+            let output = crate::process::host_command("git", Some(self.dir.path()))
+                .args(args)
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_AUTHOR_NAME", "Test")
+                .env("GIT_AUTHOR_EMAIL", "test@test.local")
+                .env("GIT_COMMITTER_NAME", "Test")
+                .env("GIT_COMMITTER_EMAIL", "test@test.local")
+                .output()
+                .expect("git command failed to spawn");
+            assert!(
+                output.status.success(),
+                "git {args:?} failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            String::from_utf8_lossy(&output.stdout).trim().to_owned()
+        }
+
+        fn path(&self) -> &str {
+            self.dir.path().to_str().expect("utf8 path")
+        }
+
+        /// A repo with one shared commit, `@{u}` tracking a remote ref
+        /// pinned at that same commit — no divergence yet.
+        fn new_at_common_base() -> Self {
+            let repo = Self {
+                dir: tempfile::tempdir().expect("create tempdir"),
+            };
+            repo.run(&["init", "-b", "main"]);
+            std::fs::write(repo.dir.path().join("base.txt"), "base\n").unwrap();
+            repo.run(&["add", "base.txt"]);
+            repo.run(&["commit", "-m", "base"]);
+            let base = repo.run(&["rev-parse", "HEAD"]);
+            // `@{u}` needs `remote.origin.fetch`'s refspec to map
+            // `branch.main.merge` to `refs/remotes/origin/main` — a
+            // configured remote is enough; nothing here ever fetches
+            // from it.
+            repo.run(&["remote", "add", "origin", "/does/not/exist"]);
+            repo.run(&["update-ref", "refs/remotes/origin/main", &base]);
+            repo.run(&["config", "branch.main.remote", "origin"]);
+            repo.run(&["config", "branch.main.merge", "refs/heads/main"]);
+            repo
+        }
+
+        /// Advances local `main` with one new commit, diverged from the
+        /// shared base.
+        fn advance_local(&self) {
+            std::fs::write(self.dir.path().join("local.txt"), "local\n").unwrap();
+            self.run(&["add", "local.txt"]);
+            self.run(&["commit", "-m", "local change"]);
+        }
+
+        /// Advances `@{u}` (the remote-tracking ref) to a commit made
+        /// from the shared base on a throwaway branch — never an
+        /// ancestor of whatever `advance_local` added, and vice versa,
+        /// so the two sides genuinely diverge.
+        fn advance_upstream(&self) {
+            let base = self.run(&["rev-parse", "refs/remotes/origin/main"]);
+            self.run(&["checkout", "-b", "tmp-upstream", &base]);
+            std::fs::write(self.dir.path().join("upstream.txt"), "upstream\n").unwrap();
+            self.run(&["add", "upstream.txt"]);
+            self.run(&["commit", "-m", "upstream change"]);
+            let new_upstream = self.run(&["rev-parse", "HEAD"]);
+            self.run(&["checkout", "main"]);
+            self.run(&["update-ref", "refs/remotes/origin/main", &new_upstream]);
+        }
+    }
+
+    #[test]
+    fn is_history_split_is_false_when_neither_side_has_anything_new() {
+        let repo = HistorySplitRepo::new_at_common_base();
+        assert!(!is_history_split(repo.path()));
+    }
+
+    #[test]
+    fn is_history_split_is_false_when_only_the_local_side_is_ahead() {
+        let repo = HistorySplitRepo::new_at_common_base();
+        repo.advance_local();
+        assert!(!is_history_split(repo.path()));
+    }
+
+    #[test]
+    fn is_history_split_is_true_when_both_sides_have_new_commits() {
+        let repo = HistorySplitRepo::new_at_common_base();
+        repo.advance_local();
+        repo.advance_upstream();
+        assert!(is_history_split(repo.path()));
+    }
+
+    #[test]
+    fn is_history_split_is_false_when_the_read_fails() {
+        let dir = tempfile::tempdir().expect("create tempdir");
+        assert!(!is_history_split(dir.path().to_str().expect("utf8 path")));
     }
 }

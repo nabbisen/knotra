@@ -430,6 +430,7 @@ mod tests {
     use knotra_vcs::ProjectId;
     use knotra_vcs::model::operation::{
         ContextSwitchResult, ProjectOperationOutcome, ProjectOperationResult, RecoveryHint,
+        RecoverySituation,
     };
 
     fn switch_failed_state(locale: knotra_ui::i18n::Locale) -> AppState {
@@ -456,6 +457,7 @@ mod tests {
             recovery_hint: Some(RecoveryHint {
                 project_id,
                 situation: "switch failed".to_owned(),
+                situation_kind: Some(RecoverySituation::SwitchFailed),
                 suggested_commands: vec!["git switch feature/foo".to_owned()],
                 see_also: None,
             }),

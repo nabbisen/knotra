@@ -21,7 +21,7 @@ use std::{
 use knotra_vcs::{
     FreezeBlocker, FreezeNote, GitOperation, OperationInProgress, OperationStage, VcsAdapter,
     model::{
-        operation::ProjectOperationOutcome,
+        operation::{ProjectOperationOutcome, RecoverySituation},
         project::Project,
         status::{ContextTarget, VcsKind},
     },
@@ -2782,4 +2782,65 @@ async fn no_new_stash_entry_stops_before_the_merge_and_leaves_an_older_entry_unt
         after, user_entry_id,
         "knotra must never touch a stash entry it did not just create"
     );
+}
+
+/// RFC-081 D2 S4: both sides have new commits — `merge --ff-only`
+/// refuses, there is no stash involved at all (the working tree is
+/// clean), and the failure is classified as `history_split` by the
+/// read-only check that runs after the refusal.
+#[tokio::test]
+async fn both_sides_diverged_is_detected_as_history_split() {
+    let remote_dir = tempfile::tempdir().unwrap();
+    let clone1_dir = tempfile::tempdir().unwrap();
+    let clone2_dir = tempfile::tempdir().unwrap();
+
+    git(&["init", "--bare", "-b", "main"], remote_dir.path());
+
+    for dir in [&clone1_dir, &clone2_dir] {
+        git_command(
+            &["clone", remote_dir.path().to_str().unwrap(), "."],
+            dir.path(),
+        )
+        .status()
+        .unwrap();
+        git(&["config", "user.email", "test@test.local"], dir.path());
+        git(&["config", "user.name", "Test"], dir.path());
+    }
+
+    fs::write(clone1_dir.path().join("base.txt"), "base\n").unwrap();
+    git(&["add", "base.txt"], clone1_dir.path());
+    git(&["commit", "-m", "base"], clone1_dir.path());
+    git(&["push", "-u", "origin", "main"], clone1_dir.path());
+
+    git(&["pull", "origin", "main"], clone2_dir.path());
+
+    // clone1 advances the remote.
+    fs::write(clone1_dir.path().join("c1.txt"), "c1\n").unwrap();
+    git(&["add", "c1.txt"], clone1_dir.path());
+    git(&["commit", "-m", "ahead on remote"], clone1_dir.path());
+    git(&["push", "origin", "main"], clone1_dir.path());
+
+    // clone2 commits locally without pulling first — a clean working
+    // tree (the commit is made, not left uncommitted), so this is never
+    // a stash case at all.
+    fs::write(clone2_dir.path().join("c2.txt"), "c2\n").unwrap();
+    git(&["add", "c2.txt"], clone2_dir.path());
+    git(&["commit", "-m", "local only"], clone2_dir.path());
+
+    let head_before = head_sha(clone2_dir.path());
+    let project = make_project(clone2_dir.path());
+    let (result, hint) = VcsAdapter::smart_pull(&project, false).await;
+
+    assert!(
+        !result.success,
+        "merge --ff-only must refuse when both sides have new commits"
+    );
+    assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
+    let hint = hint.expect("a refused merge must carry a step");
+    assert_eq!(hint.situation_kind, Some(RecoverySituation::HistorySplit));
+
+    // Never merges, never rewrites — local HEAD is exactly the commit
+    // clone2 made, untouched by the refused `merge --ff-only`.
+    let head_after = head_sha(clone2_dir.path());
+    assert_eq!(head_after, head_before);
 }
