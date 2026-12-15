@@ -138,7 +138,21 @@ pub(super) fn freeze_execution_done(
     // `r.success` stays `true` (the tag *was* created), but a step means
     // Failed regardless, same as `shared::apply_recovery_result_rule`'s
     // own doc comment explains.
-    let per_project: Vec<_> = result
+    // RFC-081 Amendment A2 §2: `per_project` and `hints` are built from
+    // the very same fallback-applied pair for each row — a Failed row
+    // that reached here with no hint at all (none of
+    // `execute_freeze_with_message`'s own sites built one) gets the
+    // generic `release_point_not_saved` default instead of staying
+    // stepless, and that synthesised hint must reach `op_log.
+    // recovery_hints` too, not just raise `outcome` and then be
+    // discarded. A cleanly rolled-back row's own `success` stays `true`
+    // (only `rollback_attempted`/`rollback_succeeded` change), so its
+    // `effective_outcome` is never `Failed` here and the fallback never
+    // touches it; a rollback-*failed* row already carries
+    // `release_point_not_removed`, so `hint.is_some()` short-circuits
+    // before the fallback is even considered — both of Amendment A2's
+    // named exemptions hold without being checked for separately.
+    let per_project_and_hints: Vec<_> = result
         .project_results
         .iter()
         .map(|r| {
@@ -158,14 +172,22 @@ pub(super) fn freeze_execution_done(
                     Some("freeze failed".to_owned())
                 },
             };
-            shared::apply_recovery_result_rule(result, r.recovery_hint.clone()).0
+            shared::apply_recovery_result_rule(
+                result,
+                r.recovery_hint.clone(),
+                knotra_vcs::RecoverySituation::ReleasePointNotSaved,
+            )
         })
         .collect();
 
-    let hints: Vec<_> = result
-        .project_results
+    let per_project: Vec<_> = per_project_and_hints
         .iter()
-        .filter_map(|r| r.recovery_hint.clone())
+        .map(|(result, _)| result.clone())
+        .collect();
+
+    let hints: Vec<_> = per_project_and_hints
+        .into_iter()
+        .filter_map(|(_, hint)| hint)
         .collect();
 
     let op_log = OperationLog {

@@ -8,7 +8,9 @@
 use iced::Task;
 use knotra_vcs::{
     VcsAdapter,
-    model::operation::{ProjectOperationOutcome, ProjectOperationResult, RecoveryHint},
+    model::operation::{
+        ProjectOperationOutcome, ProjectOperationResult, RecoveryHint, RecoverySituation,
+    },
 };
 
 use crate::{
@@ -36,14 +38,45 @@ use crate::{
 /// already goes through `outcome`/`effective_outcome()`, not a separate
 /// decision of its own — so this changes what is shown and recorded,
 /// never what runs next.
+///
+/// RFC-081 Amendment A2 §2 (Review 385 F1): a `RecoveryHint` is built
+/// only at the specific failure sites that know what went wrong — a
+/// failure neither this function nor any call site anticipated (an
+/// unreadable working tree, `git stash push` itself failing, the
+/// project's folder having vanished, a `spawn_blocking` task-join error)
+/// reaches here `Failed` with no hint at all, and the old construction-
+/// site guard (`recovery_hint_guard.rs`) cannot see a hint that was
+/// never built in the first place. So this is also every Get latest
+/// safely and Change work area path's *last* chance, not just the
+/// *first*: a result whose [`ProjectOperationResult::effective_outcome`]
+/// is `Failed` and that still has no hint by the time it gets here gets
+/// `generic_situation` instead — the operation's own "no more specific
+/// case" default, the same default every already-classified failure site
+/// in `knotra-vcs` already falls back to for the shapes it does
+/// recognise. `generic_situation` is never consulted for a `Succeeded` or
+/// `Skipped` result (Amendment A2's own exemption for Skipped rows: this
+/// only ever looks at `effective_outcome`, which a `Skipped` row never
+/// reads as `Failed`).
 pub(super) fn apply_recovery_result_rule(
     mut result: ProjectOperationResult,
     hint: Option<RecoveryHint>,
+    generic_situation: RecoverySituation,
 ) -> (ProjectOperationResult, Option<RecoveryHint>) {
     if hint.is_some() {
         result.outcome = ProjectOperationOutcome::Failed;
+        return (result, hint);
     }
-    (result, hint)
+    if result.effective_outcome() != ProjectOperationOutcome::Failed {
+        return (result, None);
+    }
+    let hint = RecoveryHint {
+        project_id: result.project_id.clone(),
+        situation: "this failure has no more specific step of its own".to_owned(),
+        situation_kind: Some(generic_situation),
+        suggested_commands: vec![],
+        see_also: None,
+    };
+    (result, Some(hint))
 }
 
 pub(super) fn find_project(
@@ -396,31 +429,72 @@ mod tests {
     #[test]
     fn a_hint_raises_a_succeeded_result_to_failed() {
         let result = sample_result(ProjectOperationOutcome::Succeeded, true);
-        let (result, hint) = apply_recovery_result_rule(result, Some(sample_hint()));
+        let (result, hint) = apply_recovery_result_rule(
+            result,
+            Some(sample_hint()),
+            knotra_vcs::RecoverySituation::GetLatestFailed,
+        );
         assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
         assert!(result.success, "success is left untouched by the rule");
         assert!(hint.is_some());
     }
 
-    /// A result with no hint is passed through unchanged, whatever its
-    /// own outcome already was — the rule only ever raises to Failed, it
-    /// never invents one.
+    /// A `Succeeded` or `Skipped` result with no hint is passed through
+    /// unchanged — Amendment A2 §2's own exemption for Skipped rows, and
+    /// the ordinary case for a result that simply succeeded.
     #[test]
-    fn no_hint_leaves_the_result_unchanged() {
+    fn a_succeeded_or_skipped_result_with_no_hint_is_left_unchanged() {
         for outcome in [
             ProjectOperationOutcome::Succeeded,
-            ProjectOperationOutcome::Failed,
             ProjectOperationOutcome::Skipped,
         ] {
             let result = sample_result(
                 outcome.clone(),
                 outcome == ProjectOperationOutcome::Succeeded,
             );
-            let (after, hint) = apply_recovery_result_rule(result.clone(), None);
+            let (after, hint) = apply_recovery_result_rule(
+                result.clone(),
+                None,
+                knotra_vcs::RecoverySituation::GetLatestFailed,
+            );
             assert_eq!(after.outcome, result.outcome);
             assert_eq!(after.success, result.success);
             assert!(hint.is_none());
         }
+    }
+
+    /// RFC-081 Amendment A2 §2 (Review 385 F1): a `Failed` result that
+    /// reaches here with no hint at all — a failure no earlier site knew
+    /// how to classify, the task-join-error shape among them, which
+    /// cannot be driven live at all — gets the operation's own generic
+    /// step instead of silently staying stepless.
+    #[test]
+    fn a_failed_result_with_no_hint_gets_the_generic_situation() {
+        let result = sample_result(ProjectOperationOutcome::Failed, false);
+        let (result, hint) = apply_recovery_result_rule(
+            result,
+            None,
+            knotra_vcs::RecoverySituation::GetLatestFailed,
+        );
+        assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
+        let hint = hint.expect("a Failed result with no hint must get the generic fallback");
+        assert_eq!(
+            hint.situation_kind,
+            Some(knotra_vcs::RecoverySituation::GetLatestFailed)
+        );
+    }
+
+    /// The same fallback, for Change work area's own generic situation —
+    /// proving the function is not hardcoded to one operation.
+    #[test]
+    fn a_failed_switch_result_with_no_hint_gets_switch_failed() {
+        let result = sample_result(ProjectOperationOutcome::Failed, false);
+        let (_, hint) =
+            apply_recovery_result_rule(result, None, knotra_vcs::RecoverySituation::SwitchFailed);
+        assert_eq!(
+            hint.expect("must get a fallback hint").situation_kind,
+            Some(knotra_vcs::RecoverySituation::SwitchFailed)
+        );
     }
 
     /// A hint alongside an already-Failed result is a no-op on `outcome`
@@ -428,7 +502,11 @@ mod tests {
     #[test]
     fn a_hint_on_an_already_failed_result_stays_failed() {
         let result = sample_result(ProjectOperationOutcome::Failed, false);
-        let (result, _) = apply_recovery_result_rule(result, Some(sample_hint()));
+        let (result, _) = apply_recovery_result_rule(
+            result,
+            Some(sample_hint()),
+            knotra_vcs::RecoverySituation::GetLatestFailed,
+        );
         assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
     }
 }

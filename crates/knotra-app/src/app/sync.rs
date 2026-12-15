@@ -39,7 +39,7 @@ fn fetch_only_result(r: ProjectOperationResult) -> (ProjectOperationResult, Opti
         suggested_commands: vec![],
         see_also: None,
     });
-    shared::apply_recovery_result_rule(r, hint)
+    shared::apply_recovery_result_rule(r, hint, RecoverySituation::GetLatestFailed)
 }
 
 pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Message> {
@@ -179,10 +179,15 @@ pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Messag
                 let project = projects_map.get(&entry.project_id).cloned();
                 async move {
                     let Some(project) = project else {
-                        return SmartPullProgress {
-                            project_id: entry.project_id.clone(),
-                            project_name: entry.project_name.clone(),
-                            result: knotra_vcs::model::operation::ProjectOperationResult {
+                        // Amendment A2 §2 (Review 385 F1): this path built
+                        // no `RecoveryHint` of its own and never went
+                        // through `apply_recovery_result_rule` at all —
+                        // the one named gap the construction-site guard
+                        // could not see. It does now, so it gets the same
+                        // generic `get_latest_failed` default every other
+                        // unclassified Get latest failure falls back to.
+                        let (result, recovery_hint) = shared::apply_recovery_result_rule(
+                            knotra_vcs::model::operation::ProjectOperationResult {
                                 project_id: entry.project_id,
                                 project_name: Some(entry.project_name.clone()),
                                 outcome: ProjectOperationOutcome::Failed,
@@ -194,7 +199,14 @@ pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Messag
                                 exit_code: None,
                                 error_message: Some("project not found".to_owned()),
                             },
-                            recovery_hint: None,
+                            None,
+                            RecoverySituation::GetLatestFailed,
+                        );
+                        return SmartPullProgress {
+                            project_id: result.project_id.clone(),
+                            project_name: entry.project_name.clone(),
+                            result,
+                            recovery_hint,
                         };
                     };
 
@@ -234,7 +246,11 @@ pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Messag
                             let stash =
                                 matches!(entry.disposition, SmartPullDisposition::StashAndPull);
                             let (r, hint) = VcsAdapter::smart_pull(&project, stash).await;
-                            let (r, hint) = shared::apply_recovery_result_rule(r, hint);
+                            let (r, hint) = shared::apply_recovery_result_rule(
+                                r,
+                                hint,
+                                RecoverySituation::GetLatestFailed,
+                            );
                             SmartPullProgress {
                                 project_id: project.id.clone(),
                                 project_name: entry.project_name.clone(),
@@ -532,5 +548,108 @@ mod tests {
         let (result, hint) = fetch_only_result(fetch_result(true));
         assert_eq!(result.outcome, ProjectOperationOutcome::Succeeded);
         assert!(hint.is_none());
+    }
+
+    /// RFC-081 Amendment A2 §2: every shape `smart_pull`'s own early
+    /// returns and `knotra-vcs`'s live-reproduced gaps build with no hint
+    /// at all — proved reachable, in a real temporary repository, by
+    /// `knotra-vcs/tests/git_integration.rs`'s own
+    /// `smart_pull_reports_failed_with_no_hint_when_*` tests — still
+    /// ends up with a step shown under the row here, once
+    /// `apply_recovery_result_rule`'s fallback runs. The task-join shape
+    /// is the one exception that cannot be driven live at all (there is
+    /// no way to make a real `tokio::task::JoinHandle` fail from a test
+    /// without reaching into the runtime itself), so it is constructed
+    /// directly instead, exactly as `smart_pull`'s own "task join error"
+    /// early return would.
+    #[test]
+    fn every_get_latest_shape_with_no_hint_still_shows_a_step_under_the_row_in_both_languages() {
+        let scenarios: [(&str, ProjectOperationResult); 3] = [
+            (
+                "unreadable working tree",
+                ProjectOperationResult {
+                    project_id: knotra_vcs::ProjectId::new(),
+                    project_name: Some("billing-service".to_owned()),
+                    outcome: ProjectOperationOutcome::Failed,
+                    success: false,
+                    skip_reason: None,
+                    commands_executed: vec![],
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    exit_code: None,
+                    error_message: Some(
+                        "could not read working tree: backend error: open git index".to_owned(),
+                    ),
+                },
+            ),
+            (
+                "git stash push itself failed",
+                ProjectOperationResult {
+                    project_id: knotra_vcs::ProjectId::new(),
+                    project_name: Some("billing-service".to_owned()),
+                    outcome: ProjectOperationOutcome::Failed,
+                    success: false,
+                    skip_reason: None,
+                    commands_executed: vec!["git stash push -m knotra-smart-pull".to_owned()],
+                    stdout: String::new(),
+                    stderr: "error: insufficient permission for adding an object to \
+                              repository database .git/objects\n"
+                        .to_owned(),
+                    exit_code: Some(128),
+                    error_message: Some("exit code 128".to_owned()),
+                },
+            ),
+            (
+                "task join error (cannot be driven live)",
+                ProjectOperationResult {
+                    project_id: knotra_vcs::ProjectId::new(),
+                    project_name: Some("billing-service".to_owned()),
+                    outcome: ProjectOperationOutcome::Failed,
+                    success: false,
+                    skip_reason: None,
+                    commands_executed: vec![],
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    exit_code: None,
+                    error_message: Some("task join error: task panicked".to_owned()),
+                },
+            ),
+        ];
+
+        for (description, result) in scenarios {
+            for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+                let (result, hint) = shared::apply_recovery_result_rule(
+                    result.clone(),
+                    None,
+                    RecoverySituation::GetLatestFailed,
+                );
+                let hint = hint
+                    .unwrap_or_else(|| panic!("({description}) the fallback must give this Failed, hint-less result a step"));
+
+                let mut state = AppState::new(AppConfig::default());
+                state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                state.show_op_details = false;
+                state.sync.phase = SyncPhase::Done(SyncResult {
+                    per_project: vec![ProjectOutcome {
+                        project_name: result.project_name.clone().unwrap_or_default(),
+                        outcome: result.outcome,
+                        skip_reason: result.skip_reason,
+                        commands_executed: result.commands_executed,
+                        stderr: result.stderr,
+                        error_message: result.error_message,
+                        recovery_hint: Some(hint),
+                    }],
+                });
+
+                let size = iced_test::core::Size::new(1100.0, 900.0);
+                let mut ui =
+                    crate::headless::simulator(crate::view::overlays::pull_modal(&state), size);
+                assert!(
+                    ui.find(state.t("plain.recovery.get_latest_failed")).is_ok(),
+                    "({description}, {locale:?}) must still show the generic get_latest_failed \
+                     step under its own row"
+                );
+            }
+        }
     }
 }
