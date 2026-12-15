@@ -37,6 +37,9 @@ defaults:
 env:
   # Matches the toolchain the project's gates are pinned to.
   TOOLCHAIN: "1.95"
+  # Task 152: pinned so a new mdbook release can't change what "mdbook
+  # build docs" checks out from under this job.
+  MDBOOK_VERSION: "0.5.4"
 
 jobs:
   lint:
@@ -98,8 +101,43 @@ jobs:
       - name: cargo fmt --all --check
         run: cargo "+$TOOLCHAIN" fmt --all --check
 
-      - name: cargo clippy --workspace --all-targets -D warnings
-        run: cargo "+$TOOLCHAIN" clippy --workspace --all-targets -- -D warnings
+      - name: cargo clippy --locked --workspace --all-targets -D warnings
+        run: cargo "+$TOOLCHAIN" clippy --locked --workspace --all-targets -- -D warnings
+
+      # Task 152: was run only locally. Fails the step on any "never used"
+      # line in clippy's own output — the project has none today (Task 127
+      # removed the last one, 2026-11-27); any line here is new dead code.
+      - name: cargo clippy --bin knotra --force-warn dead_code
+        run: |
+          set -o pipefail
+          cargo "+$TOOLCHAIN" clippy -p knotra --bin knotra -- --force-warn dead_code 2>&1 | tee /tmp/dead-code.log
+          if grep -q "never used" /tmp/dead-code.log; then
+            echo "::error::dead code found (see 'never used' above)"
+            exit 1
+          fi
+
+      # Task 152: was run only locally. A pinned binary release, not
+      # `cargo install` (which would build it from source every cache
+      # miss) — cached by version, so a cache hit costs one `curl`.
+      - name: Cache mdbook binary
+        id: cache-mdbook
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/bin/mdbook
+          key: ${{ runner.os }}-mdbook-${{ env.MDBOOK_VERSION }}
+
+      - name: Install mdbook (pinned)
+        if: steps.cache-mdbook.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSL "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C "$HOME/.local/bin"
+
+      - name: mdbook build docs
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/mdbook" --version
+          "$HOME/.local/bin/mdbook" build docs
 
       # A bare `git diff --check` compares the working tree against the
       # index, which in a fresh CI checkout is always empty and passes
