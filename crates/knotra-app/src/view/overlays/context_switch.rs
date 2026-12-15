@@ -308,22 +308,27 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     (Tone::Success, status_symbol::all_set()),
                 )
             } else {
-                // RFC-081 D3/D5: Change work area gains the reason line
-                // — the actual reason, always shown, in place of the
-                // old generic "Show details for the exact reason" (P4:
-                // this window never showed Git's own reason at all).
-                // The generic text stays only as a fallback for the
-                // rare case neither `stderr` nor `error_message` has
-                // anything usable.
-                let reason = crate::view::reason_line(
-                    &result.operation_result.stderr,
-                    result.operation_result.error_message.as_deref(),
-                )
-                .map(str::to_owned)
-                .unwrap_or_else(|| state.t("plain.switch.failed_hint").to_owned());
+                // RFC-081 Amendment A2 §3 (Review 385 F2): the body
+                // shows no tool text — the step's own sentence, through
+                // the catalog, says what happened and what to do, drawn
+                // once, here. `plain.switch.failed_hint` is now only a
+                // fallback for a History entry loaded from before
+                // `situation_kind` existed (S6) and so has no step of
+                // its own to show; every freshly produced Failed result
+                // has a `situation_kind` since Amendment A2 §2's own
+                // fallback, so that is the only path left that still
+                // reaches it.
+                let step = result
+                    .recovery_hint
+                    .as_ref()
+                    .and_then(|hint| hint.situation_kind)
+                    .map(|kind| {
+                        crate::view::situation_sentence(state, kind, Some(result.target.as_str()))
+                    })
+                    .unwrap_or_else(|| state.t("plain.switch.failed_hint").to_owned());
                 (
                     state.t("plain.switch.failed_title"),
-                    reason,
+                    step,
                     (Tone::Danger, status_symbol::alert()),
                 )
             };
@@ -347,33 +352,10 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             ]
             .spacing(8);
 
-            // RFC-081 D3/D5: the step's own sentence, through the
-            // catalog — never `hint.situation` itself (Copy log only) —
-            // and its suggested commands, are shown always, never gated
-            // behind "Show details" — only the raw executed-command
-            // list (RFC-071 Amendment A3 D14's diagnostic `body` text)
-            // stays behind that toggle, as deeper detail the reason
-            // line above and the step below it already don't need. A
-            // hint can exist with no `reason_line` to show at all (a
-            // stopped restore the merge itself didn't fail at has no
-            // `stderr`), so the sentence is shown whenever there is a
-            // hint with a `situation_kind` (`None` only for a
-            // pre-0.38.0 History entry, S6), not conditioned on the
-            // reason line having found anything.
-            if !result.operation_result.success
-                && let Some(hint) = &result.recovery_hint
-                && let Some(kind) = hint.situation_kind
-            {
-                detail_col = detail_col.push(
-                    text(crate::view::situation_sentence(
-                        state,
-                        kind,
-                        Some(result.target.as_str()),
-                    ))
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens)),
-                );
-            }
+            // RFC-081 D5: the step's own suggested commands are shown
+            // always, never gated behind "Show details" — the step's
+            // own sentence is already drawn once, as `body` above, so
+            // it is not repeated here.
             if !result.operation_result.success
                 && let Some(hint) = &result.recovery_hint
             {
@@ -388,6 +370,23 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                         ),
                     ));
                 }
+            }
+            // RFC-081 Amendment A2 §3 (Review 385 F2): the tool's own
+            // message — Git's or Jujutsu's own `stderr`, or knotra's own
+            // developer English fallback — is evidence, drawn only
+            // while "Show details" is open, after the step above.
+            if !result.operation_result.success
+                && state.show_op_details
+                && let Some(reason) = crate::view::reason_line(
+                    &result.operation_result.stderr,
+                    result.operation_result.error_message.as_deref(),
+                )
+            {
+                detail_col = detail_col.push(
+                    text(reason)
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                );
             }
             if !result.operation_result.success && state.show_op_details {
                 for cmd in &result.operation_result.commands_executed {
@@ -536,21 +535,22 @@ mod tests {
         }
     }
 
-    /// RFC-081 D3/D5: Change work area gains the reason line — the
-    /// actual reason (here, `stderr`'s own first line) is shown always,
-    /// not the old generic "Show details for the exact reason" filler,
-    /// and not gated behind Show details at all (`switch_failed_state`
-    /// leaves it `false`).
+    /// RFC-081 Amendment A2 §3 (Review 385 F2): Change work area's body
+    /// shows no tool text, with details closed or open — only the
+    /// step's own sentence, drawn once, as the body itself. The real
+    /// reason (here, `stderr`'s own first line) is evidence, shown only
+    /// once "Show details" is open, after the step.
     #[test]
-    fn switch_failed_shows_the_real_reason_always_in_both_languages() {
+    fn switch_failed_shows_the_step_always_the_real_reason_only_with_details_open_in_both_languages()
+     {
         for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
             let state = switch_failed_state(locale);
             let size = Size::new(900.0, 700.0);
             let mut ui = crate::headless::simulator(switch_modal(&state), size);
 
             assert!(
-                ui.find("fatal: could not switch").is_ok(),
-                "({locale:?}) the real reason must be shown with Show details left closed"
+                ui.find("fatal: could not switch").is_err(),
+                "({locale:?}) the real reason must not be shown with Show details closed"
             );
             let step_sentence = crate::placeholders::fill(
                 state.t("plain.recovery.switch_failed"),
@@ -567,15 +567,16 @@ mod tests {
             );
             assert!(
                 ui.find(state.t("plain.switch.failed_hint")).is_err(),
-                "({locale:?}) the old generic filler must not appear when a real reason exists"
+                "({locale:?}) the old generic filler must not appear when a real step exists"
             );
             assert!(
                 ui.find("git switch --force feature/foo").is_err(),
                 "({locale:?}) the raw executed command stays behind Show details"
             );
 
-            // With details open, the step stays and the raw executed
-            // command also appears.
+            // With details open, the step stays, the real reason
+            // appears (after the step), and the raw executed command
+            // also appears.
             let mut open_state = switch_failed_state(locale);
             open_state.show_op_details = true;
             let mut ui = crate::headless::simulator(switch_modal(&open_state), size);
@@ -584,8 +585,89 @@ mod tests {
                 "({locale:?}) the step's own sentence must still be visible with details open"
             );
             assert!(
+                ui.find("fatal: could not switch").is_ok(),
+                "({locale:?}) the real reason must appear once details are open"
+            );
+            assert!(
                 ui.find("  git switch --force feature/foo").is_ok(),
                 "({locale:?}) the raw executed command must show with details open"
+            );
+        }
+    }
+
+    /// RFC-081 Amendment A2 §3: a sentinel `error_message` (`stderr`
+    /// deliberately empty, forcing `reason_line`'s own fallback path)
+    /// must not be on screen with details closed, and must appear once
+    /// they are open — the step itself (through the catalog) is visible
+    /// either way.
+    #[test]
+    fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages() {
+        use crate::state::context::ContextPhase;
+        use iced_test::core::Size;
+        use knotra_vcs::ProjectId;
+        use knotra_vcs::model::operation::{
+            ContextSwitchResult, ProjectOperationOutcome, ProjectOperationResult, RecoveryHint,
+            RecoverySituation,
+        };
+
+        const SENTINEL: &str = "SENTINEL-error-message-never-shown-with-details-closed";
+
+        fn state_with_details(locale: knotra_ui::i18n::Locale, show_op_details: bool) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.show_op_details = show_op_details;
+            let project_id = ProjectId::new();
+            state.context_ops.phase = ContextPhase::Done(ContextSwitchResult {
+                project_id: project_id.clone(),
+                project_name: "svc".to_owned(),
+                target: "feature/foo".to_owned(),
+                operation_result: ProjectOperationResult {
+                    project_id: project_id.clone(),
+                    project_name: Some("svc".to_owned()),
+                    outcome: ProjectOperationOutcome::Failed,
+                    success: false,
+                    skip_reason: None,
+                    commands_executed: vec![],
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    exit_code: None,
+                    error_message: Some(SENTINEL.to_owned()),
+                },
+                recovery_hint: Some(RecoveryHint {
+                    project_id,
+                    situation: "unused".to_owned(),
+                    situation_kind: Some(RecoverySituation::SwitchFailed),
+                    suggested_commands: vec![],
+                    see_also: None,
+                }),
+            });
+            state
+        }
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let closed = state_with_details(locale, false);
+            let size = Size::new(900.0, 700.0);
+            let mut ui = crate::headless::simulator(switch_modal(&closed), size);
+            let step_sentence = crate::view::situation_sentence(
+                &closed,
+                RecoverySituation::SwitchFailed,
+                Some("feature/foo"),
+            );
+            assert!(
+                ui.find(step_sentence.as_str()).is_ok(),
+                "({locale:?}) the step must be visible with details closed"
+            );
+            assert!(
+                ui.find(SENTINEL).is_err(),
+                "({locale:?}) the sentinel error_message must not be on screen with details \
+                 closed"
+            );
+
+            let open = state_with_details(locale, true);
+            let mut ui = crate::headless::simulator(switch_modal(&open), size);
+            assert!(
+                ui.find(SENTINEL).is_ok(),
+                "({locale:?}) the sentinel error_message must appear once details are open"
             );
         }
     }

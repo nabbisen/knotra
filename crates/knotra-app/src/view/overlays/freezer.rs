@@ -445,32 +445,18 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     ]
                     .spacing(4);
 
-                    // RFC-081 D3: a failed project's own reason and its
-                    // step's suggested commands are shown always, not
-                    // gated behind "Show details" — the whole point of a
-                    // step is that the user should not need a second
-                    // click to see it. `view::reason_line` is the shared
-                    // "first non-`hint:` stderr line, else
-                    // `error_message`" derivation this window's own copy
-                    // used before RFC-081, now shared with Get latest's
-                    // and Change work area's own result rows.
-                    if project_state == ProjectRunOutcome::Failed
-                        && let Some(reason) =
-                            crate::view::reason_line(&pr.stderr, pr.error_message.as_deref())
-                    {
-                        row_col = row_col.push(continuation_line(tokens, reason, 2));
-                    }
                     // RFC-081 D3/D5: the step's own sentence, through
                     // the catalog — never `hint.situation` itself (Copy
-                    // log only). Not every reason has one (`reason_line`
-                    // can be empty, as it genuinely is for a stopped
-                    // restore: S6's real artifact has no `stderr` at
-                    // all), and a hint's sentence can exist with no
-                    // `reason_line` either — so this is shown whenever
-                    // there is a hint with a `situation_kind` (`None`
-                    // only for a pre-0.38.0 History entry, S6), never
-                    // conditioned on `reason_line` having found
-                    // anything.
+                    // log only) — and its suggested commands, are shown
+                    // always, not gated behind "Show details": the whole
+                    // point of a step is that the user should not need a
+                    // second click to see it. A hint's sentence can
+                    // exist with no `reason_line` to show at all (a
+                    // stopped restore the merge itself didn't fail at
+                    // has no `stderr`), so this is shown whenever there
+                    // is a hint with a `situation_kind` (`None` only for
+                    // a pre-0.38.0 History entry, S6), never conditioned
+                    // on `reason_line` having found anything.
                     if let Some(hint) = &pr.recovery_hint
                         && let Some(kind) = hint.situation_kind
                     {
@@ -500,6 +486,22 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                                 .spacing(ICON_COLUMN_SPACING),
                             );
                         }
+                    }
+                    // RFC-081 Amendment A2 §3 (Review 385 F2): the
+                    // tool's own message — Git's or Jujutsu's own
+                    // `stderr`, or knotra's own developer English
+                    // fallback — is evidence, drawn only while "Show
+                    // details" is open, after the step above.
+                    // `view::reason_line` is the shared "first non-
+                    // `hint:` stderr line, else `error_message`"
+                    // derivation, shared with Get latest's and Change
+                    // work area's own result rows.
+                    if project_state == ProjectRunOutcome::Failed
+                        && state.show_op_details
+                        && let Some(reason) =
+                            crate::view::reason_line(&pr.stderr, pr.error_message.as_deref())
+                    {
+                        row_col = row_col.push(continuation_line(tokens, reason, 2));
                     }
 
                     row_col.into()
@@ -556,12 +558,24 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 _ => Space::new().height(Length::Fixed(0.0)).into(),
             };
 
-            // RFC-081 D3: no "Show details" here any more — a failed
-            // project's reason and its step are both always shown above
-            // now, so there is nothing left to reveal; Close sits alone.
+            // RFC-081 Amendment A2 §3: "Show details" is back — the
+            // step is always shown above regardless, but the tool's own
+            // message (Review 385 F2) is evidence behind this toggle
+            // again, same as Get latest's and Change work area's own
+            // windows.
+            let details_label = if state.show_op_details {
+                state.t("plain.hide_details")
+            } else {
+                state.t("plain.show_details")
+            };
             let footer = dialog_footer(
                 tokens,
-                vec![],
+                vec![ghost_control(
+                    tokens,
+                    details_label,
+                    Message::ToggleOpDetails,
+                    crate::view::ids::freezer::show_details(),
+                )],
                 ghost_control_maybe(
                     tokens,
                     state.t("action.close"),
@@ -1045,9 +1059,10 @@ mod tests {
     /// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): renders
     /// `tag_modal`'s own result rows, in both languages, for a rolled-back
     /// run and a rollback-failed run, and asserts "Done"/"完了" never
-    /// appears for the undone project, the right word does, and -- with
-    /// "Show details" open -- the failed project's own reason and the
-    /// rolled-back-failed project's recovery command are both visible.
+    /// appears for the undone project, the right word does, the step's
+    /// own catalog sentence is always visible, the tool's own reason
+    /// (Amendment A2 §3) only is once "Show details" is open, and the
+    /// rolled-back-failed project's recovery command is always visible.
     #[test]
     fn release_rows_never_call_a_rolled_back_project_done_in_both_languages() {
         use iced_test::core::Size;
@@ -1058,10 +1073,11 @@ mod tests {
         fn rolled_back_state(locale: knotra_ui::i18n::Locale) -> AppState {
             let mut state = AppState::new(AppConfig::default());
             state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-            // RFC-081 D3: a failed project's reason and step are
-            // always shown now, never gated behind Show details —
-            // left false here on purpose to prove that.
+            // RFC-081 Amendment A2 §3: the step is always shown
+            // regardless; left false here to prove the tool's own
+            // reason is not — it is evidence, behind this toggle.
             state.show_op_details = false;
+            let second_id = ProjectId::new();
             state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
                 freeze_name: "v1.0.0".to_owned(),
                 project_results: vec![
@@ -1078,7 +1094,7 @@ mod tests {
                         error_message: None,
                     },
                     FreezeProjectResult {
-                        project_id: ProjectId::new(),
+                        project_id: second_id.clone(),
                         project_name: "second-project".to_owned(),
                         success: false,
                         commands_executed: vec![],
@@ -1086,7 +1102,15 @@ mod tests {
                         stderr: "fatal: could not create tag\n".to_owned(),
                         rollback_attempted: false,
                         rollback_succeeded: None,
-                        recovery_hint: None,
+                        // Amendment A2 §2's own fallback: a real run
+                        // never reaches this row without one.
+                        recovery_hint: Some(RecoveryHint {
+                            project_id: second_id,
+                            situation: "could not save a release point for this project".to_owned(),
+                            situation_kind: Some(RecoverySituation::ReleasePointNotSaved),
+                            suggested_commands: vec![],
+                            see_also: None,
+                        }),
                         error_message: None,
                     },
                 ],
@@ -1166,9 +1190,20 @@ mod tests {
                 ui.find(failed_word).is_ok(),
                 "({locale:?}) the failed project's row must show {failed_word:?}"
             );
+            // RFC-081 Amendment A2 §3 (Review 385 F2): the tool's own
+            // reason is evidence, drawn only while "Show details" is
+            // open — with details closed, as here, it must not be on
+            // screen; the step's own catalog sentence is, instead.
             assert!(
-                ui.find("fatal: could not create tag").is_ok(),
-                "({locale:?}) the failed project's own reason must always be visible"
+                ui.find("fatal: could not create tag").is_err(),
+                "({locale:?}) the failed project's own reason must not be visible with \
+                 details closed"
+            );
+            assert!(
+                ui.find(rb.t("plain.recovery.release_point_not_saved"))
+                    .is_ok(),
+                "({locale:?}) the failed project's own step, through the catalog, must always \
+                 be visible"
             );
             // RFC-081 D6: `outcome_undone_hint` names "Failed" rather than
             // pointing at "highlighted" rows.
@@ -1176,6 +1211,15 @@ mod tests {
                 ui.find(rb.t("plain.release.outcome_undone_hint")).is_ok(),
                 "({locale:?}) the rolled-back outcome's own hint, through the catalog, must be \
                  visible"
+            );
+
+            // With details open, the reason appears too — after the step.
+            let mut open_rb = rolled_back_state(locale);
+            open_rb.show_op_details = true;
+            let mut ui = crate::headless::simulator(tag_modal(&open_rb), size);
+            assert!(
+                ui.find("fatal: could not create tag").is_ok(),
+                "({locale:?}) the reason must appear once details are open"
             );
 
             let rbf = rollback_failed_state(locale);
@@ -1300,6 +1344,74 @@ mod tests {
             // message" here left to reveal with details open, so there
             // is nothing more to check with it open that isn't already
             // covered above with it closed.
+        }
+    }
+
+    /// RFC-081 Amendment A2 §3: a sentinel `error_message` (`stderr`
+    /// deliberately empty, forcing `reason_line`'s own fallback path)
+    /// must not be on screen with details closed, and must appear once
+    /// they are open — the step itself (through the catalog) is visible
+    /// either way.
+    #[test]
+    fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages() {
+        use iced_test::core::Size;
+        use knotra_vcs::model::operation::{
+            FreezeProjectResult, FreezeResult, RecoveryHint, RecoverySituation,
+        };
+
+        const SENTINEL: &str = "SENTINEL-error-message-never-shown-with-details-closed";
+
+        fn state_with_details(locale: knotra_ui::i18n::Locale, show_op_details: bool) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.show_op_details = show_op_details;
+            let project_id = ProjectId::new();
+            state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
+                freeze_name: "v1.0.0".to_owned(),
+                project_results: vec![FreezeProjectResult {
+                    project_id: project_id.clone(),
+                    project_name: "billing-service".to_owned(),
+                    success: false,
+                    commands_executed: vec![],
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    rollback_attempted: false,
+                    rollback_succeeded: None,
+                    recovery_hint: Some(RecoveryHint {
+                        project_id,
+                        situation: "unused".to_owned(),
+                        situation_kind: Some(RecoverySituation::ReleasePointNotSaved),
+                        suggested_commands: vec![],
+                        see_also: None,
+                    }),
+                    error_message: Some(SENTINEL.to_owned()),
+                }],
+                outcome: FreezeOutcome::RolledBack,
+            });
+            state
+        }
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let closed = state_with_details(locale, false);
+            let size = Size::new(1100.0, 900.0);
+            let mut ui = crate::headless::simulator(tag_modal(&closed), size);
+            assert!(
+                ui.find(closed.t("plain.recovery.release_point_not_saved"))
+                    .is_ok(),
+                "({locale:?}) the step must be visible with details closed"
+            );
+            assert!(
+                ui.find(SENTINEL).is_err(),
+                "({locale:?}) the sentinel error_message must not be on screen with details \
+                 closed"
+            );
+
+            let open = state_with_details(locale, true);
+            let mut ui = crate::headless::simulator(tag_modal(&open), size);
+            assert!(
+                ui.find(SENTINEL).is_ok(),
+                "({locale:?}) the sentinel error_message must appear once details are open"
+            );
         }
     }
 }

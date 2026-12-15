@@ -669,30 +669,11 @@ fn pull_result_view<'a>(
             ]
             .spacing(4);
 
-            // RFC-081 D3: a failed project's own reason and its step
-            // are shown always, never gated behind "Show details" — the
-            // raw executed-command list just below stays behind that
-            // toggle as deeper diagnostic detail, but the step itself
-            // must not need a second click.
-            if pp.outcome == ProjectOperationOutcome::Failed
-                && let Some(reason) =
-                    crate::view::reason_line(&pp.stderr, pp.error_message.as_deref())
-            {
-                row_col = row_col.push(row![
-                    Space::new().width(Length::Fixed(20.0)),
-                    text(reason)
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens)),
-                ]);
-            }
             // RFC-081 D3/D5: the step's own sentence, through the
             // catalog — never `hint.situation` itself (Copy log only).
-            // A hint can exist with no `reason_line` to show at all (a
-            // stopped restore that the merge itself didn't fail at has
-            // no `stderr`), so this is shown whenever there is a hint
-            // with a `situation_kind` (`None` only for a pre-0.38.0
-            // History entry, S6), not conditioned on the reason above
-            // having found anything.
+            // Shown always, never gated behind "Show details" — the
+            // step itself must not need a second click. `situation_kind`
+            // is `None` only for a pre-0.38.0 History entry (S6).
             if let Some(hint) = &pp.recovery_hint
                 && let Some(kind) = hint.situation_kind
             {
@@ -719,6 +700,29 @@ fn pull_result_view<'a>(
                             ),
                         ]);
                 }
+            }
+
+            // RFC-081 Amendment A2 §3 (Review 385 F2): the tool's own
+            // message — Git's or Jujutsu's own `stderr`, or knotra's own
+            // developer English fallback — is evidence, drawn only while
+            // "Show details" is open, under the step above. D3's own
+            // "the reason is in the details" sentences are only true
+            // once this moved here: before Amendment A2, this text sat
+            // above the step with details closed, so the reason was
+            // visible before the step that names it, and a Japanese
+            // screen could show raw English from Git with no toggle to
+            // hide it.
+            if pp.outcome == ProjectOperationOutcome::Failed
+                && state.show_op_details
+                && let Some(reason) =
+                    crate::view::reason_line(&pp.stderr, pp.error_message.as_deref())
+            {
+                row_col = row_col.push(row![
+                    Space::new().width(Length::Fixed(20.0)),
+                    text(reason)
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                ]);
             }
 
             // Show the raw executed commands under "Show details" if
@@ -1445,7 +1449,8 @@ mod tests {
     /// details" — `show_op_details` is left `false` on purpose, to
     /// prove it.
     #[test]
-    fn a_failed_project_s_step_is_always_shown_in_both_languages() {
+    fn a_failed_project_s_step_is_always_shown_the_reason_only_with_details_open_in_both_languages()
+    {
         use crate::state::sync::{ProjectOutcome, SyncResult};
         use iced_test::core::Size;
         use knotra_vcs::model::operation::{RecoveryHint, RecoverySituation};
@@ -1491,11 +1496,14 @@ mod tests {
             let size = Size::new(1100.0, 900.0);
             let mut ui = crate::headless::simulator(pull_modal(&state), size);
 
+            // RFC-081 Amendment A2 §3 (Review 385 F2): the tool's own
+            // reason is evidence, drawn only while "Show details" is
+            // open — with details closed, as here, it must not be on
+            // screen at all, in either language.
             assert!(
                 ui.find("fatal: Not possible to fast-forward, aborting.")
-                    .is_ok(),
-                "({locale:?}) the failed project's own reason must always be visible, and \
-                 skip the leading `hint:` line"
+                    .is_err(),
+                "({locale:?}) the reason must not be visible with details closed"
             );
             assert!(
                 ui.find(
@@ -1532,8 +1540,9 @@ mod tests {
                  project failed"
             );
 
-            // With details open, the step stays and the raw executed
-            // command also appears.
+            // With details open, the step stays, the reason appears
+            // (after the step, per Amendment A2 §3), and the raw
+            // executed command also appears.
             let mut open_state = failed_with_a_step_state(locale);
             open_state.show_op_details = true;
             let mut ui = crate::headless::simulator(pull_modal(&open_state), size);
@@ -1541,6 +1550,11 @@ mod tests {
                 ui.find(open_state.t("plain.recovery.history_split"))
                     .is_ok(),
                 "({locale:?}) the step's own sentence must still be visible with details open"
+            );
+            assert!(
+                ui.find("fatal: Not possible to fast-forward, aborting.")
+                    .is_ok(),
+                "({locale:?}) the reason must appear once details are open"
             );
             assert!(
                 ui.find("  git merge --ff-only @{u}").is_ok(),
@@ -1624,6 +1638,69 @@ mod tests {
                 ),
                 other => panic!("({locale:?}) expected Message::CopyCommand, got {other:?}"),
             }
+        }
+    }
+
+    /// RFC-081 Amendment A2 §3: a sentinel `error_message` (`stderr`
+    /// deliberately empty, forcing `reason_line`'s own fallback path,
+    /// never reached by the other test in this file) must not be on
+    /// screen with details closed, and must appear once they are open
+    /// — the step itself (through the catalog, with Copy) is visible
+    /// either way.
+    #[test]
+    fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages() {
+        use crate::state::sync::{ProjectOutcome, SyncResult};
+        use iced_test::core::Size;
+        use knotra_vcs::model::operation::{RecoveryHint, RecoverySituation};
+
+        const SENTINEL: &str = "SENTINEL-error-message-never-shown-with-details-closed";
+
+        fn state_with_details(locale: knotra_ui::i18n::Locale, show_op_details: bool) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.show_op_details = show_op_details;
+            let project_id = ProjectId::new();
+            state.sync.phase = crate::state::sync::SyncPhase::Done(SyncResult {
+                per_project: vec![ProjectOutcome {
+                    project_name: "billing-service".to_owned(),
+                    outcome: ProjectOperationOutcome::Failed,
+                    skip_reason: None,
+                    commands_executed: vec![],
+                    stderr: String::new(),
+                    error_message: Some(SENTINEL.to_owned()),
+                    recovery_hint: Some(RecoveryHint {
+                        project_id,
+                        situation: "unused".to_owned(),
+                        situation_kind: Some(RecoverySituation::GetLatestFailed),
+                        suggested_commands: vec![],
+                        see_also: None,
+                    }),
+                }],
+            });
+            state
+        }
+
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let closed = state_with_details(locale, false);
+            let size = Size::new(1100.0, 900.0);
+            let mut ui = crate::headless::simulator(pull_modal(&closed), size);
+            assert!(
+                ui.find(closed.t("plain.recovery.get_latest_failed"))
+                    .is_ok(),
+                "({locale:?}) the step must be visible with details closed"
+            );
+            assert!(
+                ui.find(SENTINEL).is_err(),
+                "({locale:?}) the sentinel error_message must not be on screen with details \
+                 closed"
+            );
+
+            let open = state_with_details(locale, true);
+            let mut ui = crate::headless::simulator(pull_modal(&open), size);
+            assert!(
+                ui.find(SENTINEL).is_ok(),
+                "({locale:?}) the sentinel error_message must appear once details are open"
+            );
         }
     }
 }
