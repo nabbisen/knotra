@@ -524,8 +524,15 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     }
 
                     let ticked = outcome.ticked_count();
-                    let add_reason: Option<&str> =
-                        (ticked == 0).then(|| state.t("plain.disabled.choose_one"));
+                    // RFC-081 D7: "every project found is already added"
+                    // names why nothing can be ticked, instead of the
+                    // generic "Choose at least one project." the button
+                    // still shows whenever something could be.
+                    let add_reason: Option<&str> = if outcome.all_already_added() {
+                        Some(state.t("plain.add_project.search.all_added"))
+                    } else {
+                        (ticked == 0).then(|| state.t("plain.disabled.choose_one"))
+                    };
                     let add_label =
                         compose_count(state.t("plain.add_project.search.add"), ticked as u64);
                     // R3: the bare button — its reason goes to
@@ -756,6 +763,47 @@ mod tests {
         assert!(
             ui.find("team-a/api").is_ok(),
             "the nested row's own folder must be shown as secondary text"
+        );
+    }
+
+    /// RFC-081 D7: when every project the search found is already in the
+    /// workspace, the disabled Add's own reason names that, rather than
+    /// the generic "Choose at least one project." (still shown when
+    /// something could be ticked but none is — not checked here, already
+    /// covered by this module's other tests through `add_reason`'s
+    /// existing `ticked == 0` branch).
+    #[test]
+    fn all_already_added_names_itself_through_the_real_view() {
+        use crate::state::add_project_search::{
+            AlreadyAddedRow, SearchOutcome, SearchPhase, SearchState,
+        };
+        use knotra_vcs::model::status::VcsKind;
+
+        let mut state = AppState::new(AppConfig::default());
+        let mut search = SearchState::new(std::path::PathBuf::from("/tmp/knotra-demo"), 0);
+        search.phase = SearchPhase::Done(SearchOutcome {
+            already_added: vec![AlreadyAddedRow {
+                relative_path: std::path::PathBuf::from("api"),
+                kind: VcsKind::Git,
+                name: "api".to_owned(),
+            }],
+            ..Default::default()
+        });
+        state.add_project_dialog = Some(crate::state::AddProjectDialog {
+            step: AddProjectStep::Search(search),
+            ..Default::default()
+        });
+
+        let element = view(&state).expect("the dialog is open, so its view must be Some");
+        let mut ui = crate::headless::simulator(element, iced::Size::new(900.0, 700.0));
+        assert!(
+            ui.find(state.t("plain.add_project.search.all_added"))
+                .is_ok(),
+            "the all-added reason, through the catalog, must be shown"
+        );
+        assert!(
+            ui.find(state.t("plain.disabled.choose_one")).is_err(),
+            "the generic choose-one reason must not also show"
         );
     }
 }

@@ -421,7 +421,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.get_latest.review_help_rows",
-        "Review the highlighted rows before continuing.",
+        "Each project marked Failed says what to do below it.",
     );
 
     // Save release point (Freezer / Tag)
@@ -430,6 +430,21 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "plain.release.name_invalid",
         "Use letters, numbers, dots, dashes, or underscores.",
+    );
+    // RFC-081 D4: the field states the first rule the name breaks —
+    // `name_invalid` (above, unchanged) covers an empty name or a
+    // disallowed character; these three cover Git's own further rules.
+    m.insert(
+        "plain.release.name_edges",
+        "A name can't start with a dot or a dash, or end with a dot.",
+    );
+    m.insert(
+        "plain.release.name_double_dot",
+        "A name can't contain two dots in a row.",
+    );
+    m.insert(
+        "plain.release.name_lock",
+        "A name can't end with \".lock\".",
     );
     // Task 143 §4: the disabled "Run the ready check" button's own reason
     // while the name is empty or invalid — never a repeat of
@@ -443,10 +458,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.release.ready_check", "Ready check");
     m.insert("plain.release.row_ready", "Ready");
     m.insert("plain.release.fix_one", "Fix 1 item before saving.");
-    m.insert(
-        "plain.release.fix_some",
-        "Fix highlighted items before saving.",
-    );
+    m.insert("plain.release.fix_some", "Fix {n} items before saving.");
     // RFC-044 D3: absent topology data must be stated, never rendered as
     // empty — "not checked" and "checked, found nothing" read as different
     // sentences, not as the presence or absence of a list.
@@ -472,15 +484,16 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.release.outcome_undone_hint",
-        "Nothing was saved. Try again after fixing the highlighted items.",
+        "Nothing was saved. Fix the projects marked Failed, then try again.",
     );
     m.insert(
         "plain.release.outcome_partial",
-        "We could not undo everything.",
+        "The release point could not be removed from every project.",
     );
     m.insert(
         "plain.release.outcome_partial_hint",
-        "Some projects may need manual cleanup. Show details for instructions.",
+        "Copy the command under each project it could not be removed from, and run it in a \
+         terminal.",
     );
     m.insert("plain.release.outcome_nothing", "Nothing to save.");
     m.insert(
@@ -864,6 +877,10 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.add_project.search.nothing_found",
         "No projects found in this folder.",
     );
+    m.insert(
+        "plain.add_project.search.all_added",
+        "Every project here is already in this workspace. Choose Back to pick another folder.",
+    );
     m.insert("plain.add_project.search.all", "All");
     m.insert(
         "plain.add_project.name.already_in_workspace",
@@ -1156,7 +1173,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // RFC's own wording), so the key is renamed with it, not just its
     // value, to avoid a header-key name that no longer matches what it
     // holds.
-    m.insert("shortcut.overlay_title", "Keyboard Shortcuts");
+    m.insert("shortcut.overlay_title", "Keyboard shortcuts");
     // Task 144 §3: the one connector word a `Binding.keys` template may
     // carry (`"/ {or} Ctrl+/"`) — everything else in `keys` is a hardware
     // legend (D1 above `BINDINGS`), but "or" names no key and was hard-coded
@@ -1515,7 +1532,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.get_latest.review_help_rows",
-        "続行前に強調表示された行を確認してください。",
+        "「失敗」と表示された各プロジェクトの下に、対処方法が表示されています。",
     );
 
     // Save release point
@@ -1524,6 +1541,18 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "plain.release.name_invalid",
         "英数字、ドット、ハイフン、アンダースコアのみ使用できます。",
+    );
+    m.insert(
+        "plain.release.name_edges",
+        "名前の先頭にドットやハイフン、末尾にドットは使えません。",
+    );
+    m.insert(
+        "plain.release.name_double_dot",
+        "ドットを 2 つ続けて使うことはできません。",
+    );
+    m.insert(
+        "plain.release.name_lock",
+        "名前の末尾に「.lock」は使えません。",
     );
     m.insert(
         "plain.release.name_required",
@@ -1538,7 +1567,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.release.fix_one", "保存前に 1 件修正してください。");
     m.insert(
         "plain.release.fix_some",
-        "強調表示された項目を修正してから保存してください。",
+        "保存前に {n} 件修正してください。",
     );
     m.insert(
         "plain.release.impact_unchecked",
@@ -1565,15 +1594,16 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.release.outcome_undone_hint",
-        "何も保存されませんでした。問題を修正してから再試行してください。",
+        "何も保存されていません。「失敗」と表示されたプロジェクトを修正してから、もう一度お試し\
+         ください。",
     );
     m.insert(
         "plain.release.outcome_partial",
-        "すべての変更を元に戻せませんでした。",
+        "一部のプロジェクトからリリースポイントを削除できませんでした。",
     );
     m.insert(
         "plain.release.outcome_partial_hint",
-        "手動でのクリーンアップが必要な場合があります。詳細を表示してください。",
+        "削除できなかった各プロジェクトの下にあるコマンドをコピーし、ターミナルで実行してください。",
     );
     m.insert(
         "plain.release.outcome_nothing",
@@ -1947,6 +1977,11 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "plain.add_project.search.nothing_found",
         "このフォルダーにプロジェクトは見つかりませんでした。",
+    );
+    m.insert(
+        "plain.add_project.search.all_added",
+        "ここにあるプロジェクトはすべて、このワークスペースに追加済みです。別のフォルダーを選ぶ\
+         には「戻る」を押してください。",
     );
     m.insert("plain.add_project.search.all", "すべて");
     m.insert(

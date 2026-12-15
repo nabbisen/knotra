@@ -7,6 +7,7 @@ pub mod changelog;
 pub mod conflict;
 pub mod operation;
 pub mod project;
+pub mod release_point_name;
 pub mod status;
 pub mod topology;
 pub mod workspace;

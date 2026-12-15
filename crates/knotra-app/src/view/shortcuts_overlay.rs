@@ -258,6 +258,28 @@ mod tests {
         );
     }
 
+    /// RFC-081 D8: "Keyboard Shortcuts" → "Keyboard shortcuts" — the one
+    /// Title Case title in the app. Japanese is unchanged (no case to
+    /// fix), so this is English-only.
+    #[test]
+    fn overlay_title_is_sentence_case_not_title_case() {
+        use iced_test::core::Size;
+
+        let mut state = AppState::new(crate::config::AppConfig::default());
+        state.catalog = Catalog::for_locale(Locale::En);
+        let size = Size::new(1100.0, 900.0);
+        let mut ui = crate::headless::simulator(view(&state), size);
+
+        assert!(
+            ui.find("Keyboard shortcuts").is_ok(),
+            "the overlay's own title must read as sentence case"
+        );
+        assert!(
+            ui.find("Keyboard Shortcuts").is_err(),
+            "the old Title Case wording must not remain"
+        );
+    }
+
     /// Task 144 §3: the one row whose `keys` carries a `{or}` placeholder
     /// — the English word "or" was hard-coded even in the Japanese
     /// overlay. Every other row's `keys` has no placeholder and must

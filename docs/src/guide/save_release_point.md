@@ -5,8 +5,10 @@ Atomic cross-repository tag (Git) or bookmark (jj) creation.
 Select projects and click **Save release point** on the selection bar, or press
 `Ctrl+T`. Opens a modal over the Dashboard.
 
-**Workflow**: enter a release name → select projects → run the ready check (looks for
-uncommitted changes, a project still in a conflict — a choice needed, or ready to finish — a
+**Workflow**: enter a release name (letters, numbers, dots, dashes, or underscores; it can't
+start with a dot or a dash, end with a dot or `.lock`, or contain two dots in a row — the field
+names the exact rule a name breaks as you type) → select projects → run the ready check (looks
+for uncommitted changes, a project still in a conflict — a choice needed, or ready to finish — a
 name already in use, or a project that could not be read) → confirm (blocked if any included
 project has a blocker) → save (sequential, with automatic rollback on failure) → result.
 
@@ -20,9 +22,9 @@ that already had it. Each project says what happened to it.
 | Result | Meaning |
 |---|---|
 | **Done** | The release point was saved. |
-| **Failed** | It could not be saved. Click **Show details** to see why. |
+| **Failed** | It could not be saved. Its own step is shown directly under it: what happened, and what to do. |
 | **Rolled back** | It was saved, then removed. Nothing is left to do. |
-| **Rollback failed** | It was saved, and could not be removed. Click **Show details**, click **Copy** beside the command it shows, and run it in a terminal. |
+| **Rollback failed** | It was saved, and could not be removed. Copy the command shown under the project, and run it in a terminal. |
 
 ## If a project is not ready
 

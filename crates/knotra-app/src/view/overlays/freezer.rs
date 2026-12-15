@@ -89,10 +89,12 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
         FreezerPhase::Idle | FreezerPhase::Validating { .. } => {
             let name_error: Option<&str> = if freezer.freeze_name.is_empty() {
                 None // no error until user has typed
-            } else if !freezer.freeze_name_is_valid() {
-                Some(state.t("plain.release.name_invalid"))
             } else {
-                None
+                // RFC-081 D4: the field states the first rule the name
+                // breaks, through `NameProblem::message_key`.
+                freezer
+                    .freeze_name_problem()
+                    .map(|problem| state.t(problem.message_key()))
             };
 
             let name_field = guided_field_focused(
@@ -277,16 +279,23 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 })
                 .collect();
 
-            let save_reason: Option<&str> = if state.operation_interlock.is_busy() {
-                Some(state.t("plain.activity.busy"))
+            // RFC-081 D6: `fix_some` now names the count, matching
+            // `fix_one`'s own "Fix 1 item before saving." — an owned
+            // `String` since it fills `{n}`, unlike every other reason
+            // here.
+            let save_reason: Option<String> = if state.operation_interlock.is_busy() {
+                Some(state.t("plain.activity.busy").to_owned())
             } else if can_save {
                 None
             } else if ready_count == 0 && blocked_count == 0 {
-                Some(state.t("plain.disabled.choose_one"))
+                Some(state.t("plain.disabled.choose_one").to_owned())
             } else if blocked_count == 1 {
-                Some(state.t("plain.release.fix_one"))
+                Some(state.t("plain.release.fix_one").to_owned())
             } else {
-                Some(state.t("plain.release.fix_some"))
+                Some(crate::placeholders::fill(
+                    state.t("plain.release.fix_some"),
+                    &[("n", &blocked_count.to_string())],
+                ))
             };
 
             // R9: the details button sits between the Fill space and
@@ -333,7 +342,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     crate::view::ids::freezer::cancel(),
                 ),
                 Some(save),
-                save_reason,
+                save_reason.as_deref(),
             );
 
             // No inner `scrollable` around the row list (unlike the
@@ -863,6 +872,40 @@ mod tests {
         (state, id)
     }
 
+    /// RFC-081 D4: the name field shows exactly one sentence per rule
+    /// broken — the first one, through `NameProblem::message_key` — in
+    /// both languages. `name_invalid` covers both the empty-name and the
+    /// bad-character cases (D4's own order), so only one of the two is
+    /// checked here; the field shows nothing at all for an empty name
+    /// (no error until the user has typed), so a space is used instead.
+    #[test]
+    fn name_field_shows_one_sentence_per_rule_in_both_languages() {
+        use iced_test::core::Size;
+
+        let cases: &[(&str, &str)] = &[
+            ("v1 2", "plain.release.name_invalid"),
+            (".v1", "plain.release.name_edges"),
+            ("a..b", "plain.release.name_double_dot"),
+            ("a.lock", "plain.release.name_lock"),
+        ];
+
+        let size = Size::new(1100.0, 900.0);
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            for &(name, key) in cases {
+                let mut state = AppState::new(AppConfig::default());
+                state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                state.freezer.freeze_name = name.to_owned();
+
+                let ui_text = state.t(key).to_owned();
+                let mut ui = crate::headless::simulator(tag_modal(&state), size);
+                assert!(
+                    ui.find(ui_text.as_str()).is_ok(),
+                    "({locale:?}) name {name:?} must show {key:?}'s own sentence"
+                );
+            }
+        }
+    }
+
     /// RFC-073 A8 handoff Amendment A1 §1: one test per row of the release
     /// blocker table, in both languages — the Git and jj rows for
     /// `UncommittedChanges` must differ (Jujutsu's own release point is a
@@ -922,6 +965,51 @@ mod tests {
             "未コミットの変更があります。先にコミットしてください。"
         );
         assert_ne!(ja_git_uncommitted, ja_jj_uncommitted);
+    }
+
+    /// RFC-081 D6: `fix_some` now names the exact count, matching
+    /// `fix_one`'s own "Fix 1 item before saving." — two blocked entries,
+    /// in both languages.
+    #[test]
+    fn fix_some_names_the_blocked_count_in_both_languages() {
+        use iced_test::core::Size;
+        use knotra_vcs::model::operation::{FreezeValidation, FreezeValidationEntry};
+
+        fn validation_ready_with_two_blocked(locale: knotra_ui::i18n::Locale) -> AppState {
+            let mut state = AppState::new(AppConfig::default());
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            state.freezer.phase =
+                crate::state::freezer::FreezerPhase::ValidationReady(FreezeValidation {
+                    freeze_name: "v1.0.0".to_owned(),
+                    entries: vec![
+                        FreezeValidationEntry {
+                            project_id: ProjectId::new(),
+                            project_name: "first-project".to_owned(),
+                            notes: vec![],
+                            blockers: vec![FreezeBlocker::UncommittedChanges],
+                        },
+                        FreezeValidationEntry {
+                            project_id: ProjectId::new(),
+                            project_name: "second-project".to_owned(),
+                            notes: vec![],
+                            blockers: vec![FreezeBlocker::UncommittedChanges],
+                        },
+                    ],
+                });
+            state
+        }
+
+        let size = Size::new(1100.0, 900.0);
+        for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+            let state = validation_ready_with_two_blocked(locale);
+            let expected =
+                crate::placeholders::fill(state.t("plain.release.fix_some"), &[("n", "2")]);
+            let mut ui = crate::headless::simulator(tag_modal(&state), size);
+            assert!(
+                ui.find(expected.as_str()).is_ok(),
+                "({locale:?}) the disabled Save reason must name the blocked count"
+            );
+        }
     }
 
     /// Task 145 §4: `impact_depended_on_by_line`'s own separator is the
@@ -1082,6 +1170,13 @@ mod tests {
                 ui.find("fatal: could not create tag").is_ok(),
                 "({locale:?}) the failed project's own reason must always be visible"
             );
+            // RFC-081 D6: `outcome_undone_hint` names "Failed" rather than
+            // pointing at "highlighted" rows.
+            assert!(
+                ui.find(rb.t("plain.release.outcome_undone_hint")).is_ok(),
+                "({locale:?}) the rolled-back outcome's own hint, through the catalog, must be \
+                 visible"
+            );
 
             let rbf = rollback_failed_state(locale);
             let mut ui = crate::headless::simulator(tag_modal(&rbf), size);
@@ -1096,6 +1191,19 @@ mod tests {
             assert!(
                 ui.find("git tag -d v1.0.0").is_ok(),
                 "({locale:?}) the recovery command must always be visible"
+            );
+            // RFC-081 D6: `outcome_partial`/`outcome_partial_hint` say
+            // what to do with the command under each project, not point
+            // at "highlighted items" or a vanished "Show details".
+            assert!(
+                ui.find(rbf.t("plain.release.outcome_partial")).is_ok(),
+                "({locale:?}) the rollback-failed outcome's own title, through the catalog, \
+                 must be visible"
+            );
+            assert!(
+                ui.find(rbf.t("plain.release.outcome_partial_hint")).is_ok(),
+                "({locale:?}) the rollback-failed outcome's own hint, through the catalog, must \
+                 be visible"
             );
         }
     }

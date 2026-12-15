@@ -1,4 +1,4 @@
-# Keyboard Shortcuts
+# Keyboard shortcuts
 
 Every control on every screen is reachable by `Tab` — this page lists the
 shortcuts the in-app cheat sheet shows, in the same order. Open it from the

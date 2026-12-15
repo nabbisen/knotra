@@ -16,9 +16,11 @@ changes: Plan → Confirm → Execute → Result.
 The plan counts what will happen before you start: how many have updates known and will get the
 latest, how many have none known yet and will check first, then get anything new, how many will
 only check for updates, and how many are skipped. Dirty repos default to
-**Only check for updates**; choose **Get anyway** to stash → pull → pop instead. Conflicted
-repos are always excluded. Projects run sequentially, to avoid stacked conflict states. Recovery
-hints are shown inline when stash-pop fails.
+**Only check for updates**; choose **Get anyway** to save your work, get the latest, then restore
+it. Conflicted repos are always excluded. Projects run sequentially, to avoid stacked conflict
+states. If restoring your work stops — because the latest changed the same places — that
+project's result shows **Failed**, with its own step directly under it: press **Resolve** and
+choose what to keep in each file.
 
 **Check for updates** — select projects and click **Check for updates** on the selection bar to
 check just those, or click **Check all projects for updates** in the **Command palette** with

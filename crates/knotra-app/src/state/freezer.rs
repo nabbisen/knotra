@@ -74,13 +74,16 @@ impl FreezerState {
             .collect()
     }
 
+    /// RFC-081 D4: the first rule the name breaks, the same one-way check
+    /// (`knotra_vcs::release_point_name_problem`) Save release point
+    /// itself refuses on (S3) — so the field never accepts a name Save
+    /// would then refuse.
+    pub fn freeze_name_problem(&self) -> Option<knotra_vcs::NameProblem> {
+        knotra_vcs::release_point_name_problem(self.freeze_name.trim())
+    }
+
     pub fn freeze_name_is_valid(&self) -> bool {
-        let n = self.freeze_name.trim();
-        // Basic tag name rules: non-empty, no spaces, no control chars.
-        !n.is_empty()
-            && !n.contains(' ')
-            && !n.contains('\t')
-            && n.chars().all(|c| c.is_ascii() && !c.is_control())
+        self.freeze_name_problem().is_none()
     }
 }
 

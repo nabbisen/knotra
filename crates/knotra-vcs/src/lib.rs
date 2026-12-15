@@ -23,6 +23,7 @@ pub use model::{
         SmartPullPlan, SmartPullPlanEntry, SmartPullProgress,
     },
     project::{Project, ProjectId},
+    release_point_name::{NameProblem, release_point_name_problem},
     status::{
         ConflictStatus, ContextCandidate, ContextList, ContextTarget, ProjectStatus, RemoteStatus,
         RepositoryIdentity, VcsContext, VcsKind, WorkingTreeStatus, WorkspaceStatus,

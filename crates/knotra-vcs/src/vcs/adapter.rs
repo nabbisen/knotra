@@ -295,6 +295,43 @@ impl VcsAdapter {
         let freeze_name = &validation.freeze_name;
         let message = message.map(str::trim).filter(|message| !message.is_empty());
 
+        // RFC-081 D4/S3: a name the field's own check refuses is refused
+        // here too, before any project is touched — defense in depth,
+        // independent of whatever validated the name on the way in, so
+        // no caller can tag one project with a refused name and then
+        // need a rollback at all.
+        if crate::model::release_point_name::release_point_name_problem(freeze_name).is_some() {
+            let project_results = validation
+                .entries
+                .iter()
+                .map(|entry| FreezeProjectResult {
+                    project_id: entry.project_id.clone(),
+                    project_name: entry.project_name.clone(),
+                    success: false,
+                    commands_executed: vec![],
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    rollback_attempted: false,
+                    rollback_succeeded: None,
+                    recovery_hint: Some(RecoveryHint {
+                        project_id: entry.project_id.clone(),
+                        situation: "the release name was refused before any command ran".to_owned(),
+                        situation_kind: Some(RecoverySituation::ReleasePointNotSaved),
+                        suggested_commands: vec![],
+                        see_also: None,
+                    }),
+                    error_message: Some(
+                        "the release name was refused before any command ran".to_owned(),
+                    ),
+                })
+                .collect();
+            return FreezeResult {
+                freeze_name: freeze_name.clone(),
+                project_results,
+                outcome: FreezeOutcome::RolledBack,
+            };
+        }
+
         // Only process projects that are included and not blocked.
         let ready_entries: Vec<_> = validation.entries.iter().filter(|e| e.ready()).collect();
 
@@ -784,6 +821,30 @@ impl VcsAdapter {
         tag_name: &str,
         message: Option<&str>,
     ) -> crate::model::operation::ProjectOperationResult {
+        // RFC-081 D4/S3: refuse a name the field's own check refuses
+        // before running any command — the same defense-in-depth
+        // `execute_freeze_with_message` applies, for a caller that
+        // reaches this function directly.
+        if let Some(problem) =
+            crate::model::release_point_name::release_point_name_problem(tag_name)
+        {
+            return crate::model::operation::ProjectOperationResult {
+                project_id: project.id.clone(),
+                project_name: Some(project.name.clone()),
+                outcome: ProjectOperationOutcome::Failed,
+                success: false,
+                skip_reason: None,
+                commands_executed: vec![],
+                stdout: String::new(),
+                stderr: String::new(),
+                exit_code: None,
+                error_message: Some(format!(
+                    "release name {tag_name:?} refused before any command ran: {:?}",
+                    problem.message_key()
+                )),
+            };
+        }
+
         let kind = detect_vcs_kind(std::path::Path::new(&project.path)).await;
         match (kind, message) {
             (Some(VcsKind::Git), Some(msg)) => {
@@ -814,23 +875,7 @@ impl VcsAdapter {
         project: &Project,
         tag_name: &str,
     ) -> crate::model::operation::ProjectOperationResult {
-        let kind = detect_vcs_kind(std::path::Path::new(&project.path)).await;
-        match kind {
-            Some(VcsKind::Git) => git::tag_create(project, tag_name).await,
-            Some(VcsKind::Jujutsu) => jj::bookmark_create(project, tag_name).await,
-            None => crate::model::operation::ProjectOperationResult {
-                project_id: project.id.clone(),
-                project_name: Some(project.name.clone()),
-                outcome: ProjectOperationOutcome::Failed,
-                success: false,
-                skip_reason: None,
-                commands_executed: vec![],
-                stdout: String::new(),
-                stderr: String::new(),
-                exit_code: None,
-                error_message: Some(format!("no repository at {}", project.path)),
-            },
-        }
+        VcsAdapter::create_tag_with_message(project, tag_name, None).await
     }
 
     /// Delete a tag / bookmark for the given project.

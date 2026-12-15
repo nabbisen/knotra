@@ -19,7 +19,7 @@
 
 # Reference
 
-- [Keyboard Shortcuts](reference/keyboard.md)
+- [Keyboard shortcuts](reference/keyboard.md)
 - [Configuration File](reference/config.md)
 - [Glossary & Status Vocabulary](reference/glossary.md)
 - [FAQ](reference/faq.md)

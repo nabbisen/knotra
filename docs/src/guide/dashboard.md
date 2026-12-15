@@ -72,4 +72,4 @@ shown; the actions above use only the ones you can see.
 - `Ctrl+R` refresh · `Ctrl+K` change work area · `Ctrl+T` save release point · `/` or `Ctrl+/` search
 
 Every control on the Dashboard is reachable by `Tab` — see
-[Keyboard Shortcuts](../reference/keyboard.md) for the full list.
+[Keyboard shortcuts](../reference/keyboard.md) for the full list.

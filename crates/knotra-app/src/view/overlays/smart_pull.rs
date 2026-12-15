@@ -1522,6 +1522,15 @@ mod tests {
                 ui.find("git merge --ff-only @{u}").is_err(),
                 "({locale:?}) the raw executed-command list stays behind Show details"
             );
+            // RFC-081 D6: `review_help_rows` now says what is actually
+            // true (D2/D3's own guarantee), not "highlighted rows" —
+            // nothing is highlighted.
+            assert!(
+                ui.find(state.t("plain.get_latest.review_help_rows"))
+                    .is_ok(),
+                "({locale:?}) the body text, through the catalog, must be visible when a \
+                 project failed"
+            );
 
             // With details open, the step stays and the raw executed
             // command also appears.

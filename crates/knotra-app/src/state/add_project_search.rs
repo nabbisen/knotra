@@ -72,6 +72,13 @@ impl SearchOutcome {
     pub fn all_ticked(&self) -> bool {
         !self.found.is_empty() && self.found.iter().all(|r| r.ticked)
     }
+
+    /// RFC-081 D7: every project this search found is already in the
+    /// workspace — distinct from `is_empty` (nothing at all) and from
+    /// "something to tick, none ticked yet".
+    pub fn all_already_added(&self) -> bool {
+        self.found.is_empty() && !self.already_added.is_empty()
+    }
 }
 
 /// Where the search is right now.
