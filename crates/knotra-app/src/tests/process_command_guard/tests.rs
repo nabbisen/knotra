@@ -78,14 +78,19 @@ const SANCTIONED: &str = "knotra-vcs/src/process.rs";
 /// `suppressions_guard.rs`'s own test still catches the new
 /// suppression going untracked there — this list only needs to know
 /// which already-tracked files also happen to exempt `Command::new`,
-/// which today is exactly one.
+/// which today is two: the container kept one call, Task 153's own
+/// split (commit 5) moved the other into its own sub-file alongside
+/// it.
 ///
 /// Deliberately not spelled out as the literal attribute text here —
 /// `suppressions_guard.rs`'s own scan reads every file's raw source,
 /// comments included (it blanks nothing before counting), so writing
 /// that exact bracketed form in this prose would make this very file
 /// count as an eighth tracked suppression it is not.
-const ALSO_ALLOWED: &[&str] = &["knotra-vcs/tests/git_integration.rs"];
+const ALSO_ALLOWED: &[&str] = &[
+    "knotra-vcs/tests/git_integration.rs",
+    "knotra-vcs/tests/git_integration/contexts_and_changelog.rs",
+];
 
 #[test]
 fn command_new_appears_only_where_sanctioned() {

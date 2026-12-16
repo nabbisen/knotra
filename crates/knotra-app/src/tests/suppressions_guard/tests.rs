@@ -126,14 +126,18 @@ fn count_allow_attributes(source: &str) -> usize {
 /// itself: a `#[allow(deprecated)]` on its one remaining direct test
 /// of `abort_merge` (now deprecated), kept to exercise the function
 /// that still exists until its scheduled removal rather than deleting
-/// test coverage of live (if deprecated) code.
+/// test coverage of live (if deprecated) code. Task 153's own split
+/// (commit 5) moved that test into `git_integration/
+/// repo_status_states.rs`, so the two suppressions now live in
+/// different files.
 const EXPECTED: &[(&str, usize)] = &[
     ("knotra-app/src/state/palette.rs", 1),
     ("knotra-app/src/view/command_palette.rs", 1),
     ("knotra-app/src/view/detail_panel.rs", 1),
     ("knotra-app/src/view/shortcuts_overlay.rs", 1),
     ("knotra-vcs/src/process.rs", 1),
-    ("knotra-vcs/tests/git_integration.rs", 2),
+    ("knotra-vcs/tests/git_integration.rs", 1),
+    ("knotra-vcs/tests/git_integration/repo_status_states.rs", 1),
 ];
 
 #[test]
