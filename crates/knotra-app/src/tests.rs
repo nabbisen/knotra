@@ -1,5 +1,7 @@
 //! Integration-level tests for knotra-app.
 
+pub(crate) mod source_files;
+
 use crate::config::{AppConfig, AppPaths, DashboardGrouping, DashboardSort, load_config};
 use crate::message::{
     ActivityMessage, BackgroundMessage, ChangelogMessage, ConflictOpsMessage, ContextMessage,
