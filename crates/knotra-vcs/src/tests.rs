@@ -1,5 +1,9 @@
 //! Unit tests for `knotra_vcs`.
 
+mod shell_safety_guard;
+mod source_files;
+mod stash_guard;
+
 use crate::model::{
     project::ProjectId,
     status::{ProjectStatus, VcsKind, WorkingTreeStatus},
