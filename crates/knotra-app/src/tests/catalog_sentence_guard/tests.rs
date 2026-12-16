@@ -1,38 +1,7 @@
-/// Recursively collect every `.rs` file under `dir` — copied from
-/// `process_command_guard.rs` rather than shared, matching this
-/// project's established precedent of a small hand-rolled walk per
-/// guard.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 /// `crates/knotra-app/src`, resolved from this crate's own manifest
 /// directory.
 fn src_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
-}
-
-/// Excluded by filename: `tests.rs` (the shared dispatch-test file, out
-/// of scope by the task's own "not tests" wording), every `*_guard.rs`
-/// (including this one — its own prose names the exact separators and
-/// `.t(`/`format!` patterns this scan looks for, which would otherwise
-/// count as hits the same way `process_command_guard.rs` self-excludes
-/// for `Command::new`).
-fn is_scan_target(path: &std::path::Path) -> bool {
-    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-    name != "tests.rs" && !name.ends_with("_guard.rs")
 }
 
 /// True if `trimmed` (a line with leading whitespace already stripped)
@@ -262,19 +231,19 @@ fn line_number(source: &str, at: usize) -> usize {
 #[test]
 fn no_format_joins_a_catalog_string_with_anything_but_a_placeholder_and_an_allowed_separator() {
     let dir = src_dir();
-    let files = rust_files_under(&dir);
+    let files = crate::tests::source_files::implementation_source_files(&dir);
     assert!(
-        files.len() > 80,
-        "found only {} .rs files under {} -- path resolution is broken \
-         (expected 80+ under knotra-app/src alone), not that nothing \
-         needed checking",
+        files.len() > 50,
+        "found only {} .rs implementation files under {} -- path resolution is broken \
+         (expected 50+ under knotra-app/src alone, implementation files only, with every \
+         src/tests/ file excluded), not that nothing needed checking",
         files.len(),
         dir.display()
     );
 
     let mut violations: Vec<String> = Vec::new();
     let mut allowed_template_used = vec![false; ALLOWED_TEMPLATES.len()];
-    for file in files.iter().filter(|f| is_scan_target(f)) {
+    for file in &files {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
@@ -374,17 +343,17 @@ const ALLOWED_JOIN_LITERALS: &[(&str, &str, &str)] = &[];
 #[test]
 fn no_join_separates_a_displayed_list_with_a_literal_outside_the_catalog() {
     let dir = src_dir();
-    let files = rust_files_under(&dir);
+    let files = crate::tests::source_files::implementation_source_files(&dir);
     assert!(
-        files.len() > 80,
-        "found only {} .rs files under {} -- path resolution is broken",
+        files.len() > 50,
+        "found only {} .rs implementation files under {} -- path resolution is broken",
         files.len(),
         dir.display()
     );
 
     let mut violations: Vec<String> = Vec::new();
     let mut allowed_used = vec![false; ALLOWED_JOIN_LITERALS.len()];
-    for file in files.iter().filter(|f| is_scan_target(f)) {
+    for file in &files {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
