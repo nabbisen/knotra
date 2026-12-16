@@ -163,7 +163,7 @@ The keys this touches are in D16.
 | `detail.refresh` | Refresh (same) | 更新 → **再読み込み** |
 | `plain.activity.kind_refresh` | Refresh (same) | 更新 → **再読み込み** |
 | `status.refreshing` | Refreshing… (same) | 更新中… → **再読み込み中…** |
-| `plain.status.checking` (shown while status is re-read: `shell.rs:203`, `dashboard/mod.rs:202`, `dashboard/empty.rs:16`) | Checking… → **Refreshing…** | 確認中… → **再読み込み中…** |
+| `plain.status.checking` (shown while status is re-read: `shell.rs:203`, `dashboard.rs`, `dashboard/empty.rs:16`) | Checking… → **Refreshing…** | 確認中… → **再読み込み中…** |
 | `plain.activity.retry_refresh_again` | Use Refresh to check again. → **Use Refresh to try again.** | 更新を使ってもう一度確認してください。 → **再読み込みでもう一度お試しください。** |
 | `palette.action.check_all` | Check all projects → **Check all projects for updates** | すべてのプロジェクトを確認 → **すべてのプロジェクトの更新を確認** |
 | `detail.fetch` | Fetch → **Check for updates** | フェッチ → **更新を確認** |
