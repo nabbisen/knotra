@@ -64,7 +64,7 @@
 //! - the RFC-079 banner in case b (`ConfigRead::Unreadable`), with details
 //!   open;
 //! - every dialog case `dialog_footer_guard.rs` already builds
-//!   ([`crate::dialog_footer_guard::cases_for_squeeze_check`]), so this
+//!   ([`crate::tests::dialog_footer_guard::cases_for_squeeze_check`]), so this
 //!   guard's own scene list never drifts out of sync with that file's by
 //!   keeping a second, hand-written copy.
 #![cfg(test)]
@@ -362,7 +362,7 @@ fn scenes() -> Vec<Scene> {
         },
     ];
 
-    for (name, build, ids) in crate::dialog_footer_guard::cases_for_squeeze_check() {
+    for (name, build, ids) in crate::tests::dialog_footer_guard::cases_for_squeeze_check() {
         scenes.push(Scene {
             name: format!("dialog: {name}"),
             build: Box::new(build),
@@ -385,7 +385,7 @@ fn natural_sizes(scene: &Scene, locale: knotra_ui::i18n::Locale) -> HashMap<Id, 
     state.window_width = natural.width;
     state.window_height = natural.height;
 
-    let mut ui = crate::headless::simulator(crate::view::app_view(&state), natural);
+    let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), natural);
     scene
         .ids
         .iter()
@@ -403,7 +403,7 @@ fn natural_sizes(scene: &Scene, locale: knotra_ui::i18n::Locale) -> HashMap<Id, 
 /// probes (`dashboard::pieces`, plus `selection_bar::view`/
 /// `activity_strip::view`/`shell::view`, the three pieces outside that
 /// module), each measured independently here through
-/// `crate::headless::simulator` — the project's own known-good harness,
+/// `crate::tests::headless::simulator` — the project's own known-good harness,
 /// not the production widget's own internal probing code — so a bug
 /// shared between the two could not silently agree with itself.
 ///
@@ -461,7 +461,7 @@ impl std::fmt::Display for ScrollMeasurement {
 const PROBE_HEIGHT: f32 = 6000.0;
 
 /// A piece's own natural height at a real width, through
-/// `crate::headless::simulator` — wrapped in a throwaway `container`
+/// `crate::tests::headless::simulator` — wrapped in a throwaway `container`
 /// only so the measurement has an `Id` of its own to read the bounds
 /// back from; the container's own padding is zero, so this adds nothing
 /// to the number.
@@ -471,7 +471,7 @@ fn piece_height(element: iced::Element<'_, crate::message::Message>, width: f32)
         .id(probe.clone())
         .width(iced::Length::Fixed(width))
         .into();
-    let mut ui = crate::headless::simulator(boxed, Size::new(width, PROBE_HEIGHT));
+    let mut ui = crate::tests::headless::simulator(boxed, Size::new(width, PROBE_HEIGHT));
     ui.find(probe)
         .expect("a freshly-wrapped container is always findable by its own id")
         .bounds()
@@ -629,7 +629,7 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                 {
                     let mut state = (scene.build)();
                     state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-                    let logical = crate::headless::logical_size_at_zoom(
+                    let logical = crate::tests::headless::logical_size_at_zoom(
                         Size::new(physical_w, physical_h),
                         zoom,
                     );
@@ -643,7 +643,8 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                         scene.name
                     );
 
-                    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                    let mut ui =
+                        crate::tests::headless::simulator(crate::view::app_view(&state), logical);
 
                     let has_list_scroll = ui.find(crate::view::ids::body::list_scroll()).is_ok();
                     let has_body_scroll = ui.find(crate::view::ids::body::body_scroll()).is_ok();
@@ -920,13 +921,13 @@ fn scrolling_mode_matches_the_four_pinned_points() {
     }
 
     fn render_and_measure(mut state: AppState, physical: Size, zoom: f32) -> Rendered {
-        let logical = crate::headless::logical_size_at_zoom(physical, zoom);
+        let logical = crate::tests::headless::logical_size_at_zoom(physical, zoom);
         state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
         state.window_width = logical.width;
         state.window_height = logical.height;
         let measurement =
             measure_scroll_decision(&state, state.width_mode, logical.width, logical.height);
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
         let observed_scrolling = ui.find(crate::view::ids::body::body_scroll()).is_ok();
         let list_scroll = ui.find(crate::view::ids::body::list_scroll()).ok();
         Rendered {
@@ -1021,13 +1022,13 @@ fn scrolling_mode_matches_the_four_pinned_points() {
     {
         let label = "no reasons, no strip, 853x480";
         let (mut state, project_id) = dashboard_selection_no_reasons_scene_with_id();
-        let logical = crate::headless::logical_size_at_zoom(Size::new(1280.0, 720.0), 150.0);
+        let logical = crate::tests::headless::logical_size_at_zoom(Size::new(1280.0, 720.0), 150.0);
         state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
         state.window_width = logical.width;
         state.window_height = logical.height;
         let measurement =
             measure_scroll_decision(&state, state.width_mode, logical.width, logical.height);
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
         let observed_scrolling = ui.find(crate::view::ids::body::body_scroll()).is_ok();
         let list_scroll = ui.find(crate::view::ids::body::list_scroll()).ok();
         let r = Rendered {
@@ -1123,7 +1124,7 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
         state.window_width = width;
         state.window_height = height;
         let logical = Size::new(width, height);
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
         let observed_scrolling = ui.find(crate::view::ids::body::body_scroll()).is_ok();
         let list_scroll = ui.find(crate::view::ids::body::list_scroll()).ok();
         let has_list_scroll = list_scroll.is_some();
@@ -1182,13 +1183,13 @@ fn scrolling_mode_matches_the_a10_pinned_points() {
         physical: Size,
         zoom: f32,
     ) -> (bool, ScrollMeasurement) {
-        let logical = crate::headless::logical_size_at_zoom(physical, zoom);
+        let logical = crate::tests::headless::logical_size_at_zoom(physical, zoom);
         state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
         state.window_width = logical.width;
         state.window_height = logical.height;
         let measurement =
             measure_scroll_decision(&state, state.width_mode, logical.width, logical.height);
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
         let observed_scrolling = ui.find(crate::view::ids::body::body_scroll()).is_ok();
         (observed_scrolling, measurement)
     }
@@ -1381,13 +1382,14 @@ fn scrolling_mode_crosses_mid_typing_at_a_pinned_point() {
             let mut state = demo_fixture_selection_failed_scene();
             state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
             state.filter.search_text = search_text.to_owned();
-            let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 100.0);
+            let logical =
+                crate::tests::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 100.0);
             state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
             state.window_width = logical.width;
             state.window_height = logical.height;
             let m =
                 measure_scroll_decision(&state, state.width_mode, logical.width, logical.height);
-            let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+            let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
             let observed = ui.find(crate::view::ids::body::body_scroll()).is_ok();
             eprintln!(
                 "A10 crossing locale={locale:?} search={search_text:?}: observed={observed} {m}"

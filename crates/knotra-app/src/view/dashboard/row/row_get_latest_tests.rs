@@ -182,8 +182,8 @@ fn would_get_latest_holds_only_when_every_condition_holds() {
 fn needs_help_row_never_shows_two_actions() {
     let (mut state, _id) = state_with_project(0, 0, true, Some("origin/main"), false, false);
     let size = iced_test::core::Size::new(1280.0, 800.0);
-    crate::headless::resize(&mut state, size);
-    let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
+    crate::tests::headless::resize(&mut state, size);
+    let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), size);
     assert!(ui.find(state.t("dashboard.resolve")).is_ok());
     assert!(ui.find(state.t("plain.get_latest")).is_err());
 }
@@ -270,7 +270,7 @@ fn row_get_latest_label_never_cut_in_either_band() {
                 };
                 let label = state.t("plain.get_latest").to_owned();
 
-                let logical = crate::headless::logical_size_at_zoom(
+                let logical = crate::tests::headless::logical_size_at_zoom(
                     iced_test::core::Size::new(width, 900.0),
                     zoom_percent,
                 );
@@ -284,11 +284,11 @@ fn row_get_latest_label_never_cut_in_either_band() {
                 let context =
                     format!("locale={locale:?} zoom={zoom_percent}% width={width} mode={mode:?}");
 
-                let mut ui = crate::headless::simulator(
+                let mut ui = crate::tests::headless::simulator(
                     view_project_row(&state, entry.clone(), mode),
                     logical,
                 );
-                let mut reference = crate::headless::simulator(
+                let mut reference = crate::tests::headless::simulator(
                     view_project_row(&state, entry, mode),
                     REFERENCE_SIZE,
                 );

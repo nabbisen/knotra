@@ -115,7 +115,7 @@ const REFERENCE_SIZE: Size = Size {
 /// locale, selection mode and `width_mode`-driven composition apply)
 /// at [`REFERENCE_SIZE`], to read a label's natural size from.
 fn reference_simulator(state: &AppState) -> iced_test::Simulator<'_, crate::message::Message> {
-    crate::headless::simulator(crate::view::app_view(state), REFERENCE_SIZE)
+    crate::tests::headless::simulator(crate::view::app_view(state), REFERENCE_SIZE)
 }
 
 /// Checks that `label` renders at exactly its own natural size (width
@@ -201,7 +201,7 @@ fn every_label_fits_its_control_across_the_matrix() {
                     // physically-1280px window at 150% zoom still gets
                     // the Compact composition, exactly as it would in
                     // a real window.
-                    let logical = crate::headless::logical_size_at_zoom(
+                    let logical = crate::tests::headless::logical_size_at_zoom(
                         Size::new(width, 720.0),
                         zoom_percent,
                     );
@@ -213,7 +213,8 @@ fn every_label_fits_its_control_across_the_matrix() {
                         state.width_mode
                     );
 
-                    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                    let mut ui =
+                        crate::tests::headless::simulator(crate::view::app_view(&state), logical);
                     let mut reference = reference_simulator(&state);
 
                     let mut check = |label: &str, failures: &mut Vec<String>| {
@@ -378,8 +379,10 @@ fn the_plan_reviews_note_gets_its_own_full_width_line() {
                     }],
                 });
 
-                let logical =
-                    crate::headless::logical_size_at_zoom(Size::new(width, 720.0), zoom_percent);
+                let logical = crate::tests::headless::logical_size_at_zoom(
+                    Size::new(width, 720.0),
+                    zoom_percent,
+                );
                 state.window_width = logical.width;
 
                 let context = format!("locale={locale:?} zoom={zoom_percent}% width={width}");
@@ -387,8 +390,10 @@ fn the_plan_reviews_note_gets_its_own_full_width_line() {
                 let note = state.t("plain.get_latest.note_uncommitted").to_owned();
                 let project_name = "billing-service";
 
-                let mut ui =
-                    crate::headless::simulator(crate::view::overlays::pull_modal(&state), logical);
+                let mut ui = crate::tests::headless::simulator(
+                    crate::view::overlays::pull_modal(&state),
+                    logical,
+                );
 
                 let project_bounds = ui
                     .find(project_name)
@@ -543,14 +548,18 @@ fn every_release_blocker_text_fits_its_real_column() {
         for &zoom_percent in &[100.0_f32, 150.0_f32] {
             for &width in &[800.0_f32, 1280.0_f32] {
                 let height = if width >= 1280.0 { 720.0 } else { 600.0 };
-                let logical =
-                    crate::headless::logical_size_at_zoom(Size::new(width, height), zoom_percent);
+                let logical = crate::tests::headless::logical_size_at_zoom(
+                    Size::new(width, height),
+                    zoom_percent,
+                );
                 state.window_width = logical.width;
 
                 let context = format!("locale={locale:?} zoom={zoom_percent}% width={width}");
 
-                let mut ui =
-                    crate::headless::simulator(crate::view::overlays::tag_modal(&state), logical);
+                let mut ui = crate::tests::headless::simulator(
+                    crate::view::overlays::tag_modal(&state),
+                    logical,
+                );
 
                 for (project_name, blocker_text) in &texts {
                     let name_bounds = ui
@@ -671,7 +680,7 @@ fn every_detail_panel_action_label_fits_its_button() {
             ))
             .height(iced::Length::Fixed(knotra_ui::widget::BUTTON_HEIGHT))
             .padding([0.0, 18.0]);
-        let mut sim = crate::headless::simulator(button, REFERENCE_SIZE);
+        let mut sim = crate::tests::headless::simulator(button, REFERENCE_SIZE);
         sim.find(label)
             .unwrap_or_else(|e| panic!("reference label {label:?} not found: {e}"))
             .bounds()
@@ -697,8 +706,10 @@ fn every_detail_panel_action_label_fits_its_button() {
                     ..Default::default()
                 };
 
-                let logical =
-                    crate::headless::logical_size_at_zoom(Size::new(width, 720.0), zoom_percent);
+                let logical = crate::tests::headless::logical_size_at_zoom(
+                    Size::new(width, 720.0),
+                    zoom_percent,
+                );
                 state.width_mode = WidthMode::from_width(logical.width);
 
                 let context =
@@ -718,7 +729,7 @@ fn every_detail_panel_action_label_fits_its_button() {
                 // this isolated render does not have.
                 let panel = crate::view::detail_panel::view(&state)
                     .expect("detail_panel.open_project_id is set above");
-                let mut ui = crate::headless::simulator(panel, logical);
+                let mut ui = crate::tests::headless::simulator(panel, logical);
 
                 for key in [
                     "detail.refresh",
@@ -875,15 +886,19 @@ fn the_plan_summary_lines_segments_never_wrap_or_clamp() {
 
         for &zoom_percent in &[100.0_f32, 150.0_f32] {
             for &width in &[800.0_f32, 1280.0_f32] {
-                let logical =
-                    crate::headless::logical_size_at_zoom(Size::new(width, 900.0), zoom_percent);
+                let logical = crate::tests::headless::logical_size_at_zoom(
+                    Size::new(width, 900.0),
+                    zoom_percent,
+                );
                 state.window_width = logical.width;
 
                 let context = format!("locale={locale:?} zoom={zoom_percent}% width={width}");
 
-                let mut ui =
-                    crate::headless::simulator(crate::view::overlays::pull_modal(&state), logical);
-                let mut reference = crate::headless::simulator(
+                let mut ui = crate::tests::headless::simulator(
+                    crate::view::overlays::pull_modal(&state),
+                    logical,
+                );
+                let mut reference = crate::tests::headless::simulator(
                     crate::view::overlays::pull_modal(&state),
                     REFERENCE_SIZE,
                 );
@@ -956,13 +971,16 @@ fn the_selection_bar_hidden_count_line_never_wraps_or_clamps() {
 
         for &zoom_percent in &[100.0_f32, 150.0_f32] {
             for &width in &[800.0_f32, 1280.0_f32] {
-                let logical =
-                    crate::headless::logical_size_at_zoom(Size::new(width, 900.0), zoom_percent);
+                let logical = crate::tests::headless::logical_size_at_zoom(
+                    Size::new(width, 900.0),
+                    zoom_percent,
+                );
                 state.width_mode = WidthMode::from_width(logical.width);
 
                 let context = format!("locale={locale:?} zoom={zoom_percent}% width={width}");
 
-                let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                let mut ui =
+                    crate::tests::headless::simulator(crate::view::app_view(&state), logical);
                 let mut reference = reference_simulator(&state);
 
                 if let Err(e) =
@@ -1099,7 +1117,7 @@ fn add_project_search_controls_never_wrap_or_clamp() {
         ] {
             for &zoom_percent in &[100.0_f32, 150.0_f32] {
                 for &width in &[800.0_f32, 1280.0_f32] {
-                    let logical = crate::headless::logical_size_at_zoom(
+                    let logical = crate::tests::headless::logical_size_at_zoom(
                         Size::new(width, 900.0),
                         zoom_percent,
                     );
@@ -1131,7 +1149,8 @@ fn add_project_search_controls_never_wrap_or_clamp() {
                         "locale={locale:?} zoom={zoom_percent}% width={width} label={label:?}"
                     );
 
-                    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                    let mut ui =
+                        crate::tests::headless::simulator(crate::view::app_view(&state), logical);
                     let mut reference = reference_simulator(&state);
 
                     // The real "off the right edge" boundary here is
@@ -1266,7 +1285,7 @@ fn activity_strip_controls_never_overflow_the_window_with_a_retry_unavailable_re
     // RFC-033 Amendment A2 H4: 533×400, this handoff's own narrowest
     // real window (zoom 150% on the 800×600 floor) — the width the
     // pre-fix defect actually needed to reproduce.
-    let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+    let logical = crate::tests::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
 
     for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         let mut state = unavailable_state(locale);
@@ -1275,7 +1294,7 @@ fn activity_strip_controls_never_overflow_the_window_with_a_retry_unavailable_re
         let details_label = state.t("plain.activity.details").to_owned();
 
         let context = format!("locale={locale:?} width={}", logical.width);
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
         let mut reference = reference_simulator(&state);
 
         // `check_label` (not a bare `Id`-based bounds check): the
@@ -1343,7 +1362,7 @@ fn switcher_exists_only_with_two_or_more_workspaces_and_delete_is_always_enabled
         state.window_width = logical.width;
         state.window_height = logical.height;
 
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
         assert!(
             ui.find(ids::shell::workspace_switcher()).is_err(),
             "with one workspace, no switcher trigger control may exist"
@@ -1367,7 +1386,7 @@ fn switcher_exists_only_with_two_or_more_workspaces_and_delete_is_always_enabled
         state.window_width = logical.width;
         state.window_height = logical.height;
 
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
         assert!(
             ui.find(ids::shell::workspace_switcher()).is_ok(),
             "with two workspaces, the switcher's own trigger control must exist"
@@ -1991,20 +2010,22 @@ fn no_japanese_description_strands_a_word_on_its_last_line() {
                 state.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
                 (case.setup)(&mut state);
 
-                let logical =
-                    crate::headless::logical_size_at_zoom(Size::new(width, 900.0), zoom_percent);
+                let logical = crate::tests::headless::logical_size_at_zoom(
+                    Size::new(width, 900.0),
+                    zoom_percent,
+                );
                 // RFC-033 Amendment A9 §3 (Review 367 L6): reach this
                 // width the way the app does, through `app::update`'s
                 // own resize handler, so `width_mode` follows it —
                 // never set by hand (as the removed `dashboard::view`
                 // caller below used to, hard-coding `WidthMode::
                 // Standard` at every size).
-                crate::headless::resize(&mut state, logical);
+                crate::tests::headless::resize(&mut state, logical);
 
                 let content = (case.content)(&state);
                 let context = format!("{}: zoom={zoom_percent}% width={width}", case.name);
 
-                let mut ui = crate::headless::simulator((case.render)(&state), logical);
+                let mut ui = crate::tests::headless::simulator((case.render)(&state), logical);
                 let bounds = ui
                     .find(content.as_str())
                     .unwrap_or_else(|e| panic!("{context}: paragraph {content:?} not found: {e}"))
@@ -2108,10 +2129,11 @@ fn release_window_copy_is_never_squeezed_at_533x400_japanese_with_a_wrapping_com
 
     let copy_label = state.t("plain.resolve.copy_command").to_owned();
 
-    let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
-    let mut ui = crate::headless::simulator(crate::view::overlays::tag_modal(&state), logical);
+    let logical = crate::tests::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+    let mut ui =
+        crate::tests::headless::simulator(crate::view::overlays::tag_modal(&state), logical);
     let mut reference =
-        crate::headless::simulator(crate::view::overlays::tag_modal(&state), REFERENCE_SIZE);
+        crate::tests::headless::simulator(crate::view::overlays::tag_modal(&state), REFERENCE_SIZE);
 
     let wrapped = ui
         .find(long_command.as_str())
@@ -2180,7 +2202,7 @@ fn the_longest_step_sentence_wraps_at_533x400_in_every_window_in_both_languages(
         }
     }
 
-    let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+    let logical = crate::tests::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
 
     for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         // Get latest safely's result.
@@ -2202,9 +2224,11 @@ fn the_longest_step_sentence_wraps_at_533x400_in_every_window_in_both_languages(
                     recovery_hint: Some(hint(project_id)),
                 }],
             });
-            let mut ui =
-                crate::headless::simulator(crate::view::overlays::pull_modal(&state), logical);
-            let mut reference = crate::headless::simulator(
+            let mut ui = crate::tests::headless::simulator(
+                crate::view::overlays::pull_modal(&state),
+                logical,
+            );
+            let mut reference = crate::tests::headless::simulator(
                 crate::view::overlays::pull_modal(&state),
                 REFERENCE_SIZE,
             );
@@ -2255,9 +2279,11 @@ fn the_longest_step_sentence_wraps_at_533x400_in_every_window_in_both_languages(
                 }],
                 outcome: FreezeOutcome::RollbackFailed,
             });
-            let mut ui =
-                crate::headless::simulator(crate::view::overlays::tag_modal(&state), logical);
-            let mut reference = crate::headless::simulator(
+            let mut ui = crate::tests::headless::simulator(
+                crate::view::overlays::tag_modal(&state),
+                logical,
+            );
+            let mut reference = crate::tests::headless::simulator(
                 crate::view::overlays::tag_modal(&state),
                 REFERENCE_SIZE,
             );
@@ -2313,9 +2339,11 @@ fn the_longest_step_sentence_wraps_at_533x400_in_every_window_in_both_languages(
                     },
                     recovery_hint: Some(hint(project_id)),
                 });
-            let mut ui =
-                crate::headless::simulator(crate::view::overlays::switch_modal(&state), logical);
-            let mut reference = crate::headless::simulator(
+            let mut ui = crate::tests::headless::simulator(
+                crate::view::overlays::switch_modal(&state),
+                logical,
+            );
+            let mut reference = crate::tests::headless::simulator(
                 crate::view::overlays::switch_modal(&state),
                 REFERENCE_SIZE,
             );
@@ -2408,8 +2436,9 @@ fn release_point_not_removed_step_spans_the_row_s_full_width_at_533x400_japanese
         outcome: FreezeOutcome::RollbackFailed,
     });
 
-    let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
-    let mut ui = crate::headless::simulator(crate::view::overlays::tag_modal(&state), logical);
+    let logical = crate::tests::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+    let mut ui =
+        crate::tests::headless::simulator(crate::view::overlays::tag_modal(&state), logical);
     let step_width = ui
         .find(sentence.as_str())
         .unwrap_or_else(|e| panic!("step sentence not found at 533x400: {e}"))

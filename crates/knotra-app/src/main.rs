@@ -2,72 +2,12 @@
 
 mod app;
 mod atomic_write;
-#[cfg(test)]
-mod button_height_guard;
-#[cfg(test)]
-mod button_label_guard;
-#[cfg(test)]
-mod button_style_guard;
-#[cfg(test)]
-mod catalog_sentence_guard;
 mod config;
-#[cfg(test)]
-mod danger_control_ids_guard;
-#[cfg(test)]
-mod dependencies_licences_guard;
-#[cfg(test)]
-mod dialog_footer_guard;
-#[cfg(test)]
-mod dialog_footer_order_guard;
-#[cfg(test)]
-mod docs_ui_names_guard;
-#[cfg(test)]
-mod escape_verification;
 mod fs_watcher;
-#[cfg(test)]
-mod glossary_guard;
-#[cfg(test)]
-mod headless;
-#[cfg(test)]
-mod headless_backend_guard;
-#[cfg(test)]
-mod headless_probe;
-#[cfg(test)]
-mod icon_variant_guard;
-#[cfg(test)]
-mod keyboard_acceptance;
-#[cfg(test)]
-mod label_overflow_guard;
 mod message;
 mod persistence;
-#[cfg(test)]
-mod pick_list_height_guard;
 mod placeholders;
-#[cfg(test)]
-mod process_command_guard;
-#[cfg(test)]
-mod reason_or_hidden_guard;
-#[cfg(test)]
-mod recovery_hint_guard;
-#[cfg(test)]
-mod selection_raw_read_guard;
-#[cfg(test)]
-mod squeeze_guard;
 mod state;
-#[cfg(test)]
-mod suppressions_guard;
-#[cfg(test)]
-mod tab_verification;
-#[cfg(test)]
-mod text_input_height_guard;
-#[cfg(test)]
-mod text_outside_catalog_guard;
-#[cfg(test)]
-mod text_size_guard;
-#[cfg(test)]
-mod text_weight_guard;
-#[cfg(test)]
-mod time_format_guard;
 mod view;
 
 #[cfg(test)]

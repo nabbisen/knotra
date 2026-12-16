@@ -70,9 +70,9 @@ fn get_latest_button_click_dispatches_the_same_message_as_the_palette() {
     let mut state = state_with_one_project(true);
     let label = state.t("plain.get_latest").to_owned();
     let size = iced_test::core::Size::new(1280.0, 800.0);
-    crate::headless::resize(&mut state, size);
+    crate::tests::headless::resize(&mut state, size);
 
-    let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
+    let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), size);
     ui.click(label.as_str())
         .unwrap_or_else(|e| panic!("the button must be clickable: {e}"));
     let messages: Vec<Message> = ui.into_messages().collect();
@@ -134,8 +134,8 @@ fn get_latest_button_click_does_nothing_while_busy() {
 
     let label = state.t("plain.get_latest").to_owned();
     let size = iced_test::core::Size::new(1280.0, 800.0);
-    crate::headless::resize(&mut state, size);
-    let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
+    crate::tests::headless::resize(&mut state, size);
+    let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), size);
     let _ = ui.click(label.as_str());
     let messages: Vec<Message> = ui.into_messages().collect();
     assert!(

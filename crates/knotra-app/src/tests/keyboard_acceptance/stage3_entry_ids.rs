@@ -493,7 +493,7 @@ fn switcher_menu_entry_is_the_first_non_active_workspace_row() {
 /// silently skip it, and this can never drift from what the real app
 /// actually focuses the way a second, hand-copied match could.
 ///
-/// "Danger" comes from [`crate::danger_control_ids_guard::danger_ids`],
+/// "Danger" comes from [`crate::tests::danger_control_ids_guard::danger_ids`],
 /// itself checked against every real `danger_control`/
 /// `danger_control_maybe`/`style::danger` construction site in `view/`
 /// by that module's own scanning test — so a newly-styled control can
@@ -510,7 +510,7 @@ fn switcher_menu_entry_is_the_first_non_active_workspace_row() {
 fn no_dialog_ever_opens_with_focus_on_a_danger_control() {
     use crate::state::layer::Layer;
 
-    let danger = crate::danger_control_ids_guard::danger_ids();
+    let danger = crate::tests::danger_control_ids_guard::danger_ids();
 
     let mut cases: Vec<(&'static str, AppState, Layer)> = Vec::new();
 

@@ -15,7 +15,8 @@ fn make_state() -> AppState {
 /// state after — the two assertions Task 107 §4's own Level 2 spec
 /// asks every row to make.
 fn tap_escape(state: &AppState) -> Vec<Message> {
-    let mut ui = crate::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
+    let mut ui =
+        crate::tests::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
     let _ = ui.tap_key(keyboard::Key::Named(keyboard::key::Named::Escape));
     ui.into_messages().collect()
 }
@@ -26,7 +27,8 @@ fn tap_escape(state: &AppState) -> Vec<Message> {
 /// 111's own scenario: the first Escape press while the cursor is in
 /// a field.
 fn click_then_tap_escape(state: &AppState, field_text: &str) -> Vec<Message> {
-    let mut ui = crate::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
+    let mut ui =
+        crate::tests::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
     ui.click(field_text)
         .unwrap_or_else(|e| panic!("the field showing {field_text:?} must be clickable: {e:?}"));
     let _ = ui.tap_key(keyboard::Key::Named(keyboard::key::Named::Escape));
@@ -408,7 +410,7 @@ fn escape_during_a_non_empty_preedit_does_not_close_the_window() {
     });
 
     let mut ui =
-        crate::headless::simulator(crate::view::app_view(&state), Size::new(1024.0, 768.0));
+        crate::tests::headless::simulator(crate::view::app_view(&state), Size::new(1024.0, 768.0));
     ui.click("/tmp/ime-escape-test")
         .expect("the path field must be clickable");
 
@@ -444,7 +446,7 @@ fn escape_after_the_preedit_clears_closes_the_window() {
     });
 
     let mut ui =
-        crate::headless::simulator(crate::view::app_view(&state), Size::new(1024.0, 768.0));
+        crate::tests::headless::simulator(crate::view::app_view(&state), Size::new(1024.0, 768.0));
     ui.click("/tmp/ime-escape-test")
         .expect("the path field must be clickable");
 

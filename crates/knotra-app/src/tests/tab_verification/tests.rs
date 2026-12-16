@@ -49,7 +49,8 @@ fn tab_event(shift: bool) -> [iced_test::core::Event; 2] {
 /// unlike Escape — `escape_verification.rs`'s own on_close_modals
 /// capture), and neither must publish a message of snora's.
 fn assert_tab_reaches_knotra(state: &AppState) {
-    let mut ui = crate::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
+    let mut ui =
+        crate::tests::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
 
     let tab_statuses = ui.simulate(tab_event(false));
     assert!(
@@ -62,7 +63,8 @@ fn assert_tab_reaches_knotra(state: &AppState) {
         "Tab must publish no message of snora's; got {messages:?}"
     );
 
-    let mut ui = crate::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
+    let mut ui =
+        crate::tests::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
     let shift_tab_statuses = ui.simulate(tab_event(true));
     assert!(
         shift_tab_statuses
@@ -191,7 +193,7 @@ fn tab_and_escape_in_rename_workspace_with_the_field_focused() {
 
     // Give the field focus, the way a real click would.
     let mut ui =
-        crate::headless::simulator(crate::view::app_view(&state), Size::new(1024.0, 768.0));
+        crate::tests::headless::simulator(crate::view::app_view(&state), Size::new(1024.0, 768.0));
     ui.click("Renamed")
         .expect("the rename field must be found and clickable");
 
@@ -215,7 +217,7 @@ fn tab_and_escape_in_rename_workspace_with_the_field_focused() {
     // above). `escape_first` captures the key ahead of the field, so
     // it closes on this very first press.
     let mut ui =
-        crate::headless::simulator(crate::view::app_view(&state), Size::new(1024.0, 768.0));
+        crate::tests::headless::simulator(crate::view::app_view(&state), Size::new(1024.0, 768.0));
     ui.click("Renamed")
         .expect("the rename field must be found and clickable");
     let escape_status = ui.tap_key(keyboard::Key::Named(keyboard::key::Named::Escape));

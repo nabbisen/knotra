@@ -69,7 +69,8 @@ fn use_default_settings_leaves_the_banner_naming_the_kept_copy() {
 
     let banner = crate::view::startup_banner::view(&state)
         .expect("the banner must still exist: the kept-copy sentence has something to say");
-    let mut ui = crate::headless::simulator(banner, iced_test::core::Size::new(1000.0, 600.0));
+    let mut ui =
+        crate::tests::headless::simulator(banner, iced_test::core::Size::new(1000.0, 600.0));
     let expected = crate::placeholders::fill(
         state.t("startup.settings_kept"),
         &[("path", &kept_path.display().to_string())],

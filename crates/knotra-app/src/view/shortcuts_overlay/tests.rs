@@ -41,7 +41,7 @@ fn overlay_title_is_sentence_case_not_title_case() {
     let mut state = AppState::new(crate::config::AppConfig::default());
     state.catalog = Catalog::for_locale(Locale::En);
     let size = Size::new(1100.0, 900.0);
-    let mut ui = crate::headless::simulator(view(&state), size);
+    let mut ui = crate::tests::headless::simulator(view(&state), size);
 
     assert!(
         ui.find("Keyboard shortcuts").is_ok(),

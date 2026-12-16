@@ -560,14 +560,16 @@ fn typing_across_the_a2_section_3b_crossing_keeps_focus_and_flips_the_mode_both_
     }
 
     fn is_scrolling(state: &AppState, logical: iced_test::core::Size) -> bool {
-        let mut ui = crate::headless::simulator(crate::view::app_view(state), logical);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(state), logical);
         ui.find(ids::body::body_scroll()).is_ok()
     }
 
-    let logical =
-        crate::headless::logical_size_at_zoom(iced_test::core::Size::new(800.0, 600.0), 100.0);
+    let logical = crate::tests::headless::logical_size_at_zoom(
+        iced_test::core::Size::new(800.0, 600.0),
+        100.0,
+    );
     let mut state = demo_fixture_selection_failed_scene();
-    crate::headless::resize(&mut state, logical);
+    crate::tests::headless::resize(&mut state, logical);
     let mut rig = Rig::new(logical);
 
     drive(

@@ -350,7 +350,7 @@ fn history_entry_with_done_and_skipped_projects_reads_done_in_both_languages() {
         let mut state = AppState::new(crate::config::AppConfig::default());
         state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
 
-        let mut ui = crate::headless::simulator(view_log_entry(&state, &log), size);
+        let mut ui = crate::tests::headless::simulator(view_log_entry(&state, &log), size);
         assert!(
             ui.find(done_word).is_ok(),
             "({locale:?}) a run with done and skipped projects must read {done_word}"
@@ -703,7 +703,7 @@ fn view_log_detail_shows_the_rollback_word_and_command_in_both_languages() {
         };
 
         let rb_log = rolled_back_log();
-        let mut ui = crate::headless::simulator(view_log_detail(&state, &rb_log), size);
+        let mut ui = crate::tests::headless::simulator(view_log_detail(&state, &rb_log), size);
         assert!(
             ui.find("billing-service").is_ok(),
             "({locale:?}) the project's own name must be shown"
@@ -714,7 +714,7 @@ fn view_log_detail_shows_the_rollback_word_and_command_in_both_languages() {
         );
 
         let rbf_log = rollback_failed_log();
-        let mut ui = crate::headless::simulator(view_log_detail(&state, &rbf_log), size);
+        let mut ui = crate::tests::headless::simulator(view_log_detail(&state, &rbf_log), size);
         assert!(
             ui.find(rollback_failed_word).is_ok(),
             "({locale:?}) the rollback-failed word must show"
@@ -769,7 +769,7 @@ fn a_project_s_step_sits_under_its_own_row_only_in_both_languages() {
         };
         let step_sentence = format!("  {}", state.t("plain.recovery.history_split"));
 
-        let mut ui = crate::headless::simulator(view_log_detail(&state, &log), size);
+        let mut ui = crate::tests::headless::simulator(view_log_detail(&state, &log), size);
         assert!(
             ui.find(old_header).is_err(),
             "({locale:?}) the old un-attributed \"Recovery steps\" heading must be gone"
@@ -843,7 +843,7 @@ fn a_project_s_step_comes_right_after_its_name_and_before_its_own_commands_run_i
         let mut state = AppState::new(crate::config::AppConfig::default());
         state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
 
-        let mut ui = crate::headless::simulator(view_log_detail(&state, &log), size);
+        let mut ui = crate::tests::headless::simulator(view_log_detail(&state, &log), size);
 
         let first_name_y = ui
             .find("billing-service")
@@ -919,7 +919,7 @@ fn detail_copy_copies_exactly_the_shown_command_in_both_languages() {
         let copy_label = state.t("plain.resolve.copy_command").to_owned();
 
         let log = rollback_failed_log();
-        let mut ui = crate::headless::simulator(view_log_detail(&state, &log), size);
+        let mut ui = crate::tests::headless::simulator(view_log_detail(&state, &log), size);
         assert!(
             ui.find("git tag -d v1.0.0").is_ok(),
             "({locale:?}) the command must be shown before it can be copied"
@@ -973,7 +973,8 @@ fn an_old_pre_rfc_080_entry_still_displays_and_copies_its_saved_text() {
 
     let state = AppState::new(crate::config::AppConfig::default());
     let copy_label = state.t("plain.resolve.copy_command").to_owned();
-    let mut ui = crate::headless::simulator(view_log_detail(&state, &log), Size::new(900.0, 700.0));
+    let mut ui =
+        crate::tests::headless::simulator(view_log_detail(&state, &log), Size::new(900.0, 700.0));
     assert!(
         ui.find(old_command.as_str()).is_ok(),
         "an old entry's saved command text must still display correctly, unrewritten"

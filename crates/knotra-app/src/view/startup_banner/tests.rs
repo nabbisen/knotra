@@ -70,7 +70,8 @@ fn en_shows_the_partly_unread_sentence_with_settings_labels() {
         )],
     );
 
-    let mut ui = crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+    let mut ui =
+        crate::tests::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
     assert!(
         ui.find(expected.as_str()).is_ok(),
         "expected to find {expected:?}"
@@ -85,7 +86,8 @@ fn ja_shows_the_same_sentence_translated() {
         &[("names", state.t("settings.theme_label"))],
     );
 
-    let mut ui = crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+    let mut ui =
+        crate::tests::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
     assert!(
         ui.find(expected.as_str()).is_ok(),
         "expected to find {expected:?}"
@@ -108,8 +110,10 @@ fn case_b_always_shows_the_session_only_sentence_in_both_languages() {
         );
         let expected = state.t("startup.settings_session_only");
 
-        let mut ui =
-            crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+        let mut ui = crate::tests::headless::simulator(
+            super::view(&state).unwrap(),
+            Size::new(1000.0, 600.0),
+        );
         assert!(
             ui.find(expected).is_ok(),
             "{locale:?}: expected to find the session-only sentence {expected:?}"
@@ -122,7 +126,8 @@ fn no_parser_text_appears_before_show_details() {
     let distinctive = "TOML parse error at line 1, column 10: this exact text";
     let mut state = state_with(Locale::En, ConfigRead::Unreadable(distinctive.to_owned()));
 
-    let mut ui = crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+    let mut ui =
+        crate::tests::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
     assert!(
         ui.find(distinctive).is_err(),
         "the parser's own text must not appear before Show details is opened"
@@ -130,7 +135,8 @@ fn no_parser_text_appears_before_show_details() {
     drop(ui);
 
     state.startup_banner_details_open = true;
-    let mut ui = crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+    let mut ui =
+        crate::tests::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
     assert!(
         ui.find(distinctive).is_ok(),
         "the parser's own text must appear, unchanged, once Show details is open"
@@ -161,7 +167,8 @@ fn workspace_unreadable_shows_the_count_and_each_file_under_details() {
 
     let expected =
         crate::placeholders::fill(state.t("startup.workspace_unreadable"), &[("n", "2")]);
-    let mut ui = crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+    let mut ui =
+        crate::tests::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
     assert!(
         ui.find(expected.as_str()).is_ok(),
         "expected to find {expected:?}"
@@ -171,7 +178,8 @@ fn workspace_unreadable_shows_the_count_and_each_file_under_details() {
     drop(ui);
 
     state.startup_banner_details_open = true;
-    let mut ui = crate::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
+    let mut ui =
+        crate::tests::headless::simulator(super::view(&state).unwrap(), Size::new(1000.0, 600.0));
     assert!(
         ui.find(first.as_str()).is_ok(),
         "{first} must appear under Show details"
@@ -208,10 +216,10 @@ fn at_150_percent_in_800x600_japanese_the_heading_clears_the_banner() {
         ..knotra_vcs::model::workspace::Workspace::new("Test")
     });
 
-    let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
-    crate::headless::resize(&mut state, logical);
+    let logical = crate::tests::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+    crate::tests::headless::resize(&mut state, logical);
 
-    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+    let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
 
     let heading = format!("{} (1)", state.t("tier.needs_attention"));
     let heading_top = ui
@@ -316,7 +324,7 @@ fn at_533x400_japanese_case_b_no_control_is_squeezed() {
     // natural width, the floor the narrow window below must never
     // go under.
     let mut wide =
-        crate::headless::simulator(super::view(&state).unwrap(), Size::new(2000.0, 400.0));
+        crate::tests::headless::simulator(super::view(&state).unwrap(), Size::new(2000.0, 400.0));
     let natural_widths: Vec<f32> = controls
         .iter()
         .map(|(name, id)| {
@@ -327,8 +335,8 @@ fn at_533x400_japanese_case_b_no_control_is_squeezed() {
         })
         .collect();
 
-    let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
-    let mut ui = crate::headless::simulator(super::view(&state).unwrap(), logical);
+    let logical = crate::tests::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+    let mut ui = crate::tests::headless::simulator(super::view(&state).unwrap(), logical);
     let banner_bounds = ui
         .find(iced_test::selector::id(knotra_ui::widget::BOXED_NOTICE_ID))
         .expect("the banner's own boxed container")

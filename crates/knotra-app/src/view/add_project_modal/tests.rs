@@ -152,7 +152,7 @@ fn a_nested_rows_folder_is_shown_through_the_real_view() {
     });
 
     let element = view(&state).expect("the dialog is open, so its view must be Some");
-    let mut ui = crate::headless::simulator(element, iced::Size::new(900.0, 700.0));
+    let mut ui = crate::tests::headless::simulator(element, iced::Size::new(900.0, 700.0));
     assert!(
         ui.find("team-a/api").is_ok(),
         "the nested row's own folder must be shown as secondary text"
@@ -188,7 +188,7 @@ fn all_already_added_names_itself_through_the_real_view() {
     });
 
     let element = view(&state).expect("the dialog is open, so its view must be Some");
-    let mut ui = crate::headless::simulator(element, iced::Size::new(900.0, 700.0));
+    let mut ui = crate::tests::headless::simulator(element, iced::Size::new(900.0, 700.0));
     assert!(
         ui.find(state.t("plain.add_project.search.all_added"))
             .is_ok(),

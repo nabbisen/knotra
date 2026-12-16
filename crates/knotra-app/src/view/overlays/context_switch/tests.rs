@@ -57,7 +57,7 @@ fn switch_failed_copy_copies_exactly_the_shown_command_in_both_languages() {
         let state = switch_failed_state(locale);
         let copy_label = state.t("plain.resolve.copy_command").to_owned();
         let size = Size::new(900.0, 700.0);
-        let mut ui = crate::headless::simulator(switch_modal(&state), size);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&state), size);
 
         assert!(
             ui.find("git switch feature/foo").is_ok(),
@@ -91,7 +91,7 @@ fn switch_failed_shows_the_step_always_the_real_reason_only_with_details_open_in
     for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         let state = switch_failed_state(locale);
         let size = Size::new(900.0, 700.0);
-        let mut ui = crate::headless::simulator(switch_modal(&state), size);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&state), size);
 
         assert!(
             ui.find("fatal: could not switch").is_err(),
@@ -124,7 +124,7 @@ fn switch_failed_shows_the_step_always_the_real_reason_only_with_details_open_in
         // also appears.
         let mut open_state = switch_failed_state(locale);
         open_state.show_op_details = true;
-        let mut ui = crate::headless::simulator(switch_modal(&open_state), size);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&open_state), size);
         assert!(
             ui.find(step_sentence.as_str()).is_ok(),
             "({locale:?}) the step's own sentence must still be visible with details open"
@@ -192,7 +192,7 @@ fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages()
     for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         let closed = state_with_details(locale, false);
         let size = Size::new(900.0, 700.0);
-        let mut ui = crate::headless::simulator(switch_modal(&closed), size);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&closed), size);
         let step_sentence = crate::view::situation_sentence(
             &closed,
             RecoverySituation::SwitchFailed,
@@ -209,7 +209,7 @@ fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages()
         );
 
         let open = state_with_details(locale, true);
-        let mut ui = crate::headless::simulator(switch_modal(&open), size);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&open), size);
         assert!(
             ui.find(SENTINEL).is_ok(),
             "({locale:?}) the sentinel error_message must appear once details are open"

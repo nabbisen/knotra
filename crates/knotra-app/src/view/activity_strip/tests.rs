@@ -82,7 +82,7 @@ fn a_run_with_a_rollback_replaces_its_counts_in_both_languages() {
             retry: RetryAvailability::NotApplicable,
         };
         {
-            let mut ui = crate::headless::simulator(
+            let mut ui = crate::tests::headless::simulator(
                 super::view(&state).expect("Completed state always renders"),
                 iced_test::core::Size::new(900.0, 200.0),
             );
@@ -104,7 +104,7 @@ fn a_run_with_a_rollback_replaces_its_counts_in_both_languages() {
             retry: RetryAvailability::NotApplicable,
         };
         {
-            let mut ui = crate::headless::simulator(
+            let mut ui = crate::tests::headless::simulator(
                 super::view(&state).expect("Completed state always renders"),
                 iced_test::core::Size::new(900.0, 200.0),
             );
@@ -167,7 +167,7 @@ fn save_release_point_is_the_one_name_for_the_freeze_operation_in_both_languages
             retry: RetryAvailability::NotApplicable,
         };
 
-        let mut ui = crate::headless::simulator(
+        let mut ui = crate::tests::headless::simulator(
             super::view(&state).expect("Completed state always renders"),
             iced_test::core::Size::new(900.0, 200.0),
         );
@@ -379,7 +379,7 @@ fn strip_badge_for_a_done_and_skipped_run_is_the_success_sign_in_both_languages(
             log,
             retry: RetryAvailability::NotApplicable,
         };
-        let _ = crate::headless::simulator(
+        let _ = crate::tests::headless::simulator(
             super::view(&state).expect("Completed state always renders"),
             iced_test::core::Size::new(900.0, 200.0),
         );

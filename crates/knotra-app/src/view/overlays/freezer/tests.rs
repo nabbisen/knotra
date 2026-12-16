@@ -72,7 +72,7 @@ fn name_field_shows_one_sentence_per_rule_in_both_languages() {
             state.freezer.freeze_name = name.to_owned();
 
             let ui_text = state.t(key).to_owned();
-            let mut ui = crate::headless::simulator(tag_modal(&state), size);
+            let mut ui = crate::tests::headless::simulator(tag_modal(&state), size);
             assert!(
                 ui.find(ui_text.as_str()).is_ok(),
                 "({locale:?}) name {name:?} must show {key:?}'s own sentence"
@@ -101,7 +101,7 @@ fn ready_check_reason_is_name_fix_for_a_broken_name_and_name_required_only_while
         // Empty name: name_required, never name_fix.
         state.freezer.freeze_name = String::new();
         {
-            let mut ui = crate::headless::simulator(tag_modal(&state), size);
+            let mut ui = crate::tests::headless::simulator(tag_modal(&state), size);
             assert!(
                 ui.find(name_required.as_str()).is_ok(),
                 "({locale:?}) an empty name must show name_required as the button's reason"
@@ -117,7 +117,7 @@ fn ready_check_reason_is_name_fix_for_a_broken_name_and_name_required_only_while
         // never name_required, since the field now holds text.
         state.freezer.freeze_name = "v1..2".to_owned();
         {
-            let mut ui = crate::headless::simulator(tag_modal(&state), size);
+            let mut ui = crate::tests::headless::simulator(tag_modal(&state), size);
             assert!(
                 ui.find(name_double_dot.as_str()).is_ok(),
                 "({locale:?}) \"v1..2\" must show the field's own name_double_dot sentence"
@@ -229,7 +229,7 @@ fn fix_some_names_the_blocked_count_in_both_languages() {
     for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         let state = validation_ready_with_two_blocked(locale);
         let expected = crate::placeholders::fill(state.t("plain.release.fix_some"), &[("n", "2")]);
-        let mut ui = crate::headless::simulator(tag_modal(&state), size);
+        let mut ui = crate::tests::headless::simulator(tag_modal(&state), size);
         assert!(
             ui.find(expected.as_str()).is_ok(),
             "({locale:?}) the disabled Save reason must name the blocked count"
@@ -386,7 +386,7 @@ fn release_rows_never_call_a_rolled_back_project_done_in_both_languages() {
         };
 
         let rb = rolled_back_state(locale);
-        let mut ui = crate::headless::simulator(tag_modal(&rb), size);
+        let mut ui = crate::tests::headless::simulator(tag_modal(&rb), size);
         assert!(
             ui.find(done_word).is_err(),
             "({locale:?}) a rolled-back project must never be drawn {done_word:?}"
@@ -425,14 +425,14 @@ fn release_rows_never_call_a_rolled_back_project_done_in_both_languages() {
         // With details open, the reason appears too — after the step.
         let mut open_rb = rolled_back_state(locale);
         open_rb.show_op_details = true;
-        let mut ui = crate::headless::simulator(tag_modal(&open_rb), size);
+        let mut ui = crate::tests::headless::simulator(tag_modal(&open_rb), size);
         assert!(
             ui.find("fatal: could not create tag").is_ok(),
             "({locale:?}) the reason must appear once details are open"
         );
 
         let rbf = rollback_failed_state(locale);
-        let mut ui = crate::headless::simulator(tag_modal(&rbf), size);
+        let mut ui = crate::tests::headless::simulator(tag_modal(&rbf), size);
         assert!(
             ui.find(done_word).is_err(),
             "({locale:?}) a rollback-failed project must never be drawn {done_word:?}"
@@ -513,7 +513,7 @@ fn result_row_copy_copies_exactly_the_shown_command_in_both_languages() {
         let rbf = rollback_failed_state(locale);
         let copy_label = rbf.t("plain.resolve.copy_command").to_owned();
         let size = Size::new(1100.0, 900.0);
-        let mut ui = crate::headless::simulator(tag_modal(&rbf), size);
+        let mut ui = crate::tests::headless::simulator(tag_modal(&rbf), size);
 
         assert!(
             ui.find(rbf.t("plain.recovery.release_point_not_removed"))
@@ -603,7 +603,7 @@ fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages()
     for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         let closed = state_with_details(locale, false);
         let size = Size::new(1100.0, 900.0);
-        let mut ui = crate::headless::simulator(tag_modal(&closed), size);
+        let mut ui = crate::tests::headless::simulator(tag_modal(&closed), size);
         assert!(
             ui.find(closed.t("plain.recovery.release_point_not_saved"))
                 .is_ok(),
@@ -616,7 +616,7 @@ fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages()
         );
 
         let open = state_with_details(locale, true);
-        let mut ui = crate::headless::simulator(tag_modal(&open), size);
+        let mut ui = crate::tests::headless::simulator(tag_modal(&open), size);
         assert!(
             ui.find(SENTINEL).is_ok(),
             "({locale:?}) the sentinel error_message must appear once details are open"

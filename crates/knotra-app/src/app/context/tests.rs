@@ -107,8 +107,10 @@ fn every_switch_shape_with_no_hint_still_shows_a_step_under_the_row_in_both_lang
             });
 
             let size = Size::new(1100.0, 900.0);
-            let mut ui =
-                crate::headless::simulator(crate::view::overlays::switch_modal(&state), size);
+            let mut ui = crate::tests::headless::simulator(
+                crate::view::overlays::switch_modal(&state),
+                size,
+            );
             let expected = crate::view::situation_sentence(
                 &state,
                 RecoverySituation::SwitchFailed,

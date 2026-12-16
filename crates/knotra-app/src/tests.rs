@@ -1,6 +1,36 @@
 //! Integration-level tests for knotra-app.
 
+mod button_height_guard;
+mod button_label_guard;
+mod button_style_guard;
+mod catalog_sentence_guard;
+mod danger_control_ids_guard;
+mod dependencies_licences_guard;
+mod dialog_footer_guard;
+mod dialog_footer_order_guard;
+mod docs_ui_names_guard;
+mod escape_verification;
+mod glossary_guard;
+pub(crate) mod headless;
+mod headless_backend_guard;
+mod headless_probe;
+mod icon_variant_guard;
+mod keyboard_acceptance;
+mod label_overflow_guard;
+mod pick_list_height_guard;
+mod process_command_guard;
+mod reason_or_hidden_guard;
+mod recovery_hint_guard;
+mod selection_raw_read_guard;
 pub(crate) mod source_files;
+mod squeeze_guard;
+mod suppressions_guard;
+mod tab_verification;
+mod text_input_height_guard;
+mod text_outside_catalog_guard;
+mod text_size_guard;
+mod text_weight_guard;
+mod time_format_guard;
 
 use crate::config::{AppConfig, AppPaths, DashboardGrouping, DashboardSort, load_config};
 use crate::message::{
@@ -1053,7 +1083,7 @@ fn selection_bar_is_drawn_only_on_the_dashboard_and_survives_the_round_trip() {
 
     state.screen = Screen::Dashboard;
     {
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), size);
         assert!(
             ui.find(exit_label.as_str()).is_ok(),
             "the bar must be drawn on the dashboard"
@@ -1062,7 +1092,7 @@ fn selection_bar_is_drawn_only_on_the_dashboard_and_survives_the_round_trip() {
 
     state.screen = Screen::History;
     {
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), size);
         assert!(
             ui.find(exit_label.as_str()).is_err(),
             "the bar must not be drawn on History"
@@ -1071,7 +1101,7 @@ fn selection_bar_is_drawn_only_on_the_dashboard_and_survives_the_round_trip() {
 
     state.screen = Screen::Settings;
     {
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), size);
         assert!(
             ui.find(exit_label.as_str()).is_err(),
             "the bar must not be drawn on Settings"
@@ -1080,7 +1110,7 @@ fn selection_bar_is_drawn_only_on_the_dashboard_and_survives_the_round_trip() {
 
     state.screen = Screen::Dashboard;
     {
-        let mut ui = crate::headless::simulator(crate::view::app_view(&state), size);
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), size);
         assert!(
             ui.find(exit_label.as_str()).is_ok(),
             "the bar must be drawn again, back on the dashboard"
@@ -5760,7 +5790,7 @@ fn the_no_eligible_targets_reason_renders_exactly_once() {
     ));
 
     let sentence = state.t("plain.activity.none_available").to_owned();
-    let mut ui = crate::headless::simulator(
+    let mut ui = crate::tests::headless::simulator(
         crate::view::app_view(&state),
         iced_test::core::Size::new(1280.0, 720.0),
     );
@@ -5789,7 +5819,7 @@ fn no_matches_state() -> AppState {
 #[test]
 fn select_mode_is_absent_when_the_filter_matches_nothing() {
     let state = no_matches_state();
-    let mut ui = crate::headless::simulator(
+    let mut ui = crate::tests::headless::simulator(
         crate::view::app_view(&state),
         iced_test::core::Size::new(1280.0, 720.0),
     );
@@ -5805,7 +5835,7 @@ fn select_mode_is_absent_when_the_filter_matches_nothing() {
 #[test]
 fn exactly_one_clear_filters_control_exists_when_nothing_matches() {
     let state = no_matches_state();
-    let mut ui = crate::headless::simulator(
+    let mut ui = crate::tests::headless::simulator(
         crate::view::app_view(&state),
         iced_test::core::Size::new(1280.0, 720.0),
     );
@@ -5830,7 +5860,7 @@ fn the_no_matches_sentence_renders_exactly_once_in_both_languages() {
         let mut state = no_matches_state();
         state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
         let sentence = state.t("plain.empty.no_match").to_owned();
-        let mut ui = crate::headless::simulator(
+        let mut ui = crate::tests::headless::simulator(
             crate::view::app_view(&state),
             iced_test::core::Size::new(1280.0, 720.0),
         );

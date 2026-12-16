@@ -827,7 +827,7 @@ fn every_dialogs_footer_action_stays_inside_the_window_at_every_zoom_and_size() 
                 {
                     let mut state = (case.build)();
                     state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-                    let logical = crate::headless::logical_size_at_zoom(
+                    let logical = crate::tests::headless::logical_size_at_zoom(
                         Size::new(physical_w, physical_h),
                         zoom,
                     );
@@ -841,7 +841,8 @@ fn every_dialogs_footer_action_stays_inside_the_window_at_every_zoom_and_size() 
                         case.name
                     );
 
-                    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                    let mut ui =
+                        crate::tests::headless::simulator(crate::view::app_view(&state), logical);
                     let mut check = |label: &str, id: Id, failures: &mut Vec<String>| {
                         match ui.find(id) {
                             Ok(target) => {
@@ -917,7 +918,7 @@ fn cancel_and_primary_share_a_top_edge_at_every_zoom_and_size() {
                 {
                     let mut state = (case.build)();
                     state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-                    let logical = crate::headless::logical_size_at_zoom(
+                    let logical = crate::tests::headless::logical_size_at_zoom(
                         Size::new(physical_w, physical_h),
                         zoom,
                     );
@@ -931,7 +932,8 @@ fn cancel_and_primary_share_a_top_edge_at_every_zoom_and_size() {
                         case.name
                     );
 
-                    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                    let mut ui =
+                        crate::tests::headless::simulator(crate::view::app_view(&state), logical);
                     let primary = ui.find(case.action_id.clone());
                     let cancel = ui.find(cancel_id.clone());
                     match (primary, cancel) {
@@ -1000,8 +1002,10 @@ fn a_reasoned_disabled_primarys_label_shares_a_top_edge_with_cancel() {
             for &(physical_w, physical_h) in &[(800.0_f32, 600.0_f32), (1280.0_f32, 720.0_f32)] {
                 let mut state = case_get_latest_safely_plan_busy();
                 state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-                let logical =
-                    crate::headless::logical_size_at_zoom(Size::new(physical_w, physical_h), zoom);
+                let logical = crate::tests::headless::logical_size_at_zoom(
+                    Size::new(physical_w, physical_h),
+                    zoom,
+                );
                 state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
                 state.window_width = logical.width;
                 state.window_height = logical.height;
@@ -1013,7 +1017,8 @@ fn a_reasoned_disabled_primarys_label_shares_a_top_edge_with_cancel() {
 
                 let cancel_label = state.t(cancel_key).to_owned();
                 let primary_label = state.t(primary_key).to_owned();
-                let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                let mut ui =
+                    crate::tests::headless::simulator(crate::view::app_view(&state), logical);
                 let cancel = ui.find(cancel_label.as_str());
                 let primary = ui.find(primary_label.as_str());
                 match (cancel, primary) {
@@ -1064,12 +1069,12 @@ fn a_reasoned_disabled_primarys_label_shares_a_top_edge_with_cancel() {
 #[test]
 fn get_latest_safely_plan_start_button_stays_inside_the_window_at_150_percent_800x600() {
     let mut state = case_get_latest_safely_plan();
-    let logical = crate::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+    let logical = crate::tests::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
     state.width_mode = crate::view::dashboard::WidthMode::from_width(logical.width);
     state.window_width = logical.width;
     state.window_height = logical.height;
 
-    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+    let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
     let bounds = ui
         .find(crate::view::ids::smart_pull::start())
         .expect("the button must still exist in the tree")
@@ -1164,7 +1169,7 @@ fn right_hand_actions_sit_on_the_cards_own_right_edge_at_every_zoom_and_size() {
                 {
                     let mut state = (case.build)();
                     state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-                    let logical = crate::headless::logical_size_at_zoom(
+                    let logical = crate::tests::headless::logical_size_at_zoom(
                         Size::new(physical_w, physical_h),
                         zoom,
                     );
@@ -1178,7 +1183,8 @@ fn right_hand_actions_sit_on_the_cards_own_right_edge_at_every_zoom_and_size() {
                         case.name
                     );
 
-                    let mut ui = crate::headless::simulator(crate::view::app_view(&state), logical);
+                    let mut ui =
+                        crate::tests::headless::simulator(crate::view::app_view(&state), logical);
 
                     let Ok(card) = ui.find(knotra_ui::widget::overlay::surface_card_id()) else {
                         failures.push(format!("{context}: the card itself was not found"));

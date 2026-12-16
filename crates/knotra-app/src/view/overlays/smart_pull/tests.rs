@@ -143,7 +143,7 @@ fn plan_summary_line_renders_one_chip_per_segment() {
     mark_updates_known(&mut state, &get_latest);
     let p = plan(vec![get_latest, entry(SmartPullDisposition::FetchOnly)]);
     let tokens = &state.theme.tokens;
-    let mut ui = crate::headless::simulator(
+    let mut ui = crate::tests::headless::simulator(
         plan_summary_line(&state, tokens, &p),
         iced_test::core::Size::new(900.0, 200.0),
     );
@@ -175,7 +175,7 @@ fn all_skipped_plan_shows_the_new_reason_in_both_languages() {
             SmartPullDisposition::Excluded,
         )]));
 
-        let mut ui = crate::headless::simulator(
+        let mut ui = crate::tests::headless::simulator(
             pull_modal(&state),
             iced_test::core::Size::new(900.0, 700.0),
         );
@@ -207,8 +207,10 @@ fn start_getting_latest_is_available_when_only_check_then_get_rows_remain() {
     ]));
 
     let start_label = state.t("plain.get_latest.start").to_owned();
-    let mut ui =
-        crate::headless::simulator(pull_modal(&state), iced_test::core::Size::new(900.0, 700.0));
+    let mut ui = crate::tests::headless::simulator(
+        pull_modal(&state),
+        iced_test::core::Size::new(900.0, 700.0),
+    );
     assert!(
         ui.find(state.t("plain.get_latest.all_skipped")).is_err(),
         "a plan of only 'Check, then get anything new' rows is not \"nothing would change\""
@@ -422,7 +424,7 @@ fn get_latest_rows_show_done_failed_skipped_never_needs_help_in_both_languages()
             ("running", running_state(locale)),
             ("result", done_state(locale)),
         ] {
-            let mut ui = crate::headless::simulator(pull_modal(&state), size);
+            let mut ui = crate::tests::headless::simulator(pull_modal(&state), size);
             assert!(
                 ui.find(done_word).is_ok(),
                 "{phase_label} rows ({locale:?}) must show {done_word:?}"
@@ -493,7 +495,7 @@ fn a_failed_project_s_step_is_always_shown_the_reason_only_with_details_open_in_
     for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         let state = failed_with_a_step_state(locale);
         let size = Size::new(1100.0, 900.0);
-        let mut ui = crate::headless::simulator(pull_modal(&state), size);
+        let mut ui = crate::tests::headless::simulator(pull_modal(&state), size);
 
         // RFC-081 Amendment A2 §3 (Review 385 F2): the tool's own
         // reason is evidence, drawn only while "Show details" is
@@ -544,7 +546,7 @@ fn a_failed_project_s_step_is_always_shown_the_reason_only_with_details_open_in_
         // executed command also appears.
         let mut open_state = failed_with_a_step_state(locale);
         open_state.show_op_details = true;
-        let mut ui = crate::headless::simulator(pull_modal(&open_state), size);
+        let mut ui = crate::tests::headless::simulator(pull_modal(&open_state), size);
         assert!(
             ui.find(open_state.t("plain.recovery.history_split"))
                 .is_ok(),
@@ -606,7 +608,7 @@ fn work_not_found_shows_its_own_command_with_copy_in_both_languages() {
         let state = work_not_found_state(locale);
         let copy_label = state.t("plain.resolve.copy_command").to_owned();
         let size = Size::new(1100.0, 900.0);
-        let mut ui = crate::headless::simulator(pull_modal(&state), size);
+        let mut ui = crate::tests::headless::simulator(pull_modal(&state), size);
 
         assert!(
             ui.find(state.t("plain.recovery.work_not_found")).is_ok(),
@@ -682,7 +684,7 @@ fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages()
     for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         let closed = state_with_details(locale, false);
         let size = Size::new(1100.0, 900.0);
-        let mut ui = crate::headless::simulator(pull_modal(&closed), size);
+        let mut ui = crate::tests::headless::simulator(pull_modal(&closed), size);
         assert!(
             ui.find(closed.t("plain.recovery.get_latest_failed"))
                 .is_ok(),
@@ -695,7 +697,7 @@ fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages()
         );
 
         let open = state_with_details(locale, true);
-        let mut ui = crate::headless::simulator(pull_modal(&open), size);
+        let mut ui = crate::tests::headless::simulator(pull_modal(&open), size);
         assert!(
             ui.find(SENTINEL).is_ok(),
             "({locale:?}) the sentinel error_message must appear once details are open"

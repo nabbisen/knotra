@@ -351,7 +351,7 @@ fn stopped_outcome_draws_neither_the_instruction_nor_stop() {
         knotra_vcs::GitOperation::Rebase,
     ));
 
-    let mut ui = crate::headless::simulator(
+    let mut ui = crate::tests::headless::simulator(
         resolve_panel(&state, &project_id),
         iced_test::core::Size::new(1200.0, 800.0),
     );
@@ -380,7 +380,7 @@ fn failed_outcome_still_draws_both_the_instruction_and_stop() {
         result: None,
     });
 
-    let mut ui = crate::headless::simulator(
+    let mut ui = crate::tests::headless::simulator(
         resolve_panel(&state, &project_id),
         iced_test::core::Size::new(1200.0, 800.0),
     );

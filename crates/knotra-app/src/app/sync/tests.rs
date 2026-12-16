@@ -190,7 +190,7 @@ fn every_get_latest_shape_with_no_hint_still_shows_a_step_under_the_row_in_both_
 
             let size = iced_test::core::Size::new(1100.0, 900.0);
             let mut ui =
-                crate::headless::simulator(crate::view::overlays::pull_modal(&state), size);
+                crate::tests::headless::simulator(crate::view::overlays::pull_modal(&state), size);
             assert!(
                 ui.find(state.t("plain.recovery.get_latest_failed")).is_ok(),
                 "({description}, {locale:?}) must still show the generic get_latest_failed \
