@@ -1,22 +1,3 @@
-/// Recursively collect every `.rs` file under `dir` — copied from the
-/// other guards rather than shared, matching this project's
-/// established precedent of a small hand-rolled walk per guard.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 /// The same two directories `button_label_guard.rs` scans.
 fn scan_dirs() -> Vec<std::path::PathBuf> {
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -24,14 +5,6 @@ fn scan_dirs() -> Vec<std::path::PathBuf> {
         manifest.join("src/view"),
         manifest.join("../knotra-ui/src/widget"),
     ]
-}
-
-/// This file's own doc comment names the exact patterns it scans for
-/// inside backtick-quoted prose — scanning `button_style_guard.rs`
-/// itself would find those, not real call sites. Same self-exclusion
-/// every guard in this project uses.
-fn is_scan_target(path: &std::path::Path) -> bool {
-    !path.ends_with("button_style_guard.rs")
 }
 
 fn is_comment_line(trimmed: &str) -> bool {
@@ -171,9 +144,9 @@ fn every_button_chooses_a_style() {
     let mut total_files = 0;
 
     for dir in scan_dirs() {
-        let files = rust_files_under(&dir);
+        let files = crate::tests::source_files::implementation_source_files(&dir);
         total_files += files.len();
-        for file in files.iter().filter(|f| is_scan_target(f)) {
+        for file in &files {
             let Ok(source) = std::fs::read_to_string(file) else {
                 continue;
             };
