@@ -1,21 +1,3 @@
-/// Recursively collect every `.rs` file under `dir` — copied, not
-/// shared, matching this project's established per-guard precedent.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 /// This crate's own `src/`, resolved from `main.rs`'s own manifest
 /// directory.
 fn src_dir() -> std::path::PathBuf {
@@ -28,10 +10,14 @@ fn src_dir() -> std::path::PathBuf {
 /// `keyboard_acceptance.rs`) construct and assert on the raw selection
 /// by design and are out of this guard's scope entirely.
 fn scan_targets(src: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = rust_files_under(&src.join("app"));
-    files.extend(rust_files_under(&src.join("view")));
+    let mut files = crate::tests::source_files::implementation_source_files(&src.join("app"));
+    files.extend(crate::tests::source_files::implementation_source_files(
+        &src.join("view"),
+    ));
     files.push(src.join("state.rs"));
-    files.extend(rust_files_under(&src.join("state")));
+    files.extend(crate::tests::source_files::implementation_source_files(
+        &src.join("state"),
+    ));
     files
 }
 
