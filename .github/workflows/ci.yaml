@@ -38,8 +38,16 @@ env:
   # Matches the toolchain the project's gates are pinned to.
   TOOLCHAIN: "1.95"
   # Task 152: pinned so a new mdbook release can't change what "mdbook
-  # build docs" checks out from under this job.
+  # build docs" checks out from under this job. Task 154 §3 (Review 389
+  # F2): the hash is checked before the tarball is ever unpacked — taken
+  # from this release's own published digest (`gh api
+  # repos/rust-lang/mdBook/releases/tags/v0.5.4`'s asset list gives a
+  # `digest` field per asset; this is the one for
+  # mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz), cross-checked by
+  # downloading the tarball once and running `sha256sum` on it directly —
+  # both gave the same value.
   MDBOOK_VERSION: "0.5.4"
+  MDBOOK_SHA256: "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7"
 
 jobs:
   lint:
@@ -124,14 +132,17 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.local/bin/mdbook
-          key: ${{ runner.os }}-mdbook-${{ env.MDBOOK_VERSION }}
+          key: ${{ runner.os }}-mdbook-${{ env.MDBOOK_VERSION }}-${{ env.MDBOOK_SHA256 }}
 
-      - name: Install mdbook (pinned)
+      - name: Install mdbook (pinned, hash-checked)
         if: steps.cache-mdbook.outputs.cache-hit != 'true'
         run: |
+          set -euo pipefail
           mkdir -p "$HOME/.local/bin"
-          curl -sSL "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
-            | tar -xz -C "$HOME/.local/bin"
+          curl -fsSL -o /tmp/mdbook.tar.gz \
+            "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${MDBOOK_SHA256}  /tmp/mdbook.tar.gz" | sha256sum -c -
+          tar -xz -C "$HOME/.local/bin" -f /tmp/mdbook.tar.gz
 
       - name: mdbook build docs
         run: |
