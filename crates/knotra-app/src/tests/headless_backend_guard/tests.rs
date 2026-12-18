@@ -1,32 +1,9 @@
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 /// `crates/`, resolved from this crate's own manifest directory — every
 /// crate in the workspace, not just this one, since the defect this
 /// guards against (Review 310 F2) was found in both `knotra-ui` and
 /// `knotra-app`.
 fn crates_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates")
-}
-
-/// This file's own doc comment and module-doc prose name the exact
-/// patterns it scans for — scanning `headless_backend_guard.rs` itself
-/// would find those, not real call sites.
-fn is_scan_target(path: &std::path::Path) -> bool {
-    !path.ends_with("headless_backend_guard.rs")
 }
 
 fn is_comment_line(trimmed: &str) -> bool {
@@ -130,7 +107,7 @@ fn find_violations(path: &std::path::Path, source: &str, out: &mut Vec<String>) 
 #[test]
 fn no_headless_renderer_defaults_to_wgpu() {
     let dir = crates_dir();
-    let files = rust_files_under(&dir);
+    let files = crate::tests::source_files::implementation_source_files(&dir);
     assert!(
         files.len() > 20,
         "found only {} .rs files under {} -- path resolution is broken, not that nothing \
@@ -140,7 +117,7 @@ fn no_headless_renderer_defaults_to_wgpu() {
     );
 
     let mut actual: Vec<String> = Vec::new();
-    for file in files.iter().filter(|f| is_scan_target(f)) {
+    for file in &files {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
