@@ -1,33 +1,26 @@
-/// Recursively collect every `.rs` file under `dir` — copied from the
-/// other guards rather than shared, matching this project's
-/// established precedent of a small hand-rolled walk per guard.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 fn scan_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/view")
 }
 
-/// This file's own doc comment and module-doc prose name the exact
-/// pattern it scans for — scanning `time_format_guard.rs` itself would
-/// find those, not real call sites. `view/time.rs` is the one file
-/// genuinely allowed to call `.strftime(` directly — it is the helper
-/// every other call site must go through instead.
-fn is_scan_target(path: &std::path::Path) -> bool {
-    !path.ends_with("time_format_guard.rs") && !path.ends_with("view/time.rs")
+/// `view/time.rs` is the one file genuinely allowed to call
+/// `.strftime(` directly — `format`'s own two call sites there
+/// (`ts.to_zoned(tz.clone()).strftime(pattern)` and
+/// `ts.strftime(pattern)`) are real, non-test implementation code, not
+/// a doc comment or a test fixture — the single helper every other
+/// view must go through instead (Task 120 §1).
+///
+/// Task 154 §4: confirmed by reading `view/time.rs` itself — this is
+/// not the self-describing-doc-comment false positive the shared
+/// `implementation_source_files` rule already handles for a guard's
+/// own moved-out `tests.rs` (`process_command_guard.rs`'s
+/// `SANCTIONED`/`text_weight_guard.rs`'s `EXPECTED` are that shape);
+/// `view/time.rs` is ordinary implementation source containing a real,
+/// sanctioned call site, so it stays in scope unless named explicitly
+/// here, the same way `process_command_guard.rs`'s own `SANCTIONED`
+/// constant names `knotra-vcs/src/process.rs` as its one permitted
+/// direct `Command::new`.
+fn is_sanctioned(path: &std::path::Path) -> bool {
+    path.ends_with("view/time.rs")
 }
 
 fn is_comment_line(trimmed: &str) -> bool {
@@ -77,7 +70,7 @@ fn find_violations(path: &std::path::Path, clean_source: &str, out: &mut Vec<Str
 #[test]
 fn no_view_formats_a_time_itself() {
     let dir = scan_dir();
-    let files = rust_files_under(&dir);
+    let files = crate::tests::source_files::implementation_source_files(&dir);
     assert!(
         files.len() > 5,
         "found only {} .rs files under {} -- path resolution is broken, \
@@ -87,7 +80,7 @@ fn no_view_formats_a_time_itself() {
     );
 
     let mut actual: Vec<String> = Vec::new();
-    for file in files.iter().filter(|f| is_scan_target(f)) {
+    for file in files.iter().filter(|f| !is_sanctioned(f)) {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
