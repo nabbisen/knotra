@@ -549,6 +549,3 @@ fn progress_label(state: &AppState, kind: ProgressKind) -> &'static str {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod row_get_latest_tests;

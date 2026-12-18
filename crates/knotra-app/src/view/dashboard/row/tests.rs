@@ -2,6 +2,8 @@ use super::*;
 use knotra_ui::test_support::{Harness, pixel_diff};
 use knotra_ui::theme::KnotraTheme;
 
+mod get_latest;
+
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
     Pressed,

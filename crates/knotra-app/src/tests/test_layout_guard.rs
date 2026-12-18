@@ -102,6 +102,98 @@ fn cfg_test_followed_by_inline_mod(path: &Path) -> Vec<usize> {
     hits
 }
 
+/// True if trimmed `line` declares a sibling-file test module (`mod
+/// name;`), and if so, that module's name — as opposed to
+/// [`opens_inline_mod`]'s inline `mod name { ... }`, or any other
+/// non-test `mod` declaration this file doesn't care about (callers
+/// only look at lines immediately after a `#[cfg(test)]`, so a plain
+/// `pub mod view;` elsewhere is never passed in here).
+fn declares_sibling_test_mod(line: &str) -> Option<&str> {
+    let trimmed = line.trim_start();
+    let after_pub = if let Some(rest) = trimmed.strip_prefix("pub(") {
+        rest.split_once(')')
+            .map_or(rest, |(_, rest)| rest.trim_start())
+    } else if let Some(rest) = trimmed.strip_prefix("pub ") {
+        rest.trim_start()
+    } else {
+        trimmed
+    };
+    let rest = after_pub.strip_prefix("mod ")?;
+    let rest = rest.strip_suffix(';')?.trim();
+    (!rest.is_empty() && rest.chars().all(|c| c.is_alphanumeric() || c == '_')).then_some(rest)
+}
+
+/// Every `#[cfg(test)] mod <name>;` in `path`, as `(line, name)` —
+/// Task 154 §5 (Review 389 F4): the shared rule "test code lives in
+/// `tests.rs` or under a `tests/` directory" only holds if every such
+/// declaration actually names its module `tests`. `view/reason_line_
+/// tests.rs`'s `mod reason_line_tests;` and `row/row_get_latest_tests.
+/// rs`'s `mod row_get_latest_tests;` were both this shape, and both
+/// sailed past `implementation_source_files`'s "not named `tests.rs`"
+/// check -- they were plain `.rs` files that happened to hold tests,
+/// counted as implementation source by every guard that uses the
+/// shared rule.
+fn cfg_test_mod_declarations(path: &Path) -> Vec<(usize, String)> {
+    let Ok(source) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let lines: Vec<&str> = source.lines().collect();
+    let mut hits = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        if line.trim() != "#[cfg(test)]" {
+            continue;
+        }
+        let mut j = i + 1;
+        while j < lines.len() {
+            let t = lines[j].trim();
+            if t.is_empty() || t.starts_with("//") || t.starts_with("#[") {
+                j += 1;
+                continue;
+            }
+            break;
+        }
+        if j < lines.len() {
+            if let Some(name) = declares_sibling_test_mod(lines[j]) {
+                hits.push((i + 1, name.to_owned()));
+            }
+        }
+    }
+    hits
+}
+
+#[test]
+fn every_sibling_test_module_is_named_tests() {
+    let dir = workspace_crates_dir();
+    let files = all_rust_files_under(&dir);
+    assert!(
+        files.len() > 200,
+        "found only {} .rs files under {} -- path resolution is broken \
+         (expected 200+ across all three crates' src/ and tests/), not that \
+         nothing needed checking",
+        files.len(),
+        dir.display()
+    );
+
+    let mut violations: Vec<String> = Vec::new();
+    for file in files.iter().filter(|f| is_implementation_file(f)) {
+        for (line, name) in cfg_test_mod_declarations(file) {
+            if name != "tests" {
+                let rel = file.strip_prefix(&dir).unwrap_or(file);
+                violations.push(format!("{}:{line} (mod {name};)", rel.display()));
+            }
+        }
+    }
+
+    assert!(
+        violations.is_empty(),
+        "a `#[cfg(test)] mod <name>;` declaration is not named `tests` \
+         (Task 154 §5, Review 389 F4) -- the shared `implementation_source_\
+         files` rule only excludes a file literally named `tests.rs`, so a \
+         differently-named sibling test file is scanned as if it were real \
+         implementation source:\n{violations:#?}"
+    );
+}
+
 #[test]
 fn no_implementation_file_holds_an_inline_test_module() {
     let dir = workspace_crates_dir();

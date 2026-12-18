@@ -1,4 +1,4 @@
-use super::*;
+use super::super::*;
 use crate::config::AppConfig;
 use knotra_vcs::{
     ConflictStatus, Project, ProjectId, ProjectStatus, RemoteStatus, RepositoryIdentity, VcsKind,
