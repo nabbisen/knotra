@@ -1,22 +1,3 @@
-/// Recursively collect every `.rs` file under `dir` — the same small
-/// hand-rolled walk `danger_control_ids_guard.rs` keeps its own copy
-/// of.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 fn view_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/view")
 }
@@ -44,7 +25,7 @@ const EXPECTED_DIALOG_FOOTER_CALL_COUNT: usize = 23;
 #[test]
 fn every_dialog_footer_call_site_was_counted_in_the_module_doc() {
     let mut total = 0;
-    for file in rust_files_under(&view_dir()) {
+    for file in crate::tests::source_files::implementation_source_files(&view_dir()) {
         let Ok(source) = std::fs::read_to_string(&file) else {
             continue;
         };
