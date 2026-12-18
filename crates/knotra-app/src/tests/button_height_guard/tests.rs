@@ -1,30 +1,3 @@
-/// Recursively collect every `.rs` file under `dir` — copied from the
-/// other guards rather than shared, matching this project's
-/// established precedent of a small hand-rolled walk per guard.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
-/// This file's own doc comment names the exact patterns it scans for
-/// inside backtick-quoted prose — scanning `button_height_guard.rs`
-/// itself would find those, not real call sites. Same self-exclusion
-/// every guard in this project uses.
-fn is_scan_target(path: &std::path::Path) -> bool {
-    !path.ends_with("button_height_guard.rs")
-}
-
 fn is_comment_line(trimmed: &str) -> bool {
     trimmed.starts_with("//")
 }
@@ -195,7 +168,7 @@ fn every_widget_helper_button_or_control_names_a_minimum_height() {
 
     let mut actual: Vec<String> = Vec::new();
 
-    let widget_files = rust_files_under(&widget_dir);
+    let widget_files = crate::tests::source_files::implementation_source_files(&widget_dir);
     assert!(
         widget_files.len() > 5,
         "found only {} .rs files under {} -- path resolution is broken \
@@ -203,7 +176,7 @@ fn every_widget_helper_button_or_control_names_a_minimum_height() {
         widget_files.len(),
         widget_dir.display()
     );
-    for file in widget_files.iter().filter(|f| is_scan_target(f)) {
+    for file in &widget_files {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
@@ -214,7 +187,7 @@ fn every_widget_helper_button_or_control_names_a_minimum_height() {
         actual.extend(violations.into_iter().map(|v| v.location));
     }
 
-    let view_files = rust_files_under(&view_dir);
+    let view_files = crate::tests::source_files::implementation_source_files(&view_dir);
     assert!(
         view_files.len() > 5,
         "found only {} .rs files under {} -- path resolution is broken \
@@ -222,7 +195,7 @@ fn every_widget_helper_button_or_control_names_a_minimum_height() {
         view_files.len(),
         view_dir.display()
     );
-    for file in view_files.iter().filter(|f| is_scan_target(f)) {
+    for file in &view_files {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
