@@ -1,22 +1,3 @@
-/// Copied from `process_command_guard.rs`'s own `rust_files_under`,
-/// matching this project's established precedent of a small
-/// hand-rolled walk per guard rather than a shared helper.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 /// `crates/`, resolved from this crate's own manifest directory — the
 /// same resolution `process_command_guard.rs`'s own `crates_dir()` uses.
 fn crates_dir() -> std::path::PathBuf {
@@ -137,7 +118,7 @@ fn every_constructed_icon_variant_has_its_own_arm() {
     );
 
     let mut unhandled = Vec::new();
-    for file in rust_files_under(&crates_dir()) {
+    for file in crate::tests::source_files::implementation_source_files(&crates_dir()) {
         let text = std::fs::read_to_string(&file)
             .unwrap_or_else(|e| panic!("read {}: {e}", file.display()));
         for variant in icon_variant_names(&blank_comment_lines(&text)) {
