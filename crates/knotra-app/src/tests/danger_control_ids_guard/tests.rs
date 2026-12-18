@@ -1,25 +1,6 @@
 use super::danger_ids;
 use super::generated::EXPECTED_DANGER_ID_EXPRESSIONS;
 
-/// Recursively collect every `.rs` file under `dir` — the same small
-/// hand-rolled walk `suppressions_guard.rs` and `button_style_guard.rs`
-/// each keep their own copy of, rather than a shared dependency.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 fn view_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/view")
 }
@@ -126,7 +107,7 @@ fn danger_ids_has_one_entry_per_expected_expression() {
 #[test]
 fn every_danger_styled_control_in_view_matches_danger_ids() {
     let mut found = Vec::new();
-    for file in rust_files_under(&view_dir()) {
+    for file in crate::tests::source_files::implementation_source_files(&view_dir()) {
         let source = std::fs::read_to_string(&file).unwrap_or_default();
         found.extend(danger_construction_ids_in(&file, &source));
     }
