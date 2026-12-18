@@ -1,42 +1,9 @@
-/// Recursively collect every `.rs` file under `dir`. Copied rather than
-/// shared with `i18n.rs`'s or `text_outside_catalog_guard.rs`'s own
-/// walkers, matching this project's established precedent of a small
-/// hand-rolled walk per guard over a shared dependency.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 /// `crates/`, resolved from this crate's own manifest directory —
 /// `knotra-app` lives at `crates/knotra-app`, so one `..` reaches it.
 /// Same resolution `i18n.rs`'s `crates_dir()` uses to scan across all
 /// three crates from `knotra-ui`.
 fn crates_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
-}
-
-/// This file's own doc comment and prose describe and contain the
-/// literal patterns this guard scans for (`#[allow(`, `#![allow(`,
-/// `allow(`) — scanning `suppressions_guard.rs` itself would find
-/// those, not real attributes. Confirmed by reading this file's own
-/// module doc comment, which names several attribute forms directly.
-/// Same reasoning `dead_code_guard.rs`, `text_outside_catalog_guard.rs`
-/// and `i18n.rs`'s own guards use to exclude themselves — named here so
-/// this is not rediscovered a fourth time (`067`, `068` twice already
-/// have).
-fn is_scan_target(path: &std::path::Path) -> bool {
-    !path.ends_with("suppressions_guard.rs")
 }
 
 /// Every `[...]` body immediately following each occurrence of
@@ -130,20 +97,26 @@ fn count_allow_attributes(source: &str) -> usize {
 /// (commit 5) moved that test into `git_integration/
 /// repo_status_states.rs`, so the two suppressions now live in
 /// different files.
+///
+/// Task 154 §4: used to also list `knotra-vcs/tests/git_integration.rs`
+/// and its split sibling `knotra-vcs/tests/git_integration/
+/// repo_status_states.rs` — real, justified suppressions, but under a
+/// crate-root `tests/` directory, so the shared
+/// `implementation_source_files` rule above no longer scans them at
+/// all. Keeping them here would now be vacuous (and permanently fail
+/// this test, since `actual` could never produce them again).
 const EXPECTED: &[(&str, usize)] = &[
     ("knotra-app/src/state/palette.rs", 1),
     ("knotra-app/src/view/command_palette.rs", 1),
     ("knotra-app/src/view/detail_panel.rs", 1),
     ("knotra-app/src/view/shortcuts_overlay.rs", 1),
     ("knotra-vcs/src/process.rs", 1),
-    ("knotra-vcs/tests/git_integration.rs", 1),
-    ("knotra-vcs/tests/git_integration/repo_status_states.rs", 1),
 ];
 
 #[test]
 fn every_suppression_is_tracked_and_justified() {
     let dir = crates_dir();
-    let files = rust_files_under(&dir);
+    let files = crate::tests::source_files::implementation_source_files(&dir);
     assert!(
         files.len() > 90,
         "found only {} .rs files under {} -- path resolution is \
@@ -154,7 +127,7 @@ fn every_suppression_is_tracked_and_justified() {
     );
 
     let mut actual: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
-    for file in files.iter().filter(|f| is_scan_target(f)) {
+    for file in &files {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
