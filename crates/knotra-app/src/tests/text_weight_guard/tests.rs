@@ -1,43 +1,8 @@
-/// Recursively collect every `.rs` file under `dir` — copied from
-/// `suppressions_guard.rs`/`text_size_guard.rs` rather than shared,
-/// matching this project's established precedent of a small hand-rolled
-/// walk per guard.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 /// `crates/`, resolved from this crate's own manifest directory — the
 /// same reach `suppressions_guard.rs`'s own `crates_dir()` uses to cover
 /// all three sibling crates, not only this one.
 fn crates_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
-}
-
-/// This file's own doc comment and prose describe the pattern it scans
-/// for (`Weight::`) inside backtick-quoted text — scanning
-/// `text_weight_guard.rs` itself would find those, not a real call site.
-/// Same self-exclusion every guard in this project uses. Task 153 split
-/// this guard's own tests into a sibling `tests.rs` that repeats the
-/// same literal pattern (`"Weight::"`, `EXPECTED`'s own path literal) —
-/// excluded the same way, by matching anything under this guard's own
-/// directory too.
-fn is_scan_target(path: &std::path::Path) -> bool {
-    !path.ends_with("text_weight_guard.rs")
-        && !path
-            .components()
-            .any(|c| c.as_os_str() == "text_weight_guard")
 }
 
 /// True if `trimmed` (a line with leading whitespace already stripped)
@@ -75,7 +40,7 @@ const EXPECTED: &[(&str, usize)] = &[("knotra-ui/src/widget/layout.rs", 1)];
 #[test]
 fn a_text_weight_is_set_only_by_strong() {
     let dir = crates_dir();
-    let files = rust_files_under(&dir);
+    let files = crate::tests::source_files::implementation_source_files(&dir);
     assert!(
         files.len() > 50,
         "found only {} .rs files under {} -- path resolution is \
@@ -86,7 +51,7 @@ fn a_text_weight_is_set_only_by_strong() {
     );
 
     let mut actual: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
-    for file in files.iter().filter(|f| is_scan_target(f)) {
+    for file in &files {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
