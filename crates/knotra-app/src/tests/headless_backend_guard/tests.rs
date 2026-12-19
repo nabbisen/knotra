@@ -1,6 +1,6 @@
 /// `crates/`, resolved from this crate's own manifest directory — every
 /// crate in the workspace, not just this one, since the defect this
-/// guards against (Review 310 F2) was found in both `knotra-ui` and
+/// guards against was found in both `knotra-ui` and
 /// `knotra-app`.
 fn crates_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates")
@@ -98,12 +98,12 @@ fn find_violations(path: &std::path::Path, source: &str, out: &mut Vec<String>) 
 }
 
 /// No `Headless::new`/`Headless>::new` call in `crates/` passes `None`
-/// for its own `backend` argument — Task 123 §2. **Seen failing
-/// first**: run in a worktree at `d74933e` (this task's own baseline,
+/// for its own `backend` argument. **Seen failing
+/// first**: run in a worktree at `d74933e` (the baseline commit
 /// before either real call site was fixed) — failed with exactly
 /// `knotra-ui/src/test_support.rs:83` and
 /// `knotra-app/src/keyboard_acceptance.rs:63`, the same two sites
-/// Review 310 F2 named.
+/// this guard exists for.
 #[test]
 fn no_headless_renderer_defaults_to_wgpu() {
     let dir = crates_dir();

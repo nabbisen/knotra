@@ -1,4 +1,4 @@
-//! Task 144 §4: a guard so the class of defect §3 fixed cannot come back
+//! A guard so that class of defect cannot come back
 //! — a `format!` in `knotra-app` (not tests) that joins a `t(` result with
 //! anything but a named placeholder and an allow-listed separator.
 //!

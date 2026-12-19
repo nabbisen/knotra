@@ -4,7 +4,7 @@
 //! instrument the handoff itself asks for, so a renamed term cannot
 //! silently drift from what the glossary says again.
 //!
-//! Amendment A3 §2 (Review 372 R4): the original version of this guard
+//! Amendment A3 §2: the original version of this guard
 //! `continue`d past any row it could not parse — including every row whose
 //! key column held `—` rather than a backtick-quoted key, which is exactly
 //! the shape "the list" (no catalog key of its own) needs, so that one row

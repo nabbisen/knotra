@@ -35,9 +35,9 @@ fn blank_comment_lines(source: &str) -> String {
 const SANCTIONED: &str = "knotra-vcs/src/process.rs";
 
 /// The two crate-root integration-test files that used to carry this
-/// exemption (`knotra-vcs/tests/git_integration.rs` and its Task 153
+/// exemption (`knotra-vcs/tests/git_integration.rs` and its
 /// split-off sibling) sit under a directory literally named `tests`,
-/// so the shared `implementation_source_files` rule (Task 154 §4)
+/// so the shared `implementation_source_files` rule
 /// never scans them at all — this list is empty, not because the old
 /// exemption was wrong, but because the files it named were never
 /// reachable under the new rule in the first place.

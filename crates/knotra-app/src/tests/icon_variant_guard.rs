@@ -1,4 +1,4 @@
-//! RFC-078 D2 (Review 351 P1): `snora::Icon` became `#[non_exhaustive]` in
+//! RFC-078 D2: `snora::Icon` became `#[non_exhaustive]` in
 //! snora 0.67 (RFC-142), so `knotra_ui::widget::icon::colored_icon_element`'s
 //! match on it needed a wildcard arm to keep compiling. The compiler can no
 //! longer refuse to compile the moment a third variant exists — a variant

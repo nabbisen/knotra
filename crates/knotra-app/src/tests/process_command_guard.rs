@@ -1,4 +1,4 @@
-//! RFC-076 stage 2 §0 (Review 332 §1): a lint that runs on only one
+//! RFC-076 stage 2 §0: a lint that runs on only one
 //! platform cannot see code compiled only on the others. `clippy.toml`'s
 //! `disallowed-methods` forbids `std::process::Command::new` outside
 //! `knotra_vcs::process::host_command` (RFC-068 D1), so a Flatpak build

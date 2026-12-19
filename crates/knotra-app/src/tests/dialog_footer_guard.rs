@@ -1,4 +1,4 @@
-//! Task 143 §3 (Review 347 W2): every dialog's footer action must stay
+//! Every dialog's footer action must stay
 //! inside the window, at every zoom/window-size `surface()` can actually
 //! be asked to fit into — not only the 100%-zoom, 600px-minimum case the
 //! removed `BODY_MAX_HEIGHT` constant assumed.

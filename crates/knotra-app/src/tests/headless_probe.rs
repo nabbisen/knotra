@@ -1,6 +1,5 @@
-//! Task 108 §3 — probes whether `iced_test` 0.14's `Simulator` gives knotra
-//! a level-2 (headless UI) harness, per the owner's updated
-//! `.git-exclude/rules/project-instructions-gui-common.md`.
+//! Probes whether `iced_test` 0.14's `Simulator` gives knotra
+//! a level-2 (headless UI) harness.
 //!
 //! Five questions, each its own test (or an `#[ignore]`d one with the
 //! reason it cannot run everywhere): does it render knotra's view at all;
