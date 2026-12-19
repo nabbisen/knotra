@@ -44,7 +44,6 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
-| [083](./proposed/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | CI runs what a change needs, and no one waits on it | 0.39.0 | High |
 
 ---
 
@@ -56,6 +55,7 @@ path, not the RFC's presence here.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [083](./accepted/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | CI runs what a change needs, and no one waits on it | 0.39.0 | High |
 | [082](./accepted/082-knotra-s-record-stands-on-its-own.md) | knotra's record stands on its own | 0.39.0 | High |
 | [073](./accepted/073-calm-by-default.md) | Calm by default | see its handoffs for what is open | High |
 | [072](./accepted/072-remove-knotra-s-data-safely.md) | Remove knotra's data safely | waiting on the Windows check | High |

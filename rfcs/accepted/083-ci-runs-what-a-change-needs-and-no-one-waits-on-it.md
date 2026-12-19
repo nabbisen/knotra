@@ -2,7 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
+| Decided by | The project owner, 2026-12-20: "Yes. Accepted." |
 | Priority | High - every development round has been held up waiting on CI |
 | Effort | Small - one workflow reorganised, and a change to how work is filed and reviewed |
 | Target | 0.39.0, right after RFC-082's first stage |
