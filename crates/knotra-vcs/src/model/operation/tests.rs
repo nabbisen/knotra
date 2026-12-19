@@ -116,7 +116,7 @@ fn a_log_without_the_project_name_key_loads_as_none() {
     json.as_object_mut().expect("object").remove("project_name");
 
     let decoded: ProjectOperationResult =
-        serde_json::from_value(json).expect("deserialize a pre-Task-103 record");
+        serde_json::from_value(json).expect("deserialize a record with no project_name field");
 
     assert_eq!(decoded.project_name, None);
 }

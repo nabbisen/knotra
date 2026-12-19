@@ -52,7 +52,7 @@ jobs:
       # packages are transitive; an empty [licenses] allow list, or a
       # missing [sources] key, is accepted silently rather than refused. A
       # missing key is a silent hole, not a visible error — checking values
-      # cannot catch it, only checking that every key this task 139 added is
+      # cannot catch it, only checking that every key each check declares is
       # present can. A commented-out key must not satisfy this.
       - name: Check deny.toml declares every check's own keys
         run: |

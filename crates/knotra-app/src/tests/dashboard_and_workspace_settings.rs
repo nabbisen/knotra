@@ -607,7 +607,7 @@ fn load_workspaces_blocked_by_a_plain_file_reports_an_error() {
 // `every_layer_and_phase_entry_never_starts_a_change_r2`,
 // `settle_layer_focus_moves_off_a_stale_none_onto_a_newly_real_entry`,
 // `tab_all_the_way_around_a_windows_order_returns_to_the_entry_r4` and
-// `tab_and_shift_tab_stay_inside_five_more_windows_task_110` all exercised
+// `tab_and_shift_tab_stay_inside_five_more_windows` all exercised
 // the retired declared-order model directly (`layer_focus`, `overlay_focus`,
 // `advance_focus` via `FocusNext`/`FocusPrevious`) — every window is real
 // snora controls now (stage 3 §2), with no declared order left to walk.

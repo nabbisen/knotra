@@ -45,7 +45,7 @@ pub fn entry_id(state: &AppState) -> Option<iced::widget::Id> {
 
 /// Render the palette overlay (call only when `state.palette.open`).
 ///
-/// Task 098 Amendment A2: content now goes through `surface()`, so this
+/// Content now goes through `surface()`, so this
 /// renders directly into `AppLayout::dialog` (`view.rs`) instead of its
 /// own centred `iced::widget::stack` layer — the opaque surface, the
 /// full-window dim, and the scrim's click-to-close all come from the
@@ -162,7 +162,7 @@ fn result_item<'a>(
     });
     let mut row = column![btn].spacing(2);
     if let Some(reason_key) = entry.disabled_reason_key {
-        // Task 100 §2 / Review 241 §3: `text_secondary` (a token,
+        // `text_secondary` (a token,
         // never a literal — the theme's own WCAG AA contrast test
         // already covers it) replaces the main text colour, so the
         // reason no longer reads as an item of its own at the
@@ -176,9 +176,8 @@ fn result_item<'a>(
         // label, and the three prefixes are neither the same glyph
         // nor the same length, so the extra distance cannot be
         // derived without measuring rendered text width — stopping
-        // here rather than choosing a number for it (Review 241 §3
-        // accepts the symbol's own start as the target, not the
-        // label's).
+        // here rather than choosing a number for it (the symbol's own
+        // start is accepted as the target, not the label's).
         // RFC-071 Amendment A3 D14: a reason — `body`. The indent
         // math above is unaffected (it is derived from the button's
         // own padding, not the text's size).

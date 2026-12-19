@@ -84,7 +84,7 @@ fn in_progress_status(id: ProjectId) -> ProjectStatus {
 /// reader` to its pre-amendment shape (`Some(now.clone())`
 /// unconditionally) and re-running this test, then restoring.
 #[test]
-fn review_305_probe_alpha_added_and_sorted_first_focus_stays_on_gamma() {
+fn alpha_added_and_sorted_first_focus_stays_on_gamma() {
     let (mut state, _beta_id, gamma_id) = two_needs_help_projects("Beta", "Gamma");
     let mut rig = Rig::new(SIZE);
 

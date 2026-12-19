@@ -31,7 +31,7 @@ ignore = [
 # license`), nothing broader. A dependency arriving under a licence not
 # already here fails the check instead of shipping silently.
 #
-# MPL-2.0 is allowed by the owner's decision (Review 343, 2026-12-02):
+# MPL-2.0 is allowed by the owner's decision (2026-12-02):
 # option-ext and uluru are both under it. MPL-2.0's own copyleft is
 # file-level, and neither crate is modified here, only used as published.
 #
