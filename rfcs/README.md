@@ -55,6 +55,10 @@ path, not the RFC's presence here.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [082](./accepted/082-knotra-s-record-stands-on-its-own.md) | knotra's record stands on its own | 0.39.0 | High |
+| [073](./accepted/073-calm-by-default.md) | Calm by default | see its handoffs for what is open | High |
+| [072](./accepted/072-remove-knotra-s-data-safely.md) | Remove knotra's data safely | waiting on the Windows check | High |
+| [068](./accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) | In a Flatpak, knotra still uses the user's own Git and Jujutsu | app side shipped in 0.35.0; Flathub submission after 0.39.0 | Medium |
 
 ---
 
