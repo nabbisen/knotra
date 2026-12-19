@@ -135,7 +135,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     //
     // RFC-067: `ConfirmStop` is cancellable, but cancelling it must mean
     // "keep fixing", not "close the panel" — so the header close and
-    // (through Task 095) Escape and the scrim all send `StopCancelled`
+    // (through the same path as) Escape and the scrim all send `StopCancelled`
     // here, the same message "Keep fixing" sends. `close_message` is a
     // standalone function, not inlined here, because `focus_ops.rs`'s
     // `close_topmost_layer` needs the identical phase-dependent choice for
@@ -152,7 +152,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
         && !operations.is_empty()
         && detail_for_project(ops, project_id).is_some_and(|d| d.conflicted_files.is_empty());
 
-    // RFC-077 Review 350 F2: a successful Stop already undid the
+    // RFC-077: a successful Stop already undid the
     // operation — "Open each file…" describes a step that is over, and
     // Stop itself has nothing left to stop (`stop_control_reason` would
     // only ever say so). A Failed outcome is different: the operation may
@@ -363,7 +363,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
                                     ConflictOpsMessage::OpenInMergeToolRequested(f.path.clone()),
                                 ));
 
-                            // Task 097: a path and up to three buttons
+                            // A path and up to three buttons
                             // cannot share one line at the panel's
                             // narrowest width (seen at 1250px, the panel
                             // half that) — the path's `Fill` share shrank
@@ -535,12 +535,12 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     // only opens the confirmation (D1); only "Stop and discard edits",
     // below, runs the abort.
     //
-    // Task 146: the control is now always shown for a Git project (never a
+    // The control is now always shown for a Git project (never a
     // `Space` placeholder) — it is `reasoned_control_maybe`'s own disabled
     // reason, not the control's presence, that tells "zero" and "more than
     // one" operation in progress apart from "exactly one".
     //
-    // RFC-077 Review 350 F2: a successful Stop is drawn too, since nothing
+    // RFC-077: a successful Stop is drawn too, since nothing
     // is in progress to stop any more — `stopped_done` keeps this control
     // out of the Stopped state entirely, matching the instruction line
     // below.
@@ -599,7 +599,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
 
     // RFC-077 D2: "Open each file, choose the final version, then mark it
     // done." describes a step "Ready to finish" is not in — there is no
-    // file left to choose among. RFC-077 Review 350 F2: nor is it a step
+    // file left to choose among. RFC-077: nor is it a step
     // a successful Stop is still in — there is nothing left to open.
     let mut body = column![].spacing(14);
     if !ready_to_finish && !stopped_done {
@@ -714,7 +714,7 @@ fn third_slot_for<'a>(
 ) -> ThirdSlot<'a> {
     match vcs_kind {
         Some(VcsKind::Git) => {
-            // Task 098 Amendment A1: built with the same helper and style
+            // Amendment A1: built with the same helper and style
             // as its neighbours ("Open in editor", "Open in comparison
             // tool") — a bare `iced::widget::button` with a literal
             // `.height(36.0)` and an uncentred label used to make this
@@ -804,7 +804,7 @@ fn jj_finish_hint(state: &AppState, file_path: &str) -> String {
     )
 }
 
-/// RFC-067 R3, extended by Task 146: the disabled reason for "Stop this fix
+/// RFC-067 R3: the disabled reason for "Stop this fix
 /// attempt", `None` when it can be pressed — extracted so this is
 /// assertable without rendering, the way `third_slot_for` below already is.
 /// Mirrors `smart_pull.rs`'s `start_reason`/`select_mode_reason` in
@@ -816,7 +816,7 @@ fn jj_finish_hint(state: &AppState, file_path: &str) -> String {
 /// elsewhere, knotra cannot tell the user which Git operation it would stop
 /// even if it already fetched one (another write could be mid-flight), so
 /// the generic "busy" reason is the honest one. Once idle, `operations`
-/// (fetched alongside the conflict detail — Task 146 §4) decides: exactly
+/// (fetched alongside the conflict detail) decides: exactly
 /// one *at a step* is enabled; zero or more than one are each their own
 /// whole sentence; exactly one *between steps* (RFC-077 A1) is its own
 /// sentence too — some of its steps are already committed, so Stop cannot
@@ -836,7 +836,7 @@ fn stop_control_reason<'a>(
     }
 }
 
-/// The Git operations Task 146's background load fetched for `project_id`,
+/// The Git operations this view's background load fetched for `project_id`,
 /// alongside its conflict detail — empty when nothing has been fetched yet
 /// (`Loading`, or a phase for a different project), never an I/O call from
 /// this view function itself.

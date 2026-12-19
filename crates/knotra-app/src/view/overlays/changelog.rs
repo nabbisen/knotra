@@ -430,8 +430,8 @@ fn changelog_project_results<'a>(
     rows.into()
 }
 
-/// "No changes: a, b" (English), "変更なし: a、b" (Japanese) -- Task 145
-/// §4: joined with the catalog's own separator, never a literal `", "`.
+/// "No changes: a, b" (English), "変更なし: a、b" (Japanese) -- joined
+/// with the catalog's own separator, never a literal `", "`.
 fn no_change_projects_line(state: &AppState, names: &[&str]) -> String {
     format!(
         "{} {}",

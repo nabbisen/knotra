@@ -81,7 +81,7 @@ fn switch_failed_copy_copies_exactly_the_shown_command_in_both_languages() {
     }
 }
 
-/// RFC-081 Amendment A2 §3 (Review 385 F2): Change work area's body
+/// RFC-081 Amendment A2 §3: Change work area's body
 /// shows no tool text, with details closed or open — only the
 /// step's own sentence, drawn once, as the body itself. The real
 /// reason (here, `stderr`'s own first line) is evidence, shown only

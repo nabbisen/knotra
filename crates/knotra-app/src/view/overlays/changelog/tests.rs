@@ -2,7 +2,7 @@ use super::no_change_projects_line;
 use crate::config::AppConfig;
 use crate::state::AppState;
 
-/// Task 145 §4: `no_change_projects_line`'s own separator is the
+/// `no_change_projects_line`'s own separator is the
 /// catalog's, not a literal `", "` -- "変更なし: a、b" in Japanese,
 /// with one project and with two.
 #[test]

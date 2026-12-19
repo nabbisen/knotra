@@ -308,7 +308,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     (Tone::Success, status_symbol::all_set()),
                 )
             } else {
-                // RFC-081 Amendment A2 §3 (Review 385 F2): the body
+                // RFC-081 Amendment A2 §3: the body
                 // shows no tool text — the step's own sentence, through
                 // the catalog, says what happened and what to do, drawn
                 // once, here. `plain.switch.failed_hint` is now only a
@@ -371,7 +371,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     ));
                 }
             }
-            // RFC-081 Amendment A2 §3 (Review 385 F2): the tool's own
+            // RFC-081 Amendment A2 §3: the tool's own
             // message — Git's or Jujutsu's own `stderr`, or knotra's own
             // developer English fallback — is evidence, drawn only
             // while "Show details" is open, after the step above.

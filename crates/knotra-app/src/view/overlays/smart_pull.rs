@@ -262,7 +262,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                 ]
                 .spacing(2);
                 if !note.is_empty() {
-                    // Task 118: a note gets its own line, spanning the row's
+                    // A note gets its own line, spanning the row's
                     // full width (not squeezed into a narrow column) —
                     // Japanese has no spaces to break at, so a narrow
                     // column broke mid-word. Aligned with the project name
@@ -305,7 +305,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                                 .width(Length::FillPortion(2)),
                         ]
                         .spacing(8),
-                        // Task 118: the reason gets its own line, same as a
+                        // The reason gets its own line, same as a
                         // plan entry's note above.
                         // RFC-071 Amendment A3 D14: a reason — `body`.
                         text(state.t(exclusion.reason.i18n_key()))
@@ -552,7 +552,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
     )
 }
 
-/// Task 144 §3: the "Get latest safely" result step's own summary
+/// The "Get latest safely" result step's own summary
 /// sentence, split out as a plain-string function (no `Element`) so a
 /// test can assert the whole sentence directly, the same way
 /// `history::unreadable_count_message`/`overlays::changelog::
@@ -625,7 +625,7 @@ fn pull_result_view<'a>(
             let (tone, glyph) = badge_for_operation_outcome(pp.outcome.clone());
             let msg = match pp.outcome {
                 ProjectOperationOutcome::Succeeded => state.t("plain.result.done"),
-                // RFC-073 A8 handoff Amendment A4 §1 (Review 373 S1): this
+                // RFC-073 A8 handoff Amendment A4 §1: this
                 // arm read `plain.needs_help` ("Needs help") — D19 forbids
                 // a result word doubling as a status word, and the running
                 // phase above already calls this same project "Failed"
@@ -702,7 +702,7 @@ fn pull_result_view<'a>(
                 }
             }
 
-            // RFC-081 Amendment A2 §3 (Review 385 F2): the tool's own
+            // RFC-081 Amendment A2 §3: the tool's own
             // message — Git's or Jujutsu's own `stderr`, or knotra's own
             // developer English fallback — is evidence, drawn only while
             // "Show details" is open, under the step above. D3's own
@@ -844,7 +844,7 @@ fn pick_disposition_btn<'a>(
 /// unchanged from before this amendment. The four counts partition
 /// `plan.entries` exactly, so they always sum to the number of rows.
 ///
-/// RFC-074 Stage 3 §0 (Review 317 F1): the skipped count's own name is
+/// RFC-074 Stage 3 §0: the skipped count's own name is
 /// `plain.get_latest.action_skip` ("Skip"), the same word the row's own
 /// action cell shows (`disposition_plain`, below) — **not**
 /// `plain.result.skipped` ("Skipped"), which stage 1 used by
@@ -852,7 +852,7 @@ fn pick_disposition_btn<'a>(
 /// Step 3: "what was done"), a different phase with a different
 /// grammatical tense; reusing it here read "Get latest: 7 · Skipped: 13"
 /// beside rows that each say "Skip" — two words for the same count in one
-/// window, caught by Review 317 reading a real capture (English only;
+/// window, caught reading a real capture (English only;
 /// both are 「スキップ」 in Japanese, which is why stage 1's own Japanese
 /// capture did not show it).
 pub(crate) fn plan_summary_segments(state: &AppState, plan: &SmartPullPlan) -> Vec<String> {

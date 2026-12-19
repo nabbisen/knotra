@@ -169,7 +169,7 @@ fn between_steps(op: knotra_vcs::GitOperation) -> knotra_vcs::OperationInProgres
     knotra_vcs::OperationInProgress::new(op, knotra_vcs::OperationStage::BetweenSteps)
 }
 
-/// Task 146 §4: exactly one Git operation in progress, idle — "Stop
+/// Exactly one Git operation in progress, idle — "Stop
 /// this fix attempt" can be pressed.
 #[test]
 fn stop_control_reason_is_none_with_exactly_one_operation_in_progress() {
@@ -194,7 +194,7 @@ fn stop_control_reason_names_steps_already_committed_between_steps() {
     );
 }
 
-/// Task 146 §4: more than one Git operation in progress — disabled,
+/// More than one Git operation in progress — disabled,
 /// naming that knotra will not guess which to stop.
 #[test]
 fn stop_control_reason_names_more_than_one_operation_in_progress() {
@@ -211,7 +211,7 @@ fn stop_control_reason_names_more_than_one_operation_in_progress() {
     );
 }
 
-/// Task 146 §4: no Git operation in progress — disabled, with its own
+/// No Git operation in progress — disabled, with its own
 /// reason, distinct from "more than one".
 #[test]
 fn stop_control_reason_names_nothing_in_progress() {
@@ -341,7 +341,7 @@ fn done_state(outcome: crate::state::conflict_ops::ConflictOutcome) -> (AppState
     (state, project_id)
 }
 
-/// RFC-077 Review 350 F2: a successful Stop already undid the
+/// RFC-077: a successful Stop already undid the
 /// operation — there is nothing left to open, and nothing left to
 /// stop. The Stopped state draws its banner and Show details, never
 /// the file-list instruction or the Stop control.

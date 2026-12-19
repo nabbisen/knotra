@@ -81,7 +81,7 @@ fn name_field_shows_one_sentence_per_rule_in_both_languages() {
     }
 }
 
-/// RFC-081 Amendment A3 §3/A4 (Review 386 F3): the disabled "Run the
+/// RFC-081 Amendment A3 §3/A4: the disabled "Run the
 /// ready check" button's own reason distinguishes an empty name from
 /// one that was typed but breaks a rule — `name_required` only while
 /// the field holds nothing, `name_fix` once it holds a broken name.
@@ -237,7 +237,7 @@ fn fix_some_names_the_blocked_count_in_both_languages() {
     }
 }
 
-/// Task 145 §4: `impact_depended_on_by_line`'s own separator is the
+/// `impact_depended_on_by_line`'s own separator is the
 /// catalog's, not a literal `", "` -- "依存元: a、b" in Japanese, with
 /// one dependent project and with two.
 #[test]
@@ -267,7 +267,7 @@ fn impact_depended_on_by_line_joins_with_the_catalogs_own_separator_in_both_lang
     );
 }
 
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): renders
+/// RFC-073 A8 handoff Amendment A4 §2: renders
 /// `tag_modal`'s own result rows, in both languages, for a rolled-back
 /// run and a rollback-failed run, and asserts "Done"/"完了" never
 /// appears for the undone project, the right word does, the step's
@@ -399,7 +399,7 @@ fn release_rows_never_call_a_rolled_back_project_done_in_both_languages() {
             ui.find(failed_word).is_ok(),
             "({locale:?}) the failed project's row must show {failed_word:?}"
         );
-        // RFC-081 Amendment A2 §3 (Review 385 F2): the tool's own
+        // RFC-081 Amendment A2 §3: the tool's own
         // reason is evidence, drawn only while "Show details" is
         // open — with details closed, as here, it must not be on
         // screen; the step's own catalog sentence is, instead.

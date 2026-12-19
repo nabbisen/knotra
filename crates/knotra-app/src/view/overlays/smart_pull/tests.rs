@@ -225,7 +225,7 @@ fn start_getting_latest_is_available_when_only_check_then_get_rows_remain() {
     ));
 }
 
-/// Task 144 §3: `smart_pull.rs:453`'s progress label was hard-coded
+/// `smart_pull.rs:453`'s progress label was hard-coded
 /// English ("1 of 2 done"), shown even in the Japanese UI. Now routed
 /// through the catalog.
 #[test]
@@ -250,7 +250,7 @@ fn progress_of_total_is_localised() {
     );
 }
 
-/// Task 144 §4 (guard finding beyond §2's own enumeration): the fetch
+/// A guard finding beyond simple enumeration: the fetch
 /// step's own progress line joined `plain.get_latest.working` and
 /// `plain.of` -- two catalog strings -- around two raw numbers with
 /// bare spaces. One whole template now; `plain.of` is gone.
@@ -284,7 +284,7 @@ fn fetch_progress_is_one_whole_sentence_in_both_languages() {
     );
 }
 
-/// Task 144 §3: the result step's own whole summary sentence, in both
+/// The result step's own whole summary sentence, in both
 /// languages, for all three branches and both English's singular and
 /// plural counts — replaces the old `"{} {}."` join that double-
 /// punctuated every branch ("6 done.. 1 need help..").
@@ -327,7 +327,7 @@ fn pull_result_summary_text_is_one_whole_sentence_in_both_languages() {
     );
 }
 
-/// RFC-073 A8 handoff Amendment A4 §1 (Review 373 S1/§4): the D19 test
+/// RFC-073 A8 handoff Amendment A4 §1 (§4): the D19 test
 /// in `i18n.rs` reads a fixed list of catalog keys, so it could never
 /// see that this overlay's own result rows (`pull_result_view`, below
 /// its running rows) read `plain.needs_help` instead of one of the
@@ -497,7 +497,7 @@ fn a_failed_project_s_step_is_always_shown_the_reason_only_with_details_open_in_
         let size = Size::new(1100.0, 900.0);
         let mut ui = crate::tests::headless::simulator(pull_modal(&state), size);
 
-        // RFC-081 Amendment A2 §3 (Review 385 F2): the tool's own
+        // RFC-081 Amendment A2 §3: the tool's own
         // reason is evidence, drawn only while "Show details" is
         // open — with details closed, as here, it must not be on
         // screen at all, in either language.

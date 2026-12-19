@@ -34,7 +34,7 @@ use crate::{
 /// The leading icon column every row built on it shares — the validation
 /// rows, the result rows, the impact-warning rows, and `continuation_line`'s
 /// own alignment beneath them. Named so the four sites stay in step with
-/// each other (Review 241 §3, Task 100 A1); every other `.spacing(8)` in
+/// each other; every other `.spacing(8)` in
 /// this file is an unrelated layout that happens to use the same number.
 const ICON_COLUMN_WIDTH: Length = Length::Fixed(22.0);
 const ICON_COLUMN_SPACING: f32 = 8.0;
@@ -117,7 +117,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 crate::view::ids::freezer::release_note(),
             );
 
-            // Task 143 §4 (Review 347 W3): the action shows from the
+            // The action shows from the
             // dialog's first frame, disabled with a reason, rather than an
             // empty `Space` until the name happens to be valid — the same
             // shape `workspace_manager.rs`'s "Create workspace" already
@@ -129,7 +129,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
             let is_busy = state.operation_interlock.is_busy();
             let name_valid = freezer.freeze_name_is_valid();
 
-            // RFC-081 Amendment A3 §3/A4 (Review 386 F3): an empty name
+            // RFC-081 Amendment A3 §3/A4: an empty name
             // and a broken one get their own, different reasons — an
             // empty field says to enter a name (`name_required`,
             // unchanged); a name that was typed but breaks a rule says
@@ -160,10 +160,10 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                 crate::view::ids::freezer::check_readiness(),
             );
 
-            // Task 145 §3: the ready check's own action moves to the
+            // The ready check's own action moves to the
             // footer, where every other dialog keeps its main action
-            // (Task 143 §4's own disabled state and reasons, from commit
-            // `7ad8cfc`, are untouched above -- only where the resulting
+            // (the disabled state and reasons above, from commit
+            // `7ad8cfc`, are untouched -- only where the resulting
             // element is placed changes).
             //
             // RFC-033 Amendment A1: Cancel (`ghost`) and the one Primary
@@ -259,7 +259,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
 
                     // D3: every blocker, not only the first, once each, in
                     // declaration order. Each sits under the first reason's
-                    // own column, not at the row's left edge (Review 239 §4).
+                    // own column, not at the row's left edge.
                     for blocker in entry.blockers.iter().skip(1) {
                         row_col = row_col.push(continuation_line(
                             tokens,
@@ -468,7 +468,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     // is a hint with a `situation_kind` (`None` only for
                     // a pre-0.38.0 History entry, S6), never conditioned
                     // on `reason_line` having found anything.
-                    // RFC-081 Amendment A3 §2 (Review 386 F2): the step's
+                    // RFC-081 Amendment A3 §2: the step's
                     // sentence and its commands take the row's full width
                     // below the name, as Get latest's own result row does
                     // (`view/overlays/smart_pull.rs`) — not confined to
@@ -504,7 +504,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                             );
                         }
                     }
-                    // RFC-081 Amendment A2 §3 (Review 385 F2): the
+                    // RFC-081 Amendment A2 §3: the
                     // tool's own message — Git's or Jujutsu's own
                     // `stderr`, or knotra's own developer English
                     // fallback — is evidence, drawn only while "Show
@@ -577,7 +577,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
 
             // RFC-081 Amendment A2 §3: "Show details" is back — the
             // step is always shown above regardless, but the tool's own
-            // message (Review 385 F2) is evidence behind this toggle
+            // message is evidence behind this toggle
             // again, same as Get latest's and Change work area's own
             // windows.
             let details_label = if state.show_op_details {
@@ -715,7 +715,7 @@ fn impact_warnings_section<'a>(tokens: &Tokens, state: &'a AppState) -> Element<
 }
 
 /// An impact warning's own second line: "Depended on by: a, b" (English),
-/// "依存元: a、b" (Japanese) — Task 145 §4: joined with the catalog's own
+/// "依存元: a、b" (Japanese) — joined with the catalog's own
 /// separator, never a literal `", "`.
 fn impact_depended_on_by_line(state: &AppState, dependent_projects: &[String]) -> String {
     format!(
@@ -725,7 +725,7 @@ fn impact_depended_on_by_line(state: &AppState, dependent_projects: &[String]) -
     )
 }
 
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a project's own
+/// RFC-073 A8 handoff Amendment A4 §2: a project's own
 /// state within a release run. `FreezeProjectResult::success` stays `true`
 /// for a project whose tag was later undone by a rollback that a *different*
 /// project's failure triggered -- `execute_freeze_with_message` records a
@@ -742,7 +742,7 @@ fn impact_depended_on_by_line(state: &AppState, dependent_projects: &[String]) -
 /// window's richer `FreezeProjectResult` already has `rollback_attempted`/
 /// `rollback_succeeded`/`success` directly, so the two functions stay
 /// separate while sharing one result type and one sign mapping
-/// (`badge_for_project_run_outcome`) — the mismatch Review 374 T1/T3 found
+/// (`badge_for_project_run_outcome`) — the mismatch found
 /// was two sign mappings for the same four states, not two outcome
 /// functions. This window never produces `ProjectRunOutcome::Skipped`.
 fn freeze_project_state(
@@ -765,7 +765,7 @@ fn freeze_project_state(
 /// note, an `Unreadable` diagnostic, or a recovery-hint command. Uses the
 /// same icon/name/content column weights as the row's own first line
 /// (`row_col`'s `row![...]` above), so it lines up under that line's content
-/// column instead of starting at the row's left edge (Review 239 §4) — no
+/// column instead of starting at the row's left edge — no
 /// padding number guessed to match. `content_portion` is the first line's
 /// own content column weight: 3 for validation rows, 2 for result rows.
 ///
