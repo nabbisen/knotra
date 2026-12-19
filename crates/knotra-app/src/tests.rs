@@ -20,6 +20,7 @@ mod label_overflow_guard;
 mod pick_list_height_guard;
 mod process_command_guard;
 mod reason_or_hidden_guard;
+mod record_reference_guard;
 mod recovery_hint_guard;
 mod selection_raw_read_guard;
 pub(crate) mod source_files;
