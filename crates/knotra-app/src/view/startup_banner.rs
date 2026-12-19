@@ -26,7 +26,7 @@ use crate::{
 
 /// `AppConfig` fields Settings never shows directly: dashboard view state
 /// `AppConfig` field name -> its own Settings label key. Every field
-/// Settings shows directly, named explicitly (Review 357 F4) -- not a
+/// Settings shows directly, named explicitly -- not a
 /// `match` with a wildcard arm, so `settings_label_key_covers_every_
 /// appconfig_field` below can check membership in this list and
 /// [`FIELDS_WITH_NO_SETTINGS_LABEL`] directly, rather than through
@@ -49,7 +49,7 @@ const FIELDS_WITH_SETTINGS_LABEL: &[(&str, &str)] = &[
 /// `AppConfig` fields Settings never shows directly: dashboard view state
 /// and the last-opened-folder memory, not a setting a user edits. Named
 /// explicitly, with that reason, rather than caught by a silent `_ =>
-/// None` the way `settings_label_key` once did (Review 357 F4) --
+/// None` the way `settings_label_key` once did --
 /// `settings_label_key_covers_every_appconfig_field` below enumerates
 /// every real field with the same TOML-serialization instrument D1's own
 /// `every_appconfig_field_falls_back_on_its_own_when_malformed` uses, and
@@ -123,7 +123,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
     }
     // RFC-079 Amendment A2 (G3): whenever a copy was kept, say so --
     // regardless of what `config_read` currently holds, not only while
-    // it is still `PartlyFellBack`. Review 358's own finding: once "Use
+    // it is still `PartlyFellBack`. A past finding: once "Use
     // default settings" succeeds, `config_read` resets to `AllRead` (D2's
     // own write clears the fallback it was reporting), but the kept
     // copy's path does not stop being real just because it is no longer

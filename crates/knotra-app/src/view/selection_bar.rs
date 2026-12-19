@@ -34,7 +34,7 @@ use crate::{
     view::{dashboard::WidthMode, ids},
 };
 
-/// RFC-074 Amendment A1 (D6) §3 / Task 130 §2: the bar's "Selected but not
+/// RFC-074 Amendment A1 (D6) §3: the bar's "Selected but not
 /// shown: n (not included)" / 「選択中で非表示: n 件（対象外）」 line, for a
 /// given hidden count — the one function both the view and
 /// `label_overflow_guard.rs` call, so the guard measures the exact text the
@@ -47,7 +47,7 @@ pub fn hidden_count_line(state: &AppState, n: usize) -> String {
     )
 }
 
-/// RFC-073 A8 handoff §1 W9, via Amendment A3 §1 (Review 372 R1): a
+/// RFC-073 A8 handoff §1 W9, via Amendment A3 §1: a
 /// Japanese count reads "the number, one space, then 件" — this used to
 /// join with two spaces on each side (`"✓  {}  {}"`), giving
 /// 「✓  2  件選択中」. One space each side, same as `hidden_count_line`

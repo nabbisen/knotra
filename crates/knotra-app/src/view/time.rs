@@ -1,4 +1,4 @@
-//! Task 120 — the one place every on-screen time is formatted. No other
+//! The one place every on-screen time is formatted. No other
 //! view calls `strftime` on a `jiff::Timestamp` directly (enforced by
 //! `time_format_guard.rs`); the copied log (`history.rs::export_text`) and
 //! generated release notes (`knotra-vcs::model::changelog::to_markdown`)
@@ -40,7 +40,7 @@ pub fn local_zone() -> Option<&'static TimeZone> {
 /// trailing `" UTC"` this function appends itself, so a reader never sees
 /// an unlabelled time that might silently be the wrong zone.
 ///
-/// The one place every view-layer time is formatted (Task 120 §1) — every
+/// The one place every view-layer time is formatted — every
 /// other call site passes `local_zone()` through; a fixed `Some`/`None` is
 /// for tests, which must not depend on whatever zone the machine running
 /// them happens to be in.

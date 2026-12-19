@@ -79,7 +79,7 @@ fn metainfo_newest_release_matches_the_crate() {
     );
 }
 
-/// Task 106 Amendment A1: the screenshot links belong to the same release
+/// The screenshot links belong to the same release
 /// as the newest `<release>` entry — never left behind, and never pointing
 /// at a tag that does not exist yet.
 #[test]

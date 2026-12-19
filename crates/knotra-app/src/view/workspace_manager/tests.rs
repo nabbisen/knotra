@@ -2,7 +2,7 @@ use super::*;
 use crate::config::AppConfig;
 use crate::state::AppState;
 
-/// Task 144 §3: the delete-workspace body sentence, whole, in both
+/// The delete-workspace body sentence, whole, in both
 /// languages — replaces a join that put a stray "." right after the
 /// closing quote in English ('This removes "X". from knotra.') and
 /// ASCII quotes/periods around a Japanese name.
@@ -10,19 +10,19 @@ use crate::state::AppState;
 fn delete_body_text_is_one_whole_sentence_in_both_languages() {
     let en = AppState::new(AppConfig::default());
     assert_eq!(
-        delete_body_text(&en, "Task 108 session"),
-        "This removes \"Task 108 session\" from knotra. Project folders on this computer stay where they are."
+        delete_body_text(&en, "Sprint planning session"),
+        "This removes \"Sprint planning session\" from knotra. Project folders on this computer stay where they are."
     );
 
     let mut ja = AppState::new(AppConfig::default());
     ja.catalog = knotra_ui::i18n::Catalog::for_locale(knotra_ui::i18n::Locale::Ja);
     assert_eq!(
-        delete_body_text(&ja, "Task 108 session"),
-        "削除対象：「Task 108 session」。knotra の一覧から削除します。プロジェクトフォルダーはこのまま残ります。"
+        delete_body_text(&ja, "Sprint planning session"),
+        "削除対象：「Sprint planning session」。knotra の一覧から削除します。プロジェクトフォルダーはこのまま残ります。"
     );
 }
 
-/// Task 144 §3: English singular/plural ("1 project" vs "N projects"
+/// English singular/plural ("1 project" vs "N projects"
 /// — "1 projects in this workspace" was the bug); Japanese needs no
 /// split.
 #[test]

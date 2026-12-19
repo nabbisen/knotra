@@ -272,8 +272,7 @@ fn view_workspaces_section(state: &AppState) -> Element<'_, Message> {
     // workspace must hand real keyboard focus to its neighbour's own
     // row, not to whatever a plain `Column` leaves behind by tree
     // position (the same class of bug fixed for History's own list via
-    // `knotra_ui::widget::list_keyed`; see this stage's review-request
-    // for the full finding). No divider lines here — this list never
+    // `knotra_ui::widget::list_keyed`). No divider lines here — this list never
     // had `knotra_ui::widget::list`'s own look, so `iced::widget::keyed::
     // Column` is used directly rather than switching this section onto
     // that shared, differently-styled helper.

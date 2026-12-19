@@ -22,7 +22,7 @@
 //! keyboard, and translating them would break the correspondence between
 //! the overlay and the key being hunted for.
 //!
-//! Task 144 §3: one row's own `keys` names two alternatives with the
+//! One row's own `keys` names two alternatives with the
 //! English word "or" rather than this table's usual bare `/` separator
 //! (`"↑ / ↓"`) — bare `/` would be ambiguous here, since one of the two
 //! alternatives is itself the literal `/` key. `keys` may therefore carry
@@ -30,7 +30,7 @@
 //! time with the catalog's own translated word — the one departure from
 //! D1's "stays a literal" rule, since "or" names no hardware key.
 //!
-//! Task 098 Amendment A2: content goes through `surface()`, so this
+//! Content goes through `surface()`, so this
 //! renders into `AppLayout::dialog` (`view.rs`) instead of its own centred
 //! `iced::widget::stack` layer — the opaque surface, the full-window dim,
 //! and the scrim's click-to-close all come from the engine now. The old
@@ -83,7 +83,7 @@ pub(crate) const BINDINGS: &[Binding] = &[
         where_key: "shortcut.where_everywhere",
         action_key: "shortcut.action_close_or_clear",
     },
-    // RFC-075 stage 3 §6: owner-approved text (Review 301 §4) — ↓/↑ no
+    // RFC-075 stage 3 §6: owner-approved text — ↓/↑ no
     // longer move real focus between a window's own controls (every
     // control is a real Tab stop now); they move a list's own highlight
     // or selection instead.
@@ -135,7 +135,7 @@ pub(crate) const BINDINGS: &[Binding] = &[
     },
 ];
 
-/// Column widths (Task 098 step 3): fixed, so the header and every row
+/// Column widths: fixed, so the header and every row
 /// line up. Chosen to comfortably hold the longest entry of each column
 /// in both languages without wrapping — `KEYS_COL`/`WHERE_COL` fit their
 /// longest literal/translated entry ("Tab / Shift+Tab" / "Main screens",
@@ -143,10 +143,9 @@ pub(crate) const BINDINGS: &[Binding] = &[
 /// sentences on one line, with the two longest ("Close the open window,
 /// or clear the selection", "Move to the next or previous control")
 /// wrapping onto a second line rather than forcing a much wider sheet for
-/// their sake alone — checked by building and capturing both languages
-/// (`.git-exclude/evidence/task-098/`), not by character count alone,
-/// since a fixed-width CJK glyph measures roughly double a Latin one at
-/// the same point size.
+/// their sake alone — checked by building and capturing both languages,
+/// not by character count alone, since a fixed-width CJK glyph measures
+/// roughly double a Latin one at the same point size.
 const KEYS_COL: f32 = 180.0;
 const WHERE_COL: f32 = 150.0;
 const ACTION_COL: f32 = 320.0;
@@ -159,7 +158,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
     // example means the latter (e.g. "Esc" on a close button), not this
     // sheet. Every column of every row moves to `body`. The fixed
     // `KEYS_COL`/`WHERE_COL`/`ACTION_COL` widths below are re-measured for
-    // `body` text in both languages (Task 098's own method).
+    // `body` text in both languages.
     let col_header = row![
         text(state.t("shortcut.column_keys"))
             .size(snora::design::style::text::body_size(tokens))

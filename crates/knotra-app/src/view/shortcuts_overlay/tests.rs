@@ -53,7 +53,7 @@ fn overlay_title_is_sentence_case_not_title_case() {
     );
 }
 
-/// Task 144 §3: the one row whose `keys` carries a `{or}` placeholder
+/// The one row whose `keys` carries a `{or}` placeholder
 /// — the English word "or" was hard-coded even in the Japanese
 /// overlay. Every other row's `keys` has no placeholder and must
 /// pass through unchanged.

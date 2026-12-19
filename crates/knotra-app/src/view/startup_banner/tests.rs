@@ -37,7 +37,7 @@ fn settings_label_key_covers_every_appconfig_field() {
             has_label || is_internal,
             "AppConfig field {key:?} is in neither FIELDS_WITH_SETTINGS_LABEL nor \
              FIELDS_WITH_NO_SETTINGS_LABEL -- give it a real Settings label or name it \
-             internal explicitly (Review 357 F4)"
+             internal explicitly"
         );
     }
 }
@@ -229,7 +229,7 @@ fn at_150_percent_in_800x600_japanese_the_heading_clears_the_banner() {
         .y;
 
     // RFC-079 Amendment A2 (G4): by id, not by the control's own
-    // label text -- Review 358 found the previous round's own
+    // label text -- the previous round's own
     // `ui.find(text)` measures the *label*'s bounds, not the
     // *button*'s (`make_control`'s id sits on the outer control,
     // sized by `BUTTON_HEIGHT`/padding, well past the label alone),
@@ -295,7 +295,7 @@ fn at_150_percent_in_800x600_japanese_the_heading_clears_the_banner() {
 /// measured, not assumed: each control's width here must be at
 /// least its own natural width, measured the same way at a window
 /// wide enough that nothing wraps. On the baseline (`e6ba4e2`) `×`
-/// measured zero width at this size (Review 358 G1's own finding).
+/// measured zero width at this size.
 #[test]
 #[cfg_attr(
     not(target_os = "linux"),

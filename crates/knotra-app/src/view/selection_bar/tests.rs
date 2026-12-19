@@ -28,7 +28,7 @@ fn view_still_renders_with_nothing_selected() {
     assert!(view(&state, WidthMode::Standard).is_some());
 }
 
-/// Task 130 §2: the exact text of `hidden_count_line`, in both
+/// The exact text of `hidden_count_line`, in both
 /// languages, at a few counts — the colon and the space after it are
 /// ASCII in both, the brackets in Japanese are full-width, copied byte
 /// for byte from the owner's own approved text.
@@ -83,7 +83,7 @@ fn hidden_count_line_is_exact_in_both_languages() {
     }
 }
 
-/// RFC-073 A8 handoff §1 W9, via Amendment A3 §1 (Review 372 R1): the
+/// RFC-073 A8 handoff §1 W9, via Amendment A3 §1: the
 /// selected-count label, one space each side of the number, same shape
 /// as `hidden_count_line_is_exact_in_both_languages` above checks for
 /// the hidden-count line.

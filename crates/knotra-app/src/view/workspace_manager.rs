@@ -102,7 +102,7 @@ fn workspace_name_dialog<'a>(state: &'a AppState, dialog: NameDialog<'a>) -> Ele
 
     // R2: the field above already shows `error` when it is `Some` — this
     // button's own reason must never say the same thing again
-    // (task-142/a/19: the empty-name error appeared under the field and
+    // (the empty-name error once appeared under the field and
     // a second time under the disabled Create). Checked first, not just
     // for the empty-name case: whatever the field is already showing is
     // the one reason, full stop.
@@ -155,7 +155,7 @@ fn workspace_name_dialog<'a>(state: &'a AppState, dialog: NameDialog<'a>) -> Ele
     )
 }
 
-/// Task 144 §3: the delete-workspace dialog's own two sentences, split
+/// The delete-workspace dialog's own two sentences, split
 /// out as plain-string functions so a test can assert each whole
 /// sentence directly.
 pub(crate) fn delete_body_text(state: &AppState, name: &str) -> String {
