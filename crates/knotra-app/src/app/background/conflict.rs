@@ -65,7 +65,7 @@ pub(super) fn conflict_operation_completed(
             },
         },
     };
-    // RFC-077 D1 (Review 349 F2): after a successful Mark done or Stop, the
+    // RFC-077 D1: after a successful Mark done or Stop, the
     // dashboard row updates itself — read this one project's status again,
     // the same shared constructor `ProjectMessage::StatusRefreshRequested`
     // uses for a single row's own Refresh, rather than waiting for a full

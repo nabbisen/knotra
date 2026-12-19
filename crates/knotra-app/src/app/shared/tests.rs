@@ -199,7 +199,7 @@ fn a_succeeded_or_skipped_result_with_no_hint_is_left_unchanged() {
     }
 }
 
-/// RFC-081 Amendment A2 §2 (Review 385 F1): a `Failed` result that
+/// RFC-081 Amendment A2 §2: a `Failed` result that
 /// reaches here with no hint at all — a failure no earlier site knew
 /// how to classify, the task-join-error shape among them, which
 /// cannot be driven live at all — gets the operation's own generic

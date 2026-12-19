@@ -80,7 +80,7 @@ fn load_workspaces_with_every_file_unreadable_loads_none_and_reports_each() {
     assert_eq!(errors.len(), 2, "{errors:?}");
 }
 
-/// Task 113: `save_operation_log`'s filename timestamp prefix — the
+/// `save_operation_log`'s filename timestamp prefix — the
 /// order every history read depends on — must not change byte for
 /// byte across the chrono -> jiff move. Fixed instant: 1_709_528_767
 /// = 2024-03-04T05:06:07Z.
@@ -139,7 +139,7 @@ fn a_pre_fix_prose_skip_reason_round_trips_and_still_renders() {
             finished_at: now,
             per_project: vec![ProjectOperationResult {
                 project_id: knotra_vcs::ProjectId::new(),
-                // Task 103: `None` deliberately — this test's whole
+                // `None` deliberately — this test's whole
                 // point is a record written before a later field
                 // existed, the same reason `skip_reason` above is
                 // prose, not a code.
@@ -276,8 +276,8 @@ fn load_recent_logs_treats_a_missing_directory_as_no_history_not_an_error() {
     assert!(!loaded.directory_unreadable);
 }
 
-/// Task 082: a history directory blocked by a plain file must not read
-/// as "no history yet" — the same ambiguity Task 081 removed from
+/// A history directory blocked by a plain file must not read
+/// as "no history yet" — the same ambiguity removed from
 /// `delete_workspace_file`, one directory up. Not gated to any
 /// platform: unlike the permissions-based test above, this fixture
 /// (a plain file where the directory should be) works identically on
@@ -300,7 +300,7 @@ fn load_recent_logs_reports_a_directory_blocked_by_a_plain_file() {
 }
 
 // -----------------------------------------------------------------
-// Task 113: three real chrono-written logs must still load under
+// Three real chrono-written logs must still load under
 // jiff. `with-nanoseconds.json`/`without-nanoseconds.json` are a
 // modern-shape log (built with today's `OperationLog`, including
 // `project_name`), generated from this file's own chrono-era
@@ -310,7 +310,7 @@ fn load_recent_logs_reports_a_directory_blocked_by_a_plain_file() {
 // `3102098` retired prose `skip_reason` for a stable code) — run for
 // real in a worktree at that commit, not hand-written: its own
 // `ProjectOperationResult` has no `project_name` field at all (added
-// later, Task 103) and a prose `skip_reason` RFC-046 later replaced
+// later) and a prose `skip_reason` RFC-046 later replaced
 // with a code (`a_pre_fix_prose_skip_reason_round_trips_and_still_
 // renders`, below, already covers that field's own compatibility in
 // memory — this fixture backs it with a file chrono actually wrote).

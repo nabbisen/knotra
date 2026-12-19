@@ -259,7 +259,7 @@ fn window_resized_keeps_window_width_and_width_mode_paired() {
         state.width_mode,
         crate::view::dashboard::WidthMode::from_width(state.window_width)
     );
-    // Task 143: window_height is set on the same line, for the same
+    // window_height is set on the same line, for the same
     // reason window_width is a real state field rather than
     // `responsive`'s own closure argument.
     assert_eq!(state.window_height, 700.0);

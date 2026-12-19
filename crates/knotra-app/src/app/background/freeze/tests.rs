@@ -1,7 +1,7 @@
 use super::*;
 use crate::config::AppConfig;
 
-/// Task 144 §3: the tag-push status sentence, whole, in both
+/// The tag-push status sentence, whole, in both
 /// languages and both the success and partial-failure branch —
 /// replaces a join whose English never resolved "project(s)." to
 /// either form, and whose Japanese had a doubled space before the

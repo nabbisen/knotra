@@ -60,14 +60,14 @@ fn resolve_from_both_missing_joins_both_messages_with_a_newline() {
     assert!(lines[1].contains("data directory"), "{warning:?}");
 }
 
-// Task 083: no dedicated `load_config` tests existed before this task —
+// No dedicated `load_config` tests existed before these —
 // only `resolve`/`resolve_from` above, plus indirect round-trip coverage
 // in `tests.rs`. Both cases below are new, not duplicates of anything
 // pre-existing.
 
 /// The first-run case: the config directory was never created at all.
 /// `load_config` must still read this as "no config yet" — unchanged
-/// behaviour after Task 083's fix, not a new guarantee.
+/// behaviour, not a new guarantee.
 #[test]
 fn load_config_with_no_config_directory_uses_defaults_and_no_warning() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
@@ -83,7 +83,7 @@ fn load_config_with_no_config_directory_uses_defaults_and_no_warning() {
     assert_eq!(loaded.theme, AppConfig::default().theme);
 }
 
-/// Task 104: pinned by name — a brand-new installation (no settings
+/// Pinned by name — a brand-new installation (no settings
 /// file at all) must load `Light`, not merely "the current default"
 /// (already covered, genericly, by the assertion just above).
 #[test]
@@ -97,8 +97,8 @@ fn load_config_with_no_settings_file_loads_as_light() {
     assert_eq!(loaded.theme, ThemeChoice::Light);
 }
 
-/// Task 083: a config directory blocked by a plain file must not read
-/// as "no config yet" — the same ambiguity Tasks 081/082 removed from
+/// A config directory blocked by a plain file must not read
+/// as "no config yet" — the same ambiguity removed from
 /// `delete_workspace_file` and the two loaders in `persistence.rs`.
 #[test]
 fn load_config_with_a_blocked_config_directory_reports_and_uses_defaults() {
@@ -124,7 +124,7 @@ fn load_config_with_a_blocked_config_directory_reports_and_uses_defaults() {
     assert_eq!(loaded.theme, AppConfig::default().theme);
 }
 
-/// Task 102: `last_project_parent` is new. A `config.toml` written before
+/// `last_project_parent` is new. A `config.toml` written before
 /// it existed has no such key at all — `#[serde(default)]` must still
 /// load it cleanly, with the field empty, not as a parse error.
 ///
@@ -387,7 +387,7 @@ fn every_theme_choice_round_trips_through_save_and_load() {
 fn save_config_writes_theme_only_not_dark_theme() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let paths = AppPaths::under(tmp.path().to_path_buf());
-    // Task 104: an explicit theme, not `AppConfig::default()` — this
+    // An explicit theme, not `AppConfig::default()` — this
     // test is about which *key* is written, not which value the
     // default happens to be, and must not break again the next time
     // the default theme changes.

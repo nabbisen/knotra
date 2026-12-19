@@ -36,7 +36,7 @@ pub struct AlreadyAddedRow {
     pub name: String,
 }
 
-/// Review 332 §3: the RFC gives one line for "stopped by D2's limit" —
+/// The RFC gives one line for "stopped by D2's limit" —
 /// used for both the folder count and the project count, since either
 /// way "choose a smaller folder" is the right advice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,7 +59,7 @@ pub struct SearchOutcome {
 
 impl SearchOutcome {
     /// D3: "If the search returns only projects that are already added,
-    /// it is not 'nothing found'" (Review 332 §3) — only true emptiness,
+    /// it is not 'nothing found'" — only true emptiness,
     /// nothing found and nothing already there, is "nothing found".
     pub fn is_empty(&self) -> bool {
         self.found.is_empty() && self.already_added.is_empty()

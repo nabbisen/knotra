@@ -48,7 +48,7 @@ iced_test                   = { workspace = true }
 # `[dependencies]` copy above carries no feature, so the shipped binary
 # never sees it.
 knotra-ui                   = { workspace = true, features = ["test-support"] }
-# Task 110 §3: decodes the PNG `Snapshot::matches_image` writes, to read
+# Decodes the PNG `Snapshot::matches_image` writes, to read
 # back a pixel's colour directly — `Snapshot` exposes no in-memory
 # accessor of its own, only file-comparison methods. The same version
 # `iced_test` itself already resolves to (Cargo.lock), so this adds no

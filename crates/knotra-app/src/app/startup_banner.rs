@@ -52,9 +52,9 @@ fn read_config_again(state: &mut AppState) {
 /// just invoked directly rather than waiting for a first ordinary save,
 /// since nothing was read at all), then writes the in-memory settings —
 /// whatever is currently in `state.config`, in-session changes included
-/// (not `AppConfig::default()`'s own values -- Review 357's "noted, not
-/// a finding": `load_config` fell back to the defaults, but anything
-/// changed in this session since then is what gets written). `config_
+/// (not `AppConfig::default()`'s own values — `load_config` fell back to
+/// the defaults, but anything changed in this session since then is what
+/// gets written). `config_
 /// read` becomes `AllRead`: from here on this session saves normally,
 /// like any other config.toml that read cleanly.
 fn use_default_settings(state: &mut AppState) {

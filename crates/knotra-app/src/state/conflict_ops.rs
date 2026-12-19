@@ -61,7 +61,7 @@ pub struct ConflictOpsState {
     /// Cached detail per project (invalidated on re-check).
     pub cached: HashMap<ProjectId, ProjectConflictDetail>,
     /// Which Git operations are in progress per project, and how far into
-    /// each (Task 146; RFC-077 A1 adds the stage). Fetched at the same
+    /// each (RFC-077 A1 adds the stage). Fetched at the same
     /// moments `cached` is — every site that inserts into one inserts into
     /// the other, so a project present in `cached` is always present here
     /// too. Read by `view/overlays/conflict.rs` to decide "Stop this fix

@@ -162,7 +162,7 @@ pub(super) fn smart_pull_project_completed(
             recovery_hint: None,
         })
         .collect();
-    // Task 103: computed before the `&mut state.sync.phase` match below,
+    // Computed before the `&mut state.sync.phase` match below,
     // the same reason `retry_outcomes` already is — `skipped_retry_result`
     // needs `state` immutably (`find_project_name`), which the match's own
     // mutable borrow would otherwise conflict with.

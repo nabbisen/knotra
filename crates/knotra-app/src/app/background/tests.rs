@@ -1,7 +1,7 @@
 use super::*;
 use knotra_vcs::{Project, Workspace, model::operation::RetryExclusionReason};
 
-/// Task 103: `skipped_retry_result` is the one construction site that
+/// `skipped_retry_result` is the one construction site that
 /// starts with only an id and must look the name up —
 /// `AppState::find_project_name`, across every workspace, not only the
 /// active one. Both outcomes it can reach: found, and genuinely absent

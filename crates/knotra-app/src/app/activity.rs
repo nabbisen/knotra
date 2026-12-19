@@ -101,8 +101,8 @@ fn start_activity_fetch_retry(
         // exact sentence as its own reason (`activity_strip.rs`'s
         // `RetryAvailability::Unavailable` arm, driven by
         // `RetryUnavailableReason::NoEligibleTargets::i18n_key()`, the
-        // same `plain.activity.none_available` key); one cause said in
-        // two places at once was Review 362 J3's own finding.
+        // same `plain.activity.none_available` key); one cause should not
+        // be said in two places at once.
         mark_activity_retry_unavailable(state, &source_operation_id);
         return Task::none();
     }

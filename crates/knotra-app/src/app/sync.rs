@@ -179,7 +179,7 @@ pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Messag
                 let project = projects_map.get(&entry.project_id).cloned();
                 async move {
                     let Some(project) = project else {
-                        // Amendment A2 §2 (Review 385 F1): this path built
+                        // Amendment A2 §2: this path built
                         // no `RecoveryHint` of its own and never went
                         // through `apply_recovery_result_rule` at all —
                         // the one named gap the construction-site guard
@@ -321,7 +321,7 @@ pub(super) fn handle_sync(state: &mut AppState, msg: SyncMessage) -> Task<Messag
             state.sync.phase = SyncPhase::Planning;
             state.sync.selected_project_ids = std::iter::once(project_id.clone()).collect();
             if let Some(ws) = &state.workspace {
-                // RFC-074 Stage 3 D3 (Review 317's own lesson, stage 2):
+                // RFC-074 Stage 3 D3:
                 // the plan's project list *and* its selection map are both
                 // set to exactly this one project — never the dashboard's
                 // own `state.selection`, which this row's own button does
@@ -378,7 +378,7 @@ fn start_bulk_fetch(
                 .get(&id)
                 .map(|project| project.name.clone())
                 .unwrap_or_else(|| state.t("plain.project").to_owned());
-            // Task 103: looked up across every workspace (`find_project_name`),
+            // Looked up across every workspace (`find_project_name`),
             // not only `project_map` (the active workspace) — a project this
             // skip names can still be registered elsewhere. Independent of
             // the `project_name` local above, which exists only to give

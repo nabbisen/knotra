@@ -1,4 +1,4 @@
-# Task 139 §4. The same list, in the same order, as deny.toml's
+# The same list, in the same order, as deny.toml's
 # [licenses] allow -- the dependencies_licences_guard test in
 # knotra-app keeps the two from drifting apart.
 accepted = [

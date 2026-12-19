@@ -209,7 +209,7 @@ impl SettingsEdit {
 /// each rebuilt `theme`/`catalog` independently, and only `new_with_paths`
 /// also rebuilt `settings_edit` -- so after Read again, Settings' own
 /// editor/merge-tool text fields kept showing whatever was in effect
-/// before, not the file's new values (Review 357 F1). A pure function
+/// before, not the file's new values. A pure function
 /// returning the four values, rather than an `&mut AppState` method,
 /// because `new_with_paths` builds the whole struct as one literal and
 /// cannot call a mutating method mid-construction.
@@ -691,7 +691,7 @@ pub struct AppState {
     /// The latest removal or addition still eligible for undo — one slot
     /// for either (RFC-076 stage 3 D6), cleared by the next action, an
     /// explicit Dismiss, or any workspace change (switching, creating,
-    /// deleting — Review 333 §3: without this, Undo could cross from the
+    /// deleting — without this, Undo could cross from the
     /// workspace a removal happened in into whichever one is open now).
     pub recent_change: Option<UndoableChange>,
     // ------------------------------------------------------------------
@@ -725,14 +725,14 @@ pub struct AppState {
     /// seeded here from the same `INITIAL_WINDOW_SIZE` — the two must never
     /// be set independently, which is what R2's pairing test checks.
     pub window_width: f32,
-    /// The window's current height in logical pixels (Task 143) — the same
+    /// The window's current height in logical pixels — the same
     /// kind of value `window_width` already is, for the same reason: a
     /// `responsive`-computed height would be unreachable from `update()`
     /// (the same gap RFC-035/Handoff 028 found for width, which is why
     /// `window_width` is a real state field rather than `responsive`'s own
     /// closure argument; see `width_mode.rs`'s module doc for that history).
     /// `iced::window::resize_events()` already reports a *logical* size —
-    /// confirmed by instrument (Task 143 §2): at 150% zoom, a 1280×720
+    /// confirmed by instrument: at 150% zoom, a 1280×720
     /// physical window resizes to `Size { width: 853.3333, height: 480.0 }`,
     /// `iced_winit`'s own `to_logical(scale_factor)` conversion already
     /// dividing out knotra's zoom before `Message::WindowResized` ever
@@ -837,8 +837,8 @@ impl AppState {
         self.dashboard_display().ordered_selectable_ids
     }
 
-    /// RFC-035 R15/Handoff 030 §4.1, extended by RFC-073 D16 W3. Task 119:
-    /// returns the **catalog key**, not translated text — it did call
+    /// RFC-035 R15/Handoff 030 §4.1, extended by RFC-073 D16 W3. Returns
+    /// the **catalog key**, not translated text — it did call
     /// `self.t(...)` and hand back the already-resolved string, which the
     /// command palette's own call site (`state/palette.rs::
     /// visible_projects_available`) then wrapped straight into
@@ -883,7 +883,7 @@ impl AppState {
         })
     }
 
-    /// Task 103: a project's *current* name, looked up by id across every
+    /// A project's *current* name, looked up by id across every
     /// registered workspace — not only the active one, since a logged
     /// operation can name a project that now lives in a different
     /// workspace, or that was moved since. Used both to fill

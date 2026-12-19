@@ -22,7 +22,7 @@ mod workspace;
 #[cfg(test)]
 pub(crate) use conflict_ops::resolve_project_file_path;
 
-// RFC-077 handoff §4 / Review 350 F1: `keyboard_acceptance.rs`'s own
+// RFC-077 handoff §4: `keyboard_acceptance.rs`'s own
 // dialog-enumeration test calls the exact function `app::update` dispatches
 // to (above), rather than re-deriving the same `Layer` match a second time
 // — the same reasoning the re-export above already follows.
@@ -327,7 +327,7 @@ fn update_inner(state: &mut AppState, message: Message) -> Task<Message> {
             state.window_height = size.height;
             Task::none()
         }
-        // RFC-075 stage 3 Amendment A2 §2 (Review 303 F2): a late `Mouse`
+        // RFC-075 stage 3 Amendment A2 §2: a late `Mouse`
         // answer must never override a `Keyboard` mode the reader's own
         // Tab/arrow already set in the gap before this resolved — once
         // `Keyboard`, a window stays `Keyboard` for the rest of its life
@@ -406,7 +406,7 @@ fn handle_shortcut(state: &mut AppState, msg: ShortcutMessage) -> Task<Message> 
         state.window_focus_mode = Some(crate::state::layer::WindowFocusMode::Keyboard);
     }
 
-    // Task 095 commit 1: while any window is open, these shortcuts act on
+    // While any window is open, these shortcuts act on
     // the screen behind it — `Ctrl+T` and `Ctrl+K` can replace or hide a
     // *running* window (its result never shown), and the search/card-focus
     // keys move focus underneath what the user is looking at. Gated on the
@@ -426,7 +426,7 @@ fn handle_shortcut(state: &mut AppState, msg: ShortcutMessage) -> Task<Message> 
                 | ShortcutMessage::CardFocusPrevious
                 // RFC-071 D11: zoom "work[s] only when no window is open" —
                 // unlike Refresh/OpenContextOps/OpenFreezer (which act on
-                // the screen behind an open window, Task 095), zoom has no
+                // the screen behind an open window), zoom has no
                 // such exemption, so it is gated the same as the plain
                 // focus-movement shortcuts above it in this list.
                 | ShortcutMessage::ZoomIn

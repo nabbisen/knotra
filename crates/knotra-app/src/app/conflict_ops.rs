@@ -245,7 +245,7 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             };
             state.conflict_ops.cached.remove(&id);
             state.conflict_ops.operations.remove(&id);
-            // Task 146: `stop_in_progress` is the source of truth for
+            // `stop_in_progress` is the source of truth for
             // "exactly one operation" — it re-checks the filesystem itself
             // at the moment it runs (fresher than any cached count the
             // sheet read when it loaded) and refuses, naming what it

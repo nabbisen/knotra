@@ -75,7 +75,7 @@ pub struct AppConfig {
     pub dashboard_in_progress_collapsed: bool,
     /// Whether the All set attention section is collapsed.
     pub dashboard_all_set_collapsed: bool,
-    /// Parent of the folder most recently added as a project (Task 102) —
+    /// Parent of the folder most recently added as a project —
     /// "Browse…" starts there next time, if it still exists.
     pub last_project_parent: Option<PathBuf>,
     /// RFC-071 D11: iced's application `scale_factor` is `zoom_percent /
@@ -482,7 +482,7 @@ fn read_config_table(mut table: toml::value::Table) -> (AppConfig, Vec<&'static 
 /// should contain it is confirmed genuinely absent (or `config_file` has no
 /// parent to blame at all) — `NotFound` alone cannot carry that distinction
 /// on every platform, for the same reason `persistence::delete_workspace_file`
-/// cannot trust it either (Task 081/082): a config directory blocked by a
+/// cannot trust it either: a config directory blocked by a
 /// plain file can report the same `NotFound` kind reading `config.toml`
 /// would report if the directory had simply never been created. A blocked
 /// directory instead takes the "cannot read" path below, message and all.

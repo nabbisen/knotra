@@ -39,7 +39,7 @@ use crate::{
 /// decision of its own — so this changes what is shown and recorded,
 /// never what runs next.
 ///
-/// RFC-081 Amendment A2 §2 (Review 385 F1): a `RecoveryHint` is built
+/// RFC-081 Amendment A2 §2: a `RecoveryHint` is built
 /// only at the specific failure sites that know what went wrong — a
 /// failure neither this function nor any call site anticipated (an
 /// unreadable working tree, `git stash push` itself failing, the
@@ -102,9 +102,9 @@ pub(super) fn acquire_operation(
 
 /// Called from `ProjectMessage::StatusRefreshRequested` (a row's own
 /// Refresh) and from `conflict_operation_completed` (after a successful
-/// Mark done or Stop, RFC-077 D1 / Review 349 F2) — both re-read exactly
+/// Mark done or Stop, RFC-077 D1) — both re-read exactly
 /// one project's status the same way, so both share this one `Task`
-/// constructor rather than each building its own (Review 350 F4).
+/// constructor rather than each building its own.
 pub(super) fn refresh_single_project_status_task(
     state: &AppState,
     id: &knotra_vcs::ProjectId,

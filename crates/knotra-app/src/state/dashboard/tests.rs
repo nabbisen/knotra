@@ -431,7 +431,7 @@ fn workspace_has_mixed_vcs_kinds_requires_both_kinds_present() {
     assert!(workspace_has_mixed_vcs_kinds(Some(&mixed)));
 }
 
-/// RFC-071 D3 / Review 250 §3: `Uncommitted`/`Untracked` are both
+/// RFC-071 D3: `Uncommitted`/`Untracked` are both
 /// "Unsaved work" (`warning`); `Ahead`/`Behind` are both `info`.
 #[test]
 fn badge_for_progress_matches_d3s_table() {

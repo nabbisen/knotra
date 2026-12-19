@@ -106,7 +106,7 @@ pub fn badge_for_loading() -> (Tone, snora::Icon) {
 }
 
 /// An in-progress row's badge. `Uncommitted`/`Untracked` are both "work not
-/// yet saved to the repository" (Review 250 §3 confirms `Untracked` here) —
+/// yet saved to the repository" —
 /// D3's "Unsaved work" row, `warning`. `Ahead`/`Behind` are D3's "Local
 /// commits"/"Updates available" rows, both `info` but with different
 /// arrows.

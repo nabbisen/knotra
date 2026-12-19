@@ -43,7 +43,7 @@ fn detail_for(project: &Project) -> ProjectConflictDetail {
     }
 }
 
-/// RFC-077 D1/D4 (Review 349 F2): a successful Mark done (no stopped
+/// RFC-077 D1/D4: a successful Mark done (no stopped
 /// operation) shows no banner — the phase moves straight to
 /// `Browsing` — but still fires a real follow-up task (not
 /// `Task::none()`) that re-reads this one project's status, so the

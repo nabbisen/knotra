@@ -48,7 +48,7 @@ fn project_is_git_for_push(state: &AppState, project_id: &knotra_vcs::ProjectId)
     !path.join(".jj").is_dir() && path.join(".git").exists()
 }
 
-/// Task 144 §3: the tag-push status sentence, split out as a plain-string
+/// The tag-push status sentence, split out as a plain-string
 /// function so a test can assert the whole sentence directly for both the
 /// success and the partial-failure branch.
 pub(crate) fn tag_push_status_text(

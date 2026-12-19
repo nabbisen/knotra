@@ -107,7 +107,7 @@ fn persist_log(log: &OperationLog, state: &mut AppState) {
     state.activity.completed_secs = 0;
 }
 
-/// Task 103: `RetryExclusion` carries only an id — this looks its name up
+/// `RetryExclusion` carries only an id — this looks its name up
 /// via `AppState::find_project_name` (across every workspace, not only the
 /// active one) rather than storing an empty string.
 fn skipped_retry_result(state: &AppState, exclusion: &RetryExclusion) -> ProjectOperationResult {

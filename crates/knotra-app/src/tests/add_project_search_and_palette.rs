@@ -458,7 +458,7 @@ fn palette_changelog_action_is_disabled_until_projects_are_selected() {
     assert_eq!(entry.disabled_reason_key, Some("plain.disabled.choose_one"));
 }
 
-/// Task 119 — the owner's exact path: switch to a workspace where every
+/// The owner's exact path: switch to a workspace where every
 /// project sits in the closed "All set" group, then open the command
 /// palette. Debug-only in effect (the suite runs debug, where `Catalog::t`'s
 /// `debug_assert!` is live) — this is a regression test for a bug that, on
@@ -504,7 +504,7 @@ fn switching_to_a_workspace_with_every_project_in_a_closed_group_gives_the_palet
             assert!(
                 state.catalog.contains_key(key),
                 "palette entry {:?} carries {key:?} as its disabled_reason_key, \
-                 which is not a catalog key — Task 119: that field must hold \
+                 which is not a catalog key — that field must hold \
                  a key the view translates itself, never already-translated text",
                 entry.payload
             );
@@ -512,7 +512,7 @@ fn switching_to_a_workspace_with_every_project_in_a_closed_group_gives_the_palet
     }
 }
 
-/// Task 119 §3's sweep — every state the palette's own availability
+/// A sweep over every state the palette's own availability
 /// functions distinguish, in both locales: no workspace, no projects
 /// registered, every project in a closed group, a filter matching nothing,
 /// and no project selected (the selection-dependent actions). A `Disabled`

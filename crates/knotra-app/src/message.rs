@@ -255,7 +255,7 @@ pub enum BackgroundMessage {
         lease_id: OperationLeaseId,
         log: OperationLog,
     },
-    /// Task 103: `progress` is boxed — `SmartPullProgress` embeds a
+    /// `progress` is boxed — `SmartPullProgress` embeds a
     /// `ProjectOperationResult` by value, so it grew with that struct too,
     /// and was already `Message`'s actual size driver (confirmed by
     /// measuring `std::mem::size_of` directly). See
@@ -265,7 +265,7 @@ pub enum BackgroundMessage {
         lease_id: OperationLeaseId,
         progress: Box<SmartPullProgress>,
     },
-    /// Task 103: `result` is boxed, same reasoning as
+    /// `result` is boxed, same reasoning as
     /// `ConflictOperationCompleted`'s own doc comment.
     ActivityFetchRetryProjectCompleted {
         lease_id: OperationLeaseId,
@@ -281,7 +281,7 @@ pub enum BackgroundMessage {
     SmartPullPlanReady(SmartPullPlan),
     ContextListLoaded(ContextList),
     /// Conflict file list loaded, with which Git operations are in
-    /// progress for the same project (Task 146) — fetched together so the
+    /// progress for the same project — fetched together so the
     /// Resolve sheet's "Stop this fix attempt" is never enabled from stale
     /// or missing data.
     ConflictFilesLoaded {
@@ -289,9 +289,9 @@ pub enum BackgroundMessage {
         operations: Vec<knotra_vcs::OperationInProgress>,
     },
     /// Conflict mutation completed, with refreshed conflict state and which
-    /// Git operations are in progress afterward (Task 146).
+    /// Git operations are in progress afterward.
     ///
-    /// Task 103: `result` is boxed — `ProjectOperationResult` grew by one
+    /// `result` is boxed — `ProjectOperationResult` grew by one
     /// field (`project_name`), which pushed `Message`'s own largest-vs-
     /// second-largest variant gap over clippy's `large_enum_variant`
     /// threshold. Boxing just this one field (the actual size driver,
@@ -335,7 +335,7 @@ pub enum BackgroundMessage {
         lease_id: OperationLeaseId,
         result: FreezeResult,
     },
-    /// Task 103: `result` is boxed, same reasoning as
+    /// `result` is boxed, same reasoning as
     /// `ConflictOperationCompleted`'s own doc comment —
     /// `ContextSwitchResult` also embeds a `ProjectOperationResult` by
     /// value (`operation_result`), and was the actual remaining size

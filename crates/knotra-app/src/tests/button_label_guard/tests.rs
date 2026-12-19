@@ -121,7 +121,7 @@ fn is_numeric_literal(s: &str) -> bool {
         && s.chars().all(|c| c.is_ascii_digit() || c == '.')
 }
 
-/// Task 098 Amendment A1: the byte offset, within `source`, of the
+/// Amendment A1: the byte offset, within `source`, of the
 /// start of each `.height(<numeric literal>)` call — a fixed height
 /// that is **not** one of the two named constants
 /// [`find_fixed_height_calls`] already looks for. Mirrors that
@@ -244,7 +244,7 @@ fn check_source(path: &std::path::Path, clean_source: &str, out: &mut Vec<Violat
     }
 }
 
-/// Task 098 Amendment A1: scans `source` for every
+/// Amendment A1: scans `source` for every
 /// `.height(<numeric literal>)` call chained directly off a
 /// `button(...)`/`...::button(...)` call, and pushes a [`Violation`]
 /// for each — a fixed height must be `BUTTON_HEIGHT` or
@@ -328,13 +328,13 @@ fn every_fixed_height_button_label_is_centered() {
     );
 }
 
-/// Task 098 Amendment A1: every fixed-height `button(...)` uses
+/// Amendment A1: every fixed-height `button(...)` uses
 /// `BUTTON_HEIGHT` or `SMALL_BUTTON_HEIGHT`, never a numeric literal —
 /// a literal both escapes `every_fixed_height_button_label_is_centered`
 /// above (it never matches either constant name, so that scan never
 /// sees it) and is free to drift from both canonical sizes. Found
-/// `conflict.rs`'s "Mark done" this way (Review 236 §3, Task 097's
-/// evidence); the same scan over both directories found three more
+/// `conflict.rs`'s "Mark done" this way; the same scan over both
+/// directories found three more
 /// pre-RFC-062 sites with the identical shape, migrated in the same
 /// commit as this guard.
 #[test]

@@ -19,7 +19,7 @@
 //! (no height) inserted into `buttons.rs`, reported by name and line, then
 //! removed.
 //!
-//! **Amendment A1 §4 (Review 299 F4): also scans `crates/knotra-app/src/
+//! **Amendment A1 §4: also scans `crates/knotra-app/src/
 //! view/`, for `control(` only** — the ad-hoc `control(...)` call sites
 //! RFC-075 stage 2 put directly in view code (`shell.rs`'s `nav_control`,
 //! `toolbar.rs`'s `arrange_button`, `section.rs`'s tier toggle, and

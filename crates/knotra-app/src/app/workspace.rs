@@ -74,7 +74,7 @@ fn open_delete_dialog(state: &mut AppState, workspace_id: WorkspaceId) {
     });
 }
 
-/// Task 102: the folder "Browse…" should start in — `None` if nothing is
+/// The folder "Browse…" should start in — `None` if nothing is
 /// remembered, or if what is remembered no longer exists as a directory.
 /// Pure, so the three cases (none, gone, present) are each unit-tested
 /// without touching disk from the decision itself; the existence check
@@ -384,7 +384,7 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
             // the list's own), and clears whatever was pending, as it
             // always has.
             state.recent_change = None;
-            // Task 102: the parent of the folder just added, remembered only
+            // The parent of the folder just added, remembered only
             // on success — `path` is consumed by `Project::new` below, so
             // its parent is captured here, before that move.
             let parent = std::path::Path::new(&path)
@@ -581,7 +581,7 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
             let remembered = state.config.last_project_parent.clone();
             let title = state.t("plain.add_project.picker_title").to_owned();
             Task::future(async move {
-                // Task 102: the existence check runs here, off the UI
+                // The existence check runs here, off the UI
                 // thread — the decision itself (`initial_browse_dir`) stays
                 // pure and is what's unit-tested.
                 let exists = remembered
@@ -777,7 +777,7 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
             state.active_workspace_idx = state.all_workspaces.len().saturating_sub(1);
             state.workspace = state.all_workspaces.last().cloned();
             state.clear_selection_mode();
-            // RFC-076 stage 3 §2 (Review 333 §3): a workspace change ends
+            // RFC-076 stage 3 §2: a workspace change ends
             // any pending Undo — it is never offered a chance to act on a
             // different workspace than the one it was about.
             state.recent_change = None;
@@ -921,7 +921,7 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
                 .map(|ws| ws.projects.iter().map(|p| p.id.clone()).collect())
                 .unwrap_or_default();
             state.fs_poller.prune(&active_ids);
-            // RFC-076 stage 3 §2 (Review 333 §3): see `CreateWorkspaceConfirmed`'s
+            // RFC-076 stage 3 §2: see `CreateWorkspaceConfirmed`'s
             // own comment — a workspace change ends any pending Undo.
             state.recent_change = None;
             state.load_phase = LoadPhase::Refreshing;
@@ -948,7 +948,7 @@ pub(super) fn handle_workspace(state: &mut AppState, msg: WorkspaceMessage) -> T
                 state.active_workspace_idx = idx;
                 state.workspace = state.all_workspaces.get(idx).cloned();
                 state.clear_selection_mode();
-                // RFC-076 stage 3 §2 (Review 333 §3): see `CreateWorkspaceConfirmed`'s
+                // RFC-076 stage 3 §2: see `CreateWorkspaceConfirmed`'s
                 // own comment — a workspace change ends any pending Undo.
                 state.recent_change = None;
                 // Prune stale FsPoller snapshots from the previous workspace.

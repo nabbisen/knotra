@@ -1,4 +1,4 @@
-//! Task 144 §3: fills named placeholders in a catalog template string,
+//! Fills named placeholders in a catalog template string,
 //! generalizing `add_project_modal::compose_count`'s own single `{n}` case
 //! (RFC-076 stage 2 §7) to any named set a template needs (`{n}`, `{name}`,
 //! `{done}`, `{failed}`, `{skipped}`, …). The catalog holds one whole
@@ -32,8 +32,8 @@ pub(crate) fn fill(template: &str, placeholders: &[(&str, &str)]) -> String {
     out
 }
 
-/// Joins a list of already-displayed items with `separator` — Task 145 §4:
-/// every list a user reads routes through this, so the separator is a
+/// Joins a list of already-displayed items with `separator`. Every list a
+/// user reads routes through this, so the separator is a
 /// catalog value a call site passes in (`state.t("plain.list_separator")`),
 /// never a literal `", "` written here or at the call site. `catalog_
 /// sentence_guard.rs`'s own extended scan is what keeps a future call site

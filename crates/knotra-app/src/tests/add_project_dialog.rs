@@ -636,7 +636,7 @@ fn adding_from_the_list_after_a_removal_replaces_the_slot_with_the_addition() {
     );
 }
 
-/// RFC-076 stage 3 §2 (Review 333 §3): a workspace change clears
+/// RFC-076 stage 3 §2: a workspace change clears
 /// `recent_change` regardless of which kind it holds — the three
 /// handlers each carry the identical one-line clear, so a removal's own
 /// undo (tested here, for switching) stands in for proving the mechanism

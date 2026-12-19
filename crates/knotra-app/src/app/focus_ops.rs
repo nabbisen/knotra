@@ -6,8 +6,8 @@
 //!
 //! What stays from before this stage (named explicitly, RFC-066 D1/D3's own
 //! `Layer`/`top_layer` machinery): [`close_topmost_layer`] (Escape/the
-//! scrim), [`smart_pull_is_running`]/[`freezer_is_running`] (Task 095/
-//! RFC-067's own running-operation guards). What retires (handoff §5):
+//! scrim), [`smart_pull_is_running`]/[`freezer_is_running`] (RFC-067's own
+//! running-operation guards). What retires (handoff §5):
 //! `overlay_focus_order`, `layer_focus` (the order+entry dispatcher),
 //! `advance_focus`, `activate_focused`, `ring()`, and every window's own
 //! `layer_focus`/`focus_order` — replaced by each window's own `entry_id`,
@@ -102,7 +102,7 @@ fn focus_entry(state: &AppState, layer: &Layer) -> Task<Message> {
 ///     as it was, and the new layer's entry is focused only if that
 ///     inherited mode is `Keyboard`. Before this amendment this always
 ///     focused the entry regardless of how the first window in the chain
-///     was reached (Review 302 F2).
+///     was reached.
 ///   - **a window just opened from nothing** (`before` is `None`): a
 ///     shortcut (`is_shortcut`) always means `Keyboard` mode, focused
 ///     synchronously. Otherwise the mode depends on whether a page control
@@ -119,7 +119,7 @@ fn focus_entry(state: &AppState, layer: &Layer) -> Task<Message> {
 /// - **The same layer is on top, still open:** nothing happens at all
 ///   unless `window_focus_mode` is `Keyboard` — Amendment A1 §2's "phase
 ///   change focuses the new entry only in keyboard mode; in mouse mode
-///   nothing is focused, and no ring appears" (Review 302 F2). In
+///   nothing is focused, and no ring appears". In
 ///   `Keyboard` mode, compares `before_entry` (the layer's own entry
 ///   *before* the message, snapshotted by `app::update` while `state`
 ///   still held it) against this layer's entry *now*. A real phase
@@ -349,8 +349,8 @@ pub(super) fn focus_search(state: &mut AppState) -> Task<Message> {
 }
 
 /// RFC-066 D1/R1: one exhaustive match over [`layer::top_layer`], sending
-/// that window's own Close message in its current phase — Task 095's and
-/// RFC-067's per-window Close principle, now keyed by `Layer` instead of a
+/// that window's own Close message in its current phase — RFC-067's
+/// per-window Close principle, now keyed by `Layer` instead of a
 /// hand-ordered chain of `if`/`else` over individual state fields (which
 /// could, and did, drift from `view.rs`'s real stacking order). Each
 /// handler still no-ops while its own operation is running; the
