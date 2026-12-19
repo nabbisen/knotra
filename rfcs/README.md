@@ -44,6 +44,7 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [083](./proposed/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | CI runs what a change needs, and no one waits on it | 0.39.0 | High |
 
 ---
 
