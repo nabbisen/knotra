@@ -6,8 +6,8 @@ use knotra_vcs::{Project, Workspace};
 
 use super::*;
 
-/// Task 113: the chrono -> jiff move must not change what a user reads
-/// or exports. **Task 120 §1 split the two apart on purpose**:
+/// The chrono -> jiff move must not change what a user reads
+/// or exports. **The two are deliberately split apart**:
 /// `view_log_entry` (this file, inline) now shows the reader's own
 /// local zone, no seconds, no "UTC" label (`view/time.rs`'s own
 /// `format`); `export_text` (below, directly callable, pinned here)
@@ -27,7 +27,7 @@ fn export_text_timestamp_format_is_stable() {
     );
 }
 
-/// Task 120 §1: `view_log_entry`'s own on-screen directive string,
+/// `view_log_entry`'s own on-screen directive string,
 /// pinned directly — local zone (Asia/Tokyo here, so this test is
 /// deterministic regardless of the machine running it), no seconds, no
 /// "UTC" label. The same fixed instant as the test above, confirming
@@ -58,7 +58,7 @@ fn indented_stderr_preview_respects_take() {
     assert_eq!(preview, "    one\n    two");
 }
 
-/// Task 113: a fixed instant for the format-stability tests —
+/// A fixed instant for the format-stability tests —
 /// 2024-03-04T05:06:07Z, chosen so every field (year/month/day/hour/
 /// minute/second) has a distinct, two-digit value with no ambiguity.
 fn fixed_instant() -> jiff::Timestamp {
@@ -363,7 +363,7 @@ fn history_entry_with_done_and_skipped_projects_reads_done_in_both_languages() {
 }
 
 // -------------------------------------------------------------------
-// Task 103: project name resolution.
+// Project name resolution.
 // -------------------------------------------------------------------
 
 fn state_with_registered_project(project: &Project) -> AppState {
@@ -452,7 +452,7 @@ fn project_name_matches_search_is_case_insensitive_and_never_matches_removed() {
     assert!(!project_name_matches_search(&state, &removed, "dirty"));
 }
 
-/// Task 103 Amendment A1: a project renamed since the operation ran is
+/// A project renamed since the operation ran is
 /// found by *either* name — the one the entry stored, and the one the
 /// dashboard shows today — not only whichever `resolve_project_name`
 /// would pick for display.
@@ -481,7 +481,7 @@ fn copied_log_names_uses_removed_project_in_english() {
     );
 }
 
-/// Task 144 §3: the unreadable-history count, whole, in both
+/// The unreadable-history count, whole, in both
 /// languages — the Japanese label was missing its own counter (件)
 /// entirely, with no count at all beside the raw number.
 #[test]
@@ -500,7 +500,7 @@ fn unreadable_count_message_is_one_whole_sentence_in_both_languages() {
     );
 }
 
-/// Task 144 §3: `view_log_detail`'s own rollback body line, whole, in
+/// `view_log_detail`'s own rollback body line, whole, in
 /// both languages — the old join (`"{}  {}"`) mashed two predicates
 /// together ("Rolled back  succeeded" is not a sentence).
 #[test]
@@ -523,7 +523,7 @@ fn rollback_body_line_is_one_whole_sentence_in_both_languages() {
     );
 }
 
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): the distinction
+/// RFC-073 A8 handoff Amendment A4 §2: the distinction
 /// a plain `effective_outcome()` cannot make on its own, since
 /// `ProjectOperationResult::success` stays `true` for a project a
 /// later failure in the same run undid -- `project_run_outcome` reads
@@ -569,7 +569,7 @@ fn project_run_outcome_distinguishes_rolled_back_from_rollback_failed() {
     );
 }
 
-/// RFC-073 A8 handoff Amendment A5 §1 (Review 374 T1): the one sign
+/// RFC-073 A8 handoff Amendment A5 §1: the one sign
 /// mapping both the window and History share. `RolledBack` is
 /// `Info`/`skipped`, not `Danger`/`alert` — the accepted RFC's own
 /// addendum gives Rolled back the info tone and the skipped symbol so
@@ -601,7 +601,7 @@ fn badge_for_project_run_outcome_gives_rolled_back_the_info_sign_not_danger() {
     );
 }
 
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): the copied log
+/// RFC-073 A8 handoff Amendment A4 §2: the copied log
 /// (stays English, R7a) must never tag a rolled-back project `[ok]` —
 /// its own `success` field says so, but the run undid it.
 #[test]
@@ -643,14 +643,14 @@ fn export_text_tags_a_rolled_back_or_rollback_failed_project() {
 }
 
 /// RFC-073 A8 handoff Amendment A4 §2 (test 3), written for real by
-/// Amendment A5 §2 (Review 374 T2: this test was never actually
+/// Amendment A5 §2 (this test was never actually
 /// written — reverting `view_log_detail` to the old badge/no-word
 /// rendering still passed all 626 tests). Renders `view_log_detail`
 /// directly, in both languages, for a rolled-back run and for a
 /// rollback-failed run: the outcome word shows on its own line below
 /// the project's name, and for the rollback-failed run the recovery
 /// command also shows. **Seen failing first** against the exact
-/// mutation Review 374 used: the `match run_outcome { ... }` block that
+/// mutation used: the `match run_outcome { ... }` block that
 /// pushes the word-below-name row reverted to doing nothing, and
 /// `badge_for_project_run_outcome` reverted to
 /// `badge_for_operation_outcome(pr.effective_outcome())`.
@@ -790,7 +790,7 @@ fn a_project_s_step_sits_under_its_own_row_only_in_both_languages() {
     }
 }
 
-/// RFC-081 Amendment A3 §1 (Review 386 F1): the step sits right under
+/// RFC-081 Amendment A3 §1: the step sits right under
 /// its project — before the commands run and the tool's own message,
 /// not after them. For an entry with two failed projects, each
 /// project's step sentence comes after its own name and before the

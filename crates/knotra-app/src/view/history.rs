@@ -221,7 +221,7 @@ fn view_log_entry<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a,
     let expanded = state.history_expanded.contains(&result.operation_id);
 
     let status = summarise_status(result);
-    // Task 120 §1: local, no seconds, no "UTC" label — unlike `export_text`'s
+    // Local, no seconds, no "UTC" label — unlike `export_text`'s
     // own copied-log timestamp below, which stays UTC and labelled on
     // purpose (it is meant to leave the application).
     let timestamp = time::format(result.started_at, time::local_zone(), "%Y-%m-%d %H:%M");
@@ -367,10 +367,10 @@ fn view_log_entry<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a,
 }
 
 // ---------------------------------------------------------------------------
-// Project name resolution (Task 103)
+// Project name resolution
 // ---------------------------------------------------------------------------
 
-/// Task 103: what History calls a project named in a logged
+/// What History calls a project named in a logged
 /// `ProjectOperationResult` — one resolver, used by all three display sites
 /// (details, the copied log, search) and by nothing else. Each caller
 /// decides how to draw its own case; this only decides *which* case.
@@ -400,7 +400,7 @@ fn resolve_project_name(
     }
 }
 
-/// Task 103 Amendment A1: History search matches **both** the stored name
+/// History search matches **both** the stored name
 /// and the project's current name, independently — not
 /// [`resolve_project_name`]'s single answer, which picks the stored name
 /// over the current one whenever a stored name exists (so that a later
@@ -427,7 +427,7 @@ fn project_name_matches_search(
     stored_matches || current_matches
 }
 
-/// Task 103: the details view's own use of [`resolve_project_name`] — a
+/// The details view's own use of [`resolve_project_name`] — a
 /// name when there is one, `history.removed_project` (translated) when
 /// there is not. Pulled out as its own pure function so this one line of
 /// policy (which text each case shows) is directly testable, the same
@@ -459,7 +459,7 @@ fn indented_stderr_preview(stderr: &str, take: usize) -> String {
         .join("\n")
 }
 
-/// Task 144 §3: `view_log_detail`'s own rollback body line, split out as
+/// `view_log_detail`'s own rollback body line, split out as
 /// a plain-string function so a test can assert the whole sentence
 /// directly for both outcomes.
 fn rollback_body_text(state: &AppState, rollback_succeeded: Option<bool>) -> &'static str {
@@ -477,7 +477,7 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
 
     // Rollback status.
     //
-    // Task 144 §3: `history.rollback_succeeded`/`history.rollback_failed`,
+    // `history.rollback_succeeded`/`history.rollback_failed`,
     // one whole sentence per outcome, replace the old
     // `rollback_note`/`plain.activity.succeeded`/`plain.activity.failed`
     // join (`"{}  {}"`, a double space and no verb linking the two —
@@ -537,7 +537,7 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
                     .into(),
             );
         }
-        // RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): on its own
+        // RFC-073 A8 handoff Amendment A4 §2: on its own
         // line below the name, same position a skip reason uses — a
         // project's own rollback state is exactly that kind of "why this
         // badge" context, for a project this run's badge above no longer
@@ -570,7 +570,7 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
             ProjectRunOutcome::Done | ProjectRunOutcome::Failed | ProjectRunOutcome::Skipped => {}
         }
 
-        // RFC-081 Amendment A3 §1 (Review 386 F1): the step sits right
+        // RFC-081 Amendment A3 §1: the step sits right
         // under the project, before the commands run and the tool's own
         // message — the order a reader needs (what happened and what to
         // do, first; the transparency detail after). Looked up by
@@ -680,7 +680,7 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
 /// such an entry was logged, same as the on-screen path's
 /// `skip_reason_display` fallback (`view.rs`) — RFC-046 D4's deliberate
 /// compatibility with pre-fix records, not a live defect.
-/// Task 103: resolves each `result.per_project` entry's display name for
+/// Resolves each `result.per_project` entry's display name for
 /// [`export_text`] — computed here, where `state` is available, rather
 /// than inside `export_text` itself, which must not gain an `&AppState`
 /// parameter (see its own doc comment, R7a). "Removed project" is a literal
@@ -708,15 +708,15 @@ fn copied_log_names(state: &AppState, result: &OperationResult) -> Vec<String> {
 ///
 /// `recovery_hints` is the owning [`OperationLog`]'s own field — RFC-073
 /// A8 handoff Amendment A4 §2: without it this export could not tell a
-/// rolled-back project (still `success: true`, Review 373 S2's own
-/// finding) from one that genuinely succeeded.
+/// rolled-back project (still `success: true`) from one that genuinely
+/// succeeded.
 fn export_text(
     result: &OperationResult,
     recovery_hints: &[RecoveryHint],
     names: &[String],
 ) -> String {
     let kind = result.kind.to_string();
-    // Task 120 §1: still UTC, still labelled, on purpose (the copied log
+    // Still UTC, still labelled, on purpose (the copied log
     // leaves the application) — routed through the one shared helper
     // anyway (`None` zone), rather than calling `.strftime` directly, so
     // `time_format_guard.rs`'s own scan needs no exception for this site.
@@ -847,7 +847,7 @@ pub(crate) fn aggregate_badge(result: &OperationResult) -> (Tone, snora::Icon) {
     summarise_status(result).badge
 }
 
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a project's own
+/// RFC-073 A8 handoff Amendment A4 §2: a project's own
 /// state within a logged run. `ProjectOperationResult` carries no
 /// per-project rollback field of its own — only freezer.rs's own, richer
 /// `FreezeProjectResult` does — so this reasons from the run's aggregate
@@ -892,7 +892,7 @@ pub(crate) fn project_run_outcome(
 /// RFC-073 D9: exhaustive, so a new [`ProjectRunOutcome`] variant without a
 /// mapping fails to compile.
 ///
-/// RFC-073 A8 handoff Amendment A5 §1 (Review 374 T1): `RolledBack` is
+/// RFC-073 A8 handoff Amendment A5 §1: `RolledBack` is
 /// `Info`/`skipped`, not `Danger`/`alert` — the accepted RFC's own addendum
 /// gives it the info tone and the skipped symbol specifically so that a red
 /// row is always one that needs acting on, and a rolled-back project does
