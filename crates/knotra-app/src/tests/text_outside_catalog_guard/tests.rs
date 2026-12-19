@@ -1,23 +1,3 @@
-/// Recursively collect every `.rs` file under `dir` — copied from
-/// `dead_code_guard.rs` rather than shared, matching that file's own
-/// precedent of a small hand-rolled walk over adding a dependency for a
-/// test-only scan of a few dozen files.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 /// `crates/knotra-app/src/view`, resolved from this crate's own manifest
 /// directory — RFC-048's scope is `view/` specifically (`main.rs`,
 /// `state.rs`, `app/`, etc. are not UI text).
@@ -30,19 +10,6 @@ fn view_dir() -> std::path::PathBuf {
 /// above.
 fn app_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/app")
-}
-
-/// This file's own doc comment contains the literal patterns it scans
-/// for (`text("` and `text(format!("`), inside backtick-quoted prose
-/// describing them — scanning `text_outside_catalog_guard.rs` itself
-/// would find those, not real call sites. Same reasoning
-/// `dead_code_guard.rs` and `i18n.rs`'s guards use to exclude
-/// themselves; this file lives outside `view/` so it is never actually
-/// walked by `view_dir()`, but the exclusion is kept for the same
-/// defensive reason those files keep theirs even where it is currently
-/// redundant.
-fn is_scan_target(path: &std::path::Path) -> bool {
-    !path.ends_with("text_outside_catalog_guard.rs")
 }
 
 /// Counts occurrences of `pattern` (`text("` or `text(format!("`) whose
@@ -119,7 +86,7 @@ const EXPECTED: &[(&str, usize)] = &[("overlays/conflict.rs", 2)];
 #[test]
 fn user_facing_text_under_view_routes_through_the_catalog() {
     let dir = view_dir();
-    let files = rust_files_under(&dir);
+    let files = crate::tests::source_files::implementation_source_files(&dir);
     assert!(
         files.len() > 15,
         "found only {} .rs files under {} -- path resolution is \
@@ -129,7 +96,7 @@ fn user_facing_text_under_view_routes_through_the_catalog() {
     );
 
     let mut actual: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
-    for file in files.iter().filter(|f| is_scan_target(f)) {
+    for file in &files {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
@@ -174,7 +141,7 @@ const APP_EXPECTED: &[(&str, usize)] = &[];
 #[test]
 fn rfd_dialog_text_under_app_routes_through_the_catalog() {
     let dir = app_dir();
-    let files = rust_files_under(&dir);
+    let files = crate::tests::source_files::implementation_source_files(&dir);
     assert!(
         files.len() > 5,
         "found only {} .rs files under {} -- path resolution is \
