@@ -2,7 +2,7 @@ use super::fixtures::{case_get_latest_safely_plan, case_get_latest_safely_plan_b
 use iced::widget::Id;
 use iced_test::core::{Rectangle, Size};
 
-/// The four zoom/window combinations Task 143 §3 names, and the footer
+/// The four zoom/window combinations this guard names, and the footer
 /// action's own bounds must lie wholly inside the window in every one of
 /// them — not merely its intersection with the window, which `bounds()`
 /// would still report as finite even for a control pushed mostly off the
@@ -42,7 +42,7 @@ fn every_dialogs_footer_action_stays_inside_the_window_at_every_zoom_and_size() 
                         match ui.find(id) {
                             Ok(target) => {
                                 let b = target.bounds();
-                                // Task 145 §2 (F2): a degenerate zero-size
+                                // A degenerate zero-size
                                 // bounds (the Dialog host's own centering
                                 // reported exactly this, `height: 0.0`,
                                 // for the old pre-fix shape in one real
@@ -172,7 +172,7 @@ fn cancel_and_primary_share_a_top_edge_at_every_zoom_and_size() {
 /// where the `Id` lookup does not). Comparing Cancel's and the primary's
 /// own *label* top edges
 /// this way is what the pre-fix `reasoned_control_maybe`-wrapped-around-
-/// one-button shape (`task-142/a/06`-`a/09`) actually broke: a reasoned
+/// one-button shape actually broke: a reasoned
 /// primary became a taller column than Cancel, and the row's own
 /// `Alignment::Center` then centred Cancel's label lower than the
 /// primary's.
@@ -243,11 +243,11 @@ fn a_reasoned_disabled_primarys_label_shares_a_top_edge_with_cancel() {
     );
 }
 
-/// Task 143 §3's own named case, standing alone, at the one combination
-/// Review 347 W2 actually reports: "Get latest safely's plan" at 150%
+/// This guard's own named case, standing alone, at the one combination
+/// actually reported: "Get latest safely's plan" at 150%
 /// zoom in an 800×600 window.
 ///
-/// **Task 145 §2 (F2):** before this task, this test (and the matrix test
+/// **Before the fix below,** this test (and the matrix test
 /// above) passed against both the fix and a reverted pre-fix `overlay.rs`,
 /// because neither checked for a degenerate zero-size result — the Dialog
 /// host's own centering measured this exact button at `height: 0.0` in this
@@ -274,7 +274,7 @@ fn get_latest_safely_plan_start_button_stays_inside_the_window_at_150_percent_80
         .find(crate::view::ids::smart_pull::start())
         .expect("the button must still exist in the tree")
         .bounds();
-    // Task 145 §2 (F2): non-degenerate first, so a `height: 0.0` result (as
+    // Non-degenerate first, so a `height: 0.0` result (as
     // this exact case produced pre-fix, per the doc comment above) fails
     // here rather than passing the "inside the window" check vacuously.
     assert!(
@@ -294,7 +294,7 @@ fn get_latest_safely_plan_start_button_stays_inside_the_window_at_150_percent_80
 
 /// RFC-033 Amendment A2, H1: `[Cancel] [Primary]` really sits on the
 /// right of every real dialog's own card — not just a synthetic
-/// `knotra-ui` surface (Review 360 H1 found every real dialog's Cancel
+/// `knotra-ui` surface (every real dialog's Cancel was found
 /// flush against the card's *left* padding instead, while the one
 /// `knotra-ui` unit test checking this kept passing anyway, by the
 /// accident of its own chosen widths rather than any real right-alignment

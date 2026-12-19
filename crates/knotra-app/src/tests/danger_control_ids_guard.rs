@@ -1,4 +1,4 @@
-//! RFC-077 handoff §4 / Review 350 F1: the exact set of danger-styled
+//! RFC-077 handoff §4: the exact set of danger-styled
 //! control ids anywhere in `view/`, kept correct by a scan of the real
 //! source rather than a hand list nobody re-checks.
 //!
@@ -6,9 +6,8 @@
 //! [`iced::widget::Id`] values, read by `keyboard_acceptance.rs`'s own
 //! dialog-enumeration test (RFC-077 handoff §4's "one test enumerates
 //! every dialog") to check that no window's first focus ever lands on one
-//! of them. On its own, a hand list like that is exactly what Review 350
-//! F1 rejected about request 216's grep table: true today, with nothing
-//! keeping it true.
+//! of them. A hand list like that stays true only by luck: true today,
+//! with nothing keeping it true.
 //!
 //! So [`tests::every_danger_styled_control_in_view_matches_danger_ids`],
 //! below, re-derives the same set from `view/`'s own source at every test
@@ -39,7 +38,7 @@
 /// scanning test itself failing later.
 ///
 /// RFC-033 Amendment A2/A3, H2: each arm used to pair a hand-typed
-/// `$source_text` literal alongside `$id`, which Review 360 H2 rejected —
+/// `$source_text` literal alongside `$id`, which was rejected —
 /// a hand-typed copy nobody re-checks is exactly the "one list, not two"
 /// problem Commit 4 otherwise fixed, just moved inside one macro
 /// invocation instead of removed. Now each arm takes `$id` alone, and
@@ -69,7 +68,7 @@ macro_rules! danger_controls {
 
         #[cfg(test)]
         mod generated {
-            /// RFC-077 handoff §4 / Review 350 F1 / RFC-033 Amendment A3
+            /// RFC-077 handoff §4 / RFC-033 Amendment A3
             /// H2: [`super::danger_ids`]'s own six real `Id`s, restated
             /// here as `stringify!($id)` — never a hand-typed copy — so
             /// the two halves cannot drift in content, only ever in

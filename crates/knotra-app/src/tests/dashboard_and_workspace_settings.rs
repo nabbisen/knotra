@@ -168,7 +168,7 @@ fn every_kind_of_setting_persists_without_a_save_step() {
     assert_eq!(loaded.external_editor.as_deref(), Some("/usr/bin/nvim"));
 }
 
-/// A7's refinement (Review 259 §1): a failed save must show in the
+/// A7's refinement: a failed save must show in the
 /// activity line *and* in Settings, for a change made from Settings
 /// itself — the case the un-amended handoff already covered.
 #[test]
@@ -201,7 +201,7 @@ fn a_failed_save_from_settings_shows_in_both_places() {
     assert_eq!(state.status_bar, state.settings_save_msg);
 }
 
-/// A7's refinement (Review 259 §1): zoom's shortcuts work *outside*
+/// A7's refinement: zoom's shortcuts work *outside*
 /// Settings, so a failed save from one must still reach the activity line
 /// — not only `settings_save_msg`, which nothing would be on screen to
 /// read at the moment a dashboard-bound `Ctrl+Plus` fires.
@@ -547,7 +547,7 @@ fn delete_workspace_failure_keeps_state_and_dialog() {
     );
 }
 
-// Task 081: `delete_workspace_file` on its own, without going through
+// `delete_workspace_file` on its own, without going through
 // dispatch — a blocked workspaces directory must error on every platform,
 // while a workspaces directory that never existed at all is not an error.
 
@@ -573,8 +573,8 @@ fn delete_workspace_file_with_no_workspaces_directory_is_ok() {
     assert_eq!(delete_workspace_file(&workspace, &paths), Ok(()));
 }
 
-// Task 082: `load_workspaces` must not read a blocked workspaces directory
-// as "nothing here yet" — the same ambiguity Task 081 removed from
+// `load_workspaces` must not read a blocked workspaces directory
+// as "nothing here yet" — the same ambiguity removed from
 // `delete_workspace_file`, one directory up.
 
 #[test]
@@ -700,7 +700,7 @@ fn close_shortcut_closes_only_topmost_layer() {
     state.palette.open = true;
     state.keyboard.cheat_sheet_open = true;
 
-    // Task 098 Amendment A2: the shortcuts sheet outranks every other
+    // Amendment A2: the shortcuts sheet outranks every other
     // layer in `layer::top_layer`'s priority order, so it must be the
     // first thing an Escape closes when every layer is open at once.
     dispatch(&mut state, Message::Shortcut(ShortcutMessage::Close));

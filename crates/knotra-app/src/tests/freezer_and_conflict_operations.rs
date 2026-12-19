@@ -261,7 +261,7 @@ fn conflict_mark_resolved_request_rejects_jj_project() {
     ));
 }
 
-/// Task 146: the dispatch-level guard only checks VCS kind now — whether
+/// The dispatch-level guard only checks VCS kind now — whether
 /// exactly one Git operation is in progress is `VcsAdapter::stop_in_progress`'s
 /// own question, re-answered from the filesystem at the moment the async
 /// task actually runs (never guessed from a stale pre-check here), and the
@@ -830,7 +830,7 @@ fn fetch_retry_records_ineligible_source_target_as_skipped() {
     );
 }
 
-/// Task 144 §3: `view::skip_reason_display` now resolves both stable-code
+/// `view::skip_reason_display` now resolves both stable-code
 /// families written into `skip_reason` — `retry:...` (already covered by
 /// the test above, at the writer end) and `skip:...`
 /// (`SmartPullSkipReason::code()`, this crate's own second writer, fixed

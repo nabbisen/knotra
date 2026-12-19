@@ -49,7 +49,7 @@ fn install_one_project(state: &mut AppState) {
 
 /// Builds the dashboard from an `AppState` with one project and no
 /// disk/git behind it (the same "fixtures, no side effects" shape
-/// Task 108 §1's own fixtures follow), finds the "Select" button by its
+/// every fixture in this file follows), finds the "Select" button by its
 /// exact label, clicks it, and asserts the one message it produces.
 #[test]
 fn simulator_renders_the_dashboard_and_clicks_select() {
@@ -83,13 +83,13 @@ fn simulator_renders_the_dashboard_and_clicks_select() {
 /// in `AppLayout`'s dialog slot, not inside the dashboard body alone —
 /// and taps Escape.
 ///
-/// **Task 107 (snora 0.57):** `AppLayout`'s `on_close_modals` captures
+/// **Since snora 0.57:** `AppLayout`'s `on_close_modals` captures
 /// Escape itself and publishes the close message *as a widget
 /// operation inside the view tree* — something the `Simulator` runs,
 /// unlike `app.rs::subscription`'s own `keyboard::listen()`, which the
 /// `Simulator` never drives at all. Before this upgrade (snora 0.53),
-/// this same tap produced zero messages here, for exactly that reason
-/// — the honest, current gap Review 273 §4/Task 107 named. Now it
+/// this same tap produced zero messages here, for exactly that reason.
+/// Now it
 /// produces exactly one: `Message::Shortcut(ShortcutMessage::Close)`,
 /// the same message knotra's own subscription-driven Escape sends, so
 /// a real window's behaviour is unchanged.
@@ -185,8 +185,8 @@ fn varies_window_size() {
 /// which `base` was passed to `snapshot`, the bug Review 275 §2.3
 /// found in this test's own first version.
 ///
-/// **Task 110 §3: rewritten — the hash-equality version above could
-/// not fail on the bug it was named for.** `base` is itself built
+/// **Rewritten — the hash-equality version above could
+/// not fail on the bug it was meant to catch.** `base` is itself built
 /// from each choice's own tokens (`snora::design::theme(&tokens)`),
 /// so the four snapshot hashes already differed even with the bug in
 /// place (`state.theme` frozen on Light): reproduced directly,

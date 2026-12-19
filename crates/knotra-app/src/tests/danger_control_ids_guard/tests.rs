@@ -30,7 +30,7 @@ fn normalize_id_expression(expr: &str) -> String {
 /// RFC-033 Amendment A3, H2: a site whose `ids::` line this scan
 /// cannot find within that window is still recorded — as an
 /// `<unresolved: file:line>` marker naming exactly where — rather
-/// than silently omitted. Review 360 H2's own finding: omitting it
+/// than silently omitted: omitting it
 /// let the guard merely fail to notice a real, unresolvable site
 /// instead of failing loudly on it; a marker can never coincidentally
 /// match a real, normalized `ids::` expression, so it always shows up
@@ -97,7 +97,7 @@ fn danger_ids_has_one_entry_per_expected_expression() {
 ///   as a comment in `freezer.rs` with no `ids::` line anywhere in
 ///   its own 10-line window, so the scan cannot read its id at all.
 ///   Before H2's fix this one *vanished* from `found` silently (the
-///   `continue`/no-op branch Review 360 found) rather than failing —
+///   `continue`/no-op branch) rather than failing —
 ///   confirmed directly: with the old code, that mutation still
 ///   failed only by coincidence (a real count mismatch from adding
 ///   the comment at all, not from the unresolvable site itself being

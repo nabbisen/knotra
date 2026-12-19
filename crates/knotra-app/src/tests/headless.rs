@@ -1,5 +1,4 @@
-//! Shared harness for headless (`iced_test::Simulator`) UI tests — Task 108
-//! Amendment A1 §1.
+//! Shared harness for headless (`iced_test::Simulator`) UI tests.
 //!
 //! `Simulator::new`'s own default `Settings` leaves two gaps versus the
 //! real application (`main.rs`): it falls back to `Font::with_name("Fira
@@ -14,7 +13,7 @@
 //!
 //! "Noto Sans" is this machine's actual system sans-serif (confirmed with
 //! `fc-match sans-serif`, via the `fonts-noto-core` package) and CI's
-//! Linux test job installs the same package (Task 108 A1 §4) — so every
+//! Linux test job installs the same package — so every
 //! headless test measures the same widths this machine's, and CI's, real
 //! window would. Japanese text falls back by script, through the
 //! renderer's own font database, to whichever CJK face is installed —
@@ -24,15 +23,15 @@
 //! `#[cfg(test)]`-only: this module never compiles into the shipped
 //! binary.
 
-/// Task 122 §0 (Review 311 §2): `Simulator` reads `ICED_TEST_BACKEND` from
+/// `Simulator` reads `ICED_TEST_BACKEND` from
 /// the environment at construction, not from anything this function
 /// passes it directly (`iced_test`'s own `Settings` has no backend field —
-/// confirmed by reading its full field list, Task 123's own report). The
+/// confirmed by reading its full field list). The
 /// workspace's `.cargo/config.toml` sets it to `"tiny-skia"` for every
 /// process *cargo* spawns — but a test binary run directly (from an IDE or
 /// a debugger, not through `cargo test`) never passes through cargo at
 /// all, so the variable is simply absent there, and `Simulator` falls back
-/// to wgpu without a word, with Task 123's own segfault (Review 310 F2)
+/// to wgpu without a word, with a real segfault
 /// right behind it. Checked once, here, rather than left to fail
 /// unexplained deep inside wgpu's own Vulkan loader.
 #[cfg(test)]
@@ -41,7 +40,7 @@ fn require_tiny_skia_backend() {
     assert!(
         backend == "tiny-skia",
         "ICED_TEST_BACKEND is {backend:?}, not \"tiny-skia\" -- a headless test must never \
-         start wgpu (Task 123 §1, Review 310 F2: it touches a real Vulkan instance and the \
+         start wgpu (it touches a real Vulkan instance and the \
          host's display, and several test threads doing that at once segfaults). Run tests \
          through `cargo test`, which picks up `.cargo/config.toml`'s own `[env]` automatically; \
          a test binary invoked directly needs `ICED_TEST_BACKEND=tiny-skia` exported in the \
@@ -70,7 +69,7 @@ where
     iced_test::Simulator::with_size(settings, logical_size, element)
 }
 
-/// RFC-033 Amendment A9 §3 (Review 367 L6): reaches a given logical window
+/// RFC-033 Amendment A9 §3: reaches a given logical window
 /// size the way the real app does — `app::update`'s own `Message::
 /// WindowResized` handler, which sets `width_mode` and `window_width`/
 /// `window_height` together on one line (`app.rs`'s own

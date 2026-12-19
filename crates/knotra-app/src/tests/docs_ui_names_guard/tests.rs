@@ -113,10 +113,9 @@ fn extract_bold_names(source: &str) -> Vec<(usize, String)> {
 }
 
 /// Every bold UI name in scope must be found, word for word, in the
-/// current English catalog — Task 121 §2/§3, widened by Task 123 §3.
-/// **Seen failing first** twice:
+/// current English catalog. **Seen failing first** twice:
 ///
-/// - Task 121, in a worktree at `a1f7301` (the original scope,
+/// - In a worktree at `a1f7301` (the original scope,
 ///   `docs/src/guide/*.md` and `README.md` only): 16 hits —
 ///   `README.md`'s own "Sync & Pull", "Context Switch", "Switch…",
 ///   "Freezer"; `sync_center.md`'s "Fetch"/"Pull"; `context_ops.md`'s
@@ -124,10 +123,11 @@ fn extract_bold_names(source: &str) -> Vec<(usize, String)> {
 ///   Performance" / "External Tools" / "Logs" / "Save Settings";
 ///   `dashboard.md`'s "Unshared changes" / "Needs your choice";
 ///   `history.md`'s "▶ Details" / "Copy".
-/// - Task 123, on this widened scope, with a deliberate one-line break
-///   in `docs/src/introduction.md` (a bold `**Dashbord**`, a typo'd
-///   non-name, reverted immediately after): 1 hit, confirming the wider
-///   scope is actually scanned, not just configured.
+/// - On the scope later widened to `docs/src/reference/*.md`, with a
+///   deliberate one-line break in `docs/src/introduction.md` (a bold
+///   `**Dashbord**`, a typo'd non-name, reverted immediately after):
+///   1 hit, confirming the wider scope is actually scanned, not just
+///   configured.
 #[test]
 fn every_bold_ui_name_matches_the_current_catalog() {
     let en = Catalog::for_locale(Locale::En);

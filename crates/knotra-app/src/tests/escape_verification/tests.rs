@@ -12,8 +12,8 @@ fn make_state() -> AppState {
 
 /// Taps Escape over the full `app_view`, asserts the messages, and
 /// returns them so each test can feed one into `update` and check the
-/// state after — the two assertions Task 107 §4's own Level 2 spec
-/// asks every row to make.
+/// state after — the two assertions every row in this file
+/// is asked to make.
 fn tap_escape(state: &AppState) -> Vec<Message> {
     let mut ui =
         crate::tests::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
@@ -23,9 +23,9 @@ fn tap_escape(state: &AppState) -> Vec<Message> {
 
 /// Clicks into the field whose current value renders as `field_text`
 /// (giving it iced's own text-input focus, the way a real pointer
-/// click would), then taps Escape over the same `app_view` — Task
-/// 111's own scenario: the first Escape press while the cursor is in
-/// a field.
+/// click would), then taps Escape over the same `app_view` — the
+/// scenario this file's rows below each repeat: the first Escape press
+/// while the cursor is in a field.
 fn click_then_tap_escape(state: &AppState, field_text: &str) -> Vec<Message> {
     let mut ui =
         crate::tests::headless::simulator(crate::view::app_view(state), Size::new(1024.0, 768.0));
@@ -58,7 +58,7 @@ fn escape_closes_the_command_palette() {
     assert!(!state.palette.open, "the palette must be closed");
 }
 
-/// Task 111: the same window, but the first Escape press comes while
+/// The same window, but the first Escape press comes while
 /// the search field itself has focus — the state a real user opening
 /// the palette is actually in.
 #[test]
@@ -75,8 +75,8 @@ fn escape_closes_the_command_palette_with_the_field_focused() {
 }
 
 // -----------------------------------------------------------------------
-// Add project, step 1 (choose folder) and step 2 (name it) — Task 095's
-// own ruling: Escape at step 2 closes the whole dialog, not a Back to
+// Add project, step 1 (choose folder) and step 2 (name it) — the
+// ruling: Escape at step 2 closes the whole dialog, not a Back to
 // step 1.
 // -----------------------------------------------------------------------
 #[test]
@@ -97,7 +97,7 @@ fn escape_closes_add_project_at_step_1() {
     );
 }
 
-/// Task 111: the same step, but the first Escape press comes while
+/// The same step, but the first Escape press comes while
 /// the path field itself has focus.
 #[test]
 fn escape_closes_add_project_at_step_1_with_the_field_focused() {
@@ -133,11 +133,11 @@ fn escape_closes_add_project_at_step_2_not_back_to_step_1() {
     let _ = crate::app::update(&mut state, messages.into_iter().next().unwrap());
     assert!(
         state.add_project_dialog.is_none(),
-        "Escape at step 2 must close the whole dialog (Task 095), not step back to step 1"
+        "Escape at step 2 must close the whole dialog, not step back to step 1"
     );
 }
 
-/// Task 111: step 2, but the first Escape press comes while the name
+/// Step 2, but the first Escape press comes while the name
 /// field itself has focus.
 #[test]
 fn escape_closes_add_project_at_step_2_with_the_field_focused() {
@@ -155,7 +155,7 @@ fn escape_closes_add_project_at_step_2_with_the_field_focused() {
     let _ = crate::app::update(&mut state, messages.into_iter().next().unwrap());
     assert!(
         state.add_project_dialog.is_none(),
-        "Escape at step 2 must close the whole dialog (Task 095), not step back to step 1"
+        "Escape at step 2 must close the whole dialog, not step back to step 1"
     );
 }
 
@@ -294,8 +294,8 @@ fn escape_closes_the_workspace_menu_through_on_close_menus() {
 
 // -----------------------------------------------------------------------
 // A dialog with a text field (Rename workspace): Escape closes it,
-// whether or not the field has focus (Task 111 — the focused case is
-// now distinguishable, and tested, not just asserted away: see this
+// whether or not the field has focus — the focused case is
+// distinguishable, and tested, not just asserted away: see this
 // file's own module doc, and `tab_verification.rs`'s own Rename test
 // for the pre-fix failure this exact scenario showed).
 // -----------------------------------------------------------------------
@@ -323,10 +323,10 @@ fn escape_closes_rename_workspace_dialog() {
     );
 }
 
-/// Task 111: the same dialog, but the first Escape press comes while
-/// the name field itself has focus — the exact scenario Review 281 §2
-/// reported and `tab_verification.rs`'s own Rename test showed failing
-/// before this task's fix.
+/// The same dialog, but the first Escape press comes while
+/// the name field itself has focus — the exact scenario
+/// `tab_verification.rs`'s own Rename test showed failing
+/// before the fix.
 #[test]
 fn escape_closes_rename_workspace_dialog_with_the_field_focused() {
     let mut state = make_state();
@@ -352,9 +352,9 @@ fn escape_closes_rename_workspace_dialog_with_the_field_focused() {
 }
 
 // -----------------------------------------------------------------------
-// New workspace (the create dialog) — not in Task 107 §4's own table
-// (it did not exist in 0.53 or carry a Tab/Escape row there), but named
-// in Task 111 §1 as a window that opens with the cursor in a field.
+// New workspace (the create dialog) — did not exist in 0.53 and so
+// carried no Tab/Escape row before, but is a window that opens with
+// the cursor in a field, like the others in this file.
 // -----------------------------------------------------------------------
 #[test]
 fn escape_closes_create_workspace_dialog() {
@@ -374,7 +374,7 @@ fn escape_closes_create_workspace_dialog() {
     );
 }
 
-/// Task 111: the same dialog, but the first Escape press comes while
+/// The same dialog, but the first Escape press comes while
 /// the name field itself has focus.
 #[test]
 fn escape_closes_create_workspace_dialog_with_the_field_focused() {
@@ -395,7 +395,7 @@ fn escape_closes_create_workspace_dialog_with_the_field_focused() {
 }
 
 // -----------------------------------------------------------------------
-// Task 111 §3: an input-method composition keeps its own Escape — the
+// An input-method composition keeps its own Escape — the
 // key belongs to the IME, which is what cancels it, not to knotra's
 // close logic. Add project step 1 stands in for "any field"; nothing
 // here is specific to that window.

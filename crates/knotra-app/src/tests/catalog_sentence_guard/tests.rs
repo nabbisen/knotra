@@ -151,7 +151,7 @@ const ALLOWED_TEMPLATES: &[(&str, &str, &str)] = &[
         "view/overlays/conflict.rs",
         "{} `jj resolve {file_path}`",
         "a literal `jj resolve <path>` command the user must be able to copy-paste \
-         verbatim — Task 144 §2 names this exact site to keep as-is",
+         verbatim",
     ),
     (
         "view/overlays/freezer.rs",
@@ -178,7 +178,7 @@ const ALLOWED_TEMPLATES: &[(&str, &str, &str)] = &[
          gap joins the count with `hidden_suffix` by a bare space -- pre-existing, \
          reads as one sentence in both languages, and already has its own whole-\
          string test (`selection_bar::tests::hidden_count_line_is_exact_in_both_\
-         languages`); not named by Review 347 W4 or this task's own enumeration",
+         languages`)",
     ),
     (
         "view/selection_bar.rs",
@@ -295,7 +295,7 @@ fn no_format_joins_a_catalog_string_with_anything_but_a_placeholder_and_an_allow
     assert!(
         violations.is_empty(),
         "a `format!` joins a catalog string with literal text outside the allow-list \
-         (Task 144 §4) -- each sentence belongs in the catalog as one whole template per \
+         -- each sentence belongs in the catalog as one whole template per \
          language, not assembled here:\n{violations:#?}"
     );
 
@@ -313,7 +313,7 @@ fn no_format_joins_a_catalog_string_with_anything_but_a_placeholder_and_an_allow
     );
 }
 
-/// Task 145 §4: currently empty -- no non-test `.join(...)` site needs
+/// Currently empty -- no non-test `.join(...)` site needs
 /// an exception (`changelog.rs`'s own `" · "` multi-segment join,
 /// `changelog_summary_text`, never reaches this list at all: its
 /// literal contains none of `,`, `、` or `;`, so the scan below never
@@ -321,7 +321,7 @@ fn no_format_joins_a_catalog_string_with_anything_but_a_placeholder_and_an_allow
 /// does need one -- matching `ALLOWED_TEMPLATES`'s own shape above.
 const ALLOWED_JOIN_LITERALS: &[(&str, &str, &str)] = &[];
 
-/// Task 145 §4: a `.join("…")` in `knotra-app` (not tests) whose
+/// A `.join("…")` in `knotra-app` (not tests) whose
 /// literal contains `,`, `、` or `;` joins a *displayed list* with a
 /// separator pinned to one language -- the exact defect `activity_
 /// strip.rs:132`, `freezer.rs`'s impact line, and `changelog.rs:360`
@@ -405,8 +405,8 @@ fn no_join_separates_a_displayed_list_with_a_literal_outside_the_catalog() {
             }
 
             let reason = if is_bare_space_literal {
-                "a bare \" \" between catalog sentences (Task 144's own rule: one whole \
-                 template per sentence)"
+                "a bare \" \" between catalog sentences (one whole \
+                 template per sentence is the rule)"
             } else {
                 "a literal containing ',', '、' or ';', not the catalog's own \
                  `plain.list_separator` (via `placeholders::join_list`)"
@@ -421,7 +421,7 @@ fn no_join_separates_a_displayed_list_with_a_literal_outside_the_catalog() {
     assert!(
         violations.is_empty(),
         "a `.join(...)` separates a displayed list with a literal pinned to one \
-         language (Task 145 §4) -- route it through `placeholders::join_list` \
+         language -- route it through `placeholders::join_list` \
          instead:\n{violations:#?}"
     );
 
