@@ -78,7 +78,7 @@ fn wide_window_width_clamps_to_each_variants_ceiling() {
     }
 }
 
-/// Task 143 §3 (Review 347 W2): `surface()`'s own footer must stay
+/// `surface()`'s own footer must stay
 /// inside whatever `window_height` it is given, regardless of how
 /// long the body is — tested directly against `surface()`, not
 /// through the application's `Dialog` host, so this is a test of the
@@ -158,7 +158,7 @@ fn footer_stays_inside_window_height_regardless_of_body_length() {
 /// height_regardless_of_body_length` uses), simulated at `window_height`
 /// with a generous window width so wrapping never confounds height.
 ///
-/// Review 356 F2: returns `sized`'s own bounds (found by [`CARD_ID`]),
+/// Returns `sized`'s own bounds (found by [`CARD_ID`]),
 /// not the footer action's own bottom edge — the footer stays at the
 /// top of a window-tall card, so reading its own bottom edge never
 /// caught a card that still fills the window regardless of body
@@ -196,11 +196,11 @@ fn probe_surface_bounds(body: Element<'_, ()>, window_height: f32) -> iced::Rect
         .bounds()
 }
 
-/// **New (Task 145 §2): a short body.** A two-line body must not stretch
-/// the dialog to the window — the defect Review 352 F1 found, where
+/// **New: a short body.** A two-line body must not stretch
+/// the dialog to the window — the defect found, where
 /// `overlay.rs`'s old `Length::Fixed(window_height - 48)` column made a
 /// two-line confirmation fill the window. The dialog's own total height
-/// (Review 356 F2: `sized`'s own bounds, by [`CARD_ID`] — not inferred
+/// (`sized`'s own bounds, by [`CARD_ID`] — not inferred
 /// from the footer action's own bottom edge, which stays at the top of
 /// a window-tall card and so never catches this regression; see
 /// `probe_surface_bounds`'s own doc comment) must be the *same* at
@@ -212,12 +212,12 @@ fn probe_surface_bounds(body: Element<'_, ()>, window_height: f32) -> iced::Rect
 ///
 /// Proven to fail against the pre-fix `Length::Fixed` column in a
 /// temporary, reverted-and-restored `overlay.rs` edit (never `git
-/// stash`/`reset` in this shared checkout) — twice: Task 145's own
+/// stash`/`reset` in this shared checkout) — twice: one
 /// mutation (reverting `bounded_body`'s cap) failed here as before;
-/// Review 356 F2's own mutation, putting the *column* itself back to
+/// a second mutation, putting the *column* itself back to
 /// `.height(Length::Fixed(window_height - OUTER_MARGIN))` while
 /// leaving `bounded_body` alone, passed the *old* footer-bottom
-/// assertion (the regression F2 names) but fails this one, since the
+/// assertion (the named regression) but fails this one, since the
 /// card's own height still visibly tracks the window
 /// (400.0 - OUTER_MARGIN vs. 1200.0 - OUTER_MARGIN) rather than the
 /// two-line body. See the review request for both transcripts.
@@ -245,7 +245,7 @@ fn a_short_body_does_not_stretch_the_dialog_to_the_window() {
     );
 }
 
-/// **New (Task 145 §2): the ceiling follows the footer.** A footer with
+/// **New: the ceiling follows the footer.** A footer with
 /// a reason line beneath its action (the real
 /// `knotra_ui::widget::buttons::reasoned_control_maybe` composition —
 /// built directly here since this module cannot depend on

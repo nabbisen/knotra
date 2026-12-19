@@ -1,7 +1,7 @@
 //! RFC-075 stage 2 Amendment A1 §1, corrected by Amendment A2 §1: focus
 //! follows the control it is on, by its own [`iced::widget::Id`] — not by
 //! its place in the tree, which is how iced actually keeps a widget's
-//! state (focus included). Review 299 F1 found the gap directly: a
+//! state (focus included). A past finding: a
 //! background refresh that moves a project between the dashboard's own
 //! tiers can hand keyboard focus to a **different** project's row, with
 //! no key pressed, because the rebuilt tree's position that used to be
@@ -31,7 +31,7 @@
 //! that claim instead of just asserting it.
 //!
 //! **A2 F2: wraps the whole page, in one call, not only the dashboard's
-//! own rows.** Review 299's two findings (opening Arrange, entering
+//! own rows.** Two past findings (opening Arrange, entering
 //! selection mode) were both *toolbar* controls, outside stage 2's own
 //! narrower wrap — each needed its own `operation::focus(id)` fix
 //! because of it. **Two separate `focus_by_id` calls (header, body) were
@@ -88,19 +88,19 @@
 //! itself uses for its own "last clicked" mark), so a caller one level up
 //! never needs its own private copy of what this widget already knows.
 //!
-//! **Stage 4 Amendment A1 (Review 305 F1): `follow`'s own unconditional
+//! **Stage 4 Amendment A1: `follow`'s own unconditional
 //! trust was the bug, not merely History's and Settings' own lists.**
 //! "Something is really, currently focused — trust it completely" was
 //! right for the reader's own Tab, arrow, `focus(id)` task, or click, and
 //! wrong for a rebuild's own tree diffing handing a sibling's old,
 //! really-focused state to a *different* control that slid into its
-//! tree slot — the mechanism Review 299 F1 and Review 305 F1 both found,
+//! tree slot — the mechanism two past findings both found,
 //! on the dashboard's own plain `Column`, by a tier move and by an
 //! insertion respectively; keying History's and Settings' own lists
 //! (`knotra_ui::widget::list_keyed`, `iced::widget::keyed::Column`)
 //! closed it for those two lists specifically, but the dashboard's
 //! own rows, and any other plain-`Column` list, were never fixed, only
-//! unproven — until Review 305's own probe proved them affected too.
+//! unproven — until a later probe proved them affected too.
 //! [`focus_belongs_to_reader`] tells the two apart without needing a
 //! keyed column anywhere: `explained` (`FollowsId::operate`'s own
 //! before/after survey — a real focus-moving `operate()` call reached
@@ -121,7 +121,7 @@ use iced::advanced::widget::{self, Id, Operation, Tree, tree};
 use iced::advanced::{Clipboard, Shell, Widget, layout, mouse, overlay, renderer};
 use iced::{Element, Event, Length, Rectangle, Size, Theme, Vector, window};
 
-/// Amendment A2 F3 (Review 303): which `focus_by_id` wrapper an [`Anchor`]
+/// Amendment A2 F3: which `focus_by_id` wrapper an [`Anchor`]
 /// came from, or [`tab_anchor`] asks for — the page's own page-wide wrap
 /// (`view.rs`), or whichever window/menu is open right now (every
 /// `overlays::*`/`workspace_manager`/`command_palette`/etc. view wraps
@@ -230,7 +230,7 @@ struct State {
     /// The id this widget currently considers focus belongs to — real or
     /// reserved-but-disabled.
     focused: Option<Id>,
-    /// Stage 4 Amendment A1 (Review 305 F1): set by [`FollowsId::operate`] whenever
+    /// Stage 4 Amendment A1: set by [`FollowsId::operate`] whenever
     /// an `operate()` call that reaches `content` is seen to have actually
     /// changed which target is really focused — Tab/Shift+Tab's own
     /// `sequential_focus`, an arrow's `focus_among`, or a `focus(id)` task,
@@ -317,7 +317,7 @@ impl Operation for UnfocusAll {
 /// was seen before (`old_ids`) — nothing to place it relative to
 /// otherwise, and it was never really there to begin with.
 ///
-/// **Amendment A2 F1 (Review 303):** before this, every id `reserved`
+/// **Amendment A2 F1:** before this, every id `reserved`
 /// named was reinstated unconditionally, whether or not it was the one
 /// `remembered_focused` pointed at. When a whole container vanished
 /// outright (a project's detail panel, say, once its project is removed)
@@ -377,7 +377,7 @@ fn belongs_on(old: &[Id], now: &[Id], focused: &Id) -> Option<Id> {
         .cloned()
 }
 
-/// Stage 4 Amendment A1 (Review 305 F1): whether `now_focused` sits at exactly
+/// Stage 4 Amendment A1: whether `now_focused` sits at exactly
 /// the tree position `remembered` used to occupy — the signature of a
 /// handed-across slot, not a reader's own choice. iced's own positional
 /// diffing reuses a child's internal state (`is_focused` included) by
@@ -399,7 +399,7 @@ fn was_handed_across(old: &[Id], now: &[Id], remembered: &Id, now_focused: &Id) 
     old_pos == now_pos
 }
 
-/// Stage 4 Amendment A1 (Review 305 F1): whether `really_focused` — not the same
+/// Stage 4 Amendment A1: whether `really_focused` — not the same
 /// id as `remembered` — is the reader's own doing, trusted completely,
 /// or a tree slot's state handed across during a rebuild, which
 /// [`belongs_on`] must instead resolve. Two ways the reader explains it,
@@ -416,12 +416,12 @@ fn was_handed_across(old: &[Id], now: &[Id], remembered: &Id, now_focused: &Id) 
 /// **Not gated on whether the tracked id set changed shape.** A plain
 /// reorder (same members, only reordered) was once assumed safe without
 /// this check — `a_same_count_reorder_by_sort_still_follows_the_id`'s own
-/// original version appeared to confirm it — but Review 305 F2 found
+/// original version appeared to confirm it — but a later finding found
 /// that test's own setup never actually reordered anything (`Recommended`
 /// and `NameAscending` agreed already for two otherwise-identical
 /// projects), so it never exercised this path at all. Once rewritten to
-/// force a genuine reorder, the same leak Review 299 F1/Review 305 F1
-/// found for an insertion reproduced for a same-count swap too — iced's
+/// force a genuine reorder, the same leak found for an insertion
+/// reproduced for a same-count swap too — iced's
 /// own positional diffing does not care whether the id set's size
 /// changed, only whether a slot's own tree position was reused by a
 /// *different* id, which a plain reorder can do exactly as well as an
@@ -490,7 +490,7 @@ impl<Message> FollowsId<'_, Message> {
             state.focused.as_ref(),
         );
 
-        // Stage 4 Amendment A1 (Review 305 F1): something really, currently
+        // Stage 4 Amendment A1: something really, currently
         // focused is the reader's own only when `focus_belongs_to_reader`
         // says so — the reader's own move (Tab, an arrow, a `focus(id)`
         // task: `explained`), a click (the set of ids has not changed
@@ -587,7 +587,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for FollowsId<'_, Message> 
         renderer: &iced::Renderer,
         operation: &mut dyn Operation,
     ) {
-        // Stage 4 Amendment A1 (Review 305 F1): correct a leak already on
+        // Stage 4 Amendment A1: correct a leak already on
         // the raw tree **before** `operation` sees it — not by running
         // `follow`'s own full reconciliation unconditionally (tried
         // directly, and found to break `snora::keyboard::traverse`'s own

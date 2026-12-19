@@ -84,7 +84,7 @@ fn belongs_on_finds_a_reinstated_reserved_id_rather_than_its_neighbour() {
     );
 }
 
-/// Amendment A2 F1 (Review 303): the fix itself. "refresh" is
+/// Amendment A2 F1: the fix itself. "refresh" is
 /// `reserved` and missing from the survey (its whole container is
 /// gone, not merely disabled), but `remembered_focused` names a
 /// *different* id ("palette") whose own loss is what this merge is

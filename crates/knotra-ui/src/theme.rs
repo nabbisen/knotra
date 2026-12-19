@@ -14,7 +14,7 @@ use iced::Color;
 /// same reason: a value a user never sees, read back from their own saved
 /// file.
 ///
-/// Task 104: `Light` is the default, not `Dark` — never a recorded design
+/// `Light` is the default, not `Dark` — never a recorded design
 /// decision before this, just the shape the very first commit happened to
 /// take. For many older eyes, dark text on a light background is easier to
 /// read: more light reaching the eye, and less blooming of light text
@@ -67,7 +67,7 @@ impl KnotraTheme {
         }
     }
 
-    /// Task 107 Commit 3 (the owner's decision, Review 272 §5.1, accepted
+    /// Commit 3 (the owner's decision, accepted
     /// 2026-11-09): built from `Tokens::light_aaa()`, not `Tokens::light()`
     /// — every declared text pair reaches 7:1, not 4.5:1, with the same
     /// backgrounds and overall look (snora's own module doc for
@@ -75,12 +75,12 @@ impl KnotraTheme {
     /// nothing elsewhere needed to change to pick up the stricter preset.
     pub fn light() -> Self {
         let mut tokens = snora::design::Tokens::light_aaa();
-        // Task 107 Commit 2: every snora-drawn control's own pointer
+        // Commit 2: every snora-drawn control's own pointer
         // target is at least `BUTTON_HEIGHT` — the same floor knotra
         // already holds its own widgets to (RFC-073 D8) — from this one
         // value, in every theme.
         tokens.targets.min = crate::widget::BUTTON_HEIGHT;
-        // RFC-075 stage 2 §1 (Review 298 F2): knotra draws every one of
+        // RFC-075 stage 2 §1: knotra draws every one of
         // its own controls and fields in `body` (RFC-056); snora draws a
         // select's value, its menu's rows, and a checkbox's label in
         // `label` (`snora_widgets::form::Skin::designed`). Derived from
@@ -99,7 +99,7 @@ impl KnotraTheme {
         }
     }
 
-    /// Task 107 Commit 3: `Tokens::dark_aaa()`, the `light_aaa` decision's
+    /// Commit 3: `Tokens::dark_aaa()`, the `light_aaa` decision's
     /// Dark counterpart — see [`Self::light`].
     pub fn dark() -> Self {
         let mut tokens = snora::design::Tokens::dark_aaa();

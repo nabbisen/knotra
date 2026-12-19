@@ -23,7 +23,7 @@ fn view(
     )
 }
 
-/// RFC-075 stage 2 §0 (Review 298 F1): `view` alone, as stage 1's own
+/// RFC-075 stage 2 §0: `view` alone, as stage 1's own
 /// test built it, answers no ↓/↑ at all — snora answers them through
 /// `MenuKeys`, which only `snora::render` installs
 /// (`snora-0.65.0/src/render.rs:327`, confirmed directly: `MenuKeys::
@@ -32,7 +32,7 @@ fn view(
 /// so a test that skips it is testing a shape the app never draws.
 /// Confirmed failing before this wrapping was added: stage 1's own
 /// `ArrowDown` press against the bare `view()` left `focused_id()`
-/// unchanged, which is the "not checked" limitation Review 298 found.
+/// unchanged, which is the "not checked" limitation this test closes.
 fn rendered(
     tokens: &Tokens,
     selected: Option<&'static str>,
@@ -118,7 +118,7 @@ fn opens_on_enter_space_or_down_enter_chooses_escape_closes_and_returns_focus() 
     );
 }
 
-/// RFC-075 stage 2 §0 (Review 298 F1): snora answers ↓ ↑ in an open
+/// RFC-075 stage 2 §0: snora answers ↓ ↑ in an open
 /// select's list through `MenuKeys` — confirmed by reading
 /// `snora-interaction-0.65.0/src/menu_keys.rs` directly: it moves real
 /// `operation::Focusable` state (rules 1-2), captures the key before

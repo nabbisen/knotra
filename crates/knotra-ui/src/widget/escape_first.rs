@@ -1,4 +1,4 @@
-//! Task 111 — a wrapper that sees Escape before its content does.
+//! A wrapper that sees Escape before its content does.
 //!
 //! iced 0.14's focused `text_input` **captures** a plain Escape press
 //! itself — it unfocuses and calls `shell.capture_event()`
@@ -8,7 +8,7 @@
 //! event) gets a chance to see the key at all. So in any window whose
 //! cursor is in a field (the command palette, Add project, Rename/New
 //! workspace), the first Escape press only removed the cursor, and the
-//! window needed a second press to actually close (Review 281 §2).
+//! window needed a second press to actually close.
 //!
 //! `EscapeFirst` fixes this by placing itself as the outermost widget
 //! around a dialog/sheet's content — the same position the owner's

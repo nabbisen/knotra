@@ -70,7 +70,7 @@ impl Catalog {
         self.strings.contains_key(key)
     }
 
-    /// Task 121 §3: whether some key resolves to exactly `value` — the
+    /// Whether some key resolves to exactly `value` — the
     /// other direction from `contains_key`, for a consumer that has a
     /// user-visible string (quoted from a doc page, say) and wants to know
     /// whether it is still a real UI name, not which key produces it.
@@ -85,7 +85,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("nav.dashboard", "Dashboard");
     m.insert("nav.history", "History");
     m.insert("nav.settings", "Settings");
-    // List formatting (Task 145 §4): the separator a displayed list of
+    // List formatting: the separator a displayed list of
     // items joins with — never a literal written at the call site.
     m.insert("plain.list_separator", ", ");
     // Dashboard header
@@ -161,7 +161,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // own words included.
     m.insert("plain.activity.succeeded", "done");
     m.insert("plain.activity.failed", "failed");
-    // Task 144 §3: whole `{n} <word>` templates for the activity strip's
+    // Whole `{n} <word>` templates for the activity strip's
     // own count segments — joining the bare words above with a raw `{n}`
     // left the Japanese segment with no counter at all.
     m.insert("plain.activity.succeeded_count", "{n} done");
@@ -327,7 +327,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "Every project is skipped, so nothing would change.",
     );
     m.insert("plain.get_latest.working", "Getting latest…");
-    // Task 144 §4 (guard finding, beyond §2's own enumeration): the fetch
+    // A guard finding beyond simple enumeration: the fetch
     // step's own progress line joined `working` and `plain.of` — two
     // catalog strings — around two raw numbers with bare spaces. One
     // template; `plain.of` is gone (this was its only call site).
@@ -383,7 +383,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.result.done", "Done");
     m.insert("plain.result.failed", "Failed");
     m.insert("plain.result.skipped", "Skipped");
-    // Task 144 §3: whole result-summary templates, one per branch
+    // Whole result-summary templates, one per branch
     // `pull_result_view` already has, in place of `all_done_prefix`/
     // `all_done_suffix`/`done_count`/`needs_help_count`/`skipped_count` —
     // each of those three already ended in its own "." (or ja "。"), so
@@ -446,12 +446,12 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.release.name_lock",
         "A name can't end with \".lock\".",
     );
-    // Task 143 §4: the disabled "Run the ready check" button's own reason
+    // The disabled "Run the ready check" button's own reason
     // while the name is empty — never a repeat of `name_invalid`'s own
     // field-level text, which already names what is wrong with a
     // non-empty name.
     m.insert("plain.release.name_required", "Enter a release name.");
-    // RFC-081 Amendment A3 §3/A4 (Review 386 F3): the same button's own
+    // RFC-081 Amendment A3 §3/A4: the same button's own
     // reason once a name has been entered but breaks a rule — distinct
     // from `name_required` above, which is never shown while the field
     // holds text. The field's own error (through `NameProblem::
@@ -513,7 +513,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.release.share_action", "Share release point");
     m.insert("plain.release.share_decline", "Not now");
     m.insert("plain.release.sharing", "Sharing release point…");
-    // Task 144 §3: one whole template per outcome, in place of
+    // One whole template per outcome, in place of
     // `shared_status`/`share_failed_status` joined with `projects_suffix`/
     // `succeeded_suffix`/`failed_suffix` — the old join gave English
     // "project(s)." (never resolved to one or the other) and a doubled
@@ -767,7 +767,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.changelog.copy", "Copy to clipboard");
     m.insert("plain.changelog.projects_label", "Projects");
     m.insert("plain.changelog.no_projects", "No projects available.");
-    // Task 144 §3: whole `{n} ...` templates — bare nouns joined with a raw
+    // Whole `{n} ...` templates — bare nouns joined with a raw
     // count ("3 commits · 1 projects with notes") needed English singular
     // forms the old bare words could not provide, and the first two words
     // on their own ("commits", "projects with notes") are not sentences.
@@ -775,8 +775,8 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // developer jargon the catalog's own `first_level_wording_has_no_
     // developer_jargon` test forbids outright, so this segment keeps its
     // pre-existing single invariant form rather than introducing it —
-    // choosing different wording here is the owner's call (Review 347 §4
-    // decision 2's vocabulary table), not this task's to make.
+    // choosing different wording here is the owner's call, not this
+    // module's to make.
     m.insert("plain.changelog.summary_commits", "{n} commits");
     m.insert(
         "plain.changelog.summary_with_notes_singular",
@@ -803,7 +803,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.changelog.project_failed",
         "This project could not be checked.",
     );
-    // Task 144 §3: one whole template, with a `{n}` placeholder, in place
+    // One whole template, with a `{n}` placeholder, in place
     // of `copied_prefix`/`copied_suffix` — the two read as one broken
     // sentence when joined ("Copied notes {n} characters to the
     // clipboard."), missing a word between the count and what it counts.
@@ -906,7 +906,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.empty.no_match",
         "No projects match the current filter.",
     );
-    // Task 144 §3: one whole template with `{name}` — the old prefix,
+    // One whole template with `{name}` — the old prefix,
     // joined with the raw project name and a literal ".", put an ASCII
     // "." after a Japanese name in the ja catalog's own assembly.
     m.insert("plain.undo.removed", "Removed from the list: {name}.");
@@ -928,7 +928,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("workspace.name_label", "Name");
     m.insert("workspace.name_hint", "Work projects");
     m.insert("workspace.delete.title", "Remove workspace?");
-    // Task 144 §3: one whole template with `{name}` — the old
+    // One whole template with `{name}` — the old
     // prefix/suffix pair, joined around a quoted name and a literal
     // ". ", put a stray period right after the closing quote: 'This
     // removes "X". from knotra.'
@@ -1031,11 +1031,10 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "The history folder could not be read.",
     );
     m.insert("history.copy_log", "Copy log");
-    // Task 103.
     m.insert("history.removed_project", "Removed project");
     m.insert("history.commands_header", "Commands");
     m.insert("history.rollback_note", "Rolled back");
-    // Task 144 §3: whole per-outcome sentences for `view_log_detail`'s own
+    // Whole per-outcome sentences for `view_log_detail`'s own
     // body line, in place of `rollback_note` joined with the bare
     // `plain.activity.succeeded`/`failed` words — the join read as two
     // mashed-together predicates ("Rolled back  succeeded"), not a
@@ -1109,7 +1108,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("settings.save_error", "Could not save settings:");
     // File-system monitoring, now a plain checkbox under Advanced, with no
     // subheading of its own (RFC-073 handoff Amendment A5 §5; the owner's
-    // approved text, Review 274 §4, gathered in Review 283 §3 rows 2–3).
+    // approved text).
     m.insert(
         "settings.fs_watch_enable_label",
         "Refresh when files change (experimental)",
@@ -1184,7 +1183,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // value, to avoid a header-key name that no longer matches what it
     // holds.
     m.insert("shortcut.overlay_title", "Keyboard shortcuts");
-    // Task 144 §3: the one connector word a `Binding.keys` template may
+    // The one connector word a `Binding.keys` template may
     // carry (`"/ {or} Ctrl+/"`) — everything else in `keys` is a hardware
     // legend (D1 above `BINDINGS`), but "or" names no key and was hard-coded
     // English even in the Japanese overlay.
@@ -1204,7 +1203,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert("shortcut.action_press", "Press the highlighted control");
     // RFC-075 stage 3 §6: the arrow row's own new action text, owner-
-    // approved (Review 301 §4).
+    // approved.
     m.insert(
         "shortcut.action_move_in_list",
         "Move to the next or previous item",
@@ -1262,7 +1261,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("nav.dashboard", "ダッシュボード");
     m.insert("nav.history", "履歴");
     m.insert("nav.settings", "設定");
-    // List formatting (Task 145 §4): the separator a displayed list of
+    // List formatting: the separator a displayed list of
     // items joins with — never a literal written at the call site.
     m.insert("plain.list_separator", "、");
     // Dashboard header
@@ -2131,7 +2130,6 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "履歴フォルダーを読み込めませんでした。",
     );
     m.insert("history.copy_log", "ログをコピー");
-    // Task 103.
     m.insert("history.removed_project", "削除済みのプロジェクト");
     m.insert("history.commands_header", "コマンド");
     m.insert("history.rollback_note", "ロールバック済み");
@@ -2233,7 +2231,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("shortcut.where_main_screens", "メイン画面");
     m.insert("shortcut.action_focus_move", "次または前の項目へ移動");
     m.insert("shortcut.action_press", "強調表示中の項目を押す");
-    // RFC-075 stage 3 §6: owner-approved (Review 301 §4).
+    // RFC-075 stage 3 §6: owner-approved.
     m.insert("shortcut.action_move_in_list", "次または前の項目へ移動");
     m.insert(
         "shortcut.action_close_or_clear",

@@ -68,7 +68,7 @@ pub fn centered_button_row<'a, Message: 'a>(
 
 /// The gap `reasoned_control_maybe` puts between its control and the reason
 /// line beneath it. `pub(crate)` so `overlay.rs`'s body-ceiling arithmetic
-/// (Task 145 §2) can reserve exactly this much room for a footer reason
+/// can reserve exactly this much room for a footer reason
 /// line, rather than a second, independently-drifting `6.0` literal.
 pub(crate) const REASON_SPACING: f32 = 6.0;
 

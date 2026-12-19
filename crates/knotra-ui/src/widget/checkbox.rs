@@ -31,8 +31,8 @@ pub fn checkbox_control<'a, Message: Clone + 'a>(
         .into()
 }
 
-/// [`checkbox_control`] without `.label(...)` at all — RFC-075 stage 2 §3
-/// (Review 298 F4): a dashboard row's checkbox draws no label of its own
+/// [`checkbox_control`] without `.label(...)` at all — RFC-075 stage 2 §3:
+/// a dashboard row's checkbox draws no label of its own
 /// (the project name beside it already says which row it is; a drawn
 /// label here would repeat it). The caller supplies today's tooltip text
 /// (a hover-only accessible label) by wrapping this element itself —

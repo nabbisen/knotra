@@ -122,7 +122,7 @@ fn no_japanese_count_sits_directly_against_ken() {
 }
 
 /// RFC-073 A8 handoff §1 D19, written for real by Amendment A3 §1
-/// (Review 372 R2: the original round renamed most result words but
+/// (the original round renamed most result words but
 /// missed `history.status_success`'s own 「成功」 and
 /// `plain.activity.skipped_count`'s own 「対象外」, both visible live in
 /// `setting-a-after/04-history.png` and the plan dialog). Every key
@@ -199,7 +199,7 @@ fn all_keys_are_localised_in_both_catalogs() {
     }
 }
 
-/// Task 144 §3's own catalog test: a template's `{name}` placeholders
+/// A catalog test: a template's `{name}` placeholders
 /// are a contract with its call site, so both locales must offer
 /// exactly the same set — a template that gains `{failed}` in English
 /// but not Japanese would silently print the literal `{failed}` in
@@ -341,17 +341,17 @@ fn crates_dir() -> std::path::PathBuf {
 /// Confirmed by observing the exact false positives this produced
 /// before the exclusion was added (see the review request).
 ///
-/// Deliberately **not** the Task 153 §2 "implementation source only"
+/// Deliberately **not** the "implementation source only"
 /// helper: these three tests scan test code on purpose (see
 /// `skip_reason_never_routes_through_t`'s own doc comment below), so a
 /// blanket test-file exclusion would silently narrow what they check.
 /// The only files excluded are the two that describe these very
 /// patterns about themselves — `i18n.rs`/`catalog_sentence_guard.rs`
-/// and, since Task 153 split each one's own tests into a sibling
+/// and, since each one's own tests moved into a sibling
 /// `tests.rs` that repeats the same self-describing text, anything
 /// under their own `i18n/`/`catalog_sentence_guard/` directory too.
 fn is_scan_target(path: &std::path::Path) -> bool {
-    // Task 144 §4: `catalog_sentence_guard.rs` is the same kind of
+    // `catalog_sentence_guard.rs` is the same kind of
     // self-describing exception `i18n.rs` already is above -- its own
     // source contains the literal text `.t("` inside a string literal
     // (`call.contains(".t(")`), which this raw text scan cannot tell

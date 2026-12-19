@@ -3,7 +3,7 @@
 //! (RFC-075 stage 3) for its own layout (badge, label, count, sizing) —
 //! only the *colours* come from snora's own chip style functions.
 //!
-//! **Task 112:** the two colour functions this module called were, until
+//! The two colour functions this module called were, until
 //! now, a hand-kept mirror of `snora::design::chip`'s own private style
 //! functions (`chip_style_selected`/`chip_style_unselected`) — so 0.62's
 //! pressed-state contrast fix for `light_aaa`/`dark_aaa` (RFC-129), made to
@@ -51,9 +51,9 @@ fn to_iced(color: snora::design::Color) -> Color {
 /// is drawn in `text_secondary` regardless of `selected`, so an empty
 /// filter reads as present-but-inactive rather than as a live,
 /// equally-weighted choice. Reuses [`style`] unchanged: `Control::style`
-/// takes the identical closure shape `button::style` did, so Task 112's
-/// contrast suite already covers this chip's colours too, by construction
-/// — see that test's own extended doc comment.
+/// takes the identical closure shape `button::style` did, so
+/// `theme.rs`'s own contrast suite already covers this chip's colours too,
+/// by construction — see that test's own extended doc comment.
 #[must_use]
 pub fn filter_control<'a, Message: Clone + 'a>(
     tokens: &Tokens,

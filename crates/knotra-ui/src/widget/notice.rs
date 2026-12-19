@@ -57,7 +57,7 @@
 //! crates.
 //!
 //! **RFC-079 Amendment A2 (G1/G2): one look, whatever the banner holds.**
-//! Review 358 found that the boxed path's own tone mark and dismiss
+//! The boxed path's own tone mark and dismiss
 //! looked like a different notice from `Notice::render()`'s own -- a
 //! different glyph for the mark, and a dismiss that sat among the
 //! actions, or alone on a line of its own, instead of at the box's top

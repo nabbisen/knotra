@@ -1,7 +1,7 @@
 use super::*;
 
-/// Task 104: pinned by name, not merely "whatever `#[default]` happens
-/// to mark" — the whole point of this task is that the default moved,
+/// Pinned by name, not merely "whatever `#[default]` happens
+/// to mark" — the whole point is that the default moved,
 /// so the test must name the value it moved *to*.
 #[test]
 fn theme_choice_default_is_light() {
@@ -20,9 +20,9 @@ fn from_iced(c: Color) -> snora::design::Color {
 const AA_NORMAL: f32 = 4.5;
 /// AA-large threshold, for the one documented exception below.
 const AA_LARGE: f32 = 3.0;
-/// Task 107 Commit 3: Light and Dark are now built from snora's
-/// `light_aaa`/`dark_aaa` presets (the owner's decision, Review 272
-/// §5.1) — every text pair below that used to assert `AA_NORMAL`
+/// Commit 3: Light and Dark are now built from snora's
+/// `light_aaa`/`dark_aaa` presets (the owner's decision) — every text
+/// pair below that used to assert `AA_NORMAL`
 /// (4.5:1) now asserts this, 7:1, the floor those presets actually
 /// deliver.
 const AAA_NORMAL: f32 = 7.0;
@@ -73,8 +73,7 @@ fn text_roles_meet_wcag_aa_against_every_surface_role_in_both_themes() {
     }
 }
 
-/// RFC-036 Stage 6 (D7 fix), widened per
-/// `.git-exclude/reviewed/083-rfc-036-stage-6-review.md` Finding 3: the
+/// RFC-036 Stage 6 (D7 fix), later widened: the
 /// ring `with_focus_ring` actually draws meets WCAG AA against every
 /// background it can be drawn on, in both themes, across every *enabled*
 /// status — mechanically enforced rather than judged by eye. `ghost`/
@@ -367,7 +366,7 @@ fn notice_tone_colors_meet_wcag_aa_against_surface_in_both_themes() {
 /// any of the current values would be asserting a margin snora has
 /// not promised to hold.
 ///
-/// **Task 117 widened this from Light/Dark to all four presets** — the
+/// **Widened from Light/Dark to all four presets** — the
 /// detail panel's new edge (`palette.border`, against both its own
 /// `surface` fill and the page's `background`) needed the same floor
 /// on `high_contrast_light`/`high_contrast_dark` too, which this test
@@ -463,11 +462,11 @@ fn base_extended_palette_pairs_meet_wcag_aa_in_both_themes() {
 
 /// RFC-071 D3: every status badge's symbol colour (`*_text`) against its
 /// own badge colour, in every preset — the pairing `status_badge` draws
-/// wherever it is placed (the dashboard, History, and — Task 117 — the
+/// wherever it is placed (the dashboard, History, and the
 /// detail panel's own recent-operations list), independent of whatever
 /// surface sits behind the badge itself.
 ///
-/// **Widened from Light/Dark to all four presets (Task 117)**, the
+/// **Widened from Light/Dark to all four presets**, the
 /// detail panel's new background being the occasion — though this
 /// pairing never reads the page's own surface at all, so nothing about
 /// the panel's own fill could have broken it; the floor stays a flat
@@ -532,7 +531,7 @@ fn the_contrast_suite_covers_every_colour_knotra_draws_text_or_symbols_with() {
     const CONTENT_TEXT: f32 = 7.0;
 
     // RFC-070 D4 raised the two floors below for the high-contrast
-    // themes alone; Task 107 Commit 3 raises `control_label_floor` for
+    // themes alone; Commit 3 raises `control_label_floor` for
     // Light and Dark too, now that both are built from snora's
     // `light_aaa`/`dark_aaa` presets, which deliver the same 7:1
     // `control_label_floor` already held every button label and
@@ -678,7 +677,7 @@ fn the_contrast_suite_covers_every_colour_knotra_draws_text_or_symbols_with() {
     }
 }
 
-/// Task 112 Commit 3: every control knotra draws with a label — buttons
+/// Commit 3: every control knotra draws with a label — buttons
 /// (through snora: `widget::style::{primary,secondary,ghost,danger}`,
 /// thin wrappers over `snora::design::style::button::*`), chips,
 /// the select's field and its open menu's selected row, and the

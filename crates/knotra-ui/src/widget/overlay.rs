@@ -78,8 +78,8 @@ impl OverlayWidth {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ResolvedWidth(f32);
 
-/// Margin reserved outside the dialog's own column (Task 143, Review 347
-/// W2) -- the raised card's outer padding plus a small inset, so the
+/// Margin reserved outside the dialog's own column -- the raised card's
+/// outer padding plus a small inset, so the
 /// dialog's edge never touches the window's. This is the function's own
 /// fixed chrome, known exactly; it is not where the old `BODY_MAX_HEIGHT`
 /// went wrong, which guessed a single value for the *body* that only held
@@ -87,7 +87,7 @@ pub struct ResolvedWidth(f32);
 /// any more -- see [`surface`]'s own body.
 const OUTER_MARGIN: f32 = 48.0;
 
-/// Review 356 F2: `sized`'s own id, so a test can read the dialog's real
+/// `sized`'s own id, so a test can read the dialog's real
 /// bounds directly, instead of inferring its height from the footer
 /// action's own bottom edge — the inference a reverted-and-restored
 /// `.height(Length::Fixed(window_height - OUTER_MARGIN))` column defeated
@@ -108,7 +108,7 @@ pub fn surface_card_id() -> iced::widget::Id {
 }
 
 /// The gap `surface()`'s own `column![header, bounded_body, footer]` puts
-/// between each of its three children (Task 145 §2) -- named so
+/// between each of its three children -- named so
 /// [`max_body_height`] subtracts the exact value the column itself uses,
 /// rather than a second, independently-drifting literal.
 const CONTENT_SPACING: f32 = 16.0;
@@ -146,15 +146,15 @@ fn footer_height(tokens: &Tokens) -> f32 {
     BUTTON_HEIGHT + REASON_SPACING + reason_px
 }
 
-/// The ceiling on the dialog **body**'s own height (Task 145 §2, Review 352
-/// F1 -- real measurement replaced a `Length::Fixed` on the whole column
-/// that made every dialog as tall as the window, short content included):
+/// The ceiling on the dialog **body**'s own height (real measurement
+/// replaced a `Length::Fixed` on the whole column that made every dialog
+/// as tall as the window, short content included):
 /// the window's current height in logical pixels, less [`OUTER_MARGIN`],
 /// the header ([`header_height`]), the footer ([`footer_height`]), and the
 /// two [`CONTENT_SPACING`] gaps the column puts around the body -- floored
 /// at [`MIN_BODY_HEIGHT`]. `window_height` is already zoom-divided before
 /// `surface()` ever sees it -- see `AppState::window_height`'s own doc
-/// comment for the instrument that confirmed this (Task 143 §2).
+/// comment for the instrument that confirmed this.
 fn max_body_height(tokens: &Tokens, window_height: f32, has_close: bool) -> f32 {
     let budget = window_height
         - OUTER_MARGIN
@@ -165,7 +165,7 @@ fn max_body_height(tokens: &Tokens, window_height: f32, has_close: bool) -> f32 
 }
 
 /// `surface()`'s width and the window's own height, bundled into one
-/// parameter (Task 143) so the function stays at seven parameters rather
+/// parameter so the function stays at seven parameters rather
 /// than crossing clippy's `too_many_arguments` floor — see `surface()`'s
 /// own doc comment on `size.width`/`size.window_height` for why.
 #[derive(Debug, Clone, Copy)]
@@ -177,14 +177,14 @@ pub struct SurfaceSize {
 /// Build the opaque overlay surface: header (title + optional close) /
 /// scrollable body / footer.
 ///
-/// **The dialog's own height follows its content (Task 145 §2, Review 352
-/// F1), never the other way round.** The column (`header`/`bounded_body`/
+/// **The dialog's own height follows its content, never the other way
+/// round.** The column (`header`/`bounded_body`/
 /// `footer`) is `Shrink`, and only `bounded_body`'s own container carries a
 /// `max_height`, from [`max_body_height`] — never `Fill` and never
 /// `Fixed` anywhere in this function. A `Fixed`/`Fill` column, or a `Fill`
 /// body, both failed in practice: `Fixed` at the window's height stretched
-/// every dialog to the window regardless of content (the defect Review 352
-/// F1 found — a two-line confirmation filled the window); `Fill` would
+/// every dialog to the window regardless of content (the defect found —
+/// a two-line confirmation filled the window); `Fill` would
 /// have reintroduced exactly that for the body alone, since `Fill` always
 /// claims its parent's whole available space rather than only as much as
 /// its content needs. `Shrink` with a capped `max_height` avoids both: a
@@ -213,7 +213,7 @@ pub struct SurfaceSize {
 /// still cannot pass an arbitrary, unenforced pixel value there, because
 /// nothing outside this module can build a `ResolvedWidth` any other way.
 ///
-/// `size.window_height` (Task 143) is the window's own current height in
+/// `size.window_height` is the window's own current height in
 /// logical pixels — plainly, unlike `width`, since there is no per-dialog
 /// variant to choose for height the way `OverlayWidth` offers for width;
 /// every dialog bounds its height from the same window value the same
@@ -298,12 +298,12 @@ pub fn surface<'a, Message: Clone + 'a>(
     // inside the body is exactly what exposes it, since `Shrink` reports
     // the content's own unconstrained preferred width rather than the
     // real width this dialog actually resolved to.
-    // Task 143 (Review 347 W2) first bounded the body with
+    // This body was first bounded with
     // `max_height(BODY_MAX_HEIGHT)`, a single guessed pixel value that
     // only held at 100% zoom; it was then replaced with `Length::Fill`
     // inside an outer column fixed to the window's own height — which
-    // fixed the guessed-pixel defect but introduced a new one (Review 352
-    // F1, Task 145 §2): a dialog whose content is far shorter than the
+    // fixed the guessed-pixel defect but introduced a new one: a dialog
+    // whose content is far shorter than the
     // window was stretched to the window's height anyway, since the outer
     // column's height was `Fixed`, not merely bounded.
     //
@@ -395,7 +395,7 @@ pub fn raised_card<'a, Message: 'a>(
 /// right-align its own lines was computed against its own small,
 /// pre-resolve intrinsic width, never against the much larger space it
 /// actually received — a no-op. Cancel and Primary landed flush left in
-/// *every* real dialog (Review 360 H1), while the one
+/// *every* real dialog, while the one
 /// `knotra-ui` unit test built to catch exactly this
 /// (`dialog_footer_places_cancel_left_of_primary_both_in_the_right_half`
 /// below) kept passing anyway, purely because its own chosen `leading`
@@ -431,7 +431,7 @@ pub fn raised_card<'a, Message: 'a>(
 /// equivalent would wrap just that control, making it alone taller than
 /// its siblings and so, under this row's own `Alignment::Center`,
 /// pushing every other control's centre — Cancel's included — down to
-/// match: the exact defect `task-142/a/06`–`a/09`/`task-145/b/02` found,
+/// match: the exact defect found before,
 /// 20–30px of drift with nothing to explain it). Rendered once, under
 /// the *whole* row, so no sibling's position ever depends on whether
 /// one control happens to carry a reason today. Callers pass the bare

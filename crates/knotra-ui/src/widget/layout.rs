@@ -6,7 +6,7 @@ pub use iced::{
     widget::{Column, Row, button, column, container, row, scrollable, text, text_input},
 };
 
-/// Task 112: knotra's one, single declared reading direction — left to
+/// knotra's one, single declared reading direction — left to
 /// right. Every snora call that now takes a `LayoutDirection` (`AppLayout
 /// ::direction`, `view.rs`; `Notice::new`, `notice.rs`, since 0.64) reads
 /// this same constant, so the two can never disagree with each other by a
@@ -18,7 +18,7 @@ pub const APP_DIRECTION: snora::LayoutDirection = snora::LayoutDirection::Ltr;
 /// guard that enforces it (the shape of `text_size_guard.rs`, scanning for
 /// `Weight::` outside this file).
 ///
-/// **Bold, not Semibold** (Review 248 §3): asking for weight 600 does not
+/// **Bold, not Semibold**: asking for weight 600 does not
 /// just miss a face, it *changes the family*. On this project's own Linux
 /// dev machine, Noto Sans CJK JP ships Regular/Medium/Bold but no SemiBold,
 /// while Noto Serif CJK JP does — so a `Weight::Semibold` request on

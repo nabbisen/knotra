@@ -80,7 +80,7 @@ impl<Message: 'static> Harness<Message> {
     ) -> Self {
         load_icon_font(font_bytes);
         let size = logical_size.into();
-        // Task 123: "tiny-skia", never wgpu's default — wgpu's own
+        // "tiny-skia", never wgpu's default — wgpu's own
         // `Headless::new` starts a real Vulkan instance and touches the
         // host's display even when the caller never asked for a window,
         // which many test threads doing this at once segfaults (Review
