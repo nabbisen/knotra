@@ -39,9 +39,9 @@ env:
 jobs:
   # release.yaml's own `dependencies` job duplicates this one exactly
   # (checkout, presence check, toolchain, cargo-deny cache/install, scan) -
-  # duplicated rather than shared as a reusable workflow (RFC-060 non-goal).
-  # Review 201 F2 is what happens when only one copy is updated: change both
-  # together whenever either changes.
+  # duplicated rather than shared as a reusable workflow (RFC-060 non-goal) —
+  # change both together whenever either changes, or they drift and only
+  # one copy stays updated.
   dependencies:
     runs-on: ubuntu-latest
     steps:

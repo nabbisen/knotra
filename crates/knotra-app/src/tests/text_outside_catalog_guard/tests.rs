@@ -5,7 +5,7 @@ fn view_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/view")
 }
 
-/// `crates/knotra-app/src/app` — Task 102's second scan root. A sibling
+/// `crates/knotra-app/src/app` — the second scan root. A sibling
 /// of `view/`, not a subdirectory of it, so no overlap with the scan
 /// above.
 fn app_dir() -> std::path::PathBuf {
@@ -36,7 +36,7 @@ fn count_in_file(source: &str) -> usize {
         + count_letter_led_text_calls(source, "text(format!(\"")
 }
 
-/// Task 102: `rfd`'s user-visible setters, under `app/` — a dialog
+/// `rfd`'s user-visible setters, under `app/` — a dialog
 /// title, description, or filter name the user sees, same leading-letter
 /// rule as `count_in_file` above.
 fn count_rfd_setter_literals(source: &str) -> usize {
@@ -130,7 +130,7 @@ fn user_facing_text_under_view_routes_through_the_catalog() {
     );
 }
 
-/// Task 102: no letter-led `set_title("…")` / `set_description("…")` /
+/// No letter-led `set_title("…")` / `set_description("…")` /
 /// `add_filter("…")` literal under `app/` — every one of `rfd`'s
 /// user-visible setters must route through `state.t()` and a catalog
 /// key, the same rule `user_facing_text_under_view_routes_through_the_catalog`
@@ -175,8 +175,7 @@ fn rfd_dialog_text_under_app_routes_through_the_catalog() {
         actual, expected,
         "letter-led set_title(\"...\") / set_description(\"...\") / \
          add_filter(\"...\") literals under crates/knotra-app/src/app/ \
-         changed. Route it through state.t() and a catalog key instead \
-         (Task 102).\n\
+         changed. Route it through state.t() and a catalog key instead.\n\
          actual:   {actual:?}\n\
          expected: {expected:?}"
     );

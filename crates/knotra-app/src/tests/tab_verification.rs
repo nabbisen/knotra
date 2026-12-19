@@ -1,4 +1,4 @@
-//! Task 110 §4 — Tab, at level 2, not on a real window.
+//! Tab, at level 2, not on a real window.
 //!
 //! iced 0.14 has no accessibility tree (confirmed: neither `iced` nor
 //! `iced_winit` name `accesskit`/`a11y` anywhere, not even behind an
@@ -23,12 +23,12 @@
 //! entirely by `app.rs`'s subscription, which the `Simulator` never runs
 //! at all; snora must not intercept the key before it gets the chance.
 //!
-//! One test per window in Task 107 §4's own table that takes Tab (Add
+//! One test per window that takes Tab (Add
 //! project at step 1 and step 2, Remove project, Save release point at
 //! the ready check, Get latest safely at the plan, the Resolve sheet with
 //! Stop's confirmation open, and Rename workspace — the command palette
-//! and the workspace menu are excluded: that table's own Tab column
-//! reads "—" for both). Each asserts both `Tab` and `Shift+Tab` return
+//! and the workspace menu are excluded: neither one takes Tab).
+//! Each asserts both `Tab` and `Shift+Tab` return
 //! `Ignored` and publish nothing.
 
 #[cfg(test)]

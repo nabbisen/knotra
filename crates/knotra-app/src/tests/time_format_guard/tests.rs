@@ -7,9 +7,9 @@ fn scan_dir() -> std::path::PathBuf {
 /// (`ts.to_zoned(tz.clone()).strftime(pattern)` and
 /// `ts.strftime(pattern)`) are real, non-test implementation code, not
 /// a doc comment or a test fixture — the single helper every other
-/// view must go through instead (Task 120 §1).
+/// view must go through instead.
 ///
-/// Task 154 §4: confirmed by reading `view/time.rs` itself — this is
+/// Confirmed by reading `view/time.rs` itself — this is
 /// not the self-describing-doc-comment false positive the shared
 /// `implementation_source_files` rule already handles for a guard's
 /// own moved-out `tests.rs` (`process_command_guard.rs`'s
@@ -56,8 +56,8 @@ fn find_violations(path: &std::path::Path, clean_source: &str, out: &mut Vec<Str
 
 /// No view in `crates/knotra-app/src/view/` calls `.strftime(` on a
 /// timestamp directly — every on-screen time goes through
-/// `view/time.rs::format` instead (Task 120 §1). **Seen failing
-/// first**, against `e5c1ce2` (the baseline this task started from,
+/// `view/time.rs::format` instead. **Seen failing
+/// first**, against `e5c1ce2` (the baseline this started from,
 /// `git show e5c1ce2:crates/knotra-app/src/view/<file>` into a scratch
 /// copy, reverted after): six hits, not three — `history.rs:228`
 /// (`view_log_entry`'s own on-screen timestamp) and `:650`
@@ -90,7 +90,7 @@ fn no_view_formats_a_time_itself() {
 
     assert!(
         actual.is_empty(),
-        ".strftime(...) call(s) found outside view/time.rs -- Task 120 §1 requires \
-         every on-screen time to go through view::time::format instead: {actual:?}"
+        ".strftime(...) call(s) found outside view/time.rs -- every on-screen time \
+         must go through view::time::format instead: {actual:?}"
     );
 }

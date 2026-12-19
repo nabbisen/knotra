@@ -290,7 +290,7 @@ const EXPECTED_BODY_SMALL_SITES: &[(&str, usize)] = &[
     // wizard step label, just above); now 3.
     ("view/add_project_modal.rs", 3),
     // RFC-075 stage 2 §3: the row checkbox's accessible-label tooltip
-    // (Review 298 F4: the checkbox itself draws no label any more, so
+    // (the checkbox itself draws no label any more, so
     // the old `checkbox` primitive's own tooltip text moved here,
     // beside the pre-existing VCS-kind sub-line).
     ("view/dashboard/row.rs", 2),

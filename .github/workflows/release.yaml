@@ -103,7 +103,7 @@ jobs:
       # On workflow_dispatch there is no tag to match, and GITHUB_REF_NAME is
       # just the branch name - using it here would extract nothing, so build
       # would never run and the dry run would verify nothing it exists to
-      # verify (Review 201 F1). Instead, a dispatched run uses the newest
+      # verify. Instead, a dispatched run uses the newest
       # released `## [x.y.z]` section, so notes/build/upload all exercise
       # real content without needing a tag.
       - name: Extract release notes from CHANGELOG
@@ -145,8 +145,8 @@ jobs:
       # Mirrors dependencies.yaml's own gate exactly: checkout, presence
       # check, toolchain, cargo-deny cache/install, scan (RFC-060 D2).
       # Duplicated rather than shared as a reusable workflow (RFC-060
-      # non-goal) - Review 201 F2 is what happens when only one copy is
-      # updated, so change both together whenever either changes.
+      # non-goal) — change both together whenever either changes, or they
+      # drift and only one copy stays updated.
       - name: Check deny.toml declares every check's own keys
         run: |
           missing=0
@@ -314,9 +314,9 @@ jobs:
       # for their own notice to travel with the binary too).
       - name: Stage archive contents
         run: |
-          # F2 (Task 102 commit 2, Review 207 §6): a dispatched run's
+          # A dispatched run's
           # GITHUB_REF_NAME is a branch name, which can contain `/`
-          # (`task-102/slash-check`); unreplaced, that `/` lands inside the
+          # (e.g. "feature/slash-check"); unreplaced, that `/` lands inside the
           # archive filename and the tar/7z step below fails trying to write
           # it. A tag never contains `/`, so this is a no-op on every real
           # release.
@@ -327,7 +327,7 @@ jobs:
           cp "target/${{ matrix.target }}/release/${BIN_NAME}${{ matrix.bin_ext }}" dist/
           cp LICENSE NOTICE README.md THIRD-PARTY-LICENSES.txt dist/
 
-      # RFC-068 D5/Task 106, Linux only: a `share/` layout a PKGBUILD (or
+      # RFC-068 D5, Linux only: a `share/` layout a PKGBUILD (or
       # any other packaging script) can copy into `/usr/share` as is, so
       # the installed app gets a menu entry, a software-centre listing and
       # an icon without the packager writing their own.
@@ -384,8 +384,8 @@ jobs:
           path: artifacts
 
       # This job has no `actions/checkout`, so `gh` has no git remote to read
-      # the repository from — `GH_REPO` is what tells it instead (Review 202
-      # F3). A checkout would also supply one, but cloning the repository
+      # the repository from — `GH_REPO` is what tells it instead.
+      # A checkout would also supply one, but cloning the repository
       # just to name it is the heavier fix.
       - name: Create the release with all archives attached
         env:
@@ -415,7 +415,7 @@ jobs:
   # Git Bash's path translation. Native commands are checked via
   # $LASTEXITCODE explicitly rather than trusting the shell to fail.
   #
-  # F4 (Task 102 commit 2, Review 207 §6): a pre-release tag's crate version
+  # A pre-release tag's crate version
   # (e.g. 1.2.3-rc.1) cannot become an MSIX version, which is four plain
   # numbers. Deciding this from the ref, in its own job that always runs,
   # lets `msix` itself be skipped outright on a pre-release tag — shown as
@@ -736,7 +736,7 @@ jobs:
       - name: Install Rust toolchain
         run: rustup toolchain install "$TOOLCHAIN" --profile minimal
 
-      # Task 090: `cargo publish --workspace --dry-run` verifies each crate
+      # `cargo publish --workspace --dry-run` verifies each crate
       # against crates.io plus the workspace's own packages, and a published
       # version that satisfies a sibling's version requirement is preferred
       # over the workspace's own package. Between releases the workspace

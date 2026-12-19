@@ -1,4 +1,4 @@
-//! Task 120 §1: no view calls `strftime` on a `jiff::Timestamp`/`Zoned`
+//! No view calls `strftime` on a `jiff::Timestamp`/`Zoned`
 //! itself — every on-screen time goes through `view/time.rs::format`, the
 //! one place that knows whether to show it in the reader's own zone or
 //! fall back to labelled UTC. Scoped to `crates/knotra-app/src/view/`

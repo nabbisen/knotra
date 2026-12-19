@@ -37,9 +37,9 @@ defaults:
 env:
   # Matches the toolchain the project's gates are pinned to.
   TOOLCHAIN: "1.95"
-  # Task 152: pinned so a new mdbook release can't change what "mdbook
-  # build docs" checks out from under this job. Task 154 §3 (Review 389
-  # F2): the hash is checked before the tarball is ever unpacked — taken
+  # Pinned so a new mdbook release can't change what "mdbook
+  # build docs" checks out from under this job. The hash is checked
+  # before the tarball is ever unpacked — taken
   # from this release's own published digest (`gh api
   # repos/rust-lang/mdBook/releases/tags/v0.5.4`'s asset list gives a
   # `digest` field per asset; this is the one for
@@ -72,7 +72,7 @@ jobs:
             libxkbcommon-dev \
             libgl1-mesa-dev
 
-      # RFC-068 D5/Task 106: the desktop entry and AppStream metainfo this
+      # RFC-068 D5: the desktop entry and AppStream metainfo this
       # repository ships (packaging/linux/) must be ones a Linux desktop
       # and a software centre can actually parse.
       - name: Install desktop/AppStream validators
@@ -112,9 +112,9 @@ jobs:
       - name: cargo clippy --locked --workspace --all-targets -D warnings
         run: cargo "+$TOOLCHAIN" clippy --locked --workspace --all-targets -- -D warnings
 
-      # Task 152: was run only locally. Fails the step on any "never used"
-      # line in clippy's own output — the project has none today (Task 127
-      # removed the last one, 2026-11-27); any line here is new dead code.
+      # This was once run only locally. Fails the step on any "never used"
+      # line in clippy's own output — the project has none today (the last
+      # one was removed); any line here is new dead code.
       - name: cargo clippy --bin knotra --force-warn dead_code
         run: |
           set -o pipefail
@@ -124,7 +124,7 @@ jobs:
             exit 1
           fi
 
-      # Task 152: was run only locally. A pinned binary release, not
+      # This was once run only locally. A pinned binary release, not
       # `cargo install` (which would build it from source every cache
       # miss) — cached by version, so a cache hit costs one `curl`.
       - name: Cache mdbook binary
@@ -236,7 +236,7 @@ jobs:
       - name: cargo test -p knotra
         run: cargo "+$TOOLCHAIN" test -p knotra
 
-      # RFC-060 Stage 1&2 follow-up (Review 192 §5): `if: always()`, not
+      # RFC-060 Stage 1&2 follow-up: `if: always()`, not
       # `continue-on-error` — later steps still run after an earlier one
       # fails, but the job itself still fails. Without this, one crate's
       # failure hid every crate after it on that platform, as it did for

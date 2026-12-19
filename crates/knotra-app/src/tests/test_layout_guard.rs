@@ -1,6 +1,6 @@
-//! Task 153 §2: the guard that keeps the layout Task 153 established from
+//! The guard that keeps this crate's layout rules from
 //! drifting back. Scans all three crates (`src/` and `tests/` alike) for the
-//! three shapes that task undid:
+//! three shapes it rules out:
 //! - an implementation file still holding an inline `#[cfg(test)] mod <name>
 //!   { … }` instead of declaring it as a sibling file;
 //! - a `mod.rs` (pre-2018-edition module style);
@@ -124,7 +124,7 @@ fn declares_sibling_test_mod(line: &str) -> Option<&str> {
 }
 
 /// Every `#[cfg(test)] mod <name>;` in `path`, as `(line, name)` —
-/// Task 154 §5 (Review 389 F4): the shared rule "test code lives in
+/// the shared rule "test code lives in
 /// `tests.rs` or under a `tests/` directory" only holds if every such
 /// declaration actually names its module `tests`. `view/reason_line_
 /// tests.rs`'s `mod reason_line_tests;` and `row/row_get_latest_tests.
@@ -187,7 +187,7 @@ fn every_sibling_test_module_is_named_tests() {
     assert!(
         violations.is_empty(),
         "a `#[cfg(test)] mod <name>;` declaration is not named `tests` \
-         (Task 154 §5, Review 389 F4) -- the shared `implementation_source_\
+         -- the shared `implementation_source_\
          files` rule only excludes a file literally named `tests.rs`, so a \
          differently-named sibling test file is scanned as if it were real \
          implementation source:\n{violations:#?}"
@@ -218,7 +218,7 @@ fn no_implementation_file_holds_an_inline_test_module() {
     assert!(
         violations.is_empty(),
         "an implementation file holds an inline `#[cfg(test)] mod <name> {{ \
-         ... }}` instead of declaring it as a sibling file (Task 153 §1) -- \
+         ... }}` instead of declaring it as a sibling file -- \
          `src/foo.rs`'s test module belongs at `src/foo/tests.rs`, declared \
          as `#[cfg(test)] mod tests;`:\n{violations:#?}"
     );
@@ -245,7 +245,7 @@ fn no_file_is_named_mod_rs() {
 
     assert!(
         violations.is_empty(),
-        "`mod.rs` is pre-2018-edition module style (Task 153 §1) -- rename \
+        "`mod.rs` is pre-2018-edition module style -- rename \
          it to the module's own name beside its directory, e.g. \
          `widget/mod.rs` -> `widget.rs` beside `widget/`:\n{violations:#?}"
     );
@@ -279,7 +279,7 @@ fn no_test_file_is_over_1000_lines() {
 
     assert!(
         violations.is_empty(),
-        "a test file is over {LIMIT} lines (Task 153 §1) -- split it into \
+        "a test file is over {LIMIT} lines -- split it into \
          submodules by topic, under `<file>/` (for a `src/` file) or \
          `tests/<name>/` (for a `tests/` file):\n{violations:#?}"
     );
@@ -298,7 +298,7 @@ fn the_two_source_files_copies_are_byte_identical() {
     assert_eq!(
         app_source,
         vcs_source,
-        "{} and {} have drifted apart (Task 154 §4) -- there is meant to be \
+        "{} and {} have drifted apart -- there is meant to be \
          one rule for what counts as implementation source, not two copies \
          that can quietly disagree; make the two files byte-identical again",
         app_copy.display(),

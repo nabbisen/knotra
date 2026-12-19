@@ -106,10 +106,10 @@ fn make_operation_result(
     let success = outcome != ProjectOperationOutcome::Failed;
     ProjectOperationResult {
         project_id,
-        // Task 103: this generic fixture is shared by tests that are not
+        // This generic fixture is shared by tests that are not
         // about project naming at all — `None` (not an empty string)
         // honestly says "this synthetic result never recorded one", the
-        // same shape a genuinely pre-Task-103 log carries.
+        // same shape a genuinely older log carries.
         project_name: None,
         outcome,
         success,

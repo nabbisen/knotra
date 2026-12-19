@@ -41,7 +41,7 @@
 //! `i18n.rs`'s guards accept, and the same reason R3-style planted-violation
 //! proof matters more than it would for a real parser.
 //!
-//! **Task 102**: the `view/`-only scope above missed `workspace.rs`'s
+//! **A second scan root.** The `view/`-only scope above missed `workspace.rs`'s
 //! `rfd::AsyncFileDialog::new().set_title("Select project folder")` — a
 //! user-visible literal, but not a `text(...)` call, and not under `view/`
 //! at all (the dialog is built in `app/`). A second scan below covers

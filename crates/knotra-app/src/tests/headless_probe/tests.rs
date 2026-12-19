@@ -182,7 +182,7 @@ fn varies_window_size() {
 /// their colours from `state.theme.tokens`, not from the `base`
 /// `iced::Theme` alone — a view built from a `state` whose `theme`
 /// stayed `Light` would snapshot the same tokens every time no matter
-/// which `base` was passed to `snapshot`, the bug Review 275 §2.3
+/// which `base` was passed to `snapshot`, a bug
 /// found in this test's own first version.
 ///
 /// **Rewritten — the hash-equality version above could

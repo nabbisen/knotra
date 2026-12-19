@@ -169,12 +169,12 @@ fn tab_reaches_knotra_resolve_with_stop_confirmation_open() {
 ///   `text_input` widget, being the focused control, consumed Escape
 ///   before snora's `on_close_modals` (sitting above it in the tree)
 ///   ever saw it, leaving a user who pressed Escape while editing the
-///   field with nothing on that first press. Task 111 fixed exactly
-///   this: `view.rs` now wraps every dialog/sheet's content in
+///   field with nothing on that first press. This was fixed exactly
+///   this way: `view.rs` now wraps every dialog/sheet's content in
 ///   `knotra_ui::widget::escape_first`, which sees a plain Escape
 ///   press before the content does, so the fix applies here too.
 ///   This test's own Escape assertions below were rewritten to match
-///   — `escape_verification.rs` carries Task 111's full,
+///   — `escape_verification.rs` carries the full,
 ///   seen-failing-first demonstration of the fix; this is only this
 ///   file's own Tab-adjacent corner, kept in step with it.
 #[test]
@@ -212,7 +212,7 @@ fn tab_and_escape_in_rename_workspace_with_the_field_focused() {
          got {messages:?}"
     );
 
-    // Separately: Escape with the field focused — Task 111's own
+    // Separately: Escape with the field focused — the same
     // fix, exercised here too (see this test's own doc comment
     // above). `escape_first` captures the key ahead of the field, so
     // it closes on this very first press.
