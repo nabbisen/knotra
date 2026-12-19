@@ -1,23 +1,35 @@
-//! Task 153 §2: the one rule every source-reading guard in this crate uses
-//! for "what counts as implementation source" — every `.rs` file under
-//! `src/`, except a `tests.rs` file or anything under a `tests/` directory.
-//! Before Task 153, `shell_safety_guard.rs` and `stash_guard.rs` each kept
-//! their own ad-hoc exclusion (`!path.ends_with("shell_safety_guard.rs")`/
-//! `"stash_guard.rs"`) — correct only while each guard's own code and tests
-//! shared one file; once its tests moved into their own `tests.rs`, the old
-//! exclusion no longer covered it, and the guard started scanning its own
-//! fixture strings as if they were real source (found the hard way: Task
-//! 153's first pass on this guard failed on its own moved-out test file).
-//! One shared rule, reused by every guard, is what keeps a future move from
-//! reopening the same gap.
+//! Task 153 §2: the one rule every source-reading guard in this crate
+//! (and, scanning `crates_dir()`, across all three) uses for "what
+//! counts as implementation source" — every `.rs` file under a given
+//! root, except a `tests.rs` file or anything under a `tests/`
+//! directory. Before Task 153, each guard kept its own ad-hoc
+//! exclusion — usually "skip my own file by name", correct only while
+//! a guard's own code and its tests shared one file. Once a guard's
+//! tests moved into their own sibling `tests.rs`, several of those
+//! exclusions no longer covered the new file: a guard started
+//! scanning its own moved-out fixture strings (its own doc comments
+//! and string literals describing the very pattern it scans for) as
+//! if they were real call sites. One shared rule, reused by every
+//! guard that wants to scan implementation code only, is what keeps a
+//! future move from reopening the same gap.
+//!
+//! This file and its sibling in the other crate that needs this rule
+//! are kept byte-for-byte identical (Task 154 §4, checked by
+//! `test_layout_guard.rs`'s own `the_two_source_files_copies_are_byte_identical`
+//! test) — one rule, not two drifting copies of it.
+//!
+//! Not used by every guard: a few (`i18n.rs`'s catalog-usage checks,
+//! `skip_reason_never_routes_through_t`) deliberately scan test code
+//! too, by design predating this task — those keep their own narrower,
+//! purpose-specific exclusion instead, documented at each one.
 
 use std::path::{Path, PathBuf};
 
-/// Every `.rs` file under `src_dir` that is implementation source: not a
+/// Every `.rs` file under `root` that is implementation source: not a
 /// `tests.rs` file, and not anywhere under a directory named `tests`.
-pub(crate) fn implementation_source_files(src_dir: &Path) -> Vec<PathBuf> {
+pub(crate) fn implementation_source_files(root: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
-    collect(src_dir, &mut files);
+    collect(root, &mut files);
     files
 }
 

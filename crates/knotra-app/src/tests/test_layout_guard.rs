@@ -284,3 +284,24 @@ fn no_test_file_is_over_1000_lines() {
          `tests/<name>/` (for a `tests/` file):\n{violations:#?}"
     );
 }
+
+#[test]
+fn the_two_source_files_copies_are_byte_identical() {
+    let app_copy = workspace_crates_dir().join("knotra-app/src/tests/source_files.rs");
+    let vcs_copy = workspace_crates_dir().join("knotra-vcs/src/tests/source_files.rs");
+
+    let app_source = std::fs::read_to_string(&app_copy)
+        .unwrap_or_else(|e| panic!("could not read {}: {e}", app_copy.display()));
+    let vcs_source = std::fs::read_to_string(&vcs_copy)
+        .unwrap_or_else(|e| panic!("could not read {}: {e}", vcs_copy.display()));
+
+    assert_eq!(
+        app_source,
+        vcs_source,
+        "{} and {} have drifted apart (Task 154 §4) -- there is meant to be \
+         one rule for what counts as implementation source, not two copies \
+         that can quietly disagree; make the two files byte-identical again",
+        app_copy.display(),
+        vcs_copy.display()
+    );
+}
