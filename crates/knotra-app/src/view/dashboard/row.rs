@@ -26,8 +26,8 @@ use crate::{
 use super::width_mode::WidthMode;
 
 /// Bounded row-track widths (R9), sized for the 1000-1279px standard-width
-/// breakpoint (`.git-exclude/reviewed/062-...md` "Standard, 1000-1279px:
-/// bounded three-track project rows"): identity, then status/progress, then
+/// breakpoint ("Standard, 1000-1279px: bounded three-track project
+/// rows"): identity, then status/progress, then
 /// the tier action, each a fixed width rather than `FillPortion` so the
 /// three columns line up down the entire list. Originally measured against
 /// a 1000px window (a now-removed 180px sidebar from an earlier shell
@@ -60,8 +60,8 @@ const MIDDLE_TRACK_WIDTH: f32 = 320.0;
 /// language, "Choose resolution" / 「解決方法を選ぶ」 (`dashboard.resolve`,
 /// the longer of the two possible action labels — confirmed by reading
 /// `crates/knotra-ui/src/i18n.rs`), wrapped onto two lines at the old
-/// value. Measured the same way Task 098 found its own button-padding
-/// defect: a real build, a real NeedsHelp/conflict row at the Standard
+/// value. Measured the same way a prior button-padding
+/// defect was found: a real build, a real NeedsHelp/conflict row at the Standard
 /// band (~1040px window), screenshotted in both languages at each
 /// candidate width. 100/140/150px wrapped "Choose resolution"; 160px was
 /// the smallest round value (matching this file's own `IDENTITY_`/
@@ -262,7 +262,7 @@ fn row_action<'a>(
     }
 }
 
-/// Amendment A1 §3 (Review 299 F3): `knotra_ui::widget::secondary_control_
+/// Amendment A1 §3: `knotra_ui::widget::secondary_control_
 /// maybe`/`ghost_control` both build on `buttons.rs`'s shared
 /// `make_control`, whose `[0, 18]` padding is right for a *standalone*
 /// button but is not what [`ACTION_TRACK_WIDTH`] was measured against —

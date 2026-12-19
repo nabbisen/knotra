@@ -2,8 +2,8 @@ use super::*;
 use crate::config::AppConfig;
 
 /// RFC-076 stage 2 §7: numbers are composed, never typed into the
-/// catalog — checked for 1, 2 and 12, in both languages, as Task 130
-/// did for RFC-074's own composed counts.
+/// catalog — checked for 1, 2 and 12, in both languages, the same way
+/// RFC-074's own composed counts are checked.
 #[test]
 fn composed_counts_are_exact_for_one_two_and_twelve_in_both_languages() {
     let en = AppState::new(AppConfig::default());

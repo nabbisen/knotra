@@ -107,7 +107,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             // Building the segments as a list and joining them (rather than
             // conditionally appending onto a base string) is what keeps the
             // separator from dangling when a segment is omitted.
-            // RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a run
+            // RFC-073 A8 handoff Amendment A4 §2: a run
             // with a rollback replaces the whole succeeded/failed/skipped
             // count — those counts are about each project's *own*
             // operation, and say nothing about a project a later failure
@@ -170,8 +170,8 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             // R3: collected, not pushed into `content` — a reason pushed
             // into the row as one more `Shrink` item contributed its own
             // full natural width to the row's own total, which is what
-            // pushed Details (詳細) past the window's own edge
-            // (`task-142/b/19`). Rendered on its own line below the row
+            // pushed Details (詳細) past the window's own edge.
+            // Rendered on its own line below the row
             // instead (`reason_row` below), `Length::Fill` and wrapping,
             // the same "own line, never a sibling's width" fix the
             // footer got.
@@ -245,7 +245,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
 }
 
 /// `LatestOpState::Completed`'s own label: `kind_label`, then its segments
-/// joined with the catalog's own separator (Task 145 §4) -- never a literal
+/// joined with the catalog's own separator -- never a literal
 /// `", "`, so the Japanese strip reads 「...: ...、...」 rather than
 /// mixing in an English comma.
 fn segments_label(state: &AppState, kind_label: &str, segments: &[String]) -> String {

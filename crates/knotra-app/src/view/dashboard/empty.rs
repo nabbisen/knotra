@@ -13,7 +13,7 @@ use crate::{
     view::ids,
 };
 
-// RFC-033 Amendment A10 §1 (Review 368 N1): each block below used to end
+// RFC-033 Amendment A10 §1: each block below used to end
 // its own container chain with `.center(Length::Fill)` — which, since
 // `Container::center` sets *both* width and height to the `Length` it is
 // given (chaining `center_x`/`center_y`), silently overwrote the
@@ -41,7 +41,7 @@ use crate::{
 // height, not a stretched one. Both pieces call the exact same function
 // here, so neither can drift from what the other draws/measures.
 //
-// RFC-033 Amendment A11 §1 (Review 369 P1): that external wrapper only
+// RFC-033 Amendment A11 §1: that external wrapper only
 // ever reaches what `view::dashboard::view_body` *returns* — true for
 // `view_without_workspace`/`empty_workspace` (both early returns, so the
 // wrapper's child is exactly one of these blocks), but `no_matches` is
@@ -66,9 +66,8 @@ pub(super) fn view_without_workspace(state: &AppState) -> Element<'_, Message> {
 pub(super) fn empty_workspace(state: &AppState) -> Element<'_, Message> {
     let tokens = &state.theme.tokens;
     // RFC-073 Amendment A2: `primary` — the sole action on this screen
-    // (RFC-071 D5's "one filled button per area"). RFC-075 stage 2 §3
-    // (Review 298 inventory §2d): now reachable by Tab, where it was not
-    // before.
+    // (RFC-071 D5's "one filled button per area"). RFC-075 stage 2 §3:
+    // now reachable by Tab, where it was not before.
     container(
         column![
             text(state.t("plain.empty.welcome_title"))

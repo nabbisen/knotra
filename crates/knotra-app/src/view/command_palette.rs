@@ -29,7 +29,7 @@ use crate::{
 /// default — the value is unchanged (`iced_widget::button`'s own
 /// `DEFAULT_PADDING`), but now named so the disabled-reason indent below can
 /// read its `left` field instead of carrying a second copy of `10` that
-/// nothing would keep in step with it (Review 241 §3, Task 100 A1).
+/// nothing would keep in step with it.
 const RESULT_BUTTON_PADDING: iced::Padding = iced::Padding {
     top: 5.0,
     bottom: 5.0,

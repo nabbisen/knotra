@@ -34,7 +34,7 @@ use crate::{
     view::time,
 };
 
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): `project_run_outcome`,
+/// RFC-073 A8 handoff Amendment A4 §2: `project_run_outcome`,
 /// the same rollback-aware mapping History's own per-project rows use — a
 /// project a later failure undid is never drawn "Done"'s badge here
 /// either. Split out from `view`'s own `recent_ops` closure so this
@@ -53,7 +53,7 @@ fn recent_operation_badge(log: &OperationLog, id: &ProjectId) -> (Tone, snora::I
 /// RFC-071 Amendment A2 commit 2: the label sits on its own line, the value
 /// directly below it — replaces RFC-048 D3's two-column layout, whose fixed
 /// `label_width` was always a guessed fit for one language at one font
-/// size (Review 248 §4: at 14 px, "Remote:"/"Untracked:" already exceeded
+/// size (at 14 px, "Remote:"/"Untracked:" already exceeded
 /// their own guessed widths). A stacked layout needs nothing measured: no
 /// font, language or zoom level can make a label not fit its own line, and
 /// a long value (a path) wraps under its label instead of colliding with
@@ -105,7 +105,7 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
         .and_then(|ws| ws.projects.iter().find(|ps| &ps.project_id == id));
 
     // --- Header ---
-    // Review 249 §2: the close control takes `overlay::surface`'s own
+    // The close control takes `overlay::surface`'s own
     // close button whole (the lucide `X` icon, `ghost` style), not only
     // its colour. RFC-075 stage 3 §1: a real snora control now, like
     // `overlay::surface`'s own.
@@ -240,7 +240,7 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
                     text(format!(
                         "{} — {}",
                         super::operation_kind_label(state, &log.result.kind),
-                        // Task 120 §1: local, short date, no "UTC" label.
+                        // Local, short date, no "UTC" label.
                         time::format(log.result.started_at, time::local_zone(), "%m/%d %H:%M")
                     ))
                     .size(snora::design::style::text::body_size(tokens))
@@ -331,7 +331,7 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
                         // author and date are metadata beside the commit,
                         // the same role as a project's VCS kind beside its
                         // name.
-                        // Task 120 §1: local, no "UTC" label.
+                        // Local, no "UTC" label.
                         let detail = text(format!(
                             "{} — {}",
                             entry.author,
@@ -367,7 +367,7 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
     .spacing(3);
 
     // --- Actions ---
-    // Review 249 §2: Refresh and Fetch stay `secondary` — neither is the
+    // Refresh and Fetch stay `secondary` — neither is the
     // panel's one mutating action. RFC-075 stage 3 §1: real snora
     // controls now, each its own Tab stop.
     // RFC-073 D8: all three `BUTTON_HEIGHT`.
@@ -392,7 +392,7 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
         crate::view::ids::detail_panel::fetch(),
     );
 
-    // Review 249 §2: "Remove from workspace" stays `danger` — the one
+    // "Remove from workspace" stays `danger` — the one
     // mutating action in this area, styled so it looks like what it does.
     // Its confirmation window (RFC-066 D6) is unchanged.
     let remove_btn = danger_control(
@@ -410,7 +410,7 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
                 .line_height(snora::design::style::text::body_line_height(tokens)),
         ),
         // RFC-073 Amendment A7 §1: wraps, same as the dashboard's own chip
-        // row (Task 110) — "Check for updates" (Stage 4's renaming of
+        // row — "Check for updates" (Stage 4's renaming of
         // "Fetch") no longer fits beside "Refresh" at every width/zoom
         // this panel's fixed 300px is shown at; wrapped, it moves to its
         // own line instead of clipping inside the shared row.
@@ -423,7 +423,7 @@ pub fn view<'a>(state: &'a AppState) -> Option<Element<'a, Message>> {
         .spacing(16)
         .padding(16);
 
-    // Task 117: the panel's own surface, not the page's `background` — the
+    // The panel's own surface, not the page's `background` — the
     // only thing between it and the main column used to be the main
     // column's own scrollbar, with nothing on screen saying where the page
     // ends and the panel begins. `view.rs` draws the panel's leading edge

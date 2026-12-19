@@ -37,7 +37,7 @@ fn rollback_log(rollback_succeeded: Option<bool>) -> OperationLog {
     }
 }
 
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): a run with a
+/// RFC-073 A8 handoff Amendment A4 §2: a run with a
 /// rollback replaces the whole succeeded/failed/skipped count —
 /// those counts describe each project's own operation, which really
 /// did succeed, and say nothing about a run that then undid it.
@@ -61,7 +61,7 @@ fn a_run_with_a_rollback_replaces_its_counts_in_both_languages() {
         let kind_label =
             super::super::operation_kind_label(&state, &OperationKind::Freeze).to_owned();
 
-        // RFC-073 A8 handoff Amendment A5 §2 (Review 374 T2): the old
+        // RFC-073 A8 handoff Amendment A5 §2: the old
         // code's own whole line for this run's one succeeded project —
         // `rollback_log` always has exactly one, so the old counts path
         // would draw "1 done" (`plain.activity.succeeded_count` filled
@@ -123,7 +123,7 @@ fn a_run_with_a_rollback_replaces_its_counts_in_both_languages() {
     }
 }
 
-/// RFC-073 A8 follow-up (Review 375 §3): the activity strip, History
+/// RFC-073 A8 follow-up: the activity strip, History
 /// and the detail panel named this operation `plain.activity.
 /// kind_freeze` ("Record release point"), while the button and the
 /// window itself say `plain.save_release_point` ("Save release
@@ -190,7 +190,7 @@ fn save_release_point_is_the_one_name_for_the_freeze_operation_in_both_languages
         );
 
         // `find` matches a whole text node exactly, not a substring
-        // (Review 374 T2's own lesson) -- so the old wording's own
+        // (a lesson learned from the old wording) -- so its own
         // *whole* compound line is what must be checked absent, not a
         // bare "Record"/「記録」 fragment that is never its own node.
         let old_line = super::segments_label(
@@ -208,7 +208,7 @@ fn save_release_point_is_the_one_name_for_the_freeze_operation_in_both_languages
     }
 }
 
-/// Task 145 §4: `segments_label`'s own separator is the catalog's, not
+/// `segments_label`'s own separator is the catalog's, not
 /// a literal `", "` -- the Japanese strip reads 「...: ...、...」 with
 /// one segment and with two.
 #[test]
@@ -266,7 +266,7 @@ fn added_count_is_exact_for_one_two_and_twelve_in_both_languages() {
     }
 }
 
-/// Task 144 §3: the removed-project snackbar sentence, whole, in both
+/// The removed-project snackbar sentence, whole, in both
 /// languages — the Japanese assembly put an ASCII "." right after the
 /// project's own name (`"{} {}."`, joined around a raw name).
 #[test]
@@ -285,7 +285,7 @@ fn removed_sentence_is_one_whole_sentence_in_both_languages() {
     );
 }
 
-/// Task 144 §3: the activity strip's own count segments, whole, in
+/// The activity strip's own count segments, whole, in
 /// both languages — the Japanese words had no counter (件) at all
 /// beside the raw number.
 #[test]

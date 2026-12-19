@@ -53,7 +53,7 @@ pub fn entry_id(state: &AppState) -> Option<iced::widget::Id> {
 /// RFC-076 stage 2 §7: "Numbers are composed, never part of a key" — the
 /// catalog holds the full sentence per locale, with one literal `{n}`
 /// token it is never otherwise used for English or Japanese punctuation).
-/// Task 144 §3: a thin wrapper over `placeholders::fill`'s own general
+/// A thin wrapper over `placeholders::fill`'s own general
 /// named-placeholder set, kept under its established name rather than
 /// rewriting the ~15 call sites already using it correctly.
 pub(crate) fn compose_count(template: &str, n: u64) -> String {
@@ -61,7 +61,7 @@ pub(crate) fn compose_count(template: &str, n: u64) -> String {
     crate::placeholders::fill(template, &[("n", n.as_str())])
 }
 
-/// RFC-076 Amendment A1 (Review 334 §2): the list's folder column only
+/// RFC-076 Amendment A1: the list's folder column only
 /// tells the user something when it differs from the row's own name — a
 /// nested path (`team-a/api`), a name D5 widened on collision
 /// (`api (team-a)`), or an already-added project whose workspace name
@@ -74,7 +74,7 @@ fn secondary_folder(name: &str, relative_path: &std::path::Path) -> Option<Strin
     (folder != name).then_some(folder)
 }
 
-/// Task 098 Amendment A2: content now goes through `surface()`, so this
+/// Amendment A2: content now goes through `surface()`, so this
 /// renders into `AppLayout::dialog` (`view.rs`) instead of its own centred
 /// `iced::widget::stack` layer — the opaque surface, the full-window dim,
 /// and the scrim's click-to-close all come from the engine now. The

@@ -136,8 +136,8 @@ pub(crate) type Piece<'a> = Rc<dyn Fn() -> Element<'a, Message> + 'a>;
 /// promise correct for any locale or zoom without this module re-deriving
 /// its text layout by hand. Unlike `list_content`, though, it calls
 /// `view_body` *without* the `Length::Fill` + center wrapper
-/// `list_content` adds for the real render (Amendment A10 §1, Review 368
-/// N1) — that wrapper, probed, reports an unbounded height; bare, it
+/// `list_content` adds for the real render (Amendment A10 §1) — that
+/// wrapper, probed, reports an unbounded height; bare, it
 /// reports the block's own content height.
 pub(crate) struct Pieces<'a> {
     pub(crate) header: Piece<'a>,
@@ -170,7 +170,7 @@ pub(crate) fn pieces(state: &AppState, mode: WidthMode) -> Pieces<'_> {
         && !has_no_projects(state)
         && !state.dashboard_display().sections.is_empty();
 
-    // RFC-033 Amendment A10 §1 (Review 368 N1): with no rows, `view_body`
+    // RFC-033 Amendment A10 §1: with no rows, `view_body`
     // draws one of the three empty blocks in `empty.rs` — each now its
     // own natural (`Shrink`) height, with no self-centering (see that
     // module's own doc comment for why). `list_content` (the real render)
@@ -273,7 +273,7 @@ fn view_body(state: &AppState, mode: WidthMode) -> Element<'_, Message> {
         LoadPhase::Ready => {}
     }
 
-    // RFC-033 Amendment A11 §1 (Review 369 P1): kept separate from
+    // RFC-033 Amendment A11 §1: kept separate from
     // `display.sections.is_empty()` itself below, since this also decides
     // which return path the no-matches case takes — see the comment on
     // `content_column`'s own early return for why.
@@ -285,7 +285,7 @@ fn view_body(state: &AppState, mode: WidthMode) -> Element<'_, Message> {
             content.push(view_section(state, section, mode));
         }
     }
-    // RFC-033 Amendment A11 §1/§2 (Review 369 P1): the no-matches block is
+    // RFC-033 Amendment A11 §1/§2: the no-matches block is
     // an empty state, not a row list — like the other three empty blocks
     // (`view_without_workspace`/`empty_workspace`, returned directly
     // above, before `mode` ever matters), it is centred in the *full*

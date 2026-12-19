@@ -54,7 +54,7 @@ use iced::Element;
 ///   └─ on_close_modals: Message::Shortcut(ShortcutMessage::Close)
 /// ```
 ///
-/// Task 098 Amendment A2: every window — including the command palette,
+/// Amendment A2: every window — including the command palette,
 /// Add project and the shortcuts sheet, previously pushed as their own
 /// centred `iced::widget::stack` layers above `render(layout)` — now goes
 /// through `AppLayout::dialog`/`sheet`, so every one of them gets the
@@ -75,7 +75,7 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
     use knotra_ui::widget::escape_first;
     use snora::{AppLayout, Dialog, Sheet, SheetEdge, SheetSize, render};
 
-    // Task 111: every dialog/sheet's content is wrapped in `escape_first`
+    // Every dialog/sheet's content is wrapped in `escape_first`
     // before it is handed to `Dialog::new`/`Sheet::new`, below — the same
     // `Message::Shortcut(ShortcutMessage::Close)` `on_close_modals` already
     // publishes, just seen and captured one layer earlier, ahead of the
@@ -117,10 +117,10 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
     // `dashboard::view`'s own `Length::Fill` column as a single Shrink-
     // competing sibling of theirs (that nesting let the toolbar get
     // squeezed below its natural height while still drawing wholly inside
-    // the window, Review 364 K2). Amendment A7 adds a second concern one
+    // the window). Amendment A7 adds a second concern one
     // flex pass alone cannot answer: at the floor, the *fixed* parts above
     // plus the list's own minimum can together exceed the window, with no
-    // ordering that fixes it (Review 365). `measured_responsive` measures
+    // ordering that fixes it. `measured_responsive` measures
     // every fixed piece's real natural height, at the real available
     // width, before choosing: if they fit, this is the flex pass above,
     // unchanged; if they do not, everything below the shell bar becomes
@@ -168,7 +168,7 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
         }
 
         measured_responsive(probes, move |available, sizes| {
-            // RFC-033 Amendment A9 §1 (Review 367 L1): the real column
+            // RFC-033 Amendment A9 §1: the real column
             // below puts `dashboard::BODY_SPACING` between every child,
             // the same count of children as `probes` (one per piece,
             // `list_min` standing in for the list's own slot) — a plain
@@ -248,7 +248,7 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
 
     // Detail panel (RFC-0014) — horizontally adjacent to main column.
     //
-    // Task 117: the panel's own leading edge, a 1px `palette.border` line
+    // The panel's own leading edge, a 1px `palette.border` line
     // the full height of the row — the only thing between it and the main
     // column used to be the main column's own scrollbar, with nothing on
     // screen marking where the page ends and the panel begins. Built as
@@ -278,7 +278,7 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
         main_col
     };
 
-    // RFC-075 stage 2 Amendment A2 §2 (Review 300 F2): one `focus_by_id`
+    // RFC-075 stage 2 Amendment A2 §2: one `focus_by_id`
     // wrap for the **whole page** — the header and the body together, not
     // two separate wraps. Two separate instances were tried first and
     // found broken: whichever one focus had just left (crossing from the
@@ -307,7 +307,7 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
     // `state.detail_panel.open_project_id.is_some()` `body`'s own branch
     // above reads). A reserved id whose own container has closed must
     // never be a candidate for `merge_reserved` to reinstate on anyone's
-    // behalf but its own, former occupant's — Review 303 F1: naming it
+    // behalf but its own, former occupant's — naming it
     // here unconditionally let it be reinstated as a false "still there"
     // neighbour for whichever *other* control's focus the container's own
     // disappearance actually orphaned.
@@ -340,7 +340,7 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
     // -----------------------------------------------------------------------
     // snora AppLayout: skeleton + standard modal overlays (RFC-0013).
     //
-    // `AppLayout::dialog` is a single slot (last write wins). Task 098
+    // `AppLayout::dialog` is a single slot (last write wins).
     // Amendment A2: its content is chosen from `layer::top_layer(state)`
     // through one exhaustive `match`, which already encodes the full
     // priority order every window's close site and focus order already
@@ -480,7 +480,7 @@ pub(crate) fn skip_reason_display<'a>(state: &'a AppState, reason: &'a str) -> &
     if let Some(reason) = knotra_vcs::model::operation::RetryExclusionReason::from_code(reason) {
         return state.t(reason.i18n_key());
     }
-    // Task 144 §3: the `SmartPullSkipReason` half of the same `skip_reason`
+    // The `SmartPullSkipReason` half of the same `skip_reason`
     // field (`app/sync.rs`'s `pull_skipped_entries`) — before this, only
     // `retry:` codes resolved here, so a `skip:` code (the entry's own
     // disposition, e.g. `Excluded`) fell through to `reason` itself:

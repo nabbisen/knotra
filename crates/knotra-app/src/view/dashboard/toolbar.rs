@@ -146,7 +146,7 @@ pub(crate) fn select_button_visible(state: &AppState) -> bool {
 /// The filter matching nothing is the third cause that method knows about,
 /// but `select_button_visible` above hides the control before this reason
 /// would ever be read for it — only the palette's own equivalent action
-/// still surfaces that one. Task 119: the shared method returns a key now,
+/// still surfaces that one. The shared method returns a key now,
 /// not text, so this is the one place that translates it for the
 /// toolbar's own display — `select_mode_button` renders its `reason`
 /// directly, it does not call `t()` a second time.
@@ -362,15 +362,15 @@ fn arrange_panel<'a>(state: &'a AppState, tokens: &Tokens) -> Element<'a, Messag
         .into()
 }
 
-/// Compact (RFC-035 R8, Handoff 028 §4; RFC-073 Amendment A6 §1). Since
-/// Task 110 the chip row wraps onto a second line rather than clamping or
+/// Compact (RFC-035 R8, Handoff 028 §4; RFC-073 Amendment A6 §1). The
+/// chip row wraps onto a second line rather than clamping or
 /// running off-screen, so Compact shows every status filter directly, in
 /// the same wrapping row Standard uses, and reuses [`arrange_button`]
 /// byte-for-byte rather than a glyph-only disclosure trigger of its own.
 fn view_compact_toolbar(state: &AppState) -> Element<'_, Message> {
     let tokens = &state.theme.tokens;
 
-    // Task 110 §1: wraps onto a second line rather than clamping — the
+    // Wraps onto a second line rather than clamping — the
     // same `.wrap()` `view_standard_toolbar`'s own five-chip row uses.
     let chips = row(FILTERS
         .iter()

@@ -1,6 +1,6 @@
 use crate::view::time;
 
-/// Task 113, re-pointed by Task 120 §1: this file's own two inline
+/// This file's own two inline
 /// directive strings — a recent operation's `started_at` and a recent
 /// commit's `entry.date` — read here exactly as the real call sites
 /// spell them (`%m/%d %H:%M` and `%Y-%m-%d %H:%M`), now through
@@ -28,12 +28,12 @@ fn recent_commit_date_format_is_stable() {
     );
 }
 
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2), strengthened by
-/// Amendment A5 §2 (Review 374 T2): a project whose own operation
+/// RFC-073 A8 handoff Amendment A4 §2, strengthened by
+/// Amendment A5 §2: a project whose own operation
 /// succeeded, in a run that then rolled it back, must never get this
 /// panel's success badge — its own `success: true` field is not the
 /// last word, the run's own rollback fields are. Rolled back is
-/// `Tone::Info` specifically (Amendment A5 §1, Review 374 T1: info, not
+/// `Tone::Info` specifically (Amendment A5 §1: info, not
 /// danger, so a red row is always one that needs acting on); a project
 /// whose own rollback failed is `Tone::Danger`, since that one really
 /// does need acting on.
