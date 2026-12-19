@@ -49,7 +49,7 @@ fn old_row_action_button<'a>(
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "renders and reads back pixels — the pinned face (Noto Sans) is installed \
-              only on the Linux CI runner (Task 108 A1 §4, `label_overflow_guard.rs`'s own \
+              only on the Linux CI runner, `label_overflow_guard.rs`'s own \
               precedent); the pixels this compares would be some other font's on \
               macOS/Windows"
 )]

@@ -6,8 +6,8 @@
 //! `dialog_footer_guard.rs` both already check that a control's bounds lie
 //! *wholly inside* the window — but a control iced's own flex layout has
 //! compressed below its natural size, rather than pushed off an edge,
-//! still reports bounds wholly inside the window (Review 364 K2's own
-//! finding: at 1280×720/150%/Japanese, in selection mode after a failed
+//! still reports bounds wholly inside the window (found live:
+//! at 1280×720/150%/Japanese, in selection mode after a failed
 //! check, the dashboard's own toolbar — the search field, 選択 — squashed
 //! to a few px tall while the project list vanished, and separately a
 //! filtered dashboard's own 絞り込みを解除 rendered at half height). Both
@@ -31,10 +31,10 @@
 //! `flex::resolve` call, among its own header/toolbar/status — none of
 //! which ever has a chance to ask for its natural size once that nested
 //! budget runs short, because the nested call's own `Limits::max` is
-//! already capped to it. RFC-079's × going to width 0 (Review 358 G1) was
+//! already capped to it. RFC-079's × going to width 0 was
 //! the same mechanism, one row over: "two fixes of one symptom mean a
-//! class" ([`crate::label_overflow_guard`]'s own Task 122/124 precedent,
-//! restated by Review 364 K2 itself).
+//! class" ([`crate::label_overflow_guard`]'s own precedent,
+//! restated here).
 //!
 //! `view/dashboard/mod.rs`'s `view_children` plus `view.rs::app_view`'s own
 //! Dashboard branch fix this by flattening: the dashboard's own chrome,
@@ -47,8 +47,8 @@
 //! **The guard.** For each [`Scene`] below (a `build: fn() -> AppState`,
 //! reached only through types `app::update` itself would produce — never
 //! a state no real sequence of messages could reach — plus the set of
-//! control ids Review 364 K2 and this amendment's own evidence section
-//! name): render the scene once in a window large enough that nothing is
+//! control ids this amendment's own evidence section
+//! names): render the scene once in a window large enough that nothing is
 //! constrained (3000×3000 logical) and record each listed control's own
 //! natural `(width, height)`; then render the same scene again at every
 //! combination of 800×600/1280×720, 100%/150%, en/ja, and require every

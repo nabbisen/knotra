@@ -71,11 +71,11 @@ fn count_allow_attributes(source: &str) -> usize {
 /// `ResolvedWidth` newtype gave `surface()` back its seventh parameter
 /// without losing the enforcement the eighth parameter existed for).
 ///
-/// Task 127 removes an eighth: `knotra-vcs/src/vcs/git.rs`'s own
+/// A later change removes an eighth: `knotra-vcs/src/vcs/git.rs`'s own
 /// `tag_exists` and its `#[allow(dead_code)]` — RFC-052/RFC-053 kept it
 /// as deliberately tracked, not up for removal, on the premise that
 /// `knotra-vcs` being published made it reachable API-completeness
-/// surface; Review 318 §4 found that premise false (`vcs/mod.rs`
+/// surface; that premise was found false (`vcs/mod.rs`
 /// declares `pub(crate) mod git;`, so nothing outside the crate could
 /// ever reach it, and nothing inside called it either).
 ///
@@ -89,16 +89,16 @@ fn count_allow_attributes(source: &str) -> usize {
 /// running the tests, never inside a Flatpak, so `host_command`'s
 /// Flatpak detour has no reason to apply there.
 ///
-/// Task 146 adds a second suppression inside `git_integration.rs`
+/// A later change adds a second suppression inside `git_integration.rs`
 /// itself: a `#[allow(deprecated)]` on its one remaining direct test
 /// of `abort_merge` (now deprecated), kept to exercise the function
 /// that still exists until its scheduled removal rather than deleting
-/// test coverage of live (if deprecated) code. Task 153's own split
-/// (commit 5) moved that test into `git_integration/
+/// test coverage of live (if deprecated) code. A later split
+/// moved that test into `git_integration/
 /// repo_status_states.rs`, so the two suppressions now live in
 /// different files.
 ///
-/// Task 154 §4: used to also list `knotra-vcs/tests/git_integration.rs`
+/// This list used to also list `knotra-vcs/tests/git_integration.rs`
 /// and its split sibling `knotra-vcs/tests/git_integration/
 /// repo_status_states.rs` — real, justified suppressions, but under a
 /// crate-root `tests/` directory, so the shared

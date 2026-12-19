@@ -70,7 +70,7 @@ impl<Message: 'static> Harness<Message> {
     /// Builds a headless renderer at `logical_size` and the given `root`
     /// element on it, with "Noto Sans" as the default face — the other of
     /// `headless.rs`'s two gaps, closed the same way: this machine's (and
-    /// CI's Linux runner's, Task 108 A1 §4) actual system sans-serif, not
+    /// CI's Linux runner's) actual system sans-serif, not
     /// `iced_test`'s own "Fira Sans" fallback. `font_bytes`: see
     /// [`load_icon_font`].
     pub fn new(

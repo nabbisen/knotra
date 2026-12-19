@@ -9,9 +9,9 @@ use iced::keyboard::key::Named;
 use knotra_vcs::Workspace;
 
 /// §4 row 5 (first of three new windows beyond what
-/// `stage3_amendment_a1_return_on_close` already covers — Review 302
-/// F3's own complaint about `entry_id` called directly rather than
-/// proven through a real key): the command palette, opened by Enter
+/// `stage3_amendment_a1_return_on_close` already covers — `entry_id`
+/// proven through a real key, not called directly): the command
+/// palette, opened by Enter
 /// on its own shell button.
 #[test]
 fn palette_opened_by_enter_focuses_its_own_query_field() {

@@ -89,7 +89,7 @@ fn two_needs_help_projects() -> (AppState, ProjectId, ProjectId) {
     (state, alpha_id, beta_id)
 }
 
-/// Review 299's own reproduction, corrected to a case where Alpha's
+/// A reproduction, corrected to a case where Alpha's
 /// row stays visible (not collapsed away) so this tests the
 /// mechanism's **primary** rule directly: the control with the same
 /// id, wherever it now is — not the fallback-to-neighbour rule, which
@@ -578,7 +578,7 @@ fn tab_reaches_the_control_after_selection_bar_fetch_once_it_disables() {
 /// so this guards the *new* id-based mechanism specifically, not the
 /// count mismatch A1's own tests already covered.
 ///
-/// **Rewritten, Amendment A1 (Review 305 F2):** the original version
+/// **Rewritten, Amendment A1:** the original version
 /// of this test switched to `NameAscending` and trusted that this
 /// *must* reorder two unclassified projects — but `Recommended`'s own
 /// tiebreak for same-tier projects already falls back to the same

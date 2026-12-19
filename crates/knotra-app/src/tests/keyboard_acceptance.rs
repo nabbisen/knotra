@@ -10,8 +10,8 @@
 //! in this workspace), but wrong here — `app_view(&state)` borrows from
 //! `state`, and `state` is mutated between presses (`update` itself needs
 //! `&mut AppState`), so a `'static` view of it can only be had by lying to
-//! the borrow checker about the borrow's own length. Review 299 F2 found
-//! exactly that lie (two `unsafe fn extend` transmutes) and asked for a
+//! the borrow checker about the borrow's own length, found by
+//! exactly that lie (two `unsafe fn extend` transmutes), which asked for a
 //! design the borrow checker proves instead of one a comment argues for.
 //!
 //! [`Rig`] is that design: it keeps only what can genuinely outlive any one
@@ -60,9 +60,9 @@ impl Rig {
                 knotra_ui::widget::icon::FONT_BYTES,
             ));
 
-        // Task 123: "tiny-skia", never wgpu's default — see
+        // "tiny-skia", never wgpu's default — see
         // `knotra-ui/src/test_support.rs`'s own comment on the same call
-        // for why (Review 310 F2).
+        // for why.
         let renderer = iced::futures::executor::block_on(<iced::Renderer as Headless>::new(
             Font::with_name("Noto Sans"),
             Pixels(16.0),
@@ -202,7 +202,7 @@ fn key(rig: &mut Rig, state: &AppState, named: Named) {
 
 /// `text`'s own characters, delivered directly to the real widget tree —
 /// the same path `key` uses for a named key, and (RFC-073 A8 handoff
-/// Amendment A4 §1, Review 373) the fix for a test that claimed "real
+/// Amendment A4 §1) the fix for a test that claimed "real
 /// keystrokes" while actually sending a `SearchChanged` message straight
 /// into `app::update`: that tests message handling, never the text field's
 /// own key handling (cursor position, which key produces which character).
@@ -253,7 +253,7 @@ mod stage3_entry_ids;
 
 /// Amendment A1 §1/§5 — the mechanism itself: focus follows its control's
 /// id across a rebuild that reorders, adds, or removes rows, rather than
-/// whatever happens to sit at the same tree position (Review 299 F1).
+/// whatever happens to sit at the same tree position.
 #[cfg(test)]
 mod focus_follows_its_id;
 
@@ -393,8 +393,8 @@ mod stage4_settings_tab_and_selects;
 #[cfg(test)]
 mod stage4_history;
 
-/// RFC-075 stage 4 Amendment A1 §2 — Review 305's own probe, and every
-/// other row in the amendment's own test table, each driven through the
+/// RFC-075 stage 4 Amendment A1 §2 — every row in the amendment's own
+/// test table, each driven through the
 /// real key/message path, on the dashboard's own plain `Column` (never
 /// keyed) — `focus_belongs_to_reader` (`knotra_ui::widget::keyed.rs`) is
 /// what every one of these actually exercises.

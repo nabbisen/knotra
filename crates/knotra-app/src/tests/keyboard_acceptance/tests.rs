@@ -504,7 +504,7 @@ fn enter_on_the_history_tab_leaves_focus_on_it() {
     let messages_before_second_press = rig.messages().len();
     key(&mut rig, &state, Named::Enter);
     let republished: Vec<Message> = rig.messages()[messages_before_second_press..].to_vec();
-    // Review 354 F2: the handoff asked for "no other message published"
+    // The handoff asked for "no other message published"
     // — not reachable through `snora::design::control`'s own public
     // surface (see the comment above), so what is checked instead is
     // that the second press publishes exactly the one `Navigate`
@@ -576,7 +576,7 @@ fn enter_on_the_dashboard_tab_leaves_focus_on_it() {
     let messages_before_second_press = rig.messages().len();
     key(&mut rig, &state, Named::Enter);
     let republished: Vec<Message> = rig.messages()[messages_before_second_press..].to_vec();
-    // Review 354 F2: see `enter_on_the_history_tab_leaves_focus_on_it`'s
+    // See `enter_on_the_history_tab_leaves_focus_on_it`'s
     // own comment — checked here instead of "no other message
     // published", which is not reachable through `snora::design::
     // control`'s own public surface.

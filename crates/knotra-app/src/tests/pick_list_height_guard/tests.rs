@@ -11,12 +11,12 @@
 /// introspection also could not reach).
 ///
 /// **Does not reach `BUTTON_HEIGHT`.** `select_control`'s drawn box
-/// measures 30px (Task 123: re-measured once every machine renders
+/// measures 30px (re-measured once every machine renders
 /// headless tests on tiny-skia, never wgpu — stage 2 §1's own 28px
 /// and stage 1's 26px were each read on whichever renderer the
 /// un-pinned headless renderer of that day happened to start, wgpu
 /// locally and tiny-skia on CI, not two real states of the control;
-/// Review 310 F2 traced the gap to exactly that), not 44 — `Select`'s
+/// the gap traced to exactly that), not 44 — `Select`'s
 /// own trigger row sizes to its content (`snora_widgets::form::
 /// Skin::designed`'s own fixed, non-configurable padding, confirmed by
 /// reading it in the registry), with no seam this crate can use to
@@ -29,7 +29,7 @@
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "renders and reads back pixels — the pinned face (Noto Sans) is installed \
-              only on the Linux CI runner (Task 108 A1 §4, this crate's own \
+              only on the Linux CI runner, this crate's own \
               label_overflow_guard.rs precedent); the height this measures would be \
               some other font's on macOS/Windows"
 )]
@@ -69,7 +69,7 @@ fn select_control_height_is_measured_not_scanned_and_falls_short_of_button_heigh
     }
     let measured_height = max_y - min_y + 1;
 
-    // Task 123: `select_control`'s height is derived from glyph metrics
+    // `select_control`'s height is derived from glyph metrics
     // (`Select`'s own trigger row sizes to its content), so it still
     // moves a little by font/platform — but every machine measuring
     // this now renders through the same renderer (tiny-skia,
@@ -81,7 +81,7 @@ fn select_control_height_is_measured_not_scanned_and_falls_short_of_button_heigh
     assert!(
         (29..=31).contains(&measured_height),
         "select_control's measured height ({measured_height}px) moved outside the 29-31px \
-         Task 123 re-measured range (every machine now renders through tiny-skia, so this \
+         re-measured range (every machine now renders through tiny-skia, so this \
          should no longer vary by local-vs-CI renderer) -- if this now reads \
          knotra_ui::widget::BUTTON_HEIGHT (44), update this assertion to match and \
          remove the \"does not reach\" framing above and in the handoff report; if it \

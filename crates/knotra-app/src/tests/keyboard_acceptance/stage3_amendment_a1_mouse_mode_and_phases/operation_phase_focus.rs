@@ -63,8 +63,8 @@ fn one_clean_project_selected() -> (AppState, ProjectId) {
 ///
 /// **This is the F2 regression test**: row 1's own final assertion
 /// (nothing focused after Planning → the plan, in Mouse mode) is
-/// exactly Review 302 F2's own bug — a click-opened window's later
-/// phase change wrongly getting a ring.
+/// exactly the bug this regression test exists for — a click-opened
+/// window's later phase change wrongly getting a ring.
 #[test]
 fn get_latest_safely_by_click_then_tab_then_a_later_phase_change() {
     let (mut state, id) = one_clean_project_selected();
@@ -95,7 +95,7 @@ fn get_latest_safely_by_click_then_tab_then_a_later_phase_change() {
     assert_eq!(
         focused_id(&mut rig, &state),
         None,
-        "a phase change in Mouse mode must never focus anything (Review 302 F2)"
+        "a phase change in Mouse mode must never focus anything"
     );
 
     // Row 2, first half: the reader's first Tab inside the window

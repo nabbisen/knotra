@@ -206,7 +206,7 @@ fn zero_eligible_fetch_retry_becomes_unavailable_without_task_or_log() {
     ));
     // RFC-033 Amendment A4, J3: `status_bar` is no longer set here — the
     // activity strip's own `Unavailable` reason already says this
-    // (Review 362 J3: one cause was said in two places at once).
+    // (one cause was said in two places at once).
     assert_eq!(state.status_bar, None);
 }
 
@@ -296,7 +296,7 @@ fn count_text_occurrences(ui: &mut iced_test::Simulator<'_, Message>, text: &str
     count.load(std::sync::atomic::Ordering::SeqCst)
 }
 
-/// RFC-033 Amendment A4, J3 (Review 362 J3): the "no eligible targets"
+/// RFC-033 Amendment A4, J3: the "no eligible targets"
 /// sentence must render exactly once — the activity strip's own reason
 /// (`activity_strip.rs`'s `Unavailable` arm), never also as
 /// `state.status_bar`'s own line under the project list

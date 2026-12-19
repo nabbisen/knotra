@@ -8,7 +8,7 @@ use iced_test::core::Size;
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
-              Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+              Linux CI runner — the widths this guard measures would be \
               some other font's on macOS/Windows"
 )]
 fn every_label_fits_its_control_across_the_matrix() {
@@ -146,7 +146,7 @@ fn every_label_fits_its_control_across_the_matrix() {
     );
 }
 
-/// Task 118: Get latest safely's plan review used to lay a dirty
+/// Get latest safely's plan review used to lay a dirty
 /// project's note in a third, narrow column (`3 : 2 : 3` FillPortion),
 /// squeezed further when the middle column held the two disposition
 /// buttons. Japanese has no spaces to break at, so the note wrapped
@@ -176,7 +176,7 @@ fn every_label_fits_its_control_across_the_matrix() {
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
-              Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+              Linux CI runner — the widths this guard measures would be \
               some other font's on macOS/Windows"
 )]
 fn the_plan_reviews_note_gets_its_own_full_width_line() {
@@ -288,7 +288,7 @@ fn the_plan_reviews_note_gets_its_own_full_width_line() {
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
-              Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+              Linux CI runner — the widths this guard measures would be \
               some other font's on macOS/Windows"
 )]
 fn every_release_blocker_text_fits_its_real_column() {
@@ -458,7 +458,7 @@ fn every_release_blocker_text_fits_its_real_column() {
 
 /// RFC-073 Amendment A7 §1: the detail panel's own three Actions
 /// buttons — Refresh, Check for updates, Remove from workspace.
-/// Review 288 §2 found "Check for updates" (Stage 4's renaming of
+/// "Check for updates" (Stage 4's renaming of
 /// "Fetch") wrapped onto a second line *inside* its own button and was
 /// cut off, sharing one row with Refresh at 1280×900, English, zoom
 /// 100%.
@@ -483,7 +483,7 @@ fn every_release_blocker_text_fits_its_real_column() {
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
-              Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+              Linux CI runner — the widths this guard measures would be \
               some other font's on macOS/Windows"
 )]
 fn every_detail_panel_action_label_fits_its_button() {

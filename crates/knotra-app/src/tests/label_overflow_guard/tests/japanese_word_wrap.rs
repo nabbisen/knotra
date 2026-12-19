@@ -2,10 +2,10 @@ use crate::config::AppConfig;
 use crate::state::AppState;
 use iced_test::core::Size;
 
-/// Task 122 §2: extends this guard from button/chip labels to every
+/// Extends this guard from button/chip labels to every
 /// description/note paragraph — any UI text long enough to wrap, where
 /// Japanese (no spaces to break at) can strand one short word alone on
-/// the wrapped text's own last line (Review 305 F3: Settings'
+/// the wrapped text's own last line (found at Settings'
 /// file-change description, 「す。」 alone on its own second line).
 ///
 /// **The instrument.** `Simulator::find` gives a paragraph's own
@@ -14,7 +14,7 @@ use iced_test::core::Size;
 /// live widget tree). So each case renders the real screen first to
 /// read that one real number, `bounds.width`, then builds a second,
 /// independent `Paragraph` (the same `iced::Renderer`-backed, tiny-skia
-/// type every headless test already uses, Task 123) at exactly that
+/// type every headless test already uses) at exactly that
 /// width with the same font/size/line-height/wrapping the real
 /// `text(...)` call uses, and reads its wrapped lines back from
 /// `cosmic_text::Buffer::layout_runs()` (re-exported at
@@ -26,7 +26,7 @@ use iced_test::core::Size;
 /// ending "…プロジェクト" / "…再読み込みします。" (13 chars) — not
 /// stranded at today's measurement, a width this exact for a reason
 /// this guard does not need to know (RFC-065/RFC-073 layout changes
-/// since Review 305 F3's own screenshot).
+/// since this was first found).
 ///
 /// **Scope**, surveyed directly across every file under `view/`,
 /// `view/overlays/`, `view/dashboard/` for a `text(state.t(...))` call
@@ -53,23 +53,23 @@ use iced_test::core::Size;
 /// and `command_palette.rs` hold only single-line status/snackbar
 /// text, never a wrapping paragraph.
 ///
-/// **Task 124**: four cases (`settings.fs_watch_hint`,
+/// Four cases (`settings.fs_watch_hint`,
 /// `workspace.delete.body_suffix`, `plain.empty.welcome_body`,
-/// `plain.switch.dirty_hint`) strand a word with today's Japanese text
-/// and no layout fix available (each already renders at its own full
-/// available width — confirmed by reading the surrounding view code).
-/// Task 122 pinned these in a named, self-checking
+/// `plain.switch.dirty_hint`) once strand a word with the Japanese text
+/// of the day and no layout fix available (each already renders at its
+/// own full available width — confirmed by reading the surrounding view
+/// code). These were once pinned in a named, self-checking
 /// `KNOWN_PENDING_REWORDING` allowlist while awaiting the owner's own
-/// wording (Review 303: a list of accepted defects is exactly what a
-/// suite must not keep, so Review 312 §2 asked for the list itself to
-/// go once the words landed). The owner's wording (Review 312 §3)
+/// wording (a list of accepted defects is exactly what a
+/// suite must not keep, so the list itself had to
+/// go once the words landed). The owner's wording
 /// fixes all four; the allowlist and its own forcing-function code are
 /// gone — this assertion has no exception.
 #[test]
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "renders and re-lays-out text — the pinned faces (Noto Sans, Noto Sans CJK \
-              JP) are installed only on the Linux CI runner (Task 108 A1 §4)"
+              JP) are installed only on the Linux CI runner"
 )]
 fn no_japanese_description_strands_a_word_on_its_last_line() {
     use crate::state::conflict_ops::ConflictPhase;
@@ -617,7 +617,7 @@ fn no_japanese_description_strands_a_word_on_its_last_line() {
                     Size::new(width, 900.0),
                     zoom_percent,
                 );
-                // RFC-033 Amendment A9 §3 (Review 367 L6): reach this
+                // RFC-033 Amendment A9 §3: reach this
                 // width the way the app does, through `app::update`'s
                 // own resize handler, so `width_mode` follows it —
                 // never set by hand (as the removed `dashboard::view`

@@ -339,7 +339,7 @@ fn ready_to_finish_state(
     (state, project_id)
 }
 
-/// RFC-077 D1/D3 (Review 349's F2/the regression this handoff's
+/// RFC-077 D1/D3 (the regression this handoff's
 /// Commit 4 exists to fix): nothing left to choose, one operation in
 /// progress — `resolve_panel` draws Copy, not Stop (which is styled
 /// danger and, before this handoff, was this entry).
@@ -480,11 +480,11 @@ fn switcher_menu_entry_is_the_first_non_active_workspace_row() {
     );
 }
 
-// ---- RFC-077 handoff §4 / Review 350 F1: one test, every dialog -------
+// ---- RFC-077 handoff §4: one test, every dialog -------
 
-/// RFC-077 handoff §4 / Review 350 F1: request 216's own filing had a
-/// grep table and three Resolve-only tests — true the day it was read,
-/// with nothing keeping it true. This test enumerates every
+/// RFC-077 handoff §4: a hand-maintained grep table and three
+/// Resolve-only tests would be true the day they were read,
+/// with nothing keeping them true. This test enumerates every
 /// [`crate::state::layer::Layer`] variant through `app::entry_id`
 /// itself (`app/focus_ops.rs`, re-exported for this one test under
 /// `#[cfg(test)]`) — the exact function `app::update` calls after

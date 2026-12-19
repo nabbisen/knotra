@@ -55,7 +55,7 @@ fn enclosing_fn_name(lines: &[&str], at: usize) -> Option<String> {
 /// number, call name, identity)` — whole-line comments dropped first
 /// (a mention of one of these names in prose is not a call). `source`
 /// itself is only ever a file `implementation_source_files` already
-/// selected (Task 153 §2: never a `tests.rs` file, so there is no
+/// selected (never a `tests.rs` file, so there is no
 /// `mod tests` boundary left to cut at here).
 ///
 /// Identity: a normalized `ids::` expression found within 10 lines
@@ -490,7 +490,7 @@ const RECOGNIZED_CATEGORIES: &[&str] = &[
 ];
 
 /// RFC-033 Amendment A2/A3, H3 (presence), made exact by Amendment A4
-/// §1 (Review 362 J1, the reason itself): every real site, checked
+/// §1 (the reason itself): every real site, checked
 /// individually — a `reasoned_control_maybe` site's own fourth
 /// argument, or a `"reasoned-via-dialog-footer"` entry's own
 /// `dialog_footer(...)`'s fifth argument, must not be the literal
@@ -528,7 +528,7 @@ const RECOGNIZED_CATEGORIES: &[&str] = &[
 /// checks above pass on every one of them unless the checks below
 /// also run:
 /// - `freezer.rs`'s Share reason argument set to the literal `None`
-///   (Review 360's own mutation) — failed by
+///   — failed by
 ///   [`check_reasoned_control_maybe_reason`], naming
 ///   `freezer.rs`'s own line.
 /// - one `"reasoned-via-dialog-footer"` site's own `dialog_footer(

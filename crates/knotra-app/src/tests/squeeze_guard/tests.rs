@@ -11,13 +11,13 @@ use super::fixtures::{
     dashboard_selection_scene, measure_scroll_decision, natural_sizes, scenes,
 };
 
-/// Review 364 K2: a control must keep its own natural size at every real
+/// A control must keep its own natural size at every real
 /// window the handoff's own matrix names, not only stay inside it.
 #[test]
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
-              CI runner (Task 108 A1 §4) — the widths this guard measures would be some other \
+              CI runner — the widths this guard measures would be some other \
               font's on macOS/Windows"
 )]
 fn no_control_is_drawn_smaller_than_its_natural_size() {
@@ -61,7 +61,7 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                     let has_body_scroll = ui.find(crate::view::ids::body::body_scroll()).is_ok();
                     let scrolling = has_body_scroll;
 
-                    // RFC-033 Amendment A9 §2 (Review 367 L2): exactly one
+                    // RFC-033 Amendment A9 §2: exactly one
                     // of the body's two mutually-exclusive scrollables
                     // exists at a time — on every screen, not only the
                     // dashboard, since `ids::body` never applies outside
@@ -95,7 +95,7 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                             ));
                         }
 
-                        // RFC-033 Amendment A10 §1 (Review 368 N1): at
+                        // RFC-033 Amendment A10 §1: at
                         // this same matrix point, no piece the decision
                         // above was computed from may itself have been
                         // measured as tall as its own probe window.
@@ -103,7 +103,7 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                             mode_failures.push(format!("{context}: {failure}"));
                         }
 
-                        // RFC-033 Amendment A9 §1 (Review 367 L1): not
+                        // RFC-033 Amendment A9 §1: not
                         // scrolling must mean the list kept at least its
                         // own minimum — read from the real, rendered
                         // `list_scroll` here, never recomputed, so a
@@ -129,7 +129,7 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                             }
                         }
 
-                        // RFC-033 Amendment A11 §2 (Review 369 P1): any
+                        // RFC-033 Amendment A11 §2: any
                         // empty block drawn at this point must have its
                         // button (`add_first_project`; RFC-073 A8 handoff
                         // §4 removed the no-matches block's own
@@ -160,7 +160,7 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                             }
                         }
 
-                        // Amendment A2 §3c (Review 371 Q2): the no-matches
+                        // Amendment A2 §3c: the no-matches
                         // block lost its own button (RFC-073 A8 handoff
                         // §4, W6), so the button-only check above no
                         // longer reaches it at all — on a deliberate
@@ -311,16 +311,16 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
 /// instrument below, not assumed, so a probe wrong in the same way on
 /// both sides of a comparison could not still agree with itself (A8 §2's
 /// own reasoning for pinning these at all; A7 §3's own "853×480: off"
-/// was exactly that kind of agreement, found wrong by Review 366).
+/// was exactly that kind of agreement, later found wrong).
 #[test]
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
-              CI runner (Task 108 A1 §4)"
+              CI runner"
 )]
 fn scrolling_mode_matches_the_four_pinned_points() {
     /// `list_scroll_height` is `Some` only when `list_scroll` was found —
-    /// RFC-033 Amendment A9 §1/§2 (Review 367 L1/L2): every call site
+    /// RFC-033 Amendment A9 §1/§2: every call site
     /// below checks it, rather than only the four points the handoff's
     /// own prose names, since the instrument is already in hand here.
     struct Rendered {
@@ -487,7 +487,7 @@ fn scrolling_mode_matches_the_four_pinned_points() {
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
-              CI runner (Task 108 A1 §4)"
+              CI runner"
 )]
 fn scrolling_mode_flips_at_its_own_measured_threshold() {
     let width = 853.3333_f32;
@@ -502,7 +502,7 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
     // here; the threshold is derived from `shell`/`combined` directly,
     // not from this call's own `expected_scrolling`.
     //
-    // RFC-033 Amendment A9 §1 (Review 367 L1, L3): `m.combined` already
+    // RFC-033 Amendment A9 §1: `m.combined` already
     // counts the real column's own spacing (`measure_scroll_decision`'s
     // own probe column) — `m.fixed_sum + m.list_min` alone, this test's
     // own prior formula, left it out, by the same amount production's
@@ -520,7 +520,7 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
     // still 1px short of that uncorrected one: on `1114527`'s own
     // production code, such a window reads "fits" (not scrolling) while
     // the list is still squeezed below its own minimum — "today's gap
-    // band" Review 367 L1 found. -2px (inside the same band) was already
+    // band". -2px (inside the same band) was already
     // checked; -15px checks the band's far edge, 1px short of safe on the
     // unfixed code.
     for &(delta, expect) in &[
@@ -548,7 +548,7 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
              {threshold_height:.2} {delta:+.1}px), scrolling mode should be {expect}"
         );
 
-        // RFC-033 Amendment A9 §2 (Review 367 L2): exactly one of the two
+        // RFC-033 Amendment A9 §2: exactly one of the two
         // scrollables, at every point on this transition, not only the
         // two pinned ends.
         assert_ne!(
@@ -557,7 +557,7 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
              and body_scroll present={observed_scrolling} — exactly one must exist"
         );
 
-        // RFC-033 Amendment A9 §1 (Review 367 L1): not scrolling must
+        // RFC-033 Amendment A9 §1: not scrolling must
         // mean the list kept at least its own minimum, read from the
         // real rendered `list_scroll` — the defect this amendment fixes
         // showed up exactly here, at the 15px point, on `1114527`.
@@ -573,7 +573,7 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
     }
 }
 
-/// RFC-033 Amendment A10 §1 (Review 368 N1): three new pinned points,
+/// RFC-033 Amendment A10 §1: three new pinned points,
 /// each found with this same instrument before being pinned here (the
 /// amendment's own requirement — none of these were guessed). Points 1
 /// and 2 cover the two emptying-scene cases the amendment names, both
@@ -586,7 +586,7 @@ fn scrolling_mode_flips_at_its_own_measured_threshold() {
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
-              CI runner (Task 108 A1 §4)"
+              CI runner"
 )]
 fn scrolling_mode_matches_the_a10_pinned_points() {
     fn render_and_measure(
@@ -686,10 +686,9 @@ fn scrolling_mode_matches_the_a10_pinned_points() {
     );
 }
 
-/// RFC-033 Amendment A10 §2 (Review 368 N2), rewritten by Amendment A2
+/// RFC-033 Amendment A10 §2, rewritten by Amendment A2
 /// §3b: the old no-selection-mode crossing stopped crossing once W6
-/// turned the no-matches point itself "off" (stop-report 238; Review 371
-/// Q1) — pinning `("mobile-apx", false)` there would leave a test named
+/// turned the no-matches point itself "off" — pinning `("mobile-apx", false)` there would leave a test named
 /// "crosses" in which nothing crosses. This crossing instead comes from
 /// the Demo fixture's six projects at 800x600 @100% (not 150%), in
 /// selection mode with `mobile-app` selected, with the activity strip
@@ -706,7 +705,7 @@ fn scrolling_mode_matches_the_a10_pinned_points() {
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
-              CI runner (Task 108 A1 §4)"
+              CI runner"
 )]
 fn scrolling_mode_crosses_mid_typing_at_a_pinned_point() {
     use crate::state::{LatestOpState, RetryAvailability, RetryUnavailableReason};

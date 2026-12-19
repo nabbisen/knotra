@@ -143,7 +143,7 @@ pub(super) fn dashboard_no_matches_selection_scene() -> AppState {
     state
 }
 
-/// RFC-033 Amendment A11 §2 (Review 369 P1): a workspace with zero
+/// RFC-033 Amendment A11 §2: a workspace with zero
 /// projects — `empty_workspace`'s own reachable cause, the second of the
 /// four empty blocks `check_empty_block_position` exercises (the first,
 /// `dashboard_no_matches_scene` above, is `no_matches`'s own cause).
@@ -336,7 +336,7 @@ pub(super) fn natural_sizes(scene: &Scene, locale: knotra_ui::i18n::Locale) -> H
 /// not the production widget's own internal probing code — so a bug
 /// shared between the two could not silently agree with itself.
 ///
-/// RFC-033 Amendment A9 §1 (Review 367 L1): `fixed_sum` is a plain sum of
+/// RFC-033 Amendment A9 §1: `fixed_sum` is a plain sum of
 /// the pieces' own natural heights, kept only for the `Display` line below
 /// — it is *not* what `expected_scrolling` is computed from, because the
 /// real column puts `dashboard::BODY_SPACING` between every child and a
@@ -407,7 +407,7 @@ fn piece_height(element: iced::Element<'_, crate::message::Message>, width: f32)
         .height
 }
 
-/// RFC-033 Amendment A10 §1 (Review 368 N1): a class guard, not a check
+/// RFC-033 Amendment A10 §1: a class guard, not a check
 /// for any one piece — every probe `measure_scroll_decision` takes goes
 /// through `piece_height`, above, at a fixed `PROBE_HEIGHT`-tall window.
 /// A piece that reports (within 0.5px of) that same height was not
@@ -479,7 +479,7 @@ pub(super) fn measure_scroll_decision(
 
     let available = window_height - shell;
     // Kept only for the `Display` line — not what `expected_scrolling` is
-    // computed from. See the struct's own doc comment (Review 367 L1).
+    // computed from. See the struct's own doc comment.
     let fixed_sum = header + banner + toolbar + selection_bar + activity_strip + status;
 
     // RFC-033 Amendment A9 §1: one probe column, the list's minimum plus

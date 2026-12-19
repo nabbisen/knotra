@@ -6,10 +6,10 @@ use knotra_vcs::{
 };
 
 /// One project per `StatusFilter` category, each category given a
-/// **different count** (1 through 5) — Task 110 §2 also checks each
+/// **different count** (1 through 5) — this guard also checks each
 /// chip's own status-count digit, and a fixture that gave every
-/// category the same count (as Task 108 A1's own fixture did, one
-/// project each) would make `find("1")` ambiguous: all five chips
+/// category the same count (one project each) would make `find("1")`
+/// ambiguous: all five chips
 /// would show "1" at once, and `find` returns only the first match in
 /// traversal order, not necessarily the chip under test. Distinct
 /// counts make `find("1")`/`find("2")`/…/`find("5")` each name
@@ -120,7 +120,7 @@ fn reference_simulator(state: &AppState) -> iced_test::Simulator<'_, crate::mess
 /// within 0.5px, height exactly equal) in `ui`, and that it lies
 /// entirely inside `viewport_width` — a control can be unclamped and
 /// still pushed off-screen, which the size check alone does not catch
-/// (Review 280 §2.1's own "⋯" finding). `reference` is a
+/// (the "⋯" case this check catches). `reference` is a
 /// [`Simulator`] built from the same state at [`REFERENCE_SIZE`].
 /// Returns the failure message instead of panicking, so the caller
 /// can run the full matrix and report every cell that fails.

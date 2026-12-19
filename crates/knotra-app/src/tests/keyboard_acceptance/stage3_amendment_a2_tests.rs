@@ -65,7 +65,7 @@ fn one_project_selected_with_upstream() -> (AppState, ProjectId) {
     (state, id)
 }
 
-/// §4 row 2 (Amendment A2 §1, Review 303 F1): "Get latest safely" is
+/// §4 row 2 (Amendment A2 §1): "Get latest safely" is
 /// the control the page really, currently remembers as focused —
 /// `ids::selection_bar::pull()` is never itself in `view.rs`'s own
 /// `reserved` list, so nothing about this id's own disappearance
@@ -425,7 +425,7 @@ fn one_clean_project_selected() -> (AppState, ProjectId) {
     (state, id)
 }
 
-/// §4 row 3 (Amendment A2 §2, Review 303 F2): the real race the fix
+/// §4 row 3 (Amendment A2 §2): the real race the fix
 /// closes. "Get latest safely" opened by a click starts with
 /// `window_focus_mode` genuinely `None` — unresolved — until its own
 /// `tab_anchor` round trip answers, asynchronously, with
@@ -488,7 +488,7 @@ fn tab_before_the_late_answer_sets_keyboard_and_the_late_answer_never_undoes_it(
     assert_eq!(
         state.window_focus_mode,
         Some(WindowFocusMode::Keyboard),
-        "Tab, pressed before the mode resolves, must set Keyboard itself (Review 303 F2)"
+        "Tab, pressed before the mode resolves, must set Keyboard itself"
     );
     assert_eq!(
         focused_id(&mut rig, &state),
@@ -505,8 +505,7 @@ fn tab_before_the_late_answer_sets_keyboard_and_the_late_answer_never_undoes_it(
     assert_eq!(
         state.window_focus_mode,
         Some(WindowFocusMode::Keyboard),
-        "a late Mouse answer must never override the Keyboard Tab already set \
-         (Review 303 F2)"
+        "a late Mouse answer must never override the Keyboard Tab already set"
     );
 
     // Planning's own entry (none) differs from AwaitingConfirm's
@@ -552,7 +551,7 @@ fn tab_before_the_late_answer_sets_keyboard_and_the_late_answer_never_undoes_it(
     );
 }
 
-/// §4 row 4 (Amendment A2 §3, Review 303 F3): each `tab_anchor`/Tab
+/// §4 row 4 (Amendment A2 §3): each `tab_anchor`/Tab
 /// query is answered by the wrapper its own caller names
 /// (`app.rs::window_or_page_scope`), never by "whichever wrapper
 /// happens to answer" (the retired heuristic). The workspace

@@ -2,7 +2,7 @@
 //! or is hidden." A guard in the shape of `danger_control_ids_guard.rs`: a
 //! scan of every disabled-capable call site under `src/view/`, now checked
 //! **individually** (RFC-033 Amendment A2/A3, H2/H3) rather than only by a
-//! hand-reviewed total count — Review 360 H3's own finding: a count can go
+//! hand-reviewed total count — a count can go
 //! on being right by coincidence (one site lost, a different one gained)
 //! long after the review behind it has gone stale, and nothing short of
 //! rereading the whole module doc by eye would ever catch that.
@@ -17,7 +17,7 @@
 //!
 //! Every site is checked one of two ways:
 //! - **On `reasoned_control_maybe` itself** — reasoned by construction
-//!   (Review 355's own R1 ask is satisfied by the function's own shape),
+//!   (the R1 ask is satisfied by the function's own shape),
 //!   needs nothing further. Six real sites today: `detail_panel.rs`
 //!   (`fetch_btn`), `shell.rs` (the switcher's active-workspace row),
 //!   `dashboard/toolbar.rs` (`toolbar_get_latest`), `conflict.rs` (editor,
@@ -54,7 +54,7 @@
 //!   ones), `context_switch.rs` (`candidate_btn`), `command_palette.rs`
 //!   (`result_item`'s own row button), `activity_strip.rs` (`retry` — its
 //!   reason is collected and rendered on its own line below the row,
-//!   never pushed into the row itself, Task 142/b/19), `dashboard/
+//!   never pushed into the row itself), `dashboard/
 //!   toolbar.rs` (`select_mode_button`, reproducing `reasoned`'s own
 //!   composition by its own doc comment). The last two were not named in
 //!   this module's prior text at all — found only by rereading every real
@@ -94,7 +94,7 @@
 //!   each repeat the same "Busy" text, so none of them say it.
 //!
 //! **RFC-033 Amendment A2/A3's H3 only counted sites; it never checked
-//! them (Review 362 J1).** A `reasoned_control_maybe` site's own reason
+//! them.** A `reasoned_control_maybe` site's own reason
 //! could be deleted (set to the literal `None`) and every guard still
 //! passed, since the count was unchanged — the same class of gap H3
 //! itself replaced a bare total with a per-site check to close. Amendment

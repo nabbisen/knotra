@@ -68,7 +68,7 @@ fn checkbox_control_is_a_tab_stop_enter_and_space_press_it_disabled_is_skipped()
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "renders and reads back pixels — the pinned face (Noto Sans) is installed \
-              only on the Linux CI runner (Task 108 A1 §4, `crates/knotra-app/src/\
+              only on the Linux CI runner, `crates/knotra-app/src/\
               label_overflow_guard.rs`'s own precedent); what this measures would be \
               some other font's on macOS/Windows"
 )]

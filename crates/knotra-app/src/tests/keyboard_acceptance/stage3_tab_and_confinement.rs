@@ -69,7 +69,7 @@ fn assert_tab_sequence_wraps(rig: &mut Rig, state: &mut AppState, expected: &[ic
 
 /// The shortcuts sheet — one of the handoff's own three "drawn in
 /// knotra's own outer stack" windows (§2), confirmed stale in this
-/// stage's own report: Task 098 Amendment A2 already moved it into
+/// stage's own report: Amendment A2 already moved it into
 /// `AppLayout::dialog`'s own slot, the same one every other window
 /// uses, so `snora::Inert` already makes the page beneath it inert —
 /// there is no special case to design around, only this to prove.
@@ -412,7 +412,7 @@ fn workspace_create_tab_sequence_skips_disabled_confirm() {
 
 /// Row 2's own explicit case: with the shortcuts sheet open, a
 /// shortcut that *would* act on the page beneath it while no window
-/// is open (`Ctrl+T`/`Ctrl+K`, Task 095) does nothing to the sheet's
+/// is open (`Ctrl+T`/`Ctrl+K`) does nothing to the sheet's
 /// own confinement, and Tab itself never leaves the sheet — checked
 /// directly by pressing the real key through the `Simulator`, not
 /// only through `Message::Shortcut` dispatch, since it is the engine

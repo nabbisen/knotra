@@ -252,7 +252,7 @@ fn remove_project_keep_returns_focus_to_the_panels_remove() {
     );
 }
 
-/// §3 row 3 (Amendment A2 §1, Review 303 F1): confirmed instead —
+/// §3 row 3 (Amendment A2 §1): confirmed instead —
 /// Beta's own row, and the whole detail panel (its `view()` bails once
 /// the project it names is gone), both vanish from the page's own
 /// tracked order in one step. A1's own rule says the fallback lands on
@@ -471,7 +471,7 @@ fn window_opened_by_a_click_then_closed_leaves_nothing_focused() {
     );
 }
 
-/// RFC-076 stage 3 §0 row 2 (Review 333 §2: "RFC-075's failures were
+/// RFC-076 stage 3 §0 row 2 ("RFC-075's failures were
 /// never in the primitives... only a walk through the real list
 /// shows", proven here for the one window stage 2 left untested):
 /// Add project's search, opened through the palette (its only real

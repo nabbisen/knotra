@@ -635,7 +635,7 @@ fn changelog_result_counts_include_no_change_and_error_projects() {
     assert_eq!(counts.projects_with_errors, 1);
 }
 
-/// Task 144 §3: `changelog_summary_text`'s own whole segments, in both
+/// `changelog_summary_text`'s own whole segments, in both
 /// languages and both English's singular and plural counts — replaces a
 /// join of bare words ("commits", "projects with notes") with a raw
 /// count, which had no English singular form.
@@ -777,7 +777,7 @@ fn shortcut_refresh_does_nothing_while_a_window_is_open() {
 }
 
 /// RFC-071 D11: zoom "work[s] only when no window is open" — unlike
-/// `Refresh`/`OpenContextOps`/`OpenFreezer` (Task 095's exemption, which
+/// `Refresh`/`OpenContextOps`/`OpenFreezer` (their exemption, which
 /// let those act on the screen behind an open window), zoom has none, so
 /// all three shortcuts must leave `zoom_percent` untouched while a window
 /// is open.

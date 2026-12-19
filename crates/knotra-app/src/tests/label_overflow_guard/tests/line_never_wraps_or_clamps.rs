@@ -35,7 +35,7 @@ use iced_test::core::Size;
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
-              Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+              Linux CI runner — the widths this guard measures would be \
               some other font's on macOS/Windows"
 )]
 fn the_plan_summary_lines_segments_never_wrap_or_clamp() {
@@ -164,7 +164,7 @@ fn the_plan_summary_lines_segments_never_wrap_or_clamp() {
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
-              Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+              Linux CI runner — the widths this guard measures would be \
               some other font's on macOS/Windows"
 )]
 fn the_selection_bar_hidden_count_line_never_wraps_or_clamps() {
@@ -244,13 +244,12 @@ fn the_selection_bar_hidden_count_line_never_wraps_or_clamps() {
 /// which is not a property this instrument is known to have for a
 /// `Shrink`-sized label (where it works, above). Left unresolved
 /// rather than shipped as a check that cannot be trusted; the real
-/// fix is still verified, by a real screenshot
-/// (`.git-exclude/evidence/rfc-076-stage-2/`), not by this test.
+/// fix is still verified, by a real screenshot, not by this test.
 #[test]
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
-              Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+              Linux CI runner — the widths this guard measures would be \
               some other font's on macOS/Windows"
 )]
 fn add_project_search_controls_never_wrap_or_clamp() {
@@ -345,11 +344,11 @@ fn add_project_search_controls_never_wrap_or_clamp() {
                     } else {
                         done_state(locale)
                     };
-                    // Task 145 §2: `window_width` alone used to be set
+                    // `window_width` alone used to be set
                     // here, leaving `window_height` at `AppState::new`'s
                     // default (720) regardless of `zoom_percent` — a
                     // state no real resize ever reaches (both fields
-                    // always move together). Harmless before this task:
+                    // always move together). Harmless at first:
                     // `overlay.rs`'s old `Length::Fixed` column used
                     // `window_height` the same inconsistent way the old
                     // mechanism always had. It stopped being harmless
@@ -426,7 +425,7 @@ fn add_project_search_controls_never_wrap_or_clamp() {
 /// push its reason text into the same row as "Details" as one more
 /// `Shrink` item, contributing its own full natural width to the
 /// row's own total — which pushed "Details" (詳細) past the window's
-/// own right edge at a narrow width (`task-142/b/19`). Fixed (RFC-033
+/// own right edge at a narrow width. Fixed (RFC-033
 /// Amendment A1 Commit 2, R3) by collecting the reason and rendering
 /// it on its own wrapping line beneath the row instead, the same "own
 /// line, never a sibling's width" shape `dialog_footer`'s own reason
@@ -546,8 +545,8 @@ fn activity_strip_controls_never_overflow_the_window_with_a_retry_unavailable_re
     );
 }
 
-/// RFC-033 Amendment A6, K1: Review 364 found Amendment A4/J2's own
-/// premise false. `can_delete` (`shell.rs:381`) is exactly
+/// RFC-033 Amendment A6, K1: Amendment A4/J2's own
+/// premise was found false. `can_delete` (`shell.rs:381`) is exactly
 /// `all_workspaces.len() > 1` — the same condition `workspace_header`
 /// (`shell.rs:98`) uses to decide whether the switcher exists at all.
 /// So a state with the switcher open and only one workspace, the

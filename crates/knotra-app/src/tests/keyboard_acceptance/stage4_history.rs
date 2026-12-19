@@ -175,7 +175,7 @@ fn history_tab_sequence_two_entries_one_expanded_wraps_both_ways() {
 /// same way, keyed by `WorkspaceId`. `list()` itself, and every other
 /// caller (dashboard rows, window lists), is untouched — reconciling
 /// *their* own reorders/insertions the same way is a separate,
-/// broader change the review-request reports but does not make here.
+/// broader change left for a separate report, not made here.
 #[test]
 fn focus_stays_on_its_entry_when_a_new_one_arrives_above_it() {
     let (mut state, id_a, _id_b, _tmp) = history_state_two_entries();

@@ -235,7 +235,7 @@ fn cause_label_distinguishes_needs_a_choice_from_ready_to_finish_in_both_languag
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
-              Linux CI runner (Task 108 A1 §4) — the widths this guard measures would be \
+              Linux CI runner — the widths this guard measures would be \
               some other font's on macOS/Windows"
 )]
 fn row_get_latest_label_never_cut_in_either_band() {

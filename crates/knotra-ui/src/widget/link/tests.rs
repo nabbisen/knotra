@@ -83,7 +83,7 @@ fn old_name_button<'a, Message: Clone + 'a>(
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "renders and reads back pixels — the pinned face (Noto Sans) is installed \
-              only on the Linux CI runner (Task 108 A1 §4, `crates/knotra-app/src/\
+              only on the Linux CI runner, `crates/knotra-app/src/\
               label_overflow_guard.rs`'s own precedent); the pixels this compares would \
               be some other font's on macOS/Windows"
 )]

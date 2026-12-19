@@ -8,7 +8,7 @@ use iced_test::core::Size;
 /// at 150%), in Japanese, with a folder path long enough that the
 /// command itself wraps onto more than one line. `check_label`
 /// requires the label to render at exactly its natural size, not just
-/// "not zero" (Review 280 §2.1's own lesson).
+/// "not zero".
 #[test]
 #[cfg_attr(
     not(target_os = "linux"),
@@ -300,7 +300,7 @@ fn the_longest_step_sentence_wraps_at_533x400_in_every_window_in_both_languages(
     }
 }
 
-/// RFC-081 Amendment A3 §2 (Review 386 F2): extends the guard above —
+/// RFC-081 Amendment A3 §2: extends the guard above —
 /// Save release point's own step is laid out at the row's full width,
 /// not confined to the result column (previously `FillPortion(2)` of
 /// a `name`/`result` 2+2 split, capping the step's own container at

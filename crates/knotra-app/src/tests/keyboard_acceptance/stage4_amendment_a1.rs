@@ -70,7 +70,7 @@ fn in_progress_status(id: ProjectId) -> ProjectStatus {
     }
 }
 
-/// Row 1 — Review 305's own probe, reproduced directly: Beta and
+/// Row 1 — reproduced directly: Beta and
 /// Gamma, both `NeedsHelp`/`MissingPath`, `NameAscending` so Beta
 /// sorts before Gamma; ↓ twice reaches Gamma. Alpha is then added —
 /// sorting first — the insertion itself, matching the review's own
@@ -459,7 +459,7 @@ fn tab_in_the_same_step_as_an_insertion_lands_where_tab_put_it() {
     );
 }
 
-/// RFC-073 A8 handoff Amendment A3 §3 (Review 372 R5): the
+/// RFC-073 A8 handoff Amendment A3 §3: the
 /// `a2-crossing/` live captures never actually crossed (the strip said
 /// "1 done", shorter than a failed result, and the list kept its own
 /// scrollbar below the toolbar throughout) — replaced here by a real
@@ -478,17 +478,17 @@ fn tab_in_the_same_step_as_an_insertion_lands_where_tab_put_it() {
 /// measured at `"m"` (578.00 needed over 548.00 available) stays
 /// exactly that one row through `"mo"` and `"mob"` too.
 ///
-/// RFC-073 A8 handoff Amendment A4 §1 (Review 373 §3): this test used
+/// RFC-073 A8 handoff Amendment A4 §1: this test used
 /// to send `Message::Filter(FilterMessage::SearchChanged(..))`
 /// directly into `app::update`, which exercises message handling, not
 /// the field's own key handling (which key produces which character,
 /// where the cursor sits) — the "real keystrokes" the doc comment
-/// above (and report 241) claimed was not what ran. Every step below
+/// above claimed was not what ran. Every step below
 /// now goes through `type_text`/`key`, with each resulting `Message`
 /// then run through `drive` exactly as a live frame would —
 /// `type_text`/`key` only *produce* the message (`ui.update`);
-/// `app::update` is what actually changes `state`. (Amendment A5 §3,
-/// Review 374: `typing_in_the_search_box_never_leaves_the_field` above
+/// `app::update` is what actually changes `state`. (Amendment A5 §3:
+/// `typing_in_the_search_box_never_leaves_the_field` above
 /// is not itself an example of this raw-event path — it still sends
 /// `Message::Filter(FilterMessage::SearchChanged(..))` directly, the
 /// same shape this test used to and no longer does.)
@@ -496,7 +496,7 @@ fn tab_in_the_same_step_as_an_insertion_lands_where_tab_put_it() {
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the \
-              Linux CI runner (Task 108 A1 §4)"
+              Linux CI runner"
 )]
 fn typing_across_the_a2_section_3b_crossing_keeps_focus_and_flips_the_mode_both_ways() {
     use crate::state::{LatestOpState, RetryAvailability, RetryUnavailableReason};

@@ -1,4 +1,4 @@
-//! Task 108 Amendment A1 §2, made strict by Task 110 §2 — every visible
+//! Every visible
 //! button/chip label and status count fits inside its own control, with no
 //! clamp, across language, zoom, window width and selection mode.
 //!
@@ -13,17 +13,17 @@
 //! directly rather than inferred from the type signatures alone; it is
 //! not kept here. So this guard checks a fixed list of catalog keys the
 //! view actually calls `state.t()` with for a button, chip or count
-//! label, per the task's own fallback.
+//! label, per this file's own fallback.
 //!
 //! **"Fits inside" means not clamped at all — exactly, not approximately.**
-//! Task 108 A1's first version of this guard allowed a label to render as
+//! This guard's first version allowed a label to render as
 //! little as 90% of its natural (unclamped) width, reasoning that the
-//! remaining 10% was ordinary sub-pixel text-shaping variance. Task 110
-//! §2 found that reasoning wrong: the Simulator lays out the same text in
+//! remaining 10% was ordinary sub-pixel text-shaping variance. That
+//! reasoning was found wrong: the Simulator lays out the same text in
 //! the same font at a logical size on every call, so nothing about
 //! shaping varies between two renders of the same label — any narrowing
 //! at all is the clamp itself, just a smaller one. The 90% tolerance
-//! passed a real, user-visible defect (Review 280 §2.1): at English,
+//! passed a real, user-visible defect: at English,
 //! zoom 150%, an 800px window (logical ~533, Compact), "Updates
 //! available" rendered at 128.3px against its natural 133.3px (96.2%) —
 //! comfortably inside the old 90% margin — because the chip had already
