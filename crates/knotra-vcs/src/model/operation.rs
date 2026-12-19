@@ -139,7 +139,7 @@ impl ProjectOperationOutcome {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProjectOperationResult {
     pub project_id: ProjectId,
-    /// Task 103: the project's name as it was when this operation ran —
+    /// The project's name as it was when this operation ran —
     /// History shows this (or, failing that, the project's *current* name
     /// looked up by `project_id`, or "removed") instead of the bare
     /// `project_id` a user cannot recognise. `None` only for a log written
@@ -359,7 +359,7 @@ impl SmartPullSkipReason {
         }
     }
 
-    /// Task 144 §3: the same stable-code shape `RetryExclusionReason`
+    /// The same stable-code shape `RetryExclusionReason`
     /// already uses (`code()`/`from_code()`) for a `ProjectOperationResult
     /// .skip_reason: Option<String>` written from a detached background
     /// task that has no `AppState`/`Catalog` to translate through. Before
@@ -596,7 +596,7 @@ pub struct FreezeProjectResult {
     /// empty and the reason unrecorded anywhere on this type — "Show
     /// details" had nothing to show for exactly that failure. Set from the
     /// underlying operation's own `error_message` for every result, whether
-    /// or not `stderr` is also empty (Amendment A5 §3, Review 374: this
+    /// or not `stderr` is also empty (Amendment A5 §3: this
     /// field itself is never conditional on `stderr`); it is the Save
     /// release point window that prefers `stderr`'s first line and falls
     /// back to this field only when that is empty.

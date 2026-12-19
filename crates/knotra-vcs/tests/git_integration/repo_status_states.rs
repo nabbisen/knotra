@@ -37,11 +37,11 @@ async fn clean_repo_reports_synced() {
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
-// Task 115 §1 made an unreadable working-tree status a `read_error`
+// An unreadable working-tree status reads as a `read_error`
 // rather than silently reading as "0 files changed" — which briefly
 // caught a truly empty `git init` too (no file ever created, so
-// `.git/index` was never written, the same `open_index()` gap Task 115
-// §2 named). Amendment A1: endringer 0.33.5 reads a missing index as
+// `.git/index` was never written, the same `open_index()` gap). Amendment
+// A1: endringer 0.33.5 reads a missing index as
 // empty, as git itself does, so this passes again, with no ignore.
 // `unborn_repo_with_an_untracked_file_is_still_reported_as_unborn` below
 // carries the identical history.
@@ -109,7 +109,7 @@ async fn unborn_repo_with_a_staged_file_is_still_reported_as_unborn() {
     );
 }
 
-/// Task 115 §3: the sibling case this test's own neighbour above left for
+/// The sibling case this test's own neighbour above left for
 /// endringer 0.33.5 to close — a file that is merely **untracked** (never
 /// `git add`ed), not staged, in an unborn repository. `.git/index` still
 /// does not exist (nothing has touched it); Amendment A1's endringer
@@ -286,7 +286,7 @@ async fn behind_repo_shows_nonzero_behind_count() {
     // Clone2 pulls the base commit — same reason `ahead_and_behind_repo`
     // below already does this: a bare clone of an empty remote has no
     // commit and no `.git/index` at all until something writes to the
-    // working tree. Task 115 §1 made an unreadable working-tree status a
+    // working tree. An unreadable working-tree status reads as a
     // `read_error` rather than silently reading as "0 files changed" —
     // correct, but it means this test's own second clone, never checked
     // out, now fails this same way as a genuinely unborn repository would
@@ -484,7 +484,7 @@ async fn mark_resolved_stages_conflicted_file() {
         "mark_resolved failed: {:?}",
         result.error_message
     );
-    // Task 103: the real git backend path sets `project_name`, not just the
+    // The real git backend path sets `project_name`, not just the
     // app-level construction sites.
     assert_eq!(result.project_name.as_deref(), Some("test-repo"));
 
@@ -500,7 +500,7 @@ async fn mark_resolved_stages_conflicted_file() {
 }
 
 #[tokio::test]
-// `VcsAdapter::abort_merge` is `#[deprecated]` as of Task 146
+// `VcsAdapter::abort_merge` is `#[deprecated]`
 // (`stop_in_progress` replaces it); this test is deliberately kept, to
 // prove the deprecated function still works for this release.
 #[allow(deprecated)]

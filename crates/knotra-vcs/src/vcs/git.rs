@@ -166,7 +166,7 @@ pub async fn read_status(project: &Project) -> ProjectStatus {
             };
 
             // Working tree — dirty / untracked via is_dirty + worktree_status.
-            // Task 115 §1: a failed read must never read as "nothing
+            // A failed read must never read as "nothing
             // changed" — `.ok()`/`unwrap_or_default()` used to silently
             // turn any error here into an empty `WorkingTreeStatus`
             // (reading as "All set" on the dashboard, for a project whose
@@ -289,7 +289,7 @@ fn find_git_dir(path: &str) -> Option<std::path::PathBuf> {
     })
 }
 
-/// RFC-077 Amendment A1 (Review 349 F1): mirrors git's own
+/// RFC-077 Amendment A1: mirrors git's own
 /// `sequencer_get_last_command` (`sequencer.c:2886-2906`) — reads
 /// `.git/sequencer/todo` (`git_path_todo_file`, `sequencer.c:71`, literally
 /// `"sequencer/todo"`) and matches only its very first line, after leading
@@ -315,7 +315,7 @@ fn sequencer_fallback(git_dir: &std::path::Path) -> Option<GitOperation> {
 /// [`git_operations_in_progress_detailed_cli`] so detection is never
 /// duplicated.
 ///
-/// Task 146 §2: this corrects a casing bug in the directory names this
+/// This corrects a casing bug in the directory names this
 /// function's predecessor used (`REBASE_MERGE`/`REBASE_APPLY`, which never
 /// exist on disk — git actually creates `rebase-merge`/`rebase-apply`,
 /// confirmed by triggering a real rebase conflict). A conflicted rebase or
@@ -448,7 +448,7 @@ fn stop_failure(project: &Project, message: impl Into<String>) -> ProjectOperati
     }
 }
 
-/// Stop whichever single Git operation is in progress (RFC-026, Task 146):
+/// Stop whichever single Git operation is in progress (RFC-026):
 /// runs that operation's own `--abort`, through [`run_git`] like every other
 /// write in this module. **Never guesses** which to abort when more than one
 /// is in progress — it fails, naming them, rather than picking.
@@ -977,7 +977,7 @@ pub async fn smart_pull(
     project: &Project,
     stash_dirty: bool,
 ) -> (ProjectOperationResult, Option<RecoveryHint>) {
-    // Read dirty state via gix. Task 115 §1: an unreadable dirty state
+    // Read dirty state via gix. An unreadable dirty state
     // must never be treated as "not dirty" — the old
     // `.ok()...unwrap_or(false)` chain let a read failure merge a
     // fast-forward over local changes it never actually saw. A failure
@@ -1404,7 +1404,7 @@ pub async fn switch_context(
     project: &Project,
     target: &ContextTarget,
 ) -> (ProjectOperationResult, Option<RecoveryHint>) {
-    // Check dirty via gix. Task 115 §1: an unreadable working tree must
+    // Check dirty via gix. An unreadable working tree must
     // never be treated as a clean one — the old `.ok().flatten()` chain
     // let a switch proceed on a project whose uncommitted/untracked state
     // was never actually known, the same risk `smart_pull` above had.
@@ -1613,7 +1613,7 @@ pub async fn mark_resolved(project: &Project, file_path: &str) -> ProjectOperati
 }
 
 /// Replaced by [`stop_in_progress`], which runs the abort command for
-/// *whichever* operation is actually in progress (RFC-026, Task 146) — this
+/// *whichever* operation is actually in progress (RFC-026) — this
 /// function always ran `git merge --abort`, which is the wrong command for a
 /// cherry-pick, revert, rebase or `am`. This module is `pub(crate)`, so the
 /// externally visible deprecation attribute lives on `VcsAdapter::abort_merge`

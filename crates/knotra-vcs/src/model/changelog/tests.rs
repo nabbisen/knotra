@@ -71,7 +71,7 @@ fn total_commits_sums_all_projects() {
     assert_eq!(draft.total_commits(), 3);
 }
 
-/// Task 113: the chrono -> jiff move must not change the generated
+/// The chrono -> jiff move must not change the generated
 /// line's own byte output. Fixed instant: 1_709_528_767 =
 /// 2024-03-04T05:06:07Z (`date -u -d @1709528767`).
 #[test]

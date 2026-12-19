@@ -204,7 +204,7 @@ fn a_symlink_to_a_project_and_a_symlink_loop_are_never_followed() {
 }
 
 /// Created with `cmd /C mklink /J` (through `crate::process::
-/// host_command`, Review 332 §1's fix — the one sanctioned direct
+/// host_command` — the one sanctioned direct
 /// `Command::new`, so this stays outside the Windows-only code the
 /// disallowed-methods guard could not see — no runtime dependency)
 /// rather than `std::os::windows::fs::symlink_dir`: a junction,

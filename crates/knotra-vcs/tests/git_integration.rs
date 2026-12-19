@@ -58,7 +58,7 @@ fn nonexistent_global_gitconfig() -> PathBuf {
 /// both `VISUAL` and `EDITOR` was never invoked, git 2.55.0), so setting
 /// `GIT_EDITOR` alone is sufficient.
 ///
-/// Task 146 correction: an earlier revision of this harness also forced
+/// Correction: an earlier revision of this harness also forced
 /// `-c core.autocrlf=false` here, on the theory that CI injected
 /// `core.autocrlf=true` through `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`. That
 /// was the wrong mechanism — `GIT_CONFIG_NOSYSTEM`/a nonexistent
@@ -122,7 +122,7 @@ fn make_project(dir: &Path) -> Project {
     Project::new("test-repo", dir.to_str().unwrap())
 }
 
-/// Task 115 Amendment A1 §2: endringer 0.33.5 reads a *missing* `.git/index`
+/// Amendment A1 §2: endringer 0.33.5 reads a *missing* `.git/index`
 /// as empty, the same as git itself — so a deleted index no longer forces
 /// the read failure these tests exist to cover. A state git itself still
 /// cannot read does: a few bytes of garbage in place of the index file.

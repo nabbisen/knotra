@@ -42,7 +42,7 @@ async fn tag_create_and_delete_roundtrip() {
         "tag_create failed: {:?}",
         create_result.error_message
     );
-    // Task 103: `tag_create`'s own `run_git`-style precomputed-local path
+    // `tag_create`'s own `run_git`-style precomputed-local path
     // sets `project_name` too, not only the simpler direct-`project` sites.
     assert_eq!(create_result.project_name.as_deref(), Some("test-repo"));
 
@@ -109,7 +109,7 @@ async fn execute_freeze_with_message_creates_annotated_git_tag() {
     );
 }
 
-/// RFC-073 A8 handoff Amendment A4 §2 (Review 373 S2): two real projects,
+/// RFC-073 A8 handoff Amendment A4 §2: two real projects,
 /// the second one's folder missing at execution time (gone between
 /// validation and the run, the race `execute_freeze_with_message`'s own
 /// per-entry `detect_vcs_kind` re-check exists for) -- the first project's
@@ -117,7 +117,7 @@ async fn execute_freeze_with_message_creates_annotated_git_tag() {
 /// fails, and `FreezeProjectResult` still records that first project as
 /// `success: true` (its own operation really did succeed) alongside
 /// `rollback_attempted: true` and `rollback_succeeded: Some(true)`. This is
-/// the documented premise Review 373 S2 names: the view layer's own bug
+/// the documented premise: the view layer's own bug
 /// was reading `success` without `rollback_attempted`, never this.
 /// `error_message` (new this amendment) carries the second project's own
 /// "no repository" reason, since a missing folder leaves `stderr` empty.

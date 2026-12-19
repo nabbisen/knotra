@@ -39,7 +39,7 @@ fn retry_exclusion_code_survives_operation_log_json_round_trip() {
     );
 }
 
-/// Task 144 §3: `SmartPullSkipReason`'s own `code()`/`from_code()`
+/// `SmartPullSkipReason`'s own `code()`/`from_code()`
 /// pair, the same stable-code round trip the test above already
 /// covers for `RetryExclusionReason` — every variant's code resolves
 /// back to itself, and no variant's code collides with another's.
@@ -85,7 +85,7 @@ fn sample_project_operation_result(project_name: Option<String>) -> ProjectOpera
     }
 }
 
-/// Task 103: a new result's `project_name` survives a JSON round trip —
+/// A new result's `project_name` survives a JSON round trip —
 /// the common case, any log written from this version of knotra on.
 #[test]
 fn project_name_round_trips_when_present() {
@@ -97,7 +97,7 @@ fn project_name_round_trips_when_present() {
     assert_eq!(decoded.project_name.as_deref(), Some("dirty-1"));
 }
 
-/// Task 103: a log JSON written before this field existed has no
+/// A log JSON written before this field existed has no
 /// `project_name` key at all — `#[serde(default)]` must still load it
 /// as `None`, not fail to parse and not invent an empty string.
 #[test]

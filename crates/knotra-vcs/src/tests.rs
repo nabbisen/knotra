@@ -86,7 +86,7 @@ fn vcs_kind_display() {
     assert_eq!(VcsKind::Jujutsu.to_string(), "Jujutsu");
 }
 
-/// Task 113: `git.rs`'s and `jj.rs`'s commit-date parse (`%aI` from git,
+/// `git.rs`'s and `jj.rs`'s commit-date parse (`%aI` from git,
 /// jj's own `+00:00`-suffixed template) both hand a plain RFC3339 string,
 /// with an explicit non-UTC offset here, to `.parse::<jiff::Timestamp>()`.
 /// 2024-03-04T14:06:07+09:00 is 2024-03-04T05:06:07Z (same calendar day,

@@ -1,7 +1,7 @@
 use super::*;
 
 // ---------------------------------------------------------------------------
-// Task 146: `VcsAdapter::operations_in_progress` / `stop_in_progress` —
+// `VcsAdapter::operations_in_progress` / `stop_in_progress` —
 // every state `GitOperation` enumerates (RFC-026), detected from git's own
 // markers and stopped with the matching `--abort`, never a guess.
 // ---------------------------------------------------------------------------
@@ -309,7 +309,7 @@ async fn am_conflict_is_detected_as_exactly_that_and_stops_cleanly() {
 /// Two commits on `topic`, each changing `README.md`, on top of one commit
 /// on `main` that also changed it — so a `cherry-pick`/`revert` of the
 /// whole range conflicts on its first step and leaves a second step queued
-/// in `.git/sequencer/todo` (RFC-077 Amendment A1, Review 349 F1).
+/// in `.git/sequencer/todo` (RFC-077 Amendment A1).
 fn two_commit_topic_branch(dir: &Path) {
     init_repo(dir);
     git(&["checkout", "-b", "topic"], dir);
@@ -373,7 +373,7 @@ async fn cherry_pick_at_its_first_step_is_at_step_even_with_a_sequencer_present(
     );
 }
 
-/// RFC-077 Amendment A1 (Review 349 F1): a two-commit cherry-pick, resolved
+/// RFC-077 Amendment A1: a two-commit cherry-pick, resolved
 /// and committed *directly* at its first conflict (not via `--continue` —
 /// confirmed directly that a plain `git commit` there clears
 /// `CHERRY_PICK_HEAD` but leaves `.git/sequencer/todo` untouched, and `git
@@ -520,7 +520,7 @@ async fn revert_at_its_first_step_is_at_step_even_with_a_sequencer_present() {
     );
 }
 
-/// RFC-077 Amendment A1 (Review 349 F1): a two-commit revert, resolved and
+/// RFC-077 Amendment A1: a two-commit revert, resolved and
 /// committed directly at its first conflict. `stop_in_progress` must
 /// refuse rather than run an abort that cannot undo the committed step.
 #[tokio::test]

@@ -12,7 +12,7 @@ pub enum VcsKind {
 }
 
 impl std::fmt::Display for VcsKind {
-    // Review 268: "Jujutsu" is the name, as "Git" is a name; `jj` is only
+    // "Jujutsu" is the name, as "Git" is a name; `jj` is only
     // the command. On-screen text only — the saved variant name (serde's
     // `Jujutsu`) is unaffected.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

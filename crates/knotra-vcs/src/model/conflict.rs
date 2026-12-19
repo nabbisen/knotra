@@ -3,7 +3,7 @@
 use crate::model::project::ProjectId;
 use serde::{Deserialize, Serialize};
 
-/// A Git operation that can be stopped (RFC-026, Task 146).
+/// A Git operation that can be stopped (RFC-026).
 ///
 /// Enumerated from git's own source, `wt-status.c`
 /// (`wt_status_get_state`/`wt_status_check_rebase`), read at the version the
@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 /// knotra's "needs a choice" state, and the Resolve sheet — the only place
 /// "Stop this fix attempt" is shown — never opens for a bisect in progress.
 ///
-/// RFC-077 Amendment A1 (Review 349 F1): `wt_status_get_state` also calls
+/// RFC-077 Amendment A1: `wt_status_get_state` also calls
 /// `sequencer_get_last_command` (`wt-status.c:1949-1956`) when neither
 /// `CHERRY_PICK_HEAD` nor `REVERT_HEAD` is present — a cherry-pick or revert
 /// with more than one step, between two of them: the step that hit a
@@ -45,7 +45,7 @@ use serde::{Deserialize, Serialize};
 /// abort that cannot fully undo the operation.
 ///
 /// `#[non_exhaustive]`: `knotra-vcs`'s public API may add a variant without
-/// that being a breaking change (Review 337, item G).
+/// that being a breaking change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub enum GitOperation {

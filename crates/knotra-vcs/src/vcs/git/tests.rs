@@ -154,7 +154,7 @@ fn after_a_new_present_id_is_knotra_s_own_save() {
     );
 }
 
-/// Review 385 F3's first consequence, reproduced directly: "the read
+/// A past finding's first consequence, reproduced directly: "the read
 /// before the save fails while the user has an entry, and the save
 /// saves nothing" (the reachable case commit 1 already covers end to
 /// end — a submodule's own dirty working tree that plain `git stash

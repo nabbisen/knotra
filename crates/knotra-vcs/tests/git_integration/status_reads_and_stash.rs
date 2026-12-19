@@ -1,7 +1,7 @@
 use super::*;
 
 // ---------------------------------------------------------------------------
-// Task 115 §1: a failed status read is never "nothing changed"
+// A failed status read is never "nothing changed"
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
@@ -454,7 +454,7 @@ async fn both_sides_diverged_is_detected_as_history_split() {
 }
 
 // ---------------------------------------------------------------------------
-// RFC-081 Amendment A2 §2 (Review 385 F1): four failure paths Get latest
+// RFC-081 Amendment A2 §2: four failure paths Get latest
 // safely and Change work area can genuinely reach that build no
 // `RecoveryHint` of their own at this layer — proof each is real, at the
 // `VcsAdapter` level, before `knotra-app`'s own fallback
@@ -494,7 +494,7 @@ async fn smart_pull_reports_failed_with_no_hint_when_the_working_tree_cannot_be_
     );
 }
 
-/// The same fixture, against `switch_context` — Review 385 F1's "Change
+/// The same fixture, against `switch_context` — the "Change
 /// work area" half of the same two shapes.
 #[tokio::test]
 async fn switch_context_reports_failed_with_no_hint_when_the_working_tree_cannot_be_read() {

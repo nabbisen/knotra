@@ -595,7 +595,7 @@ impl VcsAdapter {
     /// operation is actually in progress (merge, cherry-pick, revert,
     /// rebase or `am`) instead of always running `git merge --abort` — the
     /// wrong command whenever the repository is not in the middle of a
-    /// merge (RFC-026, Task 146). Stays for this release only, going in
+    /// merge (RFC-026). Stays for this release only, going in
     /// `knotra-vcs`'s next API-breaking release, together with
     /// `SmartPullPlan::is_noop`.
     #[deprecated(
@@ -621,7 +621,7 @@ impl VcsAdapter {
         }
     }
 
-    /// Every Git operation in progress for `project` (RFC-026, Task 146).
+    /// Every Git operation in progress for `project` (RFC-026).
     /// `#[non_exhaustive]`-returning: see [`GitOperation`]'s own doc comment
     /// for the git-source citations behind each variant. Jujutsu has no
     /// equivalent "in progress, abortable by a fixed command" state (its
@@ -637,8 +637,8 @@ impl VcsAdapter {
     }
 
     /// Like [`Self::operations_in_progress`], but each operation also
-    /// carries its [`OperationStage`] (RFC-077 Amendment A1, Review 349
-    /// F1): whether it is stopped at a step (a marker file present,
+    /// carries its [`OperationStage`] (RFC-077 Amendment A1):
+    /// whether it is stopped at a step (a marker file present,
     /// `--abort` fully undoes it) or between two of its own steps (only the
     /// sequencer's own todo list still names it — a step is already
     /// committed, so `--abort` cannot fully undo it). Jujutsu and an
@@ -652,8 +652,8 @@ impl VcsAdapter {
         }
     }
 
-    /// Stop whichever single Git operation is in progress (RFC-026,
-    /// Task 146). **Never guesses**: with more than one operation in
+    /// Stop whichever single Git operation is in progress (RFC-026).
+    /// **Never guesses**: with more than one operation in
     /// progress (for example, a cherry-pick stopped inside a rebase), this
     /// runs nothing and fails, naming them; with none in progress, it also
     /// runs nothing and fails. Jujutsu and an unrecognised path fail the

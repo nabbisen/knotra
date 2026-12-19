@@ -176,7 +176,7 @@ pub async fn read_status(project: &Project) -> ProjectStatus {
                 }
             };
 
-            // Task 115 §1: same fix as `git.rs::read_status` — a failed
+            // Same fix as `git.rs::read_status` — a failed
             // working-tree read must never read as "nothing changed".
             let (working_tree, working_tree_read_error) = match repo.worktree_status().await {
                 Ok(ws) => (
