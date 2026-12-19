@@ -152,10 +152,10 @@ fn cfg_test_mod_declarations(path: &Path) -> Vec<(usize, String)> {
             }
             break;
         }
-        if j < lines.len() {
-            if let Some(name) = declares_sibling_test_mod(lines[j]) {
-                hits.push((i + 1, name.to_owned()));
-            }
+        if j < lines.len()
+            && let Some(name) = declares_sibling_test_mod(lines[j])
+        {
+            hits.push((i + 1, name.to_owned()));
         }
     }
     hits
