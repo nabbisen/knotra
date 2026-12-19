@@ -1,42 +1,7 @@
-/// Recursively collect every `.rs` file under `dir` — copied from
-/// `suppressions_guard.rs` rather than shared, matching this
-/// project's established precedent of a small hand-rolled walk per
-/// guard.
-fn rust_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return files;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(rust_files_under(&path));
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
-    }
-    files
-}
-
 /// `crates/`, resolved from this crate's own manifest directory — the
 /// same resolution `suppressions_guard.rs`'s own `crates_dir()` uses.
 fn crates_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
-}
-
-/// This file's own doc comment and prose name the exact pattern this
-/// guard scans for (`Command::new`) — scanning
-/// `process_command_guard.rs` itself would find those, not a real
-/// call site. Same self-exclusion every guard in this project uses.
-/// Task 153 split this guard's own tests into a sibling `tests.rs`
-/// that repeats the same literal pattern as a string argument (the
-/// `.contains("Command::new")` calls just below) — excluded the same
-/// way, by matching anything under this guard's own directory too.
-fn is_scan_target(path: &std::path::Path) -> bool {
-    !path.ends_with("process_command_guard.rs")
-        && !path
-            .components()
-            .any(|c| c.as_os_str() == "process_command_guard")
 }
 
 /// True if `trimmed` (a line with leading whitespace already
@@ -69,33 +34,19 @@ fn blank_comment_lines(source: &str) -> String {
 /// `crates/`.
 const SANCTIONED: &str = "knotra-vcs/src/process.rs";
 
-/// Files carrying a file-level, inner allow attribute for the
-/// `disallowed_methods` lint — `suppressions_guard.rs`'s own
-/// `EXPECTED` list tracks these suppressions; this is a plain literal
-/// rather than importing that list, matching this project's
-/// established precedent of small, independent guards. If a new file
-/// ever adds that suppression without being added here too,
-/// `suppressions_guard.rs`'s own test still catches the new
-/// suppression going untracked there — this list only needs to know
-/// which already-tracked files also happen to exempt `Command::new`,
-/// which today is two: the container kept one call, Task 153's own
-/// split (commit 5) moved the other into its own sub-file alongside
-/// it.
-///
-/// Deliberately not spelled out as the literal attribute text here —
-/// `suppressions_guard.rs`'s own scan reads every file's raw source,
-/// comments included (it blanks nothing before counting), so writing
-/// that exact bracketed form in this prose would make this very file
-/// count as an eighth tracked suppression it is not.
-const ALSO_ALLOWED: &[&str] = &[
-    "knotra-vcs/tests/git_integration.rs",
-    "knotra-vcs/tests/git_integration/contexts_and_changelog.rs",
-];
+/// The two crate-root integration-test files that used to carry this
+/// exemption (`knotra-vcs/tests/git_integration.rs` and its Task 153
+/// split-off sibling) sit under a directory literally named `tests`,
+/// so the shared `implementation_source_files` rule (Task 154 §4)
+/// never scans them at all — this list is empty, not because the old
+/// exemption was wrong, but because the files it named were never
+/// reachable under the new rule in the first place.
+const ALSO_ALLOWED: &[&str] = &[];
 
 #[test]
 fn command_new_appears_only_where_sanctioned() {
     let dir = crates_dir();
-    let files = rust_files_under(&dir);
+    let files = crate::tests::source_files::implementation_source_files(&dir);
     assert!(
         files.len() > 90,
         "found only {} .rs files under {} -- path resolution is \
@@ -106,7 +57,7 @@ fn command_new_appears_only_where_sanctioned() {
     );
 
     let mut violations: Vec<String> = Vec::new();
-    for file in files.iter().filter(|f| is_scan_target(f)) {
+    for file in &files {
         let Ok(source) = std::fs::read_to_string(file) else {
             continue;
         };
