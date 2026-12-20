@@ -30,6 +30,23 @@
 //! tests that prove each shape is actually caught build their fixture
 //! text the same way.
 //!
+//! **RFC-082 Amendment A1 (2026-12-20)** adds two more checks, both scoped
+//! the same way:
+//!
+//! - **§2: an old, pre-`rfcs/handoffs/` numbered handoff citation**
+//!   (`Handoff` plus a number) is exactly as private as a developer-task,
+//!   internal-review or internal-report number, and is caught the same
+//!   way, by the same function.
+//! - **§3: a label names its document.** `Amendment A<n>`, `§<n>`, a bare
+//!   `D<n>`, `Stage <n>`, and `Handoff §<n>` are shorthand for a specific
+//!   RFC's own numbering — fine to use, but only once something in the
+//!   same comment block, or the file's own module doc comment, actually
+//!   names that RFC. This guard can only check that an RFC is named
+//!   *somewhere* reachable; it cannot check that the label really belongs
+//!   to the RFC named — that is why every label this amendment anchored
+//!   was first traced to its real source (`git log -S`, then the RFC's
+//!   own section headers) rather than anchored on proximity alone.
+//!
 //! `#[cfg(test)]`-only: this module never compiles into the shipped
 //! binary.
 

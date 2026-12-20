@@ -22,6 +22,15 @@ fn report_keyword() -> String {
     format!("{}{}", "Repo", "rt")
 }
 
+/// The keyword an old, pre-`rfcs/handoffs/` numbered handoff citation
+/// starts with — RFC-082 Amendment A1 §2's fourth private-citation
+/// shape, alongside developer-task, internal-review and internal-report
+/// numbers. Also used, unnumbered, by [`has_handoff_section_mark`] below
+/// for the distinct `Handoff §<n>` label shape §3 governs.
+fn handoff_keyword() -> String {
+    format!("{}{}", "Hand", "off")
+}
+
 /// The private folder's own name, as it appears in a path.
 fn private_folder_marker() -> String {
     format!(".{}{}", "git", "-exclude")
@@ -143,7 +152,12 @@ fn violations_in_file(path: &Path) -> Vec<String> {
         if exempt.contains(&line_no) {
             continue;
         }
-        for keyword in [task_keyword(), review_keyword(), report_keyword()] {
+        for keyword in [
+            task_keyword(),
+            review_keyword(),
+            report_keyword(),
+            handoff_keyword(),
+        ] {
             for matched in keyword_number_matches(line, &keyword) {
                 found.push(format!("{}:{line_no}\t{matched}", path.display()));
             }
@@ -196,10 +210,341 @@ fn collect_recursive(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// The keyword a design-amendment label starts with — RFC-082 Amendment
+/// A1 §3's first anchoring-rule label shape.
+fn amendment_keyword() -> String {
+    format!("{}{}", "Amend", "ment")
+}
+
+/// The keyword a development-stage label starts with — RFC-082
+/// Amendment A1 §3's fourth shape.
+fn stage_keyword() -> String {
+    format!("{}{}", "Sta", "ge")
+}
+
+/// Whether `line` is itself a comment line for `path`'s language — `//`
+/// for Rust, `#` for TOML/YAML. A label inside one of these names a
+/// decision; the identical text inside a Rust identifier (a sibling
+/// test module's own name, say) is not a citation and must never be
+/// flagged, so every RFC-082 Amendment A1 §3 check below only ever looks
+/// at comment lines.
+fn is_comment_line(path: &Path, line: &str) -> bool {
+    match path.extension().and_then(|e| e.to_str()) {
+        Some("rs") => line.trim_start().starts_with("//"),
+        Some("toml" | "yaml" | "yml") => line.trim_start().starts_with('#'),
+        _ => false,
+    }
+}
+
+/// Every maximal run of contiguous comment lines in `lines`, as
+/// `[start, end)` zero-based ranges — RFC-082 Amendment A1 §3's
+/// "comment block": a label and its anchor must share one of these, or
+/// the label's anchor must be the file's own module doc comment
+/// instead.
+fn comment_blocks(path: &Path, lines: &[&str]) -> Vec<(usize, usize)> {
+    let mut blocks = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        if is_comment_line(path, lines[i]) {
+            let start = i;
+            while i < lines.len() && is_comment_line(path, lines[i]) {
+                i += 1;
+            }
+            blocks.push((start, i));
+        } else {
+            i += 1;
+        }
+    }
+    blocks
+}
+
+/// The file's own module doc comment: for Rust, the leading `//!` run
+/// at the very top (blank lines before, or between its paragraphs, are
+/// allowed); for TOML/YAML, the leading `#` run. Empty if the file has
+/// none — a label there then has only its own comment block to be
+/// anchored by.
+fn module_doc_text(path: &Path, lines: &[&str]) -> String {
+    let is_rust = path.extension().and_then(|e| e.to_str()) == Some("rs");
+    let mut doc = String::new();
+    for (i, line) in lines.iter().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            if doc.is_empty() && i > 5 {
+                break;
+            }
+            continue;
+        }
+        let rest = if is_rust {
+            trimmed.strip_prefix("//!")
+        } else {
+            trimmed.strip_prefix('#')
+        };
+        match rest {
+            Some(rest) => {
+                doc.push_str(rest);
+                doc.push('\n');
+            }
+            None => break,
+        }
+    }
+    doc
+}
+
+/// True if `text` contains `keyword` (case-sensitive — a Rust module or
+/// test name using the same word is always `snake_case`, never this)
+/// immediately followed by optional spaces, then `'A'`, then at least
+/// one ASCII digit — the `Amendment A<n>` shape.
+fn has_amendment_label(text: &str) -> bool {
+    let keyword = amendment_keyword();
+    let mut search_from = 0;
+    while let Some(found_at) = text[search_from..].find(&keyword) {
+        let after = search_from + found_at + keyword.len();
+        let mut rest = text[after..].trim_start_matches(' ').chars();
+        if rest.next() == Some('A') && rest.next().is_some_and(|c| c.is_ascii_digit()) {
+            return true;
+        }
+        search_from = after;
+    }
+    false
+}
+
+/// True if `text` contains `keyword` immediately followed by optional
+/// spaces then at least one ASCII digit — the `Stage <n>` shape.
+fn has_stage_label(text: &str) -> bool {
+    let keyword = stage_keyword();
+    let mut search_from = 0;
+    while let Some(found_at) = text[search_from..].find(&keyword) {
+        let after = search_from + found_at + keyword.len();
+        let rest = text[after..].trim_start_matches(' ');
+        if rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+            return true;
+        }
+        search_from = after;
+    }
+    false
+}
+
+/// True if `text` contains `§` immediately followed by optional spaces
+/// then at least one ASCII digit — the bare `§<n>` shape. `§` is never
+/// a Rust identifier character, so this never matches code.
+fn has_section_mark(text: &str) -> bool {
+    text.char_indices().any(|(i, c)| {
+        c == '§' && {
+            let rest = text[i + c.len_utf8()..].trim_start_matches(' ');
+            rest.chars().next().is_some_and(|d| d.is_ascii_digit())
+        }
+    })
+}
+
+/// True if `text` contains `handoff_keyword()` followed by optional
+/// spaces, `§`, optional spaces, then at least one ASCII digit — the
+/// `Handoff §<n>` shape, distinct from the numbered-handoff citation
+/// [`handoff_keyword`] is also used for above.
+fn has_handoff_section_mark(text: &str) -> bool {
+    let keyword = handoff_keyword();
+    let mut search_from = 0;
+    while let Some(found_at) = text[search_from..].find(&keyword) {
+        let after = search_from + found_at + keyword.len();
+        let rest = text[after..].trim_start_matches(' ');
+        if let Some(rest) = rest.strip_prefix('§') {
+            let rest = rest.trim_start_matches(' ');
+            if rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+                return true;
+            }
+        }
+        search_from = after;
+    }
+    false
+}
+
+/// True if `text` contains a bare `D<n>` — not preceded or followed by
+/// another identifier character (letter, digit or `_`), so this never
+/// matches the tail or middle of a longer word or a Rust identifier.
+fn has_bare_decision_number(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    for (i, &b) in bytes.iter().enumerate() {
+        if b != b'D' {
+            continue;
+        }
+        if i > 0 {
+            let prev = bytes[i - 1];
+            if prev.is_ascii_alphanumeric() || prev == b'_' {
+                continue;
+            }
+        }
+        let rest = &text[i + 1..];
+        let digit_count = rest.chars().take_while(char::is_ascii_digit).count();
+        if digit_count == 0 {
+            continue;
+        }
+        let after = &rest[digit_count..];
+        if after
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
+            continue;
+        }
+        return true;
+    }
+    false
+}
+
+/// True if `text` contains any of RFC-082 Amendment A1 §3's five label
+/// shapes.
+fn has_label(text: &str) -> bool {
+    has_amendment_label(text)
+        || has_section_mark(text)
+        || has_bare_decision_number(text)
+        || has_stage_label(text)
+        || has_handoff_section_mark(text)
+}
+
+/// True if `text` names a public RFC the way §3 requires for an
+/// anchor: the literal `RFC-` followed by at least one digit, or a
+/// `rfcs/` path.
+fn has_rfc_anchor(text: &str) -> bool {
+    if text.contains("rfcs/") {
+        return true;
+    }
+    let marker = "RFC-";
+    let mut search_from = 0;
+    while let Some(found_at) = text[search_from..].find(marker) {
+        let after = search_from + found_at + marker.len();
+        if text[after..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_digit())
+        {
+            return true;
+        }
+        search_from = after;
+    }
+    false
+}
+
+/// Every label in `path`'s own text that RFC-082 Amendment A1 §3
+/// requires an anchor for, and does not have one — neither its own
+/// comment block nor the file's module doc comment names a public RFC.
+/// This can only check that *some* RFC is named reachably; it cannot
+/// check that the label actually belongs to that RFC — see the module
+/// doc comment.
+fn unanchored_label_violations_in_file(path: &Path) -> Vec<String> {
+    let Ok(content) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let lines: Vec<&str> = content.lines().collect();
+    let module_doc_anchored = has_rfc_anchor(&module_doc_text(path, &lines));
+
+    let mut found = Vec::new();
+    for (start, end) in comment_blocks(path, &lines) {
+        let block_text = lines[start..end].join("\n");
+        if has_label(&block_text) && !has_rfc_anchor(&block_text) && !module_doc_anchored {
+            found.push(format!("{}:{}-{}", path.display(), start + 1, end));
+        }
+    }
+    found
+}
+
+/// RFC-082 Amendment A1 §3's guard: a label names its document. A clean
+/// run proves every label this amendment anchored really has an RFC
+/// reachable from it; the planted tests below prove this test would
+/// have caught it if one did not.
+#[test]
+fn no_code_ci_or_config_file_has_an_unanchored_label() {
+    let mut violations = Vec::new();
+    for file in scope_files() {
+        violations.extend(unanchored_label_violations_in_file(&file));
+    }
+
+    assert!(
+        violations.is_empty(),
+        "{} comment block(s) use a label (an amendment, a section mark, a bare \
+         design-decision number, a development stage, or a handoff section mark) \
+         naming no RFC reachable from it, in the block itself or the file's own \
+         module doc comment (RFC-082 Amendment A1 §3) — name the RFC the label \
+         actually belongs to, confirmed by reading it, or restate the point in \
+         plain words:\n{violations:#?}",
+        violations.len()
+    );
+}
+
+/// **Planted violation: an unanchored amendment label** — no RFC named
+/// in the block or the file's module doc.
+#[test]
+fn catches_a_planted_unanchored_amendment_label() {
+    let keyword = amendment_keyword();
+    let content = format!("// {keyword} A2: a decision with no RFC named anywhere.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = unanchored_label_violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+}
+
+/// **Planted violation: an unanchored handoff section mark** — the
+/// `Handoff §<n>` shape, distinct from the numbered-handoff citation
+/// class 1c above.
+#[test]
+fn catches_a_planted_unanchored_handoff_section_mark() {
+    let keyword = handoff_keyword();
+    let content = format!("// {keyword} §2: a rule with no RFC named anywhere.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = unanchored_label_violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+}
+
+/// **Planted pass: a label anchored in its own comment block** is not
+/// flagged.
+#[test]
+fn does_not_flag_a_label_anchored_in_its_own_block() {
+    let keyword = amendment_keyword();
+    let content = format!("// RFC-999 {keyword} A2: anchored right here.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = unanchored_label_violations_in_file(&path);
+    assert!(
+        violations.is_empty(),
+        "a label anchored in its own block must not be flagged: {violations:#?}"
+    );
+}
+
+/// **Planted pass: a label anchored by the file's own module doc
+/// comment**, with no RFC in the block itself.
+#[test]
+fn does_not_flag_a_label_anchored_by_the_module_doc() {
+    let keyword = stage_keyword();
+    let content = format!(
+        "//! RFC-999: this file's own module doc names the RFC.\n\n\
+         // {keyword} 3: anchored by the module doc above, not here.\n"
+    );
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = unanchored_label_violations_in_file(&path);
+    assert!(
+        violations.is_empty(),
+        "a label anchored by the module doc must not be flagged: {violations:#?}"
+    );
+}
+
 /// RFC-082 D5's guard, scoped to code, CI and config (the step this RFC
-/// is on now — see the module doc comment on scope). A clean run proves
-/// stage 1's sweep actually finished; the planted-violation tests below
-/// prove this test would have caught it if it had not.
+/// is on now — see the module doc comment on scope), extended by
+/// Amendment A1 §2 to also catch an old, pre-`rfcs/handoffs/` numbered
+/// handoff citation. A clean run proves stage 1's sweep actually
+/// finished; the planted-violation tests below prove this test would
+/// have caught it if it had not.
 #[test]
 fn no_code_ci_or_config_file_cites_a_private_document() {
     let mut violations = Vec::new();
@@ -301,6 +646,25 @@ fn catches_a_planted_report_citation_in_any_case() {
         1,
         "expected exactly one violation: {violations:#?}"
     );
+}
+
+/// **Planted violation, class 1c: an old, pre-`rfcs/handoffs/` numbered
+/// handoff citation** (RFC-082 Amendment A1 §2) — exactly as private as
+/// a developer-task, internal-review or internal-report number.
+#[test]
+fn catches_a_planted_handoff_number_citation() {
+    let keyword = handoff_keyword();
+    let content = format!("// {keyword} 035: an old, pre-RFC private decision.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} 035")));
 }
 
 /// **Planted violation, class 3: the private folder's own path**, with
@@ -434,11 +798,13 @@ fn the_guards_own_source_files_are_clean() {
     let module_file =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/record_reference_guard.rs");
     let mut violations = violations_in_file(&module_file);
+    violations.extend(unanchored_label_violations_in_file(&module_file));
     let Ok(entries) = std::fs::read_dir(&own_dir) else {
         panic!("{} must exist", own_dir.display());
     };
     for entry in entries.flatten() {
         violations.extend(violations_in_file(&entry.path()));
+        violations.extend(unanchored_label_violations_in_file(&entry.path()));
     }
     assert!(
         violations.is_empty(),
