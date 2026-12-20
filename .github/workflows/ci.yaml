@@ -1,6 +1,4 @@
 name: CI
-# RFC-083 A1 proof, push 1 of 2: demonstrates two real main runs overlapping
-# without either being cancelled. Removed by the very next commit.
 
 # Runs the project's five gates on every push to main and every pull request
 # targeting main, so a broken gate is caught before it lands rather than by
