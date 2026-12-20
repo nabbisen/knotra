@@ -427,10 +427,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-ci-test-
 
-      # This was once run only locally, then moved into Lint (Task 154);
-      # moved again, here, since it is a documentation check, not a code
-      # one (RFC-083 D2) - same pinned version and hash check as before,
-      # unchanged.
+      # Previously part of Lint; moved here since mdbook/docs building is
+      # a documentation check, not a code one (RFC-083 D2) - same pinned
+      # version and hash check as before, unchanged.
       - name: Cache mdbook binary
         id: cache-mdbook
         uses: actions/cache@v6
