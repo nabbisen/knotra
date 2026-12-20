@@ -1,3 +1,5 @@
+# RFC-083 A1 proof: a comment-only change here should run Lint, Test x3 and
+# MSRV, and skip Docs.
 disallowed-methods = [
   { path = "std::process::Command::new", reason = "use knotra_vcs::process::host_command, so a Flatpak build runs the user's own git, jj and tools (RFC-068 D1)" },
 ]
