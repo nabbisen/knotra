@@ -31,7 +31,8 @@ at `6ff0bfa` or later. Same scope, ground rules and commit-message form as A2 ("
 - **Exception:** `F1`–`F12` in a sentence that also has the word "key", "keys" or "bind". Show
   that `view.rs`'s "does not bind F6" still passes, in a file naming no RFC.
 - **Add the backtick-quoted three-digit number** to the unconditional citations.
-- **Plant and show failing:** an unanchored `S3`, an unanchored `R22`, and a `` `098` ``.
+- **Plant and show failing:** an unanchored `S3`, an unanchored `R22`, and a backtick-quoted three-digit
+  number (build it from parts, as the guard's own tests do).
 - **Show passing:** an anchored `S3`, and a key `F6`.
 - **Keep the guard's own source free** of what it looks for.
 
