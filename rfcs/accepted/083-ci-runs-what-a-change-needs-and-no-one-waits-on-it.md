@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted |
-| Decided by | The project owner, 2026-12-20: "Yes. Accepted." |
+| Decided by | The project owner, 2026-12-20: "Yes. Accepted." Amendment A1 proposed 2026-12-21, waiting for the owner |
 | Priority | High - every development round has been held up waiting on CI |
 | Effort | Small - one workflow reorganised, and a change to how work is filed and reviewed |
 | Target | 0.39.0, right after RFC-082's first stage |
@@ -114,3 +114,51 @@ Measured from the last 30 push runs:
 
 - The release and dependency workflows' own triggers.
 - Which runners GitHub provides.
+
+## Amendment A1 (proposed 2026-12-21): a file no row names still runs the checks, and `main` never cancels
+
+Found when reviewing stage 2. The workflow does what D2 and D3 say. The defects are in D2 and D3
+themselves.
+
+### Defect 1. D2 lists what runs each check, so a file no row names runs nothing
+
+- **Files in no row** that a check reads:
+  - the test fixtures under `crates/knotra-app/tests/fixtures/`, which tests compile in;
+  - `about.toml`, which two guards read;
+  - `.gitignore`, which RFC-082's guard reads;
+  - `clippy.toml`, which configures Lint's clippy.
+
+  A change to any of them runs no job at all.
+- **The Docs job runs two tests by name.** The glossary guard also reads `docs/` and is not one of
+  them. Every new test that reads documentation would need the workflow edited too.
+
+### Defect 2. With D2, D3's cancelling loses checks on `main`
+
+D3 assumed the newest run checks everything the older one did. With D2, a run checks only what its
+own push changed.
+
+- **What goes wrong:**
+  1. Push A changes code, and its Test job starts.
+  2. Push B, a minute later, changes only `rfcs/`.
+  3. B cancels A, and B runs only Docs.
+  4. A's code is never tested.
+- **Why it will happen:** `main` has two writers, and one of them pushes `rfcs/` often.
+- **Pull requests are safe.** A pull request's run compares the whole request against its base, so
+  the newer run covers the older.
+
+### The amended decisions
+
+- **D2.**
+  - **The documentation paths** are `docs/**`, `rfcs/**` and the `*.md` files at the repository's
+    top level.
+  - **Docs** runs when a documentation path or a workflow changes.
+  - **Lint, Test and MSRV** run when anything else changes. A file nobody listed therefore runs
+    the code checks: when in doubt, run.
+  - **The Docs job runs `cargo test -p knotra` whole**, not tests by name. Building is most of the
+    cost, so a few more tests cost little. A new test that reads documentation is then covered
+    without editing the workflow.
+- **D3.**
+  - **Cancel a superseded run only for a pull request.** That is a concurrency group per pull
+    request, with `cancel-in-progress` true.
+  - **On `main`, every push's run completes.** That is a concurrency group per commit.
+  - `timeout-minutes` is unchanged.
