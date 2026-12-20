@@ -2,7 +2,7 @@ name: CI
 
 # Runs the project's five gates on every push to main and every pull request
 # targeting main, so a broken gate is caught before it lands rather than by
-# whoever next happens to run it by hand (N-9 / DEC-007).
+# whoever next happens to run it by hand.
 
 on:
   push:
@@ -13,13 +13,15 @@ on:
   # run every job regardless of what changed.
   workflow_dispatch:
 
-# RFC-083 D3: a run superseded by a newer push on the same ref stops, rather
-# than finishing and queuing ahead of the one that matters now. Safe because
-# RFC-083 D1 pushes once per stage - the newest commit on a ref always
-# carries everything the one it cancels did.
+# RFC-083 D3, A1: a pull request's superseded run stops, rather than
+# finishing and queuing ahead of the one that matters now - safe there
+# because RFC-083 D1 pushes once per stage, so the newest commit on the
+# branch always carries everything the one it cancels did. A run on main is
+# never cancelled: thanks to the changes job below, it only checks what its
+# own push changed, so nothing else re-runs that check if it's lost.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -31,22 +33,11 @@ defaults:
 env:
   # Matches the toolchain the project's gates are pinned to.
   TOOLCHAIN: "1.95"
-  # Pinned so a new mdbook release can't change what "mdbook
-  # build docs" checks out from under this job. The hash is checked
-  # before the tarball is ever unpacked — taken
-  # from this release's own published digest (`gh api
-  # repos/rust-lang/mdBook/releases/tags/v0.5.4`'s asset list gives a
-  # `digest` field per asset; this is the one for
-  # mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz), cross-checked by
-  # downloading the tarball once and running `sha256sum` on it directly —
-  # both gave the same value.
-  MDBOOK_VERSION: "0.5.4"
-  MDBOOK_SHA256: "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7"
 
 jobs:
-  # RFC-083 D2: each job below runs only when a path it actually checks has
-  # changed. A shell step, not a third-party action, so the workflow keeps
-  # using only GitHub's own actions.
+  # RFC-083 D2, A1: each job below runs only when a path it actually checks
+  # has changed. A shell step, not a third-party action, so the workflow
+  # keeps using only GitHub's own actions.
   changes:
     name: Changed paths
     runs-on: ubuntu-latest
@@ -108,33 +99,27 @@ jobs:
             printf '%s\n' "$CHANGED" | grep -qE "$1"
           }
 
+          # RFC-083 A1: decide by exclusion, not by a list of kinds, so a
+          # path no kind named (a test fixture, about.toml, .gitignore,
+          # clippy.toml, …) still runs the checks it affects. A path is
+          # either documentation or it isn't; there's nothing else to name.
+          DOCS_REGEX='^docs/|^rfcs/|^[^/]+\.md$'
+
           WORKFLOWS=false
           if matches '^\.github/workflows/'; then WORKFLOWS=true; fi
-          RUST=false
-          if matches '\.rs$'; then RUST=true; fi
-          CARGO_FILES=false
-          if matches '(^|/)Cargo\.(toml|lock)$'; then CARGO_FILES=true; fi
-          CARGO_CONFIG=false
-          if matches '^\.cargo/'; then CARGO_CONFIG=true; fi
-          PACKAGING=false
-          if matches '^packaging/'; then PACKAGING=true; fi
-          DENY=false
-          if matches '^deny\.toml$'; then DENY=true; fi
+
           DOCS_PATHS=false
-          if matches '^(docs/|README\.md$|CHANGELOG\.md$|ROADMAP\.md$|rfcs/)'; then DOCS_PATHS=true; fi
+          if matches "$DOCS_REGEX"; then DOCS_PATHS=true; fi
+
+          CODE_PATHS=false
+          if printf '%s\n' "$CHANGED" | grep -qvE "$DOCS_REGEX"; then CODE_PATHS=true; fi
 
           LINT=false
-          if [ "$WORKFLOWS" = true ] || [ "$RUST" = true ] || [ "$CARGO_FILES" = true ] || [ "$CARGO_CONFIG" = true ] || [ "$PACKAGING" = true ] || [ "$DENY" = true ]; then
-            LINT=true
-          fi
-
           TEST=false
-          if [ "$WORKFLOWS" = true ] || [ "$RUST" = true ] || [ "$CARGO_FILES" = true ] || [ "$CARGO_CONFIG" = true ] || [ "$PACKAGING" = true ]; then
-            TEST=true
-          fi
-
           MSRV=false
-          if [ "$WORKFLOWS" = true ] || [ "$RUST" = true ] || [ "$CARGO_FILES" = true ]; then
+          if [ "$WORKFLOWS" = true ] || [ "$CODE_PATHS" = true ]; then
+            LINT=true
+            TEST=true
             MSRV=true
           fi
 
@@ -393,10 +378,21 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
-    # No history yet for this job (RFC-083 stage 2 is its first run) - set
-    # generously pending real timing; the report lists the first observed
-    # duration this ran the real way.
-    timeout-minutes: 15
+    # RFC-083 A1: ~3x the longest real run so far (see the report for the
+    # runs used).
+    timeout-minutes: 8
+    env:
+      # Pinned so a new mdbook release can't change what "mdbook
+      # build docs" checks out from under this job. The hash is checked
+      # before the tarball is ever unpacked — taken
+      # from this release's own published digest (`gh api
+      # repos/rust-lang/mdBook/releases/tags/v0.5.4`'s asset list gives a
+      # `digest` field per asset; this is the one for
+      # mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz), cross-checked by
+      # downloading the tarball once and running `sha256sum` on it directly —
+      # both gave the same value. Only this job uses mdbook.
+      MDBOOK_VERSION: "0.5.4"
+      MDBOOK_SHA256: "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -453,11 +449,9 @@ jobs:
           "$HOME/.local/bin/mdbook" --version
           "$HOME/.local/bin/mdbook" build docs
 
-      # RFC-082 D2/D5: the tests that read documentation - the guide's own
-      # UI names, and the guard that reads every tracked text file in its
-      # scope (which includes, once widened, the Markdown this job builds).
-      - name: cargo test -p knotra docs_ui_names
-        run: cargo "+$TOOLCHAIN" test -p knotra docs_ui_names
-
-      - name: cargo test -p knotra record_reference_guard
-        run: cargo "+$TOOLCHAIN" test -p knotra record_reference_guard
+      # RFC-083 A1: the whole crate's suite, not two tests named by hand -
+      # every test that reads documentation (the guide's own UI names,
+      # RFC-082's guard, the glossary guard, and any later one) runs here,
+      # without this job needing to be told each one's name.
+      - name: cargo test -p knotra
+        run: cargo "+$TOOLCHAIN" test -p knotra
