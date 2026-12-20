@@ -377,8 +377,8 @@ fn window_or_page_scope(state: &AppState) -> knotra_ui::widget::keyed::Scope {
 }
 
 fn handle_shortcut(state: &mut AppState, msg: ShortcutMessage) -> Task<Message> {
-    // RFC-075 stage 3 Amendment A1 §2, widened by Amendment A2 §2 (Review
-    // 303 F2): a window opened by a click starts in `Mouse` mode (nothing
+    // RFC-075 stage 3 Amendment A1 §2, widened by Amendment A2 §2: a
+    // window opened by a click starts in `Mouse` mode (nothing
     // focused, no ring); the reader's first Tab, Shift+Tab, ↓ or ↑ *inside
     // it* switches it to `Keyboard` mode for the rest of its life, so the
     // next phase change focuses its entry. Gated on a window actually being

@@ -94,7 +94,7 @@ fn text_roles_meet_wcag_aa_against_every_surface_role_in_both_themes() {
 /// Non-text Contrast (3:1, the criterion that actually applies to a
 /// focus indicator, not the 4.5:1 text threshold this test otherwise
 /// uses) in dark but not quite in light. No colour choice improves this:
-/// `083` Finding 2 computed that `accent_text` measures *worse* than
+/// computing it shows `accent_text` measures *worse* than
 /// `ring_color` there in all four theme/control combinations. Recorded
 /// as a known limitation, not asserted here.
 #[test]
@@ -268,7 +268,7 @@ fn checkbox_mark_meets_wcag_aa_on_checked_background_in_both_themes() {
 /// is a static function of `Tone` alone, with no interactive `Status` to
 /// branch on, so reading the palette fields directly drives the same
 /// computation `render()` performs rather than reconstructing it —
-/// unlike `087` Finding 1, where the original sin was skipping a
+/// unlike an earlier version of this test, which skipped a
 /// genuinely status-dependent style function. Checked against `surface`,
 /// `notice`'s own background, in both themes.
 ///

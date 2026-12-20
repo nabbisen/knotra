@@ -364,7 +364,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
             // No inner `scrollable` around the plan list (unlike the
             // pre-migration `.height(Length::Fixed(240.0))` box) —
             // `surface()`'s own body scrollable now covers the whole body,
-            // same reasoning as Stages 2-4 (review `132` §4).
+            // same reasoning as Stages 2-4.
             (
                 column![
                     text(state.t("plain.get_latest.review_heading"))

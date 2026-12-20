@@ -48,8 +48,8 @@ const SIZE: iced_test::core::Size = iced_test::core::Size {
     height: 400.0,
 };
 
-/// RFC-075 handoff stage 1 §3, row 4, corrected by stage 2 §0 (Review
-/// 298 F1). Three closed-trigger openers (Enter, Space, ↓ — all three,
+/// RFC-075 handoff stage 1 §3, row 4, corrected by stage 2 §0. Three
+/// closed-trigger openers (Enter, Space, ↓ — all three,
 /// since `Select::on_open_change`'s own doc comment names exactly these
 /// three plus the trigger's own press); choosing an item by Tab then
 /// Enter, with no close published by `on_select` itself (**"the caller

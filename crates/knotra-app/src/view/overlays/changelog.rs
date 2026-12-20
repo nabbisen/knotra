@@ -25,7 +25,7 @@
 //! **RFC-037 Stage 4, commit 1**: Stage 3 also inlined the `guided_field`
 //! call site into a local `since_field` helper, on the assumption that an
 //! RFC-034 field replacement existed to migrate onto. It does not — D6/R11
-//! (added after Stage 3's review, `133` §4) settled that `guided_field` is
+//! (added after Stage 3's own review) settled that `guided_field` is
 //! the field vocabulary, not a legacy helper, since `field.rs` has nothing
 //! else and `workspace_manager.rs` (RFC-034 R9's own validating migration)
 //! still calls `guided_field_focused`. Reverted back to a direct
@@ -156,7 +156,7 @@ pub fn changelog_modal(state: &AppState) -> Element<'_, Message> {
             // pre-migration version's `.height(Length::Fixed(240.0))` box) —
             // `surface()`'s own body scrollable now covers the whole body,
             // the same reasoning Stage 2 used to drop `conflict.rs`'s inner
-            // scrollable (review `132` §4 confirmed that call).
+            // scrollable.
             let preview_text = changelog_markdown_preview(draft);
             let mut result_col = column![
                 text(changelog_summary_text(state, counts))

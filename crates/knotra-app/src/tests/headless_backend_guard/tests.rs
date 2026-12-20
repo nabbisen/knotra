@@ -127,8 +127,8 @@ fn no_headless_renderer_defaults_to_wgpu() {
 
     assert!(
         actual.is_empty(),
-        "Headless::new(...)/Headless>::new(...) call(s) passing None for backend -- Task \
-         123 §2 requires Some(\"tiny-skia\") instead, so headless tests never start wgpu: \
+        "Headless::new(...)/Headless>::new(...) call(s) passing None for backend -- real \
+         headless tests must pass Some(\"tiny-skia\") instead, so they never start wgpu: \
          {actual:?}"
     );
 }

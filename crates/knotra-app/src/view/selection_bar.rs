@@ -5,8 +5,8 @@
 //!
 //! RFC-035 R13/R14: the four actions used to each carry
 //! their own `guided_button` reason cascade, so "Busy" or "Choose at least
-//! one project" appeared up to four times in one viewport (Stage 4's own
-//! 2x2 capture showed exactly this — `060` finding 5). R13's shared
+//! one project" appeared up to four times in one viewport, confirmed by a
+//! 2x2 capture at Stage 4. R13's shared
 //! reasons (busy, and choose-at-least-one) now render once, in a single
 //! group-level slot below the count; R14's action-specific reasons (fetch
 //! has nothing checkable, pull has no upstream, switch needs exactly one

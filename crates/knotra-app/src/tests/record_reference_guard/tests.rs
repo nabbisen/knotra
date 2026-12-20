@@ -54,6 +54,122 @@ fn private_path_markers() -> [String; 3] {
     ]
 }
 
+/// The word a bare document number is sometimes followed by, naming an
+/// earlier citation it corrects — RFC-082 Amendment A2 §1's third bare-
+/// number shape, alongside `F<n>`/`Finding <n>` and `§<n>`.
+fn correcting_marker() -> String {
+    format!("{}{}", "correct", "ing")
+}
+
+/// The private-identifier prefix of RFC-082 Amendment A2 §1's fourth
+/// shape — a short dashed prefix, followed by a number, naming a
+/// document this repository does not hold.
+fn dec_marker() -> String {
+    format!("{}{}", "DE", "C-")
+}
+
+/// The private-identifier prefix of RFC-082 Amendment A2 §1's fifth
+/// shape — shorter still than [`dec_marker`], so it needs its own
+/// word-boundary check to avoid matching the tail of an ordinary
+/// hyphenated identifier.
+fn n_dash_marker() -> String {
+    format!("{}{}", "N", "-")
+}
+
+/// Every position in `line` where a maximal run of exactly three ASCII
+/// digits — not part of a longer run, not preceded by another
+/// identifier character, and not directly after the literal `RFC-` (a
+/// real public citation, not this shape) — is immediately followed,
+/// across an optional closing backtick and exactly one space, by
+/// [`correcting_marker`], [`finding_keyword`] plus a digit, a bare `F`
+/// plus a digit, or `§` plus a digit. RFC-082 Amendment A2 §1's three
+/// bare-document-number shapes, none of which ever carry a keyword
+/// before the number the way [`keyword_number_matches`]'s shapes do.
+fn bare_number_marker_matches(line: &str) -> Vec<String> {
+    let finding = finding_keyword();
+    let correcting = correcting_marker();
+    let bytes = line.as_bytes();
+    let mut matches = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if !bytes[i].is_ascii_digit() {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        let mut end = i;
+        while end < bytes.len() && bytes[end].is_ascii_digit() {
+            end += 1;
+        }
+        i = end;
+        if end - start != 3 {
+            continue;
+        }
+        if start > 0 {
+            let prev = bytes[start - 1];
+            if prev.is_ascii_alphanumeric() || prev == b'_' {
+                continue;
+            }
+        }
+        if line.get(start.saturating_sub(4)..start) == Some("RFC-") {
+            continue;
+        }
+        let mut after = end;
+        if line.as_bytes().get(after) == Some(&b'`') {
+            after += 1;
+        }
+        let Some(rest) = line.get(after..).and_then(|r| r.strip_prefix(' ')) else {
+            continue;
+        };
+        let finding_number = rest.strip_prefix(&finding).is_some_and(|r| {
+            r.trim_start_matches(' ')
+                .starts_with(|c: char| c.is_ascii_digit())
+        });
+        let section_number = rest
+            .strip_prefix('§')
+            .is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()));
+        let bare_f_number = rest.as_bytes().first() == Some(&b'F')
+            && rest.as_bytes().get(1).is_some_and(u8::is_ascii_digit);
+        if rest.starts_with(&correcting) || finding_number || section_number || bare_f_number {
+            matches.push(line[start..end].to_string());
+        }
+    }
+    matches
+}
+
+/// Every `DEC-<n>`/`N-<n>` identifier in `line`, neither preceded by
+/// another identifier character — RFC-082 Amendment A2 §1's fourth and
+/// fifth shapes, each naming a document this repository does not hold.
+fn dangling_identifier_matches(line: &str) -> Vec<String> {
+    let mut matches = Vec::new();
+    for marker in [dec_marker(), n_dash_marker()] {
+        let mut search_from = 0;
+        while search_from <= line.len() {
+            let Some(found_at) = line[search_from..].find(&marker) else {
+                break;
+            };
+            let start = search_from + found_at;
+            let after = start + marker.len();
+            search_from = after;
+            let preceded_by_identifier = start > 0 && {
+                let prev = line.as_bytes()[start - 1];
+                prev.is_ascii_alphanumeric() || prev == b'_'
+            };
+            if preceded_by_identifier {
+                continue;
+            }
+            let digit_count = line[after..]
+                .chars()
+                .take_while(char::is_ascii_digit)
+                .count();
+            if digit_count > 0 {
+                matches.push(line[start..after + digit_count].to_string());
+            }
+        }
+    }
+    matches
+}
+
 /// Every position in `line` where `keyword`, matched without regard to
 /// case, is immediately followed by an optional plural `s`, then exactly
 /// one separator (space, `-` or `_`), then at least three ASCII digits —
@@ -167,6 +283,12 @@ fn violations_in_file(path: &Path) -> Vec<String> {
                 found.push(format!("{}:{line_no}\t{marker}", path.display()));
             }
         }
+        for matched in bare_number_marker_matches(line) {
+            found.push(format!("{}:{line_no}\t{matched}", path.display()));
+        }
+        for matched in dangling_identifier_matches(line) {
+            found.push(format!("{}:{line_no}\t{matched}", path.display()));
+        }
     }
     found
 }
@@ -220,6 +342,13 @@ fn amendment_keyword() -> String {
 /// Amendment A1 §3's fourth shape.
 fn stage_keyword() -> String {
     format!("{}{}", "Sta", "ge")
+}
+
+/// The keyword a design-finding label starts with, spelled out — RFC-082
+/// Amendment A2 §2's sixth label shape, alongside the bare `F<n>` form
+/// [`has_finding_label`] also recognizes.
+fn finding_keyword() -> String {
+    format!("{}{}", "Findin", "g")
 }
 
 /// Whether `line` is itself a comment line for `path`'s language — `//`
@@ -390,14 +519,84 @@ fn has_bare_decision_number(text: &str) -> bool {
     false
 }
 
-/// True if `text` contains any of RFC-082 Amendment A1 §3's five label
-/// shapes.
+/// True if `text` contains [`finding_keyword`] immediately followed by
+/// optional spaces then at least one ASCII digit (`Finding <n>`,
+/// unconditionally a label), or a bare `F<n>` immediately preceded —
+/// skipping only a short run of punctuation, a `§<n>` mark, or a `/` —
+/// by a bare amendment number (`A<m>`, with or without the word
+/// `Amendment` in front of it). RFC-082 Amendment A2 §2's finding-label
+/// shape.
+///
+/// This adjacency is also what tells a finding label apart from a
+/// keyboard key of the same shape (`F6`, say): a key name is never
+/// written directly after an amendment number this way, so it never
+/// matches — not because of a separate exclusion rule, but because
+/// nothing here looks for `F<n>` except right after `A<m>`.
+fn has_finding_label(text: &str) -> bool {
+    let finding = finding_keyword();
+    let mut search_from = 0;
+    while let Some(found_at) = text[search_from..].find(&finding) {
+        let after = search_from + found_at + finding.len();
+        let rest = text[after..].trim_start_matches(' ');
+        if rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+            return true;
+        }
+        search_from = after;
+    }
+
+    let bytes = text.as_bytes();
+    for (i, &b) in bytes.iter().enumerate() {
+        if b != b'A' {
+            continue;
+        }
+        if i > 0 {
+            let prev = bytes[i - 1];
+            if prev.is_ascii_alphanumeric() || prev == b'_' {
+                continue;
+            }
+        }
+        let after_a = &text[i + 1..];
+        let digit_count = after_a.chars().take_while(char::is_ascii_digit).count();
+        if digit_count == 0 {
+            continue;
+        }
+        let mut cursor = &after_a[digit_count..];
+        loop {
+            let trimmed = cursor.trim_start_matches(' ');
+            if let Some(stripped) = trimmed.strip_prefix('§') {
+                let digits = stripped.chars().take_while(char::is_ascii_digit).count();
+                if digits > 0 {
+                    cursor = &stripped[digits..];
+                    continue;
+                }
+            }
+            if let Some(stripped) = trimmed.strip_prefix('/') {
+                cursor = stripped;
+                continue;
+            }
+            cursor = trimmed;
+            break;
+        }
+        let cursor = cursor.strip_prefix('(').unwrap_or(cursor);
+        if cursor.as_bytes().first() == Some(&b'F')
+            && cursor.as_bytes().get(1).is_some_and(u8::is_ascii_digit)
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// True if `text` contains any of RFC-082 Amendment A2 §2's six label
+/// shapes (RFC-082 Amendment A1 §3's original five, plus the finding
+/// label).
 fn has_label(text: &str) -> bool {
     has_amendment_label(text)
         || has_section_mark(text)
         || has_bare_decision_number(text)
         || has_stage_label(text)
         || has_handoff_section_mark(text)
+        || has_finding_label(text)
 }
 
 /// True if `text` names a public RFC the way §3 requires for an
@@ -446,368 +645,17 @@ fn unanchored_label_violations_in_file(path: &Path) -> Vec<String> {
     found
 }
 
-/// RFC-082 Amendment A1 §3's guard: a label names its document. A clean
-/// run proves every label this amendment anchored really has an RFC
-/// reachable from it; the planted tests below prove this test would
-/// have caught it if one did not.
-#[test]
-fn no_code_ci_or_config_file_has_an_unanchored_label() {
-    let mut violations = Vec::new();
-    for file in scope_files() {
-        violations.extend(unanchored_label_violations_in_file(&file));
-    }
-
-    assert!(
-        violations.is_empty(),
-        "{} comment block(s) use a label (an amendment, a section mark, a bare \
-         design-decision number, a development stage, or a handoff section mark) \
-         naming no RFC reachable from it, in the block itself or the file's own \
-         module doc comment (RFC-082 Amendment A1 §3) — name the RFC the label \
-         actually belongs to, confirmed by reading it, or restate the point in \
-         plain words:\n{violations:#?}",
-        violations.len()
-    );
-}
-
-/// **Planted violation: an unanchored amendment label** — no RFC named
-/// in the block or the file's module doc.
-#[test]
-fn catches_a_planted_unanchored_amendment_label() {
-    let keyword = amendment_keyword();
-    let content = format!("// {keyword} A2: a decision with no RFC named anywhere.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = unanchored_label_violations_in_file(&path);
-    assert_eq!(
-        violations.len(),
-        1,
-        "expected exactly one violation: {violations:#?}"
-    );
-}
-
-/// **Planted violation: an unanchored handoff section mark** — the
-/// `Handoff §<n>` shape, distinct from the numbered-handoff citation
-/// class 1c above.
-#[test]
-fn catches_a_planted_unanchored_handoff_section_mark() {
-    let keyword = handoff_keyword();
-    let content = format!("// {keyword} §2: a rule with no RFC named anywhere.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = unanchored_label_violations_in_file(&path);
-    assert_eq!(
-        violations.len(),
-        1,
-        "expected exactly one violation: {violations:#?}"
-    );
-}
-
-/// **Planted pass: a label anchored in its own comment block** is not
-/// flagged.
-#[test]
-fn does_not_flag_a_label_anchored_in_its_own_block() {
-    let keyword = amendment_keyword();
-    let content = format!("// RFC-999 {keyword} A2: anchored right here.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = unanchored_label_violations_in_file(&path);
-    assert!(
-        violations.is_empty(),
-        "a label anchored in its own block must not be flagged: {violations:#?}"
-    );
-}
-
-/// **Planted pass: a label anchored by the file's own module doc
-/// comment**, with no RFC in the block itself.
-#[test]
-fn does_not_flag_a_label_anchored_by_the_module_doc() {
-    let keyword = stage_keyword();
-    let content = format!(
-        "//! RFC-999: this file's own module doc names the RFC.\n\n\
-         // {keyword} 3: anchored by the module doc above, not here.\n"
-    );
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = unanchored_label_violations_in_file(&path);
-    assert!(
-        violations.is_empty(),
-        "a label anchored by the module doc must not be flagged: {violations:#?}"
-    );
-}
-
-/// RFC-082 D5's guard, scoped to code, CI and config (the step this RFC
-/// is on now — see the module doc comment on scope), extended by
-/// Amendment A1 §2 to also catch an old, pre-`rfcs/handoffs/` numbered
-/// handoff citation. A clean run proves stage 1's sweep actually
-/// finished; the planted-violation tests below prove this test would
-/// have caught it if it had not.
-#[test]
-fn no_code_ci_or_config_file_cites_a_private_document() {
-    let mut violations = Vec::new();
-    for file in scope_files() {
-        violations.extend(violations_in_file(&file));
-    }
-
-    assert!(
-        violations.is_empty(),
-        "{} tracked code/CI/config file(s) cite a private document (RFC-082 D3) — \
-         remove the citation if the point stands without it, restate it in plain words, \
-         or point at a public RFC/handoff instead:\n{violations:#?}",
-        violations.len()
-    );
-}
-
 fn write_temp_file(name: &str, content: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("create temp dir");
     std::fs::write(dir.path().join(name), content).expect("write temp file");
     dir
 }
 
-/// **Planted violation, class 1: a developer-task citation.** Built from
-/// parts at runtime (see the module doc comment) so this test's own
-/// fixture text never appears literally in this file.
-#[test]
-fn catches_a_planted_task_citation() {
-    let keyword = task_keyword();
-    let content = format!("// {keyword} 108: a comment citing a private document.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
+/// Tests on [`unanchored_label_violations_in_file`] — RFC-082 Amendment
+/// A1/A2 §3's label-anchoring checks.
+mod labels;
 
-    let violations = violations_in_file(&path);
-    assert_eq!(
-        violations.len(),
-        1,
-        "expected exactly one violation: {violations:#?}"
-    );
-    assert!(violations[0].contains(&format!("{keyword} 108")));
-}
-
-/// **Planted violation, class 1b: the hyphenated, lower-case path form**
-/// (`task-NNN`), also named by RFC-082 D5.
-#[test]
-fn catches_a_planted_hyphenated_task_path_citation() {
-    let keyword = task_keyword().to_lowercase();
-    let folder = private_folder_marker();
-    let content = format!("// see `{folder}/evidence/{keyword}-108/` for the capture.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = violations_in_file(&path);
-    // Both the private-folder marker and the hyphenated task-number
-    // shape are present on this one line — both pattern classes must
-    // fire.
-    assert!(
-        violations
-            .iter()
-            .any(|v| v.contains(&format!("{keyword}-108"))),
-        "expected a task-number violation: {violations:#?}"
-    );
-    assert!(
-        violations
-            .iter()
-            .any(|v| v.contains(&private_folder_marker())),
-        "expected a private-folder violation: {violations:#?}"
-    );
-}
-
-/// **Planted violation, class 2: an internal-review citation.**
-#[test]
-fn catches_a_planted_review_citation() {
-    let keyword = review_keyword();
-    let content = format!("/// {keyword} 241 F3: the owner's own finding.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = violations_in_file(&path);
-    assert_eq!(
-        violations.len(),
-        1,
-        "expected exactly one violation: {violations:#?}"
-    );
-    assert!(violations[0].contains(&format!("{keyword} 241")));
-}
-
-/// **Planted violation, class 2b: an internal-report citation**, any
-/// case, per RFC-082 D5.
-#[test]
-fn catches_a_planted_report_citation_in_any_case() {
-    let keyword = report_keyword().to_uppercase();
-    let content = format!("// {keyword} 390 covers this in full.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = violations_in_file(&path);
-    assert_eq!(
-        violations.len(),
-        1,
-        "expected exactly one violation: {violations:#?}"
-    );
-}
-
-/// **Planted violation, class 1c: an old, pre-`rfcs/handoffs/` numbered
-/// handoff citation** (RFC-082 Amendment A1 §2) — exactly as private as
-/// a developer-task, internal-review or internal-report number.
-#[test]
-fn catches_a_planted_handoff_number_citation() {
-    let keyword = handoff_keyword();
-    let content = format!("// {keyword} 035: an old, pre-RFC private decision.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = violations_in_file(&path);
-    assert_eq!(
-        violations.len(),
-        1,
-        "expected exactly one violation: {violations:#?}"
-    );
-    assert!(violations[0].contains(&format!("{keyword} 035")));
-}
-
-/// **Planted violation, class 3: the private folder's own path**, with
-/// no task or review number anywhere on the line.
-#[test]
-fn catches_a_planted_private_folder_path() {
-    let marker = private_folder_marker();
-    let request_folder = request_folder_marker();
-    let content = format!("// filed under `{marker}/{request_folder}/401-example.md`.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = violations_in_file(&path);
-    assert!(
-        violations.iter().any(|v| v.contains(&marker)),
-        "expected a private-folder violation: {violations:#?}"
-    );
-    assert!(
-        violations
-            .iter()
-            .any(|v| v.contains(&request_folder_marker())),
-        "expected a request-folder violation: {violations:#?}"
-    );
-}
-
-/// **Planted violation, class 3b: the private folder's other named
-/// subfolder.**
-#[test]
-fn catches_a_planted_dev_team_path() {
-    let marker = dev_team_marker();
-    let content = format!("// see `{marker}/release-prep/notes.md`.\n");
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = violations_in_file(&path);
-    assert!(
-        violations.iter().any(|v| v.contains(&marker)),
-        "expected the other private-subfolder violation: {violations:#?}"
-    );
-}
-
-/// A bare mention of the English word "review" or "report", with no
-/// number attached, is ordinary prose, not a citation — this guard must
-/// not flag it. Likewise "Task" on its own, or a number on its own.
-#[test]
-fn does_not_flag_the_bare_keyword_without_a_number() {
-    let content = format!(
-        "// {} this code review before the {} ships. {} force: 108 projects.\n",
-        review_keyword(),
-        report_keyword(),
-        task_keyword()
-    );
-    let dir = write_temp_file("planted.rs", &content);
-    let path = dir.path().join("planted.rs");
-
-    let violations = violations_in_file(&path);
-    assert!(
-        violations.is_empty(),
-        "a keyword with no attached number must not be flagged: {violations:#?}"
-    );
-}
-
-/// RFC-082 D5's `.gitignore` exemption: the one line that keeps the
-/// private folder out of the repository is not a violation, even though
-/// it names the private folder.
-#[test]
-fn exempts_the_gitignore_line_that_hides_the_private_folder() {
-    let marker = private_folder_marker();
-    let content = format!("target/\n/{marker}/\n*.tmp\n");
-    let dir = write_temp_file(".gitignore", &content);
-    let path = dir.path().join(".gitignore");
-
-    let violations = violations_in_file(&path);
-    assert!(
-        violations.is_empty(),
-        ".gitignore's own private-folder line must be exempt: {violations:#?}"
-    );
-}
-
-/// The `.gitignore` exemption is structural, not by file name alone: a
-/// *different* line in the same file that names the private folder is
-/// still a violation.
-#[test]
-fn gitignore_exemption_does_not_cover_other_lines() {
-    let marker = private_folder_marker();
-    let content = format!("# see {marker} for background\n/{marker}/\n");
-    let dir = write_temp_file(".gitignore", &content);
-    let path = dir.path().join(".gitignore");
-
-    let violations = violations_in_file(&path);
-    assert_eq!(
-        violations.len(),
-        1,
-        "the comment line must still be flagged, only the ignore line is exempt: {violations:#?}"
-    );
-}
-
-/// RFC-082 D5/D2's `rfcs/README.md` index-block exemption: lines between
-/// the two markers are not violations, even though the whole point of
-/// the block is to record these numbers.
-#[test]
-fn exempts_the_commit_reference_index_block_in_rfcs_readme() {
-    let keyword = task_keyword();
-    let content = format!(
-        "# knotra RFCs\n\
-         <!-- commit-reference index -->\n\
-         | {keyword} 108 | RFC-082 |\n\
-         <!-- end commit-reference index -->\n\
-         This {keyword} 108 mention, outside the block, is still a violation.\n"
-    );
-    let rfcs_dir = tempfile::tempdir().expect("create temp dir");
-    std::fs::create_dir(rfcs_dir.path().join("rfcs")).expect("create rfcs dir");
-    let path = rfcs_dir.path().join("rfcs").join("README.md");
-    std::fs::write(&path, &content).expect("write temp file");
-
-    let violations = violations_in_file(&path);
-    assert_eq!(
-        violations.len(),
-        1,
-        "only the mention outside the index block should be flagged: {violations:#?}"
-    );
-    assert!(violations[0].starts_with(&format!("{}:5", path.display())));
-}
-
-/// This guard's own two files, already in scope (they live under
-/// `crates/`), produce no violations — the self-matching claim in the
-/// module doc comment, checked directly rather than only asserted.
-#[test]
-fn the_guards_own_source_files_are_clean() {
-    let own_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/record_reference_guard");
-    let module_file =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/record_reference_guard.rs");
-    let mut violations = violations_in_file(&module_file);
-    violations.extend(unanchored_label_violations_in_file(&module_file));
-    let Ok(entries) = std::fs::read_dir(&own_dir) else {
-        panic!("{} must exist", own_dir.display());
-    };
-    for entry in entries.flatten() {
-        violations.extend(violations_in_file(&entry.path()));
-        violations.extend(unanchored_label_violations_in_file(&entry.path()));
-    }
-    assert!(
-        violations.is_empty(),
-        "this guard's own source must never match its own patterns: {violations:#?}"
-    );
-}
+/// Tests on [`violations_in_file`] — RFC-082 D5/Amendment A1/A2 §1's
+/// private-document-citation checks, and the self-matching proof that
+/// exercises both.
+mod private_citations;

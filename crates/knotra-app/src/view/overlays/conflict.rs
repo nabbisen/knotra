@@ -851,10 +851,10 @@ fn operations_for_project<'a>(
         .unwrap_or(&[])
 }
 
-/// Moved from `overlays/mod.rs` (RFC-037 Stage 6, `131` §5) — its only
+/// Moved from `overlays/mod.rs` (RFC-037 Stage 6) — its only
 /// caller is `resolve_panel`, above, in this same file. `mod.rs`'s own
 /// Stage 1 doc comment mistakenly justified keeping it there as "used by
-/// more than one overlay"; that was corrected in review `131` and the move
+/// more than one overlay"; that was corrected later, and the move
 /// deferred to this stage so it wouldn't bury a relocation inside an
 /// unverifiable migration diff.
 fn project_name_for(state: &AppState, id: &ProjectId) -> String {

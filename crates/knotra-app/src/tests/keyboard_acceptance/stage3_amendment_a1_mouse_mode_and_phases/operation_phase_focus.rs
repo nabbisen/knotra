@@ -61,7 +61,7 @@ fn one_clean_project_selected() -> (AppState, ProjectId) {
 /// `stage3_focus_follows_id_in_windows::entry_is_the_already_
 /// selected_and_so_unreachable_disposition_toggle`'s own finding).
 ///
-/// **This is the F2 regression test**: row 1's own final assertion
+/// **This is the Amendment A1 F2 regression test**: row 1's own final assertion
 /// (nothing focused after Planning → the plan, in Mouse mode) is
 /// exactly the bug this regression test exists for — a click-opened
 /// window's later phase change wrongly getting a ring.

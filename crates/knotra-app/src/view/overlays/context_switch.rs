@@ -181,7 +181,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                 // No inner `scrollable` around the candidate list (unlike
                 // the pre-migration `.height(Length::Fixed(220.0))` box) —
                 // `surface()`'s own body scrollable now covers the whole
-                // body, same reasoning as Stage 2/3 (review `132` §4).
+                // body, same reasoning as Stage 2/3.
                 //
                 // RFC-071 D8a: the candidates are a list of items — one
                 // border line between adjacent candidates.

@@ -219,14 +219,14 @@ jobs:
       # created or recreated from nothing — this workflow triggers on
       # `push: branches: [main]`, so an ordinary new branch never reaches
       # this step at all, and a force-push sets `before` to the old tip, not
-      # the null SHA (097 correcting 095 Finding 1). Reachable only in that
-      # one edge case, but handled defensively: fall back to `HEAD~1` first
-      # (always correct and always available under `fetch-depth: 0`), then
-      # the merge-base with origin/main (meaningful only for a branch that
-      # genuinely diverged — trying it first, as an earlier version of this
-      # step did, resolves to HEAD itself on an ordinary push and passes
-      # vacuously, exactly the failure this step exists to prevent — 097
-      # Finding 1), then skip only if neither exists (a true root commit).
+      # the null SHA. Reachable only in that one edge case, but handled
+      # defensively: fall back to `HEAD~1` first (always correct and always
+      # available under `fetch-depth: 0`), then the merge-base with
+      # origin/main (meaningful only for a branch that genuinely diverged —
+      # trying it first, as an earlier version of this step did, resolves to
+      # HEAD itself on an ordinary push and passes vacuously, exactly the
+      # failure this step exists to prevent), then skip only if neither
+      # exists (a true root commit).
       - name: git diff --check (against the base of this push/PR)
         run: |
           NULL_SHA="0000000000000000000000000000000000000000"

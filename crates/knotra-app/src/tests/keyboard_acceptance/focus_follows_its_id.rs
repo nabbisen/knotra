@@ -320,7 +320,7 @@ fn entering_selection_mode_elsewhere_does_not_move_focus_off_alphas_row() {
 /// as removed outright. Named here rather than "the shell's own
 /// shape never changes" alone, since Amendment A1's own version of
 /// this test asserted today's *bug* as if it were the fix — see
-/// A2's own review (F3) for why that assertion was backwards.
+/// Amendment A2 F3 for why that assertion was backwards.
 #[test]
 fn check_now_keeps_its_place_during_a_refresh_started_by_its_own_press() {
     use crate::message::WorkspaceMessage;

@@ -85,7 +85,7 @@ fn reason_shows_only_when_disabled_and_a_reason_was_given() {
 
 /// RFC-036 Stage 6: a filled-accent (`primary`) style must not receive
 /// the same ring color as a transparent (`ghost`/`secondary`) one, in
-/// either theme — that sameness (or near-sameness) was Finding 1's root
+/// either theme — that sameness (or near-sameness) was the root
 /// cause.
 #[test]
 fn filled_accent_style_gets_a_different_ring_color_than_a_transparent_one() {

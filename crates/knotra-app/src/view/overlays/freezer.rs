@@ -359,7 +359,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
             // No inner `scrollable` around the row list (unlike the
             // pre-migration `.height(Length::Fixed(200.0))` box) —
             // `surface()`'s own body scrollable now covers the whole body,
-            // same reasoning as Stage 2/3 (review `132` §4).
+            // same reasoning as Stage 2/3.
             (
                 column![
                     text(state.t("plain.release.ready_check"))

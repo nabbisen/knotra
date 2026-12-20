@@ -137,8 +137,8 @@ fn focus_entry(state: &AppState, layer: &Layer) -> Task<Message> {
 ///   diffing matches widgets by tree position, not id, so after a phase
 ///   change "something is focused" could mean only that a different
 ///   control had silently inherited the old one's focus by sitting where
-///   it used to sit; `knotra_ui::widget::keyed::FollowsId`'s own Review
-///   305 F1 check then handed that focus to a neighbour by old id order,
+///   it used to sit; `knotra_ui::widget::keyed::FollowsId`'s own id-order
+///   fallback then handed that focus to a neighbour by old id order,
 ///   and the real entry was skipped — found when RFC-033 Amendment A1's
 ///   footer reorder moved a dialog's Cancel to the same tracked position
 ///   its next phase's own entry occupies, but true of any window whose

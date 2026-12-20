@@ -15,7 +15,7 @@
 //! RFC-033 Amendment A1 Commit 4: `style()` used to compose a hand-rolled
 //! focus ring (`buttons.rs`'s `with_focus_ring`) onto its own
 //! `button::Style`, from before RFC-075 stage 3 moved this chip onto
-//! `snora::design::control` (094 Finding 1, when `snora::design::chip::
+//! `snora::design::control` (found, at the time, that `snora::design::chip::
 //! filter` had no seam for one at all). `filter_control` below never
 //! actually passed `is_focused: true` — `control()` draws its own real
 //! focus ring now, independently of this `button::Style` — and
@@ -41,8 +41,8 @@ fn to_iced(color: snora::design::Color) -> Color {
 /// (RFC-075 stage 3). Solid `accent` background + `accent_text` foreground
 /// when `selected`; neutral `surface`/`border`/`text_secondary` at rest —
 /// the same appearance as `snora::design::chip::filter`, plus a focus ring
-/// `snora`'s own pass-through could not carry (094 Finding 1 — see the
-/// module doc).
+/// `snora`'s own pass-through could not carry (described in the module doc
+/// above).
 ///
 /// RFC-071 D5: every chip shows its status's badge (the same `status_badge`
 /// a dashboard row's own status line uses, never a second vocabulary for
