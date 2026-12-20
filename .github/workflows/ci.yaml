@@ -378,9 +378,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
-    # RFC-083 A1: ~3x the longest real run so far (see the report for the
-    # runs used).
-    timeout-minutes: 8
+    # RFC-083 A1: provisional, generous ceiling while this job's real
+    # full-suite duration is still being measured (see the report) - the
+    # first full-suite run, on 8, was itself cancelled by this very
+    # timeout before finishing.
+    timeout-minutes: 25
     env:
       # Pinned so a new mdbook release can't change what "mdbook
       # build docs" checks out from under this job. The hash is checked
@@ -397,6 +399,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      # RFC-083 A1: this job runs the whole knotra test suite now, which
+      # includes tests that measure real text layout - the same fonts Test's
+      # Linux job installs are needed here too, or a layout test measures
+      # against whatever font happens to be the fallback instead.
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
@@ -404,7 +410,9 @@ jobs:
             pkg-config \
             libwayland-dev \
             libxkbcommon-dev \
-            libgl1-mesa-dev
+            libgl1-mesa-dev \
+            fonts-noto-core \
+            fonts-noto-cjk
 
       - name: Install Rust toolchain
         run: rustup toolchain install "$TOOLCHAIN" --profile minimal
