@@ -11,3 +11,4 @@ Categories=Development;RevisionControl;
 Keywords=git;jj;jujutsu;vcs;repository;
 StartupWMClass=io.github.nabbisen.knotra
 Terminal=false
+# RFC-083 stage 2 proof
