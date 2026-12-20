@@ -1,3 +1,4 @@
+// RFC-083 stage 2 proof: second commit, seconds later (cancellation test).
 // RFC-083 stage 2 proof: trivial comment only.
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
