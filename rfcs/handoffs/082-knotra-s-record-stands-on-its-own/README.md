@@ -9,4 +9,5 @@ between state folders.
 
 | Handoff | Status |
 |---|---|
-| [`implementation-handoff.md`](implementation-handoff.md) | open |
+| [`implementation-handoff.md`](implementation-handoff.md) | stages 1–2 complete; stage 3 later |
+| [`amendment-a1-a-label-names-its-document.md`](amendment-a1-a-label-names-its-document.md) | open |

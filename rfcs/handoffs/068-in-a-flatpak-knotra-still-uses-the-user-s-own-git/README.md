@@ -11,4 +11,4 @@ between state folders.
 |---|---|
 | [`implementation-handoff.md`](implementation-handoff.md) | complete (0.35.0) |
 | [`amendment-a1-what-remains-in-0.35.0.md`](amendment-a1-what-remains-in-0.35.0.md) | complete (0.35.0) |
-| [`follow-up-the-512-icon.md`](follow-up-the-512-icon.md) | open |
+| [`follow-up-the-512-icon.md`](follow-up-the-512-icon.md) | complete (`c57da0c`) |

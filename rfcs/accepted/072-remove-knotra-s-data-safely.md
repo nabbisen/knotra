@@ -5,7 +5,7 @@
 | Status | Accepted |
 | Priority | High - knotra keeps project paths, workspace names and command history, and they stay on disk after an uninstall with nothing to tell the user (Review 258: the one postponed item that touches privacy) |
 | Effort | Medium - one removal function with its safety checks, one confirmation, one closing step; the "Your data" part is RFC-073 D18 |
-| Target | 0.38.0, together with RFC-073 D18 (Review 323 §2, Review 337 §3.1) |
+| Target | Together with RFC-073 D18, once the owner's check of both on Windows is done. Moved from 0.38.0, then from 0.39.0, while that check is outstanding. Stage 1 is implemented on the branch `rfc-072/stage-1` (seven commits, 2026-11-30 to 12-01, tip `23f0ce4`). It is kept off `main` until that check, and must be brought up to date with `main` before it merges. |
 | Decided by | project owner, 2026-11-30 - "RFC 072 is accepted.", with its texts and D2's "Remove and close" (Review 338 §3); Amendments A2 (Review 339 §4) and A3 (Review 340 §6) accepted the same day |
 | Related files | `crates/knotra-app/src/config.rs` (`AppPaths`), `crates/knotra-app/src/persistence.rs`, `crates/knotra-app/src/atomic_write.rs`, the Settings view, `crates/knotra-ui/src/i18n.rs`, the new "Your data" page in `docs/src/`, `README.md` |
 | Related | Issue #6 ("config: remove .config app dir to clean it up"); Review 246 §3 (first outline); Reviews 258, 259 §2 and 323 §2 (the split, and why it waits for measured facts); RFC-073 D17 and D18 ("Your data"); RFC-067 (a destructive step asks first) |

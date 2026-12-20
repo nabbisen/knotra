@@ -109,3 +109,29 @@ The fuller ROADMAP and CHANGELOG clean-up stays at the release cut.
   the public repository.
 - Every record gets the same privacy check as a published screenshot. Every path, name and time in
   it is read.
+
+## Amendment A1 (2026-12-20): a label names its document
+
+Found when reviewing stages 1–2. This applies D3 as written ("cites only tracked documents"), so it
+needs no new decision. It makes the guard see two more forms of the same defect.
+
+- **Old numbered handoffs.** 71 comment blocks cite "Handoff NNN". Those are the handoffs from
+  before `rfcs/handoffs/` existed, and they are not in the repository either. Each becomes the
+  reason in words, or the RFC it executed (`RFC-NNN`).
+- **Labels without their document.** 189 comment blocks in 62 files cite `Amendment A<n>`, `§<n>`,
+  `D<n>`, `Stage <n>` or `Handoff §<n>`, with no document named in the block or in the file's
+  module doc.
+  - Some were always ambiguous.
+  - Some became wrong in stage 1: removing a task's name left its amendment's label behind, so it
+    now reads like an amendment to whichever RFC the file names. 39 lines added in stage 1 are of
+    this kind.
+- **D3 now reads:** a label such as `D2`, `§3`, `Amendment A1` or `Stage 4` is anchored. That means
+  an `RFC-NNN` or `rfcs/` path is named in the same comment block, or in the file's module doc, and
+  the label belongs to that document.
+- **D5 adds two checks:**
+  - "Handoff" followed by a number fails;
+  - a comment block holding a label fails unless that block, or the file's module doc, names an
+    `RFC-NNN` or an `rfcs/` path.
+
+  A guard cannot tell whether an anchored label belongs to the RFC it names. So the 39 lines from
+  stage 1, and every label in the 62 files, are also checked by hand.
