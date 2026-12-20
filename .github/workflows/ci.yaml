@@ -378,10 +378,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
-    # RFC-083 A1: provisional, generous ceiling while this job's real
-    # full-suite duration is still being measured (see the report) - the
-    # first full-suite run, on 8, was itself cancelled by this very
-    # timeout before finishing.
+    # RFC-083 A1: warm-cache runs of the full suite finish in under 3
+    # minutes, so naively 3x that would be 9 - but the very first full-suite
+    # run (a cold cache) was itself still running when it hit an 8-minute
+    # cap, without finishing. Set well above that observed floor instead of
+    # guessing at the cold-cache ceiling; see the report. Revisit once a
+    # real cold-cache duration is known.
     timeout-minutes: 25
     env:
       # Pinned so a new mdbook release can't change what "mdbook
