@@ -7,25 +7,19 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - "rfcs/**"
-      - "LICENSE"
-      - "NOTICE"
   pull_request:
     branches: [main]
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - "rfcs/**"
-      - "LICENSE"
-      - "NOTICE"
-  # Lets the gates be run on demand. Without this, a push touching only
-  # paths-ignore'd files cannot be verified at all - which is exactly what
-  # happened to c2b14ce, the fix for a Lint failure, since it changed only
-  # rfcs/README.md.
+  # Lets the gates be run on demand, and is also RFC-083 D1's own signal to
+  # run every job regardless of what changed.
   workflow_dispatch:
+
+# RFC-083 D3: a run superseded by a newer push on the same ref stops, rather
+# than finishing and queuing ahead of the one that matters now. Safe because
+# RFC-083 D1 pushes once per stage - the newest commit on a ref always
+# carries everything the one it cancels did.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -50,9 +44,116 @@ env:
   MDBOOK_SHA256: "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7"
 
 jobs:
+  # RFC-083 D2: each job below runs only when a path it actually checks has
+  # changed. A shell step, not a third-party action, so the workflow keeps
+  # using only GitHub's own actions.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      lint: ${{ steps.changes.outputs.lint }}
+      test: ${{ steps.changes.outputs.test }}
+      msrv: ${{ steps.changes.outputs.msrv }}
+      docs: ${{ steps.changes.outputs.docs }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # Needs real history to diff against the push's or PR's base.
+          fetch-depth: 0
+
+      - name: Determine changed paths
+        id: changes
+        run: |
+          set -uo pipefail
+          NULL_SHA="0000000000000000000000000000000000000000"
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+          fi
+          HEAD="${{ github.sha }}"
+
+          RUN_ALL=false
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "workflow_dispatch: running every job."
+            RUN_ALL=true
+          elif [ -z "$BASE" ] || [ "$BASE" = "$NULL_SHA" ]; then
+            echo "No prior commit on this ref (a new branch): running every job."
+            RUN_ALL=true
+          fi
+
+          CHANGED=""
+          if [ "$RUN_ALL" = "false" ]; then
+            if CHANGED="$(git diff --name-only "$BASE" "$HEAD")"; then
+              echo "Changed paths (${BASE}..${HEAD}):"
+              echo "$CHANGED"
+            else
+              echo "Could not compute the diff; running every job."
+              RUN_ALL=true
+            fi
+          fi
+
+          if [ "$RUN_ALL" = "true" ]; then
+            echo "lint=true" >> "$GITHUB_OUTPUT"
+            echo "test=true" >> "$GITHUB_OUTPUT"
+            echo "msrv=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          matches() {
+            printf '%s\n' "$CHANGED" | grep -qE "$1"
+          }
+
+          WORKFLOWS=false
+          if matches '^\.github/workflows/'; then WORKFLOWS=true; fi
+          RUST=false
+          if matches '\.rs$'; then RUST=true; fi
+          CARGO_FILES=false
+          if matches '(^|/)Cargo\.(toml|lock)$'; then CARGO_FILES=true; fi
+          CARGO_CONFIG=false
+          if matches '^\.cargo/'; then CARGO_CONFIG=true; fi
+          PACKAGING=false
+          if matches '^packaging/'; then PACKAGING=true; fi
+          DENY=false
+          if matches '^deny\.toml$'; then DENY=true; fi
+          DOCS_PATHS=false
+          if matches '^(docs/|README\.md$|CHANGELOG\.md$|ROADMAP\.md$|rfcs/)'; then DOCS_PATHS=true; fi
+
+          LINT=false
+          if [ "$WORKFLOWS" = true ] || [ "$RUST" = true ] || [ "$CARGO_FILES" = true ] || [ "$CARGO_CONFIG" = true ] || [ "$PACKAGING" = true ] || [ "$DENY" = true ]; then
+            LINT=true
+          fi
+
+          TEST=false
+          if [ "$WORKFLOWS" = true ] || [ "$RUST" = true ] || [ "$CARGO_FILES" = true ] || [ "$CARGO_CONFIG" = true ] || [ "$PACKAGING" = true ]; then
+            TEST=true
+          fi
+
+          MSRV=false
+          if [ "$WORKFLOWS" = true ] || [ "$RUST" = true ] || [ "$CARGO_FILES" = true ]; then
+            MSRV=true
+          fi
+
+          DOCS=false
+          if [ "$WORKFLOWS" = true ] || [ "$DOCS_PATHS" = true ]; then
+            DOCS=true
+          fi
+
+          echo "lint=$LINT" >> "$GITHUB_OUTPUT"
+          echo "test=$TEST" >> "$GITHUB_OUTPUT"
+          echo "msrv=$MSRV" >> "$GITHUB_OUTPUT"
+          echo "docs=$DOCS" >> "$GITHUB_OUTPUT"
+
   lint:
     name: Lint
+    needs: changes
+    if: needs.changes.outputs.lint == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 4
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -124,32 +225,6 @@ jobs:
             exit 1
           fi
 
-      # This was once run only locally. A pinned binary release, not
-      # `cargo install` (which would build it from source every cache
-      # miss) — cached by version, so a cache hit costs one `curl`.
-      - name: Cache mdbook binary
-        id: cache-mdbook
-        uses: actions/cache@v6
-        with:
-          path: ~/.local/bin/mdbook
-          key: ${{ runner.os }}-mdbook-${{ env.MDBOOK_VERSION }}-${{ env.MDBOOK_SHA256 }}
-
-      - name: Install mdbook (pinned, hash-checked)
-        if: steps.cache-mdbook.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.local/bin"
-          curl -fsSL -o /tmp/mdbook.tar.gz \
-            "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
-          echo "${MDBOOK_SHA256}  /tmp/mdbook.tar.gz" | sha256sum -c -
-          tar -xz -C "$HOME/.local/bin" -f /tmp/mdbook.tar.gz
-
-      - name: mdbook build docs
-        run: |
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/mdbook" --version
-          "$HOME/.local/bin/mdbook" build docs
-
       # A bare `git diff --check` compares the working tree against the
       # index, which in a fresh CI checkout is always empty and passes
       # vacuously. Diff against the commit this push/PR actually introduced
@@ -195,6 +270,8 @@ jobs:
 
   test:
     name: Test
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
     # RFC-060 D3: we ship Linux, macOS and Windows; test on all three rather
     # than only the one CI already ran. fail-fast: false so one platform's
     # result doesn't hide the other two's.
@@ -203,6 +280,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    # The same ceiling applies to all three matrix entries - the slowest
+    # platform observed across the last 30 successful runs was Windows at
+    # just under 9 minutes, and one Linux run (a cold cache) took just over
+    # 15; this is roughly 3x that highest figure (RFC-083 D3).
+    timeout-minutes: 46
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -253,7 +335,10 @@ jobs:
 
   msrv:
     name: MSRV
+    needs: changes
+    if: needs.changes.outputs.msrv == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 7
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -302,3 +387,78 @@ jobs:
       # made, and doubling the matrix costs more than it proves.
       - name: cargo check --workspace --all-targets at MSRV
         run: cargo "+${{ steps.msrv.outputs.msrv }}" check --workspace --all-targets
+
+  docs:
+    name: Docs
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    # No history yet for this job (RFC-083 stage 2 is its first run) - set
+    # generously pending real timing; the report lists the first observed
+    # duration this ran the real way.
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libwayland-dev \
+            libxkbcommon-dev \
+            libgl1-mesa-dev
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install "$TOOLCHAIN" --profile minimal
+
+      # Shares the Test job's own cache key for ubuntu, so a cache already
+      # warmed by that job's run on this ref is reused here rather than
+      # built again from nothing.
+      - name: Cache cargo registry and build
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-ci-test-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ci-test-
+
+      # This was once run only locally, then moved into Lint (Task 154);
+      # moved again, here, since it is a documentation check, not a code
+      # one (RFC-083 D2) - same pinned version and hash check as before,
+      # unchanged.
+      - name: Cache mdbook binary
+        id: cache-mdbook
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/bin/mdbook
+          key: ${{ runner.os }}-mdbook-${{ env.MDBOOK_VERSION }}-${{ env.MDBOOK_SHA256 }}
+
+      - name: Install mdbook (pinned, hash-checked)
+        if: steps.cache-mdbook.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/mdbook.tar.gz \
+            "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${MDBOOK_SHA256}  /tmp/mdbook.tar.gz" | sha256sum -c -
+          tar -xz -C "$HOME/.local/bin" -f /tmp/mdbook.tar.gz
+
+      - name: mdbook build docs
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/mdbook" --version
+          "$HOME/.local/bin/mdbook" build docs
+
+      # RFC-082 D2/D5: the tests that read documentation - the guide's own
+      # UI names, and the guard that reads every tracked text file in its
+      # scope (which includes, once widened, the Markdown this job builds).
+      - name: cargo test -p knotra docs_ui_names
+        run: cargo "+$TOOLCHAIN" test -p knotra docs_ui_names
+
+      - name: cargo test -p knotra record_reference_guard
+        run: cargo "+$TOOLCHAIN" test -p knotra record_reference_guard
