@@ -19,7 +19,7 @@
 | **Done** | It worked, for one project or for a whole run | `history.status_success` | 完了 |
 | **Failed** | It did not work, for one project or for a whole run | `history.status_failed` | 失敗 |
 | **Some failed** | In one run, some projects failed and others did not | `history.status_partial` | 一部失敗 |
-| **History** | The record of past bulk operations | `history.title` | 履歴 |
+| **History** | The full record of past bulk operations | `history.title` | 履歴 |
 | **History size** | How many History entries are kept before the oldest is dropped | `settings.max_logs_label` | 履歴の保存件数 |
 | **Shared source** | The project's configured remote | `detail.label_remote` | 共有元 |
 | **No shared source is set.** | A project with nowhere configured to pull from or push to | `plain.get_latest.note_no_upstream` | 共有元が設定されていません。 |
