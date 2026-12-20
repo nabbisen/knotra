@@ -10,4 +10,5 @@ between state folders.
 | Handoff | Status |
 |---|---|
 | [`implementation-handoff.md`](implementation-handoff.md) | stage 1 in effect; stage 2 complete (`bfa179e`) |
-| [`amendment-a1-every-file-runs-a-check.md`](amendment-a1-every-file-runs-a-check.md) | open |
+| [`amendment-a1-every-file-runs-a-check.md`](amendment-a1-every-file-runs-a-check.md) | complete (`bea26b2`) |
+| [`follow-up-lint-when-the-base-is-gone.md`](follow-up-lint-when-the-base-is-gone.md) | open |
