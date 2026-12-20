@@ -9,4 +9,4 @@ between state folders.
 
 | Handoff | Status |
 |---|---|
-| [`implementation-handoff.md`](implementation-handoff.md) | open |
+| [`implementation-handoff.md`](implementation-handoff.md) | stage 1 in effect; stage 2 open |

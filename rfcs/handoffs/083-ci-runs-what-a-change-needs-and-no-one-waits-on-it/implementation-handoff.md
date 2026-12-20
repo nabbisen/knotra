@@ -2,8 +2,9 @@
 
 **RFC:** `rfcs/accepted/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md`. Read it first.
 
-Two stages. **Stage 1 starts now** and changes no file. **Stage 2 starts once the RFC-082 handoff's
-stages 1 and 2 are merged,** because both change `.github/workflows/ci.yaml`.
+Two stages. **Stage 1 starts now** and changes no file. **Stage 2 starts now** (2026-12-20). It waited for
+the RFC-082 handoff's stages 1–2 and its Amendment A1, because they also change
+`.github/workflows/ci.yaml`. All three are merged. Start from `main` at `f4da5f8` or later.
 
 Commit messages name "RFC-083 stage 2". The checkout and local-run rules of the RFC-082 handoff
 apply.
@@ -45,8 +46,8 @@ every job to succeed.
 
 - **Runs on ubuntu.** It installs mdbook exactly as the Lint job does today (pinned version, SHA-256
   checked, cached), then runs `mdbook build docs`. Move those steps out of Lint.
-- **Runs the tests that read documentation:** `cargo test -p knotra docs_ui_names` and, once
-  RFC-082's guard exists, `record_reference_guard`. Use the same cargo cache as the Test job.
+- **Runs the tests that read documentation:** `cargo test -p knotra docs_ui_names` and
+  `cargo test -p knotra record_reference_guard`. Use the same cargo cache as the Test job.
 
 ### Superseded runs stop, hung jobs fail (D3)
 
