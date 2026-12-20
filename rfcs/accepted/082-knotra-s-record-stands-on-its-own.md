@@ -135,3 +135,21 @@ needs no new decision. It makes the guard see two more forms of the same defect.
 
   A guard cannot tell whether an anchored label belongs to the RFC it names. So the 39 lines from
   stage 1, and every label in the 62 files, are also checked by hand.
+
+## Amendment A2 (2026-12-21): a bare number, or a finding label, is a citation too
+
+Found while reviewing CI work, from a note by the dev team. Like A1, this applies D3 as written and
+adds no decision.
+
+- **Bare numbers.** Removing "Review" before a number left the number behind. About a dozen
+  comments in code still cite private reviews this way: a three-digit number followed by `F<n>`,
+  `Finding <n>` or `§<n>`, sometimes in backticks, or "NNN correcting NNN".
+- **Finding labels.** `F<n>` and `Finding <n>` name a finding of a review. They are labels in A1's
+  sense: anchored only when an RFC or `rfcs/` path is named in the block or module doc, *and* that
+  document defines the finding.
+- **Old decision identifiers.** `DEC-NNN` and `N-NN` name documents this repository does not hold.
+- **D5's guard learns all three:**
+  - a three-digit number directly followed by a section or finding label, or written
+    `` `NNN` `` before one;
+  - `F<n>` and `Finding <n>` join A1's label list;
+  - `DEC-` and `N-` followed by a number.

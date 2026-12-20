@@ -11,3 +11,4 @@ between state folders.
 |---|---|
 | [`implementation-handoff.md`](implementation-handoff.md) | stages 1–2 complete; stage 3 later |
 | [`amendment-a1-a-label-names-its-document.md`](amendment-a1-a-label-names-its-document.md) | complete (`f4da5f8`) |
+| [`amendment-a2-bare-numbers-and-finding-labels.md`](amendment-a2-bare-numbers-and-finding-labels.md) | open |
