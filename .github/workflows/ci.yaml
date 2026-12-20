@@ -237,6 +237,11 @@ jobs:
             BASE="${{ github.event.before }}"
           fi
 
+          if [ -n "$BASE" ] && [ "$BASE" != "$NULL_SHA" ] && ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE is not in this repository (a force-push or a rebase moved it away); treating as no base."
+            BASE=""
+          fi
+
           if [ -z "$BASE" ] || [ "$BASE" = "$NULL_SHA" ]; then
             if git rev-parse --verify -q HEAD~1 >/dev/null; then
               BASE="HEAD~1"
