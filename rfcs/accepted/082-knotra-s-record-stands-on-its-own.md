@@ -153,3 +153,18 @@ adds no decision.
     `` `NNN` `` before one;
   - `F<n>` and `Finding <n>` join A1's label list;
   - `DEC-` and `N-` followed by a number.
+
+## Amendment A3 (2026-12-21): one rule for every label, not one letter at a time
+
+A1 listed label shapes (`D<n>`, `§<n>`, `Amendment A<n>`, `Stage <n>`). A2 added `F<n>` and
+`Finding <n>`. Each time, the next letter stayed out: `S<n>`, `R<n>` and `C<n>` labels are still
+unanchored in code, and so is a backtick-quoted three-digit number, the form a private review
+number takes once its keyword is gone. Like A1 and A2, this applies D3 as written.
+
+- **D5's label rule becomes general.** Any single capital letter followed by one or two digits,
+  standing alone as a word in a comment, is a label. It is anchored as A1 says: an RFC or `rfcs/`
+  path in its block or its module doc, and that document defines it.
+- **The one exception is a function key** (`F1`–`F12`), in a sentence that names it as a key.
+- **A backtick-quoted number of exactly three digits in a comment is a citation.**
+- The enumerated single-letter shapes of A1 and A2 are replaced by this rule. The multi-word shapes
+  (`Amendment A<n>`, `Stage <n>`, `§<n>`, `Handoff §<n>`, `Finding <n>`) stay.
