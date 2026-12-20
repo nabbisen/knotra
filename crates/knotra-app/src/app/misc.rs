@@ -6,7 +6,7 @@
 //! they are simply too small individually to each warrant their own file
 //! (RFC-040 D1).
 //!
-//! RFC-043 Handoff 054: the documented `misc -> workspace` edge (RFC-040
+//! RFC-043: the documented `misc -> workspace` edge (RFC-040
 //! D7) existed solely for
 //! `DashboardMessage::ErrorRetryRequested`'s call into
 //! `handle_workspace`. That variant is gone with the rest of the dashboard

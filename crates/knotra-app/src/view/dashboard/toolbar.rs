@@ -8,9 +8,9 @@
 //! spacer (which marooned the bulk-selection button at the far edge) are
 //! gone.
 //!
-//! RFC-035 Stage 4/Handoff 028 added a second, compact composition
+//! RFC-035 Stage 4 added a second, compact composition
 //! (`view_compact_toolbar`): chips beyond the first three behind a `⋯`
-//! overflow, both selectors behind a `▾` disclosure. Handoff 028 §4's
+//! overflow, both selectors behind a `▾` disclosure. Its own
 //! "standard stays byte-for-byte unchanged" rule held until RFC-073 D2,
 //! which explicitly changes the standard/wide composition too: Group and
 //! Sort move into one "Arrange" control, shared by both bands
@@ -138,7 +138,7 @@ pub(crate) fn select_button_visible(state: &AppState) -> bool {
     !state.dashboard_display().sections.is_empty()
 }
 
-/// RFC-035 R15/Handoff 030 §4.1: the Select control's disabled reason must
+/// RFC-035 R15: the Select control's disabled reason must
 /// be true to its actual cause — `AppState::visible_projects_unavailable_reason_key`
 /// (shared with the command palette's own equivalent check, so the two
 /// cannot pick different wording for the same cause) distinguishes nothing
@@ -362,7 +362,7 @@ fn arrange_panel<'a>(state: &'a AppState, tokens: &Tokens) -> Element<'a, Messag
         .into()
 }
 
-/// Compact (RFC-035 R8, Handoff 028 §4; RFC-073 Amendment A6 §1). The
+/// Compact (RFC-035 R8; RFC-073 Amendment A6 §1). The
 /// chip row wraps onto a second line rather than clamping or
 /// running off-screen, so Compact shows every status filter directly, in
 /// the same wrapping row Standard uses, and reuses [`arrange_button`]

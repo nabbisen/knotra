@@ -42,8 +42,7 @@ impl OverlayWidth {
     /// application's 800px minimum window width; ceilings stop `Large`
     /// becoming an unreadable line length on a very wide display. Floors
     /// are all comfortably below 800, so a clamp can never push a result
-    /// above the window's actual width (R4) — see the Handoff 070 review
-    /// request for the per-variant reasoning, including the conflicted-file
+    /// above the window's actual width (R4), including the conflicted-file
     /// row arithmetic that set `Large`'s floor.
     fn pixels(self, available: f32) -> f32 {
         let (fraction, floor, ceiling) = match self {

@@ -16,8 +16,8 @@
 //! disclosure (`view_advanced_section`); D4's two-column `field_grid` below
 //! is unchanged by either.
 //!
-//! Per Handoff 050 §1: `validated_field` deliberately has no width
-//! parameter (Stage 2's own decision). In a two-column grid the **cell**
+//! `validated_field` deliberately has no width
+//! parameter (RFC-038 Stage 2's own decision). In a two-column grid the **cell**
 //! decides width, so numeric and path fields become equal width within
 //! their column; that is the point of D4, not a casualty of it.
 

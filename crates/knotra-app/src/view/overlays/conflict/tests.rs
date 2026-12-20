@@ -72,7 +72,7 @@ fn conflict_vcs_kind_for_project_reports_git_for_a_git_project() {
     );
 }
 
-/// Handoff 065: a project the workspace knows about, but whose on-disk
+/// RFC-045: a project the workspace knows about, but whose on-disk
 /// path has neither a `.git` nor a `.jj` marker — exactly what
 /// `missing_projects` tracks (RFC-046, `!VcsAdapter::repo_exists`), not
 /// a hypothetical. No `workspace_status` entry either, so this drives
@@ -92,8 +92,8 @@ fn conflict_vcs_kind_for_project_reports_none_with_neither_marker_present() {
     assert_eq!(conflict_vcs_kind_for_project(&state, &project_id), None);
 }
 
-/// Handoff 065: a project absent from both `workspace_status` and
-/// `workspace.projects` — the other no-evidence case named in `154` §3.
+/// RFC-045: a project absent from both `workspace_status` and
+/// `workspace.projects` — the other no-evidence case.
 #[test]
 fn conflict_vcs_kind_for_project_reports_none_when_absent_from_both_sources() {
     let state = AppState::new(AppConfig::default());

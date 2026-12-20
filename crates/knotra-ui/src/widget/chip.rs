@@ -1,5 +1,5 @@
-//! Filter chip primitive, built from `KnotraTheme` (RFC-035 Handoff 019
-//! §7.1, rebuilt per Handoff 020 §7.1). Built on `snora::design::control`
+//! Filter chip primitive, built from `KnotraTheme` (RFC-035,
+//! rebuilt later in the same RFC). Built on `snora::design::control`
 //! (RFC-075 stage 3) for its own layout (badge, label, count, sizing) —
 //! only the *colours* come from snora's own chip style functions.
 //!
@@ -97,7 +97,7 @@ pub fn filter_control<'a, Message: Clone + 'a>(
 }
 
 /// `pub(crate)` so `theme.rs`'s contrast test can exercise the real
-/// function rather than re-deriving its colours (RFC-035 Handoff 020 §7.3).
+/// function rather than re-deriving its colours (RFC-035).
 pub(crate) fn style(
     tokens: &Tokens,
     selected: bool,

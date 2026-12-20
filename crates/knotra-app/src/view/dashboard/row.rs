@@ -229,7 +229,7 @@ fn row_action<'a>(
         // conflict-resolution overlay, so it carries `secondary`'s
         // stronger weight.
         //
-        // RFC-035 R13/Handoff 030 §6.2: no busy-reason text here anymore.
+        // RFC-035 R13: no busy-reason text here anymore.
         // With multiple needs-help/conflict rows on screen, each printing
         // "Busy" while the interlock is held is the same duplication R13
         // targets in the selection bar, just repeated per row instead of
@@ -262,7 +262,7 @@ fn row_action<'a>(
     }
 }
 
-/// Amendment A1 §3: `knotra_ui::widget::secondary_control_
+/// `knotra_ui::widget::secondary_control_
 /// maybe`/`ghost_control` both build on `buttons.rs`'s shared
 /// `make_control`, whose `[0, 18]` padding is right for a *standalone*
 /// button but is not what [`ACTION_TRACK_WIDTH`] was measured against —
@@ -323,7 +323,7 @@ fn entry_badge(entry: &DashboardEntry<'_>) -> (knotra_ui::widget::Tone, snora::I
     }
 }
 
-/// Standard/wide layout (R9): bounded three-track row, unchanged from Stage 3.
+/// Standard/wide layout (RFC-035 R9): bounded three-track row, unchanged from Stage 3.
 fn view_standard_row<'a>(
     state: &'a AppState,
     entry: &DashboardEntry<'a>,

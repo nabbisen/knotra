@@ -151,13 +151,13 @@ fn focus_ring_meets_wcag_aa_against_every_background_it_can_be_drawn_on() {
     }
 }
 
-// -- RFC-035 Handoff 019 §7.4: chip, select, checkbox pairings ----------
+// -- RFC-035: chip, select, checkbox pairings ----------------------------
 
 /// Chip text on chip background, selected and unselected
 /// (`chip::filter` — a thin pass-through to `snora::design::chip`,
 /// whose own module doc already claims >=6.7:1; asserted here too so
 /// the pairing is traceable from this crate's own test suite, per
-/// Handoff 019 §7.4). Selected is `accent_text` on `accent`; unselected
+/// RFC-035). Selected is `accent_text` on `accent`; unselected
 /// is `text_secondary` on `surface`, already implied by
 /// `text_roles_meet_wcag_aa_against_every_surface_role_in_both_themes`
 /// above but asserted directly here as its own named pairing.
@@ -191,7 +191,7 @@ fn chip_text_meets_wcag_aa_on_chip_background_in_both_themes() {
 
 /// Select text on the closed control, and on the open menu's normal and
 /// selected rows (`widget::select::pick_list`'s `field_style` /
-/// `menu_style`, RFC-035 Handoff 019 §7.4).
+/// `menu_style`, RFC-035).
 #[test]
 fn select_text_meets_wcag_aa_in_both_themes() {
     for (theme_name, theme) in [
@@ -231,7 +231,7 @@ fn select_text_meets_wcag_aa_in_both_themes() {
 }
 
 /// Checkbox mark (`icon_color`) on its checked background
-/// (`widget::checkbox`'s `style`, RFC-035 Handoff 019 §7.4) — the same
+/// (`widget::checkbox`'s `style`, RFC-035) — the same
 /// `accent_text`-on-`accent` pairing as the chip's selected state and
 /// the select menu's selected row, asserted here under its own name for
 /// traceability.
@@ -260,7 +260,7 @@ fn checkbox_mark_meets_wcag_aa_on_checked_background_in_both_themes() {
 // one now, covered by the existing button-path ring test this test's
 // own doc comment already pointed to.
 
-/// `notice`'s one tone-varying text color (RFC-035 Handoff 030 §5):
+/// `notice`'s one tone-varying text color (RFC-035):
 /// its title/body always render in `text_primary` (already covered by
 /// `text_roles_meet_wcag_aa_against_every_surface_role_in_both_themes`),
 /// but the action button's label is coloured by `Tone` — `Notice::render`'s

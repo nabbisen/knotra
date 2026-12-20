@@ -99,7 +99,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             // rollback cases a plain succeeded/failed/skipped count would
             // miss), not a second, narrower guess kept beside it.
             let (tone, glyph) = super::history::aggregate_badge(&log.result);
-            // RFC-035 R16/Handoff 030 §4.2: `failed` is now guarded the same
+            // RFC-035 R16: `failed` is now guarded the same
             // way `skipped` already was — a fully successful run no longer
             // prints "0 failed" (`060` finding 4). `succeeded` stays
             // unconditional: it is the segment that anchors the count, and

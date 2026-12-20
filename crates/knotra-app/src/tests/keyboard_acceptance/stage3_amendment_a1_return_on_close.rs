@@ -1,3 +1,5 @@
+//! RFC-075 stage 3, Amendment A1/A2: focus-return-on-close acceptance tests.
+
 use super::{Rig, SIZE, drive, focused_id, key};
 use crate::config::AppConfig;
 use crate::message::{

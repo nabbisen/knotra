@@ -1,14 +1,12 @@
 //! 5. Generate notes modal (Changelog) — RFC-037 Stage 3.
 //!
 //! `ChangelogResultCounts`, `changelog_result_counts`, and
-//! `changelog_markdown_preview` are not in Handoff 041 §1's own function
-//! table, which lists only `changelog_modal`, `changelog_project_picker`,
-//! `changelog_summary_text`, `changelog_result_notice`, and
-//! `changelog_project_results` for this file. They are moved here anyway —
-//! flagged in the Stage 1 review request, not silently added — because they
+//! `changelog_markdown_preview` are not among the functions this file's
+//! split originally listed for it. They are moved here anyway — flagged
+//! at the time, not silently added — because they
 //! belong to no other domain, `changelog_modal`'s own body calls both
 //! functions directly, and leaving them in `mod.rs` would fail the
-//! handoff's own criterion for what stays there ("used by more than one
+//! original criterion for what stays there ("used by more than one
 //! overlay" — `modal_shell`/`project_name_for`'s test), since both are used
 //! only within this one modal's flow.
 //!

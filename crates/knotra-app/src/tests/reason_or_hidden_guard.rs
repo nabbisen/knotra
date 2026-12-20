@@ -90,7 +90,7 @@
 //!   breath).
 //! - `"exempt-prior-decision"` — a prior, deliberate decision this
 //!   amendment does not reopen: `dashboard/row.rs`'s per-row action
-//!   (RFC-035 R13/Handoff 030 §6.2) — many rows on screen at once would
+//!   (RFC-035 R13) — many rows on screen at once would
 //!   each repeat the same "Busy" text, so none of them say it.
 //!
 //! **RFC-033 Amendment A2/A3's H3 only counted sites; it never checked

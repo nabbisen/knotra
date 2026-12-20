@@ -246,7 +246,7 @@ jobs:
         run: cargo "+$TOOLCHAIN" test -p knotra-ui
 
       # knotra-vcs's own test harness builds every git Command with full
-      # environment isolation (Handoff 012) — no external env needed here.
+      # environment isolation — no external env needed here.
       - name: cargo test -p knotra-vcs
         if: always()
         run: cargo "+$TOOLCHAIN" test -p knotra-vcs
@@ -270,7 +270,7 @@ jobs:
       # Reads Cargo.toml's own rust-version rather than hardcoding it, so
       # this job and the manifest cannot silently disagree — that drift is
       # exactly how the manifest ended up claiming 1.87 while the true floor
-      # was 1.88 (Handoff 036). Plain grep/sed rather than a new dependency
+      # was 1.88. Plain grep/sed rather than a new dependency
       # or tool, per the owner's standing constraint against adding
       # anything that makes a contributor's setup harder.
       - name: Read MSRV from Cargo.toml

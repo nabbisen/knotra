@@ -234,8 +234,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // A fourth key lived here too, `plain.activity.copy_command_sent` —
     // removed by RFC-045 R5 as orphaned: present in both catalogs with zero
     // code referents, left from a copy-command feature that never landed.
-    // (This RFC's own D3 considered shipping one; it chose not to — see the
-    // Handoff 064 review request.)
+    // (This RFC's own D3 considered shipping one; it chose not to.)
     m.insert("plain.activity.launched", "Launched:");
     // Confirm remove
     m.insert("confirm.remove_no", "Keep");

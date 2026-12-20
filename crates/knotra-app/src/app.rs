@@ -120,7 +120,7 @@ pub fn subscription(state: &AppState) -> Subscription<Message> {
 
     let fs_sub = fs_watch_subscription(state);
 
-    // RFC-035 R8/Handoff 029: iced's own documented resize subscription
+    // RFC-035 R8: iced's own documented resize subscription
     // shape (`iced-0.14.0/src/lib.rs:358`) — feeds `state.width_mode`,
     // reversed from the original `responsive`-based mechanism (see
     // `width_mode.rs`'s module doc for why).
@@ -167,7 +167,7 @@ fn shortcut_for(key: &keyboard::Key, modifiers: keyboard::Modifiers) -> Option<S
         // for this function to map — this case is reached only when
         // nothing holds real focus, where there is nothing to press
         // either. RFC-036 R3/R3a's old `ActivateFocused` retires with it
-        // (handoff §5).
+        // (its replacement is one step below).
         // RFC-035 R22/RFC-066 D5: arrow-key navigation. Confirmed against
         // `iced_widget::text_input`'s own key handling (0.14.2) that
         // it has no `ArrowUp`/`ArrowDown` branch at all — these are
@@ -506,7 +506,7 @@ fn handle_shortcut(state: &mut AppState, msg: ShortcutMessage) -> Task<Message> 
         // highlight (the palette, "Find work area") or real focus between
         // real Tab stops (the workspace menu) — knotra's old window-order
         // routing (`ShortcutMessage::ArrowDown`/`ArrowUp` → `advance_focus`)
-        // retires with it (handoff §5). Every other window: a no-op, by
+        // retires with it. Every other window: a no-op, by
         // simply not matching any arm below. Outside a window: today's
         // card navigation (D6), unchanged.
         ShortcutMessage::ArrowDown => match crate::state::layer::top_layer(state) {

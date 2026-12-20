@@ -239,7 +239,7 @@ pub mod style {
     /// presets it sits close in luminance to `accent` (and, in the light
     /// preset, is the *same* color), so a `primary` button's own ring was
     /// unreadable. [`ring_color_for`] (`widget/ring.rs`, moved there per
-    /// RFC-035 Handoff 020 §7.2 once it had callers beyond buttons) picks
+    /// RFC-035 once it had callers beyond buttons) picks
     /// whichever of `ring_color` or `accent_text` has the higher measured
     /// contrast against an opaque background, rather than assuming which one
     /// wins by control type. `ghost`/`secondary` never have an opaque

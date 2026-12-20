@@ -700,7 +700,7 @@ fn close_shortcut_closes_only_topmost_layer() {
     state.palette.open = true;
     state.keyboard.cheat_sheet_open = true;
 
-    // Amendment A2: the shortcuts sheet outranks every other
+    // The shortcuts sheet outranks every other
     // layer in `layer::top_layer`'s priority order, so it must be the
     // first thing an Escape closes when every layer is open at once.
     dispatch(&mut state, Message::Shortcut(ShortcutMessage::Close));

@@ -39,7 +39,7 @@ use crate::{
 /// The window size `main.rs` configures at startup. A single named constant
 /// so `main.rs`'s `window::Settings` and `AppState`'s initial `width_mode`
 /// (no resize event fires before the first frame) can never silently drift
-/// apart (RFC-035 R8/Handoff 029 §2.2).
+/// apart (RFC-035 R8).
 pub const INITIAL_WINDOW_SIZE: iced::Size = iced::Size::new(1100.0, 720.0);
 
 // ---------------------------------------------------------------------------
@@ -659,7 +659,7 @@ pub struct AppState {
     /// Whether to show technical command details in modal result views.
     /// Toggled by the "Show details" / "Hide details" button in result screens.
     pub show_op_details: bool,
-    /// RFC-035 R8/Handoff 028 Ruling 6.1, renamed by RFC-073 D2: whether the
+    /// RFC-035 R8, renamed by RFC-073 D2: whether the
     /// "Arrange" disclosure holding the grouping/sorting selects is open.
     /// RFC-073 Amendment A6 §1 removed the toolbar's only other such flag
     /// (the compact chip overflow, `⋯`) — Compact now shares this same
@@ -711,8 +711,8 @@ pub struct AppState {
     /// The dashboard's width-derived presentation mode (RFC-035 R8).
     /// **Reversed from a `responsive`-computed, `AppState`-excluded value
     /// (RFC-035's original Internal Design §Responsive strategy) to a real
-    /// state field, fed by `Message::WindowResized`** (Handoff 028's
-    /// finding, Handoff 029): `focus_order` runs inside `update()`, where
+    /// state field, fed by `Message::WindowResized`**: `focus_order` runs
+    /// inside `update()`, where
     /// no `responsive` closure's `Size` is reachable, so keyboard order and
     /// rendering could not derive from the same value under the original
     /// mechanism. See `width_mode.rs`'s module doc for the full history.
@@ -728,7 +728,7 @@ pub struct AppState {
     /// The window's current height in logical pixels — the same
     /// kind of value `window_width` already is, for the same reason: a
     /// `responsive`-computed height would be unreachable from `update()`
-    /// (the same gap RFC-035/Handoff 028 found for width, which is why
+    /// (the same gap RFC-035 found for width, which is why
     /// `window_width` is a real state field rather than `responsive`'s own
     /// closure argument; see `width_mode.rs`'s module doc for that history).
     /// `iced::window::resize_events()` already reports a *logical* size —
@@ -837,7 +837,7 @@ impl AppState {
         self.dashboard_display().ordered_selectable_ids
     }
 
-    /// RFC-035 R15/Handoff 030 §4.1, extended by RFC-073 D16 W3. Returns
+    /// RFC-035 R15, extended by RFC-073 D16 W3. Returns
     /// the **catalog key**, not translated text — it did call
     /// `self.t(...)` and hand back the already-resolved string, which the
     /// command palette's own call site (`state/palette.rs::

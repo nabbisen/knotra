@@ -69,7 +69,7 @@ fn assert_tab_sequence_wraps(rig: &mut Rig, state: &mut AppState, expected: &[ic
 
 /// The shortcuts sheet — one of the handoff's own three "drawn in
 /// knotra's own outer stack" windows (§2), confirmed stale in this
-/// stage's own report: Amendment A2 already moved it into
+/// stage's own report: RFC-075 Amendment A2 already moved it into
 /// `AppLayout::dialog`'s own slot, the same one every other window
 /// uses, so `snora::Inert` already makes the page beneath it inert —
 /// there is no special case to design around, only this to prove.

@@ -33,7 +33,7 @@ use knotra_vcs::{
 
 /// A directory that lives for the whole test binary's run but whose
 /// `nonexistent-global-gitconfig` child path is never created — the
-/// portable stand-in `GIT_CONFIG_GLOBAL` points at (Handoff 012 §7.2).
+/// portable stand-in `GIT_CONFIG_GLOBAL` points at.
 /// `/dev/null` works on Unix but has no equivalent on Windows; any path
 /// guaranteed not to exist works identically for git's purposes (it treats
 /// a missing config file as "no config there"), and a path inside a
@@ -50,7 +50,7 @@ fn nonexistent_global_gitconfig() -> PathBuf {
 /// `~/.gitconfig` or `/etc/gitconfig`, no editor prompt, deterministic
 /// author/committer identity — and nothing else. This is the **one place**
 /// every git invocation in this suite is built; adding a seventh variable
-/// later means editing this function alone (Handoff 012 §7.1).
+/// later means editing this function alone.
 ///
 /// `VISUAL`/`EDITOR` are deliberately not set: git prefers `GIT_EDITOR` over
 /// both (verified directly, not assumed — a real editor stub set via

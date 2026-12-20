@@ -3,7 +3,7 @@
 //! Rendered as a sticky row at the bottom of the main content area whenever
 //! ≥ 1 project is selected. Displays the count and primary action buttons.
 //!
-//! RFC-035 R13/R14/Handoff 030 §6: the four actions used to each carry
+//! RFC-035 R13/R14: the four actions used to each carry
 //! their own `guided_button` reason cascade, so "Busy" or "Choose at least
 //! one project" appeared up to four times in one viewport (Stage 4's own
 //! 2x2 capture showed exactly this — `060` finding 5). R13's shared
@@ -180,7 +180,7 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
     ]
     .align_y(Alignment::Center);
 
-    // RFC-035 R8/Handoff 028 §4: a 2x2 grid at compact width, chosen over an
+    // RFC-035 R8: a 2x2 grid at compact width, chosen over an
     // action menu — these four actions are already always-visible in
     // standard mode, so hiding them behind a menu would cost an extra click
     // for something users already expect at a glance; two rows of two keeps

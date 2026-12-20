@@ -7,7 +7,7 @@
 //! What stays from before this stage (named explicitly, RFC-066 D1/D3's own
 //! `Layer`/`top_layer` machinery): [`close_topmost_layer`] (Escape/the
 //! scrim), [`smart_pull_is_running`]/[`freezer_is_running`] (RFC-067's own
-//! running-operation guards). What retires (handoff §5):
+//! running-operation guards). What retires:
 //! `overlay_focus_order`, `layer_focus` (the order+entry dispatcher),
 //! `advance_focus`, `activate_focused`, `ring()`, and every window's own
 //! `layer_focus`/`focus_order` — replaced by each window's own `entry_id`,
@@ -266,7 +266,7 @@ pub(super) fn settle_detail_panel_focus(
     }
 }
 
-/// RFC-035 R22's card arrow-navigation (Handoff 032), RFC-075 D6: `↑`/`↓`/
+/// RFC-035 R22's card arrow-navigation, RFC-075 D6: `↑`/`↓`/
 /// `j`/`k` move real focus among `dashboard::card_focus_ids`'s row-name
 /// ids — a distinct, narrower traversal from Tab's. A no-op on any screen
 /// but the dashboard, and while a window is open.
@@ -286,7 +286,7 @@ pub(super) fn settle_detail_panel_focus(
 /// `card_focus_ids`) **always lands on the first card, for either
 /// direction** — [`knotra_ui::widget::keyboard::focus_among`]'s own "focus
 /// on none of `ids` lands on `ids[0]`" rule, unchanged from the retired
-/// synchronous version's own entry behaviour (Handoff 032 §3: "first card
+/// synchronous version's own entry behaviour ("first card
 /// either way", chosen for being simpler to predict than a
 /// direction-dependent entry point).
 pub(super) fn advance_card_focus(state: &AppState, forward: bool) -> Task<Message> {

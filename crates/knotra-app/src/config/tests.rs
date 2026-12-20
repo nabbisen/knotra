@@ -18,8 +18,7 @@ fn resolve_from_both_present_produces_no_warning() {
     assert_eq!(warning, None);
 }
 
-/// Handoff 034 Item 2: the warning-producing branch — the entire
-/// deliverable of Task B — had no coverage before this test existed.
+/// The warning-producing branch had no coverage before this test existed.
 #[test]
 fn resolve_from_missing_config_dir_names_the_config_directory() {
     let (paths, warning) = AppPaths::resolve_from(None, Some(PathBuf::from("/data")));

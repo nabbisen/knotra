@@ -441,7 +441,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
                                     editor_id,
                                 ))
                                 .width(Length::Fill),
-                                // Handoff 058: same control, same weight,
+                                // Same control, same weight,
                                 // same reasoned-disabled shape as the editor
                                 // button beside it — an editor and a merge
                                 // tool are different jobs, always shown,
@@ -625,8 +625,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
             // RFC-051 D4: was Small — 400px, chosen when each file row held
             // one control. It now holds up to three (editor, comparison
             // tool, mark-done or the Jujutsu hint), which need roughly
-            // 300px between them; see the Handoff 070 review request for
-            // the row arithmetic this floor was set against.
+            // 300px between them, which this floor was set to fit.
             SurfaceSize {
                 width: OverlayWidth::Large.resolve(state.window_width),
                 window_height: state.window_height,
@@ -698,7 +697,7 @@ enum ThirdSlot<'a> {
     Prose(String),
 }
 
-/// RFC-054 D4/R6/R7: the same exhaustive `Option<VcsKind>` match Handoff 065
+/// RFC-054 D4/R6/R7: the same exhaustive `Option<VcsKind>` match RFC-045
 /// built for `mark_control`, now returning the row's third-slot *kind*
 /// rather than a pre-laid-out `Element` — `resolve_panel` decides where each
 /// kind goes (D1-D3), this function only decides which kind a project gets.
@@ -739,14 +738,14 @@ fn third_slot_for<'a>(
         // path, so it is never English-only prose baked into a record
         // (RFC-046 D1's contract).
         Some(VcsKind::Jujutsu) => ThirdSlot::Prose(jj_finish_hint(state, file_path)),
-        // Handoff 065: no evidence either way — the pre-RFC-045 message,
+        // RFC-045: no evidence either way — the pre-RFC-045 message,
         // generic and therefore not asserting anything that could be false,
         // rather than guessing a specific command that might be wrong.
         None => ThirdSlot::Prose(state.t("plain.resolve.unsupported").to_owned()),
     }
 }
 
-/// RFC-045 D2, Handoff 065: `Option<VcsKind>`, not a bare `VcsKind` — there
+/// RFC-045 D2: `Option<VcsKind>`, not a bare `VcsKind` — there
 /// is no value in a two-variant enum that means "I could not tell," and this
 /// function sometimes cannot tell. `None` covers exactly the cases the old
 /// Git-only bool this replaced had no evidence for: a project in neither

@@ -2,7 +2,7 @@ use super::*;
 use crate::config::AppConfig;
 use crate::state::AppState;
 
-// RFC-035 R22/Handoff 032 §4's "most annoying and least obvious"
+// RFC-035 R22's "most annoying and least obvious"
 // regression — `j`/`k`/`↓`/`↑` must not move card focus out from under
 // the search field — moved to `focus_ops::advance_card_focus` itself
 // (RFC-075 D6: it now queries real focus, so a plain `AppState` value
@@ -84,7 +84,7 @@ fn a_real_shortcut_still_maps_through_filter_map() {
 /// at all: every real `snora::design::Control` presses itself on
 /// Enter/Space while it holds focus, before the keyboard subscription
 /// could ever produce a message for this function to map
-/// (`ShortcutMessage::ActivateFocused` retired with it, handoff §5).
+/// (`ShortcutMessage::ActivateFocused` retired with it).
 #[test]
 fn every_sheet_row_maps_through_shortcut_for_and_every_shortcut_message_has_a_row() {
     use keyboard::key::Named;

@@ -1,7 +1,7 @@
 //! Toned status-banner primitive (RFC-032), deferred from Stage 1
 //! (`098`) until Stage 5 gave it a real consumer.
 //!
-//! Checked first, per Handoff 030 §5, whether this could be a thin
+//! Checked first whether this could be a thin
 //! pass-through over `snora::design::notice::Notice` the way `chip`
 //! could not be (`094`: the ring needed a `Style` `snora`'s function did
 //! not expose). **It can** — `Notice`'s builder (tone/title/body/action/
@@ -26,8 +26,7 @@
 //! shape `row.rs`'s row actions and `toolbar.rs`'s disclosures already
 //! use throughout this RFC.
 //!
-//! **A second constraint, found during contrast testing (`109` Finding
-//! 2/Handoff 031 §3):** `Notice::render` colors its action-button label
+//! **A second constraint, found during contrast testing:** `Notice::render` colors its action-button label
 //! with the tone's accent color unconditionally (`match self.tone {
 //! Tone::Accent => p.accent, ..., Tone::Neutral => p.border, }`) — correct
 //! for the five semantic tones, but `p.border` is a decorative/separator

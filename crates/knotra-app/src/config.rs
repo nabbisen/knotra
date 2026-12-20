@@ -215,7 +215,7 @@ pub struct AppPaths {
 impl AppPaths {
     /// Resolves OS-standard config/data directories, degrading — never
     /// failing — to the current working directory when either cannot be
-    /// determined (Handoff 033 Task B). The fallback used to be silent: a
+    /// determined. The fallback used to be silent: a
     /// user whose environment could not resolve `config_dir()` had their
     /// settings written to `./knotra/config.toml` in whatever directory
     /// knotra happened to be launched from, with no indication anything
@@ -230,10 +230,10 @@ impl AppPaths {
     /// The pure decision `resolve` makes, with `dirs::config_dir()`/
     /// `dirs::data_local_dir()`'s results passed in rather than read
     /// directly — a private seam so the warning-producing branch is
-    /// testable without `dirs::` being injectable itself (Handoff 034 Item
-    /// 2: `resolve` alone could exercise only the "both resolve" case on
-    /// any real machine, leaving the actual deliverable of Task B —
-    /// producing a correct warning — with no coverage at all).
+    /// testable without `dirs::` being injectable itself (`resolve` alone
+    /// could exercise only the "both resolve" case on
+    /// any real machine, leaving the actual warning-producing branch —
+    /// with no coverage at all).
     fn resolve_from(
         config_root: Option<PathBuf>,
         data_root: Option<PathBuf>,
@@ -274,7 +274,7 @@ impl AppPaths {
         // join of *its* two independent startup warnings (path resolution
         // and config parsing). Both are defensible; this is the one this
         // function commits to, pinned by the tests below rather than left
-        // to whichever separator happened to be typed (Handoff 034 §2).
+        // to whichever separator happened to be typed.
         let warning = (!warnings.is_empty()).then(|| warnings.join("\n"));
         (paths, warning)
     }
@@ -551,7 +551,7 @@ pub fn load_config(paths: &AppPaths) -> (AppConfig, ConfigRead) {
     }
 }
 
-/// Persist configuration to disk, atomically (Handoff 033 Task A) — this is
+/// Persist configuration to disk, atomically — this is
 /// called on every dashboard Group/Sort change and section collapse, not
 /// only an explicit Save, so a bare truncating write is a real exposure
 /// rather than a theoretical one.

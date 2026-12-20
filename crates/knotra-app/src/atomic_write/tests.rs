@@ -81,11 +81,11 @@ fn an_existing_files_mode_survives_a_successful_write() {
     assert_eq!(mode, 0o600, "mode must survive the atomic swap");
 }
 
-/// Handoff 034 Item 1's direct regression guard: `std::fs::write` (what
+/// A direct regression guard: `std::fs::write` (what
 /// this module replaced) follows a symlink and updates its target;
 /// `atomic_write::write` must do the same rather than replacing the
 /// link itself with a regular file. Asserts both halves, the same shape
-/// `117`'s throwaway probe used to find the bug in the first place.
+/// a throwaway probe used to find the bug in the first place.
 #[cfg(unix)]
 #[test]
 fn writing_through_a_symlink_preserves_the_link_and_updates_its_target() {
@@ -111,12 +111,12 @@ fn writing_through_a_symlink_preserves_the_link_and_updates_its_target() {
     );
 }
 
-/// Handoff 035 case (b): a dangling link whose target's parent
+/// Case (b): a dangling link whose target's parent
 /// directory already exists — the standard way a managed config gets
 /// set up (link first, let the app populate it). Replaces the retired
 /// `writing_through_a_dangling_symlink_replaces_it_with_a_regular_file`,
-/// which asserted the opposite outcome (`119` superseded that behaviour
-/// before this handoff was ever issued — the retired test's fixture,
+/// which asserted the opposite outcome (that behaviour was superseded —
+/// the retired test's fixture,
 /// `tmp.path().join("does-not-exist.toml")`, has an existing parent, so
 /// it was always this case, not case (a)).
 #[cfg(unix)]
@@ -144,7 +144,7 @@ fn writing_through_a_dangling_symlink_with_an_existing_target_directory_writes_t
 
 /// Case (b) with a relative link target — the case that would silently
 /// break if the resolved target were joined against the process working
-/// directory instead of the link's own parent (Handoff 035 §3.1).
+/// directory instead of the link's own parent.
 #[cfg(unix)]
 #[test]
 fn writing_through_a_dangling_symlink_with_a_relative_target_resolves_against_the_links_directory()
@@ -172,10 +172,10 @@ fn writing_through_a_dangling_symlink_with_a_relative_target_resolves_against_th
     );
 }
 
-/// Handoff 035 case (a): a dangling link whose target's parent
+/// Case (a): a dangling link whose target's parent
 /// directory does not exist either. Nothing safe to write through to —
 /// `write` must refuse rather than self-heal by replacing the link
-/// (owner direction, `119`). Asserts all three: the call fails, the
+/// (the owner's own direction). Asserts all three: the call fails, the
 /// link survives untouched, and the error names the missing directory.
 #[cfg(unix)]
 #[test]
@@ -202,7 +202,7 @@ fn writing_through_a_dangling_symlink_with_a_missing_target_directory_is_refused
     );
 }
 
-/// Handoff 035 §3.2's deliberate one-level bound: a link pointing at
+/// This module's deliberate one-level bound: a link pointing at
 /// *another* dangling link must land in case (a)'s safe branch rather
 /// than being chased further or treated as case (b) just because the
 /// one-level target's own parent directory happens to exist.

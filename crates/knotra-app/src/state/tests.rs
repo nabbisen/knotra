@@ -1,6 +1,6 @@
 use super::*;
 
-/// RFC-035 R8/Handoff 029 §2.2: the initial `width_mode` must be
+/// RFC-035 R8: the initial `width_mode` must be
 /// *derived* from `INITIAL_WINDOW_SIZE`, not a hardcoded default that
 /// happens to match today's configured size by accident of enum
 /// ordering — this would silently go wrong if `INITIAL_WINDOW_SIZE`

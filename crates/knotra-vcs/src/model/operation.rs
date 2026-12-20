@@ -246,33 +246,33 @@ impl OperationResult {
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum RecoverySituation {
-    /// D1 (Git): a stopped restore — the latest changed the same places
+    /// RFC-081 D1 (Git): a stopped restore — the latest changed the same places
     /// the user's stashed work also changed.
     WorkNotRestored,
-    /// D1 (Jujutsu): some files need a choice after getting the latest.
+    /// RFC-081 D1 (Jujutsu): some files need a choice after getting the latest.
     ChoiceNeededAfterUpdate,
-    /// D9 S1: knotra's own stash entry is no longer where it was saved.
+    /// RFC-081 D9 S1: knotra's own stash entry is no longer where it was saved.
     WorkNotFound,
-    /// D2 (Git): both sides have new commits; `merge --ff-only` refused.
+    /// RFC-081 D2 (Git): both sides have new commits; `merge --ff-only` refused.
     HistorySplit,
-    /// D2/D5: checking the shared source for updates failed.
+    /// RFC-081 D2/D5: checking the shared source for updates failed.
     FetchFailed,
-    /// D2: any other Get latest safely failure.
+    /// RFC-081 D2: any other Get latest safely failure.
     GetLatestFailed,
-    /// D2: any other Save release point failure.
+    /// RFC-081 D2: any other Save release point failure.
     ReleasePointNotSaved,
-    /// D5: Change work area refused — uncommitted changes appeared after
+    /// RFC-081 D5: Change work area refused — uncommitted changes appeared after
     /// the plan was built.
     SwitchBlockedByChanges,
-    /// D5: Change work area failed.
+    /// RFC-081 D5: Change work area failed.
     SwitchFailed,
-    /// D5: undoing (rolling back) a release point failed.
+    /// RFC-081 D5: undoing (rolling back) a release point failed.
     ReleasePointNotRemoved,
 }
 
 impl RecoverySituation {
     /// The catalog key this situation's sentence lives under in both
-    /// locales (D1/D2/D5's own tables name these exactly).
+    /// locales (RFC-081 D1/D2/D5's own tables name these exactly).
     pub fn message_key(self) -> &'static str {
         match self {
             Self::WorkNotRestored => "plain.recovery.work_not_restored",

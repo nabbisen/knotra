@@ -92,7 +92,7 @@ fn section_header<'a>(
         // Right reads as "click to open"; down reads as "already open,
         // contents below" — the disclosure idiom, and the direction
         // `chevron_down` already carries at the workspace switcher
-        // (Handoff 026 §7.2).
+        // (RFC-035).
         let chevron = if collapsed {
             icon::chevron_right()
         } else {

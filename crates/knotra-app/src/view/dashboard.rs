@@ -34,7 +34,7 @@ pub(crate) use toolbar::get_latest_button_visible;
 use toolbar::view_toolbar;
 pub(crate) use width_mode::WidthMode;
 
-/// RFC-035 R22's card arrow-navigation (Handoff 032), RFC-075 D6: a coarser
+/// RFC-035 R22's card arrow-navigation, RFC-075 D6: a coarser
 /// traversal than Tab's own — row-name ids only, skipping section headers,
 /// row checkboxes, and row actions, which is what makes arrow movement
 /// worth having alongside Tab rather than a redundant copy of it. A

@@ -65,7 +65,7 @@ fn one_project_selected_with_upstream() -> (AppState, ProjectId) {
     (state, id)
 }
 
-/// §4 row 2 (Amendment A2 §1): "Get latest safely" is
+/// RFC-075 §4 row 2 (Amendment A2 §1): "Get latest safely" is
 /// the control the page really, currently remembers as focused —
 /// `ids::selection_bar::pull()` is never itself in `view.rs`'s own
 /// `reserved` list, so nothing about this id's own disappearance

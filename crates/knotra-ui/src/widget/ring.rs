@@ -1,5 +1,5 @@
 //! The shared focus-ring colour decision (RFC-036 Stage 6, generalized by
-//! RFC-035 Handoff 020 §7.2).
+//! RFC-035).
 //!
 //! Moved out of `buttons.rs`, where it originated as part of
 //! `style::with_focus_ring`, once it had three callers outside the button

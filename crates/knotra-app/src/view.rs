@@ -90,9 +90,9 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
     //
     // `mode` is `state.width_mode` — read once here and passed to both
     // `dashboard::view` and `selection_bar::view`, so both siblings agree
-    // (RFC-035 R8, Handoff 027 Ruling 6.2). **Reversed from a `responsive`
-    // measurement to a state field fed by `Message::WindowResized`**
-    // (Handoff 029): `focus_order` runs inside `update()`, where no
+    // (RFC-035 R8). **Reversed from a `responsive`
+    // measurement to a state field fed by `Message::WindowResized`**:
+    // `focus_order` runs inside `update()`, where no
     // `responsive` closure's `Size` is reachable, so a widget-local
     // measurement could never be seen by keyboard handling. See
     // `width_mode.rs`'s module doc for the full history.

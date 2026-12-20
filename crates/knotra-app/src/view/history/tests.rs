@@ -217,7 +217,7 @@ fn export_text_includes_stderr_lines() {
     );
 }
 
-/// Handoff 061/062: nothing keeps `StatusSummary::label_en` agreeing
+/// Nothing keeps `StatusSummary::label_en` agreeing
 /// with the English catalog entry `label_key` names — if they drift, the
 /// export and the on-screen UI disagree about what a status is called,
 /// silently. Driving `summarise_status` for each of its six arms (rather

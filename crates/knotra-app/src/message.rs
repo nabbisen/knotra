@@ -49,7 +49,7 @@ pub enum Message {
     /// Toggle "Show details / Hide details" in modal result screens (RFC-0021 Phase 2).
     ToggleOpDetails,
     Tick,
-    /// RFC-035 R8/Handoff 029: the window resized. Recomputes
+    /// RFC-035 R8: the window resized. Recomputes
     /// `state.width_mode` — iced's own documented subscription shape
     /// (`iced-0.14.0/src/lib.rs:358`), not a knotra-invented mechanism.
     WindowResized(iced::Size),
@@ -388,7 +388,7 @@ pub enum DashboardMessage {
     GroupingChanged(crate::config::DashboardGrouping),
     SortChanged(crate::config::DashboardSort),
     TierToggled(crate::state::dashboard::DashboardTier),
-    /// RFC-035 R8/Handoff 028 Ruling 6.1, renamed by RFC-073 D2: the
+    /// RFC-035 R8, renamed by RFC-073 D2: the
     /// "Arrange" disclosure holding the grouping/sorting selects.
     ArrangeToggled,
     /// RFC-075 stage 2 §3: one Arrange select's own `on_open_change` —
@@ -416,7 +416,7 @@ pub enum ConflictOpsMessage {
     StopCancelled,
     /// RFC-0021 Phase 3: open a conflicted file in the configured external editor.
     OpenInEditorRequested(String),
-    /// Handoff 058: open a conflicted file in the configured merge tool.
+    /// Open a conflicted file in the configured merge tool.
     OpenInMergeToolRequested(String),
     /// RFC-0013: close the resolve panel.
     PanelClosed,
@@ -479,7 +479,7 @@ pub enum ShortcutMessage {
     /// consistent with `FocusSearchBare` even though iced 0.14's
     /// `text_input` does not itself consume `j`/`k` — the gate
     /// is for the user's typing, not to resolve a widget-level key
-    /// conflict (Handoff 032 §3/§4). D5: does nothing while a window is
+    /// conflict. D5: does nothing while a window is
     /// open — already true today, since `advance_card_focus` already
     /// no-ops whenever `top_layer` is `Some`.
     CardFocusNext,

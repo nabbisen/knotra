@@ -49,9 +49,9 @@ pub(crate) use smart_pull::plan_summary_segments;
 // `crate::view::bulk_modals::...` path (see `view.rs`'s `bulk_modals` alias)
 // and R8 forbids editing `tests.rs` this stage, so both are re-exported here
 // to keep that path resolving. `#[cfg(test)]`-gated for the same reason the
-// alias itself is: nothing outside `tests.rs` uses this path. Not in
-// Handoff 041 §1's own function table — see `changelog.rs`'s module doc for
-// why they moved there anyway.
+// alias itself is: nothing outside `tests.rs` uses this path. Not among
+// the functions this file's split originally listed for it — see
+// `changelog.rs`'s module doc for why they moved there anyway.
 #[cfg(test)]
 pub(crate) use changelog::{changelog_markdown_preview, changelog_result_counts};
 // Same reuse-not-duplicate reason as the pair above —

@@ -58,7 +58,7 @@ fn count_allow_attributes(source: &str) -> usize {
 }
 
 /// The exact, justified set of suppressions this project carries,
-/// across all three crates, verified at Handoff 072's baseline
+/// across all three crates, verified at the baseline commit
 /// (`a09105a`). Each entry has a comment at its own site naming why —
 /// see that site, not this list, for the justification itself.
 ///
@@ -66,7 +66,7 @@ fn count_allow_attributes(source: &str) -> usize {
 /// `large_enum_variant` and `app/freezer.rs`'s `unreachable_patterns`
 /// (both confirmed inert — tested by removing each and re-running the
 /// gate, which stayed clean either way — and this RFC was the
-/// authority Handoff 071 lacked to delete them), and
+/// settled authority a prior review lacked to delete them), and
 /// `knotra-ui/src/widget/overlay.rs`'s `too_many_arguments` (the
 /// `ResolvedWidth` newtype gave `surface()` back its seventh parameter
 /// without losing the enforcement the eighth parameter existed for).

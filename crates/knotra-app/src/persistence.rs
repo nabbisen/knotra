@@ -74,7 +74,7 @@ pub fn load_workspaces(paths: &AppPaths) -> (Vec<Workspace>, Vec<String>) {
     (workspaces, errors)
 }
 
-/// Persist a workspace to disk, atomically (Handoff 033 Task A) — overwrites
+/// Persist a workspace to disk, atomically — overwrites
 /// the same `<uuid>.toml` on every edit.
 pub fn save_workspace(workspace: &Workspace, paths: &AppPaths) -> Result<(), String> {
     std::fs::create_dir_all(&paths.workspaces_dir)
@@ -126,8 +126,8 @@ pub fn delete_workspace_file(workspace: &Workspace, paths: &AppPaths) -> Result<
 // Operation history persistence
 // ---------------------------------------------------------------------------
 
-/// Persist one operation log entry as a JSON file, atomically (Handoff 033
-/// Task A) — lower severity than the config/workspace sites since each call
+/// Persist one operation log entry as a JSON file, atomically — lower
+/// severity than the config/workspace sites since each call
 /// targets a fresh timestamped filename rather than overwriting one, but
 /// fixed for uniformity: a torn write would otherwise leave a partial file
 /// `load_recent_logs` has to skip on parse failure instead of never

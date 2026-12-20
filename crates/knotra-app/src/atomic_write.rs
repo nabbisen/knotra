@@ -1,11 +1,10 @@
-//! Atomic file writes: write-to-temp, `sync_all`, rename-over (Handoff 033
-//! Task A).
+//! Atomic file writes: write-to-temp, `sync_all`, rename-over.
 //!
 //! `std::fs::write` truncates the target before writing, so a crash, power
 //! loss, or full disk mid-write leaves a truncated file. `config.rs`'s
 //! `save_config` is called on every dashboard Group/Sort change and section
 //! collapse, not only an explicit Save — a routine one-click action, not a
-//! rare one — so the exposure is real rather than theoretical (`033` §1).
+//! rare one — so the exposure is real rather than theoretical.
 //!
 //! Depends on nothing but `std`, so both `config.rs` and `persistence.rs`
 //! (which already imports `crate::config::AppPaths`) can import this without
@@ -29,8 +28,7 @@
 //! cross-platform API in `std`: `File::open` on a directory to get a
 //! syncable handle works on Unix but fails outright on Windows, which would
 //! mean `#[cfg(unix)]`-gating a guarantee this module otherwise makes
-//! unconditionally. Recorded here as a considered choice, not an oversight
-//! (`033` §2.5, corrected by `117` §5/Handoff 034 §3).
+//! unconditionally. Recorded here as a considered choice, not an oversight.
 
 use std::fs::{self, File};
 use std::io::{self, Write};
@@ -41,7 +39,7 @@ use std::path::{Path, PathBuf};
 /// this module does not duplicate that).
 ///
 /// **`path` is resolved with `fs::canonicalize` before anything is derived
-/// from it** (Handoff 034 Item 1): when `path` is a symlink — mainstream for
+/// from it**: when `path` is a symlink — mainstream for
 /// a config file kept in a dotfiles repository — a bare rename onto `path`
 /// would replace *the link itself* with a regular file, silently breaking
 /// it and leaving the file it pointed at holding stale contents. Resolving
@@ -49,7 +47,7 @@ use std::path::{Path, PathBuf};
 /// real file, so the swap happens on the file the link points at and the
 /// link itself is never touched.
 ///
-/// **A dangling symlink (Handoff 035) is not treated as "nothing exists" —
+/// **A dangling symlink is not treated as "nothing exists" —
 /// its target's parent directory decides what happens, and the choice
 /// between the two is a governing principle, not a convenience call: an
 /// operation must never silently destroy something the user created.**
@@ -93,7 +91,7 @@ use std::path::{Path, PathBuf};
 /// `\\?\C:\…` form there. This module never stores that path — callers keep
 /// their own `AppPaths` — so the only reachable effect is that form
 /// appearing inside an error string surfaced to the status bar on a write
-/// failure. Cosmetic; not otherwise handled here (`118` §5).
+/// failure. Cosmetic; not otherwise handled here.
 ///
 /// A temp file is written in the **same directory** as the resolved path
 /// (rename across filesystems is not atomic and fails outright), `sync_all`'d
@@ -134,7 +132,7 @@ pub fn write(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
 }
 
 /// The path `write` should actually write to — resolved, never the symlink
-/// itself (Handoffs 034/035). See `write`'s own doc comment for the full
+/// itself. See `write`'s own doc comment for the full
 /// reasoning; this function is the decision, kept separate so it can fail
 /// (case (a), a dangling link with no safe target) without `write` having
 /// touched any file yet.
@@ -155,8 +153,8 @@ fn resolve_write_target(path: &Path) -> io::Result<PathBuf> {
     // Resolve exactly one level (the module doc comment's deliberate bound)
     // rather than chasing an unbounded chain. A relative target is joined
     // against the *link's* parent directory, never the process working
-    // directory (Handoff 035 §3.1) — getting this wrong would reintroduce
-    // the exact launch-directory-dependent bug Handoff 033 Task B removed.
+    // directory — getting this wrong would reintroduce
+    // the exact launch-directory-dependent bug this module already fixed once before.
     let raw_target = fs::read_link(path)?;
     let link_dir = path.parent().unwrap_or_else(|| Path::new("."));
     let resolved_target = if raw_target.is_absolute() {
@@ -168,7 +166,7 @@ fn resolve_write_target(path: &Path) -> io::Result<PathBuf> {
     // The one-level target is itself another symlink: a dangling chain.
     // `canonicalize` above already resolves any chain that terminates in a
     // real file; reaching here means it does not, so this is refused rather
-    // than chased further (Handoff 035 §3.2).
+    // than chased further.
     if let Ok(target_meta) = fs::symlink_metadata(&resolved_target)
         && target_meta.file_type().is_symlink()
     {
