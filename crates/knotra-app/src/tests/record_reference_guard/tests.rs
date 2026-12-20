@@ -1,3 +1,4 @@
+// RFC-083 stage 2 proof 2: trivial comment only.
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
