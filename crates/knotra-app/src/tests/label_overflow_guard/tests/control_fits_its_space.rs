@@ -302,7 +302,7 @@ fn every_release_blocker_text_fits_its_real_column() {
 
     // The fourth entry (jj, uncommitted) needs a real `ProjectStatus`
     // so `project_vcs_kind` reads `Jujutsu` back, not its own `Git`
-    // fallback — the one condition Amendment A1 §1 makes the
+    // fallback — the one condition RFC-073 A8 handoff Amendment A1 §1 makes the
     // uncommitted text differ by.
     let jj_id = ProjectId::new();
 
@@ -548,7 +548,7 @@ fn every_detail_panel_action_label_fits_its_button() {
 
                 // The panel alone, not the full `app_view` — the
                 // header shows its own "Refresh"/「再読み込み」 control
-                // since Stage 4 (`plain.check_now`, a *different*
+                // since RFC-073 Stage 4 (`plain.check_now`, a *different*
                 // catalog key with the same literal text as this
                 // panel's own `detail.refresh`), and `Simulator::find`
                 // has no way to pick which of two same-text matches is

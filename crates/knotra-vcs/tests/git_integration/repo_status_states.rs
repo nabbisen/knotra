@@ -1,7 +1,7 @@
 use super::*;
 
 // ---------------------------------------------------------------------------
-// §16.4 State 1: Clean
+// State 1: Clean
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
@@ -40,8 +40,8 @@ async fn clean_repo_reports_synced() {
 // An unreadable working-tree status reads as a `read_error`
 // rather than silently reading as "0 files changed" — which briefly
 // caught a truly empty `git init` too (no file ever created, so
-// `.git/index` was never written, the same `open_index()` gap). Amendment
-// A1: endringer 0.33.5 reads a missing index as
+// `.git/index` was never written, the same `open_index()` gap).
+// `endringer` 0.33.5 reads a missing index as
 // empty, as git itself does, so this passes again, with no ignore.
 // `unborn_repo_with_an_untracked_file_is_still_reported_as_unborn` below
 // carries the identical history.
@@ -110,9 +110,9 @@ async fn unborn_repo_with_a_staged_file_is_still_reported_as_unborn() {
 }
 
 /// The sibling case this test's own neighbour above left for
-/// endringer 0.33.5 to close — a file that is merely **untracked** (never
+/// `endringer` 0.33.5 to close — a file that is merely **untracked** (never
 /// `git add`ed), not staged, in an unborn repository. `.git/index` still
-/// does not exist (nothing has touched it); Amendment A1's endringer
+/// does not exist (nothing has touched it); `endringer`
 /// 0.33.5 now treats a missing index as empty, the same as git itself
 /// does, so `worktree_status()` succeeds and this passes with no ignore.
 #[tokio::test]
@@ -161,7 +161,7 @@ async fn a_repository_with_a_corrupt_head_file_is_unreadable_not_unborn() {
 }
 
 // ---------------------------------------------------------------------------
-// §16.4 State 2: Uncommitted
+// State 2: Uncommitted
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
@@ -187,7 +187,7 @@ async fn repo_with_uncommitted_file_is_dirty() {
 }
 
 // ---------------------------------------------------------------------------
-// §16.4 State 3: Untracked
+// State 3: Untracked
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
@@ -209,7 +209,7 @@ async fn repo_with_untracked_file_shows_untracked_count() {
 }
 
 // ---------------------------------------------------------------------------
-// §16.4 State 4 & 5: Ahead / Behind (via bare remote)
+// State 4 & 5: Ahead / Behind (via bare remote)
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
@@ -325,7 +325,7 @@ async fn behind_repo_shows_nonzero_behind_count() {
 }
 
 // ---------------------------------------------------------------------------
-// §16.4 State 6: Ahead + Behind
+// State 6: Ahead + Behind
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
@@ -387,7 +387,7 @@ async fn ahead_and_behind_repo() {
 }
 
 // ---------------------------------------------------------------------------
-// §16.4 State 7: Conflict
+// State 7: Conflict
 // ---------------------------------------------------------------------------
 
 #[tokio::test]

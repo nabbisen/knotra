@@ -54,7 +54,7 @@ fn state_with_project(
     (state, id)
 }
 
-/// Handoff §2 row 1/2: one row per failing condition, and one that
+/// RFC-074 Stage 3 handoff §2 row 1/2: one row per failing condition, and one that
 /// passes everything — "the button and the plan agree" is checked in
 /// the same case, each time the button would show: a one-project plan
 /// for exactly that project must resolve to `Pull`, via the same
@@ -133,7 +133,7 @@ fn would_get_latest_holds_only_when_every_condition_holds() {
             expected: false,
         },
         // Beyond the handoff's own listed 5: "not behind" (up to
-        // date) — part of D3's own condition list ("its project
+        // date) — part of RFC-074 D3's own condition list ("its project
         // shows 'Updates available'"), added for completeness.
         Case {
             name: "not behind (up to date)",
@@ -175,7 +175,7 @@ fn would_get_latest_holds_only_when_every_condition_holds() {
     }
 }
 
-/// Handoff §2 row 4: a row that needs help keeps only its own action
+/// RFC-074 Stage 3 handoff §2 row 4: a row that needs help keeps only its own action
 /// — never alongside "Get latest safely", even rendered through the
 /// real dashboard view, not just the pure predicate.
 #[test]
@@ -208,7 +208,7 @@ fn cause_label_distinguishes_needs_a_choice_from_ready_to_finish_in_both_languag
     }
 }
 
-/// Handoff §2 row 5: "the label never cut", in either band — this
+/// RFC-074 Stage 3 handoff §2 row 5: "the label never cut", in either band — this
 /// row's own control, not `label_overflow_guard.rs`'s shared matrix
 /// (which would have two identically-labelled "Get latest safely"
 /// controls on screen at once — this row's own and the toolbar's,

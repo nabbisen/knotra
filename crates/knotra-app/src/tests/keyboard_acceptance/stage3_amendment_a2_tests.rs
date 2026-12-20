@@ -122,7 +122,7 @@ fn check_for_updates_reserved_and_disabled_never_steals_get_latest_safelys_neigh
     assert!(state.operation_interlock.is_busy());
 
     // Whatever the page's own neighbour search lands on here, it must
-    // never be "Check for updates" own ghost — the one id A2 §1
+    // never be "Check for updates" own ghost — the one id RFC-075 A2 §1
     // forbids `merge_reserved` from ever reinstating on "Get latest
     // safely"'s behalf.
     assert_ne!(
@@ -259,7 +259,7 @@ fn one_behind_project_not_selected() -> (AppState, ProjectId) {
     (state, id)
 }
 
-/// Handoff §3/§4 row 6: entry by Enter focuses the plan's own entry,
+/// RFC-074 Stage 2 handoff §3/§4 row 6: entry by Enter focuses the plan's own entry,
 /// and closing it returns focus to the toolbar button — the same
 /// shape `get_latest_safely_by_enter_focuses_the_plans_entry` proved
 /// for the selection bar's own button, through the identical
@@ -425,7 +425,7 @@ fn one_clean_project_selected() -> (AppState, ProjectId) {
     (state, id)
 }
 
-/// §4 row 3 (Amendment A2 §2): the real race the fix
+/// RFC-075 §4 row 3 (Amendment A2 §2): the real race the fix
 /// closes. "Get latest safely" opened by a click starts with
 /// `window_focus_mode` genuinely `None` — unresolved — until its own
 /// `tab_anchor` round trip answers, asynchronously, with
@@ -551,7 +551,7 @@ fn tab_before_the_late_answer_sets_keyboard_and_the_late_answer_never_undoes_it(
     );
 }
 
-/// §4 row 4 (Amendment A2 §3): each `tab_anchor`/Tab
+/// RFC-075 §4 row 4 (Amendment A2 §3): each `tab_anchor`/Tab
 /// query is answered by the wrapper its own caller names
 /// (`app.rs::window_or_page_scope`), never by "whichever wrapper
 /// happens to answer" (the retired heuristic). The workspace

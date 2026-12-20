@@ -130,8 +130,8 @@ pub(super) fn dashboard_no_matches_scene() -> AppState {
 }
 
 /// `dashboard_no_matches_scene` above, with its one project selected and
-/// (by the filter) hidden, in selection mode — A10 §2's own point 2/4
-/// scene, and Amendment A2 §3c's new squeeze-guard scene: an empty block
+/// (by the filter) hidden, in selection mode — RFC-033 Amendment A10 §2's own point 2/4
+/// scene, and RFC-073 A8 handoff Amendment A2 §3c's new squeeze-guard scene: an empty block
 /// still drawn, now with the selection bar beside it.
 pub(super) fn dashboard_no_matches_selection_scene() -> AppState {
     let mut state = dashboard_no_matches_scene();

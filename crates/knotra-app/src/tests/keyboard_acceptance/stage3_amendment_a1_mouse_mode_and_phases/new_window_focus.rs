@@ -1,3 +1,5 @@
+//! RFC-075 stage 3: new-window-focus acceptance tests.
+
 use super::super::{Rig, SIZE, drive, focused_id, key};
 use super::{last_message, tab_to};
 use crate::config::AppConfig;

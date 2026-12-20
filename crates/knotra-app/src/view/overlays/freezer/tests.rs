@@ -313,7 +313,7 @@ fn release_rows_never_call_a_rolled_back_project_done_in_both_languages() {
                     stderr: "fatal: could not create tag\n".to_owned(),
                     rollback_attempted: false,
                     rollback_succeeded: None,
-                    // Amendment A2 §2's own fallback: a real run
+                    // RFC-081 Amendment A2 §2's own fallback: a real run
                     // never reaches this row without one.
                     recovery_hint: Some(RecoveryHint {
                         project_id: second_id,

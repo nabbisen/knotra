@@ -190,7 +190,7 @@ fn workspace_unreadable_shows_the_count_and_each_file_under_details() {
     );
 }
 
-/// D3's own test: at 150% in an 800x600 window, in Japanese, the
+/// RFC-079 D3's own test: at 150% in an 800x600 window, in Japanese, the
 /// list's first heading lies wholly below the banner, and the
 /// banner's own controls lie wholly inside the window -- measured via
 /// `iced_test::Simulator::find(...).bounds()` (a drawn box, not an

@@ -108,7 +108,7 @@ fn filled_accent_style_gets_a_different_ring_color_than_a_transparent_one() {
 }
 
 /// `is_focused: false` must never touch the ring color decision at all —
-/// same guarantee Stage 2 established, re-asserted here now that the
+/// same guarantee RFC-036 Stage 2 established, re-asserted here now that the
 /// decision has a branch.
 #[test]
 fn unfocused_style_is_untouched() {
@@ -120,7 +120,7 @@ fn unfocused_style_is_untouched() {
 
 /// `ghost` and `secondary` never have an opaque background at any
 /// status (`Active`/`Hovered`/`Pressed` top out at alpha 0.14,
-/// `Disabled` is fully transparent), so Stage 6's contrast branch must
+/// `Disabled` is fully transparent), so RFC-036 Stage 6's contrast branch must
 /// never fire for them — their ring stays exactly
 /// `tokens.focus.ring_color`, byte-identical to the pre-Stage-6
 /// unconditional formula, in both themes. Backs the acceptance
@@ -170,7 +170,7 @@ fn disabled_is_outline_only_with_text_muted_label_for_every_variant() {
         let expected_border = snora::design::style::color::to_iced_color(tokens.palette.border);
 
         type StyleFn = fn(&Tokens, Status) -> iced::widget::button::Style;
-        // Amendment A5: `outlined` is per variant. `primary`/`secondary`/
+        // RFC-071 Stage 2 Amendment A5: `outlined` is per variant. `primary`/`secondary`/
         // `danger` are box-shaped when available (filled or outlined),
         // so they stay box-shaped, with a 1px border, when disabled.
         // `ghost` has no border at all when available (bare text), so

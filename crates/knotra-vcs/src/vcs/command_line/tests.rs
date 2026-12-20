@@ -58,7 +58,7 @@ fn cases() -> Vec<(&'static str, bool, bool)> {
         (r"C:\Users\me\My Projects\svc", false, false),
         ("-n", true, true),
         ("", false, false),
-        // Amendment A1: `@ % = ,` are shell syntax, not just safe
+        // RFC-080 D2 Amendment A1: `@ % = ,` are shell syntax, not just safe
         // "plain" characters — this case is now expected quoted.
         ("plain-arg_1.2/3:4@5%6+7=8,9", false, false),
         ("plain-arg_1.2/3:4+5", true, true),

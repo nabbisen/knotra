@@ -514,7 +514,7 @@ fn three_points_of_a_start_up_the_loading_group_and_the_chips() {
 
     // Point 1 — start-up: no project has been read yet. All three sit
     // in the one `Loading` section; no chip counts any of them —
-    // not even `NeedsHelp`, the old (pre-D21) home for "unknown".
+    // not even `NeedsHelp`, the old (pre-RFC-073-D21) home for "unknown".
     let display =
         build_dashboard_display(&projects, None, &missing, &FilterState::default(), options);
     assert_eq!(
@@ -570,7 +570,7 @@ fn three_points_of_a_start_up_the_loading_group_and_the_chips() {
 
     // Point 3 — done: every project has been read. `Loading` holds
     // nothing, so it does not appear at all — "the group appears
-    // only while it has a project in it" (D21).
+    // only while it has a project in it" (RFC-073 D21).
     let mut beta_status = status(&beta);
     beta_status.conflict.has_conflict = true;
     let ws_status = knotra_vcs::WorkspaceStatus {

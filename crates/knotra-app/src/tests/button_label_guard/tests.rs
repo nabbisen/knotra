@@ -121,7 +121,7 @@ fn is_numeric_literal(s: &str) -> bool {
         && s.chars().all(|c| c.is_ascii_digit() || c == '.')
 }
 
-/// Amendment A1: the byte offset, within `source`, of the
+/// The byte offset, within `source`, of the
 /// start of each `.height(<numeric literal>)` call — a fixed height
 /// that is **not** one of the two named constants
 /// [`find_fixed_height_calls`] already looks for. Mirrors that
@@ -244,7 +244,7 @@ fn check_source(path: &std::path::Path, clean_source: &str, out: &mut Vec<Violat
     }
 }
 
-/// Amendment A1: scans `source` for every
+/// Scans `source` for every
 /// `.height(<numeric literal>)` call chained directly off a
 /// `button(...)`/`...::button(...)` call, and pushes a [`Violation`]
 /// for each — a fixed height must be `BUTTON_HEIGHT` or

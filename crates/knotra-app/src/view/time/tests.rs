@@ -7,8 +7,8 @@ fn fixed_instant() -> Timestamp {
     Timestamp::from_second(1_709_528_767).unwrap()
 }
 
-/// Asia/Tokyo is UTC+9, no DST — the owner's own zone (handoff §1's own
-/// worked example): 05:06 UTC becomes 14:06 local, same calendar day.
+/// Asia/Tokyo is UTC+9, no DST — the owner's own zone, used in the
+/// original worked example: 05:06 UTC becomes 14:06 local, same calendar day.
 #[test]
 fn asia_tokyo_is_nine_hours_ahead() {
     let tz = TimeZone::get("Asia/Tokyo").expect("Asia/Tokyo must be in the tzdb");

@@ -176,7 +176,7 @@ fn settings_state_three_workspaces() -> (
 // -----------------------------------------------------------------
 
 /// One workspace (so Remove is disabled on it — `can_delete` requires
-/// 2+ — and skipped by Tab entirely, D4 b); Advanced closed.
+/// 2+ — and skipped by Tab entirely, RFC-075 D4 b); Advanced closed.
 #[test]
 fn settings_tab_sequence_one_workspace_advanced_closed_wraps_both_ways() {
     let (mut state, ws_id, _tmp) = settings_state_one_workspace();
@@ -653,7 +653,7 @@ fn settings_remove_entry_is_cancel_and_cancel_returns_to_its_own_remove_button()
     );
 }
 
-/// The neighbour rule (A1 of stage 3), for a real removal reached from
+/// The neighbour rule (RFC-075 Amendment A1 of stage 3), for a real removal reached from
 /// Settings: with two workspaces and the second (Beta, the last row
 /// in the per-workspace list) removed via its own per-workspace
 /// Remove, Beta's whole row vanishes with nothing sliding up to take

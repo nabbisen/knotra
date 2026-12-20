@@ -16,7 +16,7 @@ fn entry(label: &str, disabled: bool) -> PaletteEntry {
     }
 }
 
-/// §4: ↓ from nothing goes to the first enabled row; the disabled
+/// RFC-075 stage 3: ↓ from nothing goes to the first enabled row; the disabled
 /// middle row is skipped entirely, never landed on by ↓ or ↑; ↓ past
 /// the last wraps to the first; ↑ at (or before) the first returns
 /// to "nothing" (the field), not past it to the last.
@@ -112,7 +112,7 @@ fn find_work_area_highlight_wraps_and_skips_the_current_branch() {
 }
 
 /// Clicking (or activating) a disabled result shows its own reason
-/// rather than dispatching anything — §4's own "disabled skipped
+/// rather than dispatching anything — RFC-075 stage 3's own "disabled skipped
 /// with reason" for the half of the rule `move_highlight` alone
 /// cannot cover (it never lands the cursor there at all; this is
 /// what happens if it is activated some other way, e.g. a stale
@@ -139,7 +139,7 @@ fn disabled_palette_entry_shows_its_reason_not_a_dispatch() {
     );
 }
 
-/// §4: typing into the palette's own field reaches it character for
+/// RFC-075 stage 3: typing into the palette's own field reaches it character for
 /// character, Space included — real widget behaviour, so this goes
 /// through `Rig`/`drive` rather than calling `update` by hand.
 #[test]
@@ -207,7 +207,7 @@ fn typing_with_a_space_reaches_the_palette_field() {
     );
 }
 
-/// §4: Enter runs whichever result is highlighted (the text field's
+/// RFC-075 stage 3: Enter runs whichever result is highlighted (the text field's
 /// own `on_submit_maybe`), not just whatever is first. Two real,
 /// distinguishable `Project` entries (clicking one opens *that*
 /// project's detail panel, unambiguously telling which one ran) —

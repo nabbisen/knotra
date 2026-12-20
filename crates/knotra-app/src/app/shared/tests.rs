@@ -62,7 +62,7 @@ fn persist_config_with_partly_fell_back_keeps_one_copy_then_writes() {
         "the real write must still happen, right after the copy"
     );
 
-    // D2 "one copy per episode": a second save in the same episode
+    // RFC-079 D2 "one copy per episode": a second save in the same episode
     // must not make a second copy, nor refuse to write.
     state.config.max_log_entries = 200;
     persist_config(&mut state);
@@ -176,7 +176,7 @@ fn a_hint_raises_a_succeeded_result_to_failed() {
 }
 
 /// A `Succeeded` or `Skipped` result with no hint is passed through
-/// unchanged — Amendment A2 §2's own exemption for Skipped rows, and
+/// unchanged — RFC-081 Amendment A2 §2's own exemption for Skipped rows, and
 /// the ordinary case for a result that simply succeeded.
 #[test]
 fn a_succeeded_or_skipped_result_with_no_hint_is_left_unchanged() {

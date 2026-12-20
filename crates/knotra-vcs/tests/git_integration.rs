@@ -1,7 +1,7 @@
 //! Integration tests for `knotra_vcs` — create real Git repositories in various
 //! states and verify that `VcsAdapter` reads them correctly.
 //!
-//! Required states (spec §16.4):
+//! Required states:
 //!   clean | uncommitted | untracked | ahead | behind | ahead+behind
 //!   conflict | tag-created | permission-error | jj-project (skipped if jj absent)
 //!
@@ -122,7 +122,7 @@ fn make_project(dir: &Path) -> Project {
     Project::new("test-repo", dir.to_str().unwrap())
 }
 
-/// Amendment A1 §2: endringer 0.33.5 reads a *missing* `.git/index`
+/// `endringer` 0.33.5 reads a *missing* `.git/index`
 /// as empty, the same as git itself — so a deleted index no longer forces
 /// the read failure these tests exist to cover. A state git itself still
 /// cannot read does: a few bytes of garbage in place of the index file.

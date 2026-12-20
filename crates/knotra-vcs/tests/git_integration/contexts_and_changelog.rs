@@ -392,7 +392,7 @@ async fn switch_context_remote_branch_uses_explicit_remote_target() {
 }
 
 // ---------------------------------------------------------------------------
-// §16.4 State 10: jj project (skipped when jj not available)
+// State 10: jj project (skipped when jj not available)
 // ---------------------------------------------------------------------------
 
 #[tokio::test]

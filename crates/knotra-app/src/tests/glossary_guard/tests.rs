@@ -3,7 +3,7 @@ use knotra_ui::i18n::{Catalog, Locale};
 struct GlossaryRow {
     line: usize,
     term: String,
-    // `None` only for "the list", the one term D22 says has no catalog
+    // `None` only for "the list", the one term RFC-073 D22 says has no catalog
     // key of its own. `Catalog::t`/`contains_key` take `Key =
     // &'static str`; leaking this one short, test-only string is
     // simpler than widening that API just for a guard that runs once
@@ -79,7 +79,7 @@ fn glossary_rows(source: &str) -> Vec<GlossaryRow> {
 /// with exactly that row named in its message; reverted immediately
 /// after, confirming the check is real, not a pass by omission.
 ///
-/// **Seen failing again**, for Amendment A3 §2's own rewrite: a row's
+/// **Seen failing again**, for RFC-073 A8 handoff Amendment A3 §2's own rewrite: a row's
 /// key column temporarily holding `??` (neither backtick-quoted nor
 /// `—`) panicked with that row's own line number, rather than being
 /// silently skipped the way the original version would have; reverted
@@ -121,7 +121,7 @@ fn glossary_terms_match_the_live_catalog_in_both_languages() {
             ));
             continue;
         }
-        // D20's own "Shared source:" ends every row label in a colon
+        // RFC-073 D20's own "Shared source:" ends every row label in a colon
         // the glossary's own Term column does not repeat — ignored
         // here, on either side of the comparison, per Amendment A3 §2.
         let catalog_en = en.t(key).trim_end_matches(':');

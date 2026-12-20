@@ -1,7 +1,7 @@
 use super::*;
 
 // ---------------------------------------------------------------------------
-// §16.4 State 8: Tag created — validate_for_freeze and tag ops
+// State 8: Tag created — validate_for_freeze and tag ops
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
@@ -198,7 +198,7 @@ async fn execute_freeze_with_message_rolls_back_a_completed_project_when_a_later
 
 /// Each rule's own edge (refused by knotra; not checked against Git here,
 /// since the promise is one-way), and names that pass every rule
-/// (`v1.2.3`, `a.b_c-d`, `1`, `V-1_0`) — the fixed list D4 itself names.
+/// (`v1.2.3`, `a.b_c-d`, `1`, `V-1_0`) — the fixed list RFC-081 D4 itself names.
 const RELEASE_POINT_NAME_ORACLE_CASES: &[&str] = &[
     "",       // empty
     "v1 2",   // a disallowed character (space)
@@ -213,7 +213,7 @@ const RELEASE_POINT_NAME_ORACLE_CASES: &[&str] = &[
 /// For every name the function accepts, `git check-ref-format` and a real
 /// `git tag` both accept it too — proving knotra never accepts a name Git
 /// itself would refuse. Names the function refuses are not checked against
-/// Git at all: the promise is one-way (D4's own Decision 2 — Git also
+/// Git at all: the promise is one-way (RFC-081 D4's own Decision 2 — Git also
 /// accepts `/` and `+`, which the field's own characters rule excludes on
 /// purpose).
 #[tokio::test]
@@ -250,7 +250,7 @@ async fn release_point_name_problem_oracle_against_git() {
 }
 
 /// The same oracle, against `jj bookmark create`, wherever `jj` is
-/// installed — skips with a printed note otherwise (D4's own report
+/// installed — skips with a printed note otherwise (RFC-081 D4's own report
 /// requirement: state whether this ran, locally and on each CI platform).
 #[tokio::test]
 async fn release_point_name_problem_oracle_against_jj_bookmark_create() {
@@ -302,7 +302,7 @@ async fn execute_freeze_with_message_refuses_a_bad_name_before_touching_any_proj
     let project = make_project(dir.path());
     let projects = vec![project.clone()];
     let validation = FreezeValidation {
-        // A dot at the start: refused by D4's own edges rule.
+        // A dot at the start: refused by RFC-081 D4's own edges rule.
         freeze_name: ".v1".to_owned(),
         entries: vec![FreezeValidationEntry {
             project_id: project.id.clone(),
@@ -344,7 +344,7 @@ async fn create_tag_with_message_refuses_a_bad_name_before_running_any_command()
     init_repo(dir.path());
     let project = make_project(dir.path());
 
-    // Two dots in a row: refused by D4's own double-dot rule.
+    // Two dots in a row: refused by RFC-081 D4's own double-dot rule.
     let result = VcsAdapter::create_tag(&project, "a..b").await;
 
     assert!(!result.success, "a refused name must not succeed");
@@ -363,7 +363,7 @@ async fn create_tag_with_message_refuses_a_bad_name_before_running_any_command()
 
 /// S3's own other half: `delete_tag` never refuses a name, since it acts on
 /// names that already exist — including ones saved before 0.39, like
-/// `release/1.0` (a `/` this handoff's own D4 check refuses outright, since
+/// `release/1.0` (a `/` RFC-081 D4's own check refuses outright, since
 /// it is outside the field's allowed characters). A test proves the
 /// rollback of an old tag like this still runs.
 #[tokio::test]
@@ -379,7 +379,7 @@ async fn delete_tag_still_rolls_back_an_old_release_1_0_style_name() {
     assert_eq!(
         knotra_vcs::release_point_name_problem("release/1.0"),
         Some(knotra_vcs::NameProblem::InvalidCharacter),
-        "this name must be one D4's own check would refuse on the way in"
+        "this name must be one RFC-081 D4's own check would refuse on the way in"
     );
 
     let delete_result = VcsAdapter::delete_tag(&project, "release/1.0").await;
@@ -399,7 +399,7 @@ async fn delete_tag_still_rolls_back_an_old_release_1_0_style_name() {
 }
 
 // ---------------------------------------------------------------------------
-// §16.4 State 9: Permission-error (simulate with non-existent path)
+// State 9: Permission-error (simulate with non-existent path)
 // ---------------------------------------------------------------------------
 
 #[tokio::test]

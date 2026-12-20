@@ -16,9 +16,9 @@
 //!   `format!` + `.t(` is never itself a false positive), and a production
 //!   `format!` placed *after* that marker would be invisible. No file in
 //!   this crate does that today.
-//! - **`concat!`/`push_str`** — the task names these for §2's enumeration,
-//!   but every real site this crate's own probe found was a `format!`; this
-//!   guard, like the task's own §4 wording, scans only `format!`.
+//! - **`concat!`/`push_str`** — these were named for the original
+//!   enumeration, but every real site this crate's own probe found was a
+//!   `format!`; this guard, by design, scans only `format!`.
 //! - **A `.t(` call reached through a variable rather than written inline**
 //!   inside the `format!` call itself — the same blind spot
 //!   `text_outside_catalog_guard.rs` already documents for its own scan.

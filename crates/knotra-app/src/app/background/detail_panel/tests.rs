@@ -39,7 +39,7 @@ fn recent_commits_loaded_fills_cache_and_advances_phase_for_the_open_project() {
 /// different (or no) project by the time this background result lands,
 /// so the phase must not be clobbered with a result for a project that
 /// is no longer open — cache-insert still happens unconditionally
-/// (D4's "cache filled on completion"), same as `conflict_ops` never
+/// (RFC-039 D4's "cache filled on completion"), same as `conflict_ops` never
 /// needing this guard only because its modal cannot switch projects
 /// mid-load; the detail panel can.
 #[test]

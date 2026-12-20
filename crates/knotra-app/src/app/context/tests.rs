@@ -19,7 +19,7 @@ fn a_dirty_block_gets_the_specific_situation_with_no_command() {
 }
 
 /// Any other blocking cause (a conflict, or the status itself being
-/// unreadable) has no case of its own in D5's table, so it falls to
+/// unreadable) has no case of its own in RFC-081 D5's table, so it falls to
 /// the same generic default the real switch attempt also uses.
 #[test]
 fn a_conflict_or_unavailable_block_gets_the_generic_default() {

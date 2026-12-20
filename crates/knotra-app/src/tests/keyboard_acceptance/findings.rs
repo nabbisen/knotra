@@ -36,7 +36,7 @@ fn opening_the_arrange_panel_keeps_focus_on_arrange() {
     let mut state = one_project_state();
     let mut rig = Rig::new(SIZE);
 
-    // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+    // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
     // Arrange = 11 presses (Standard/Wide order: chips, Arrange,
     // search, Select — see `toolbar.rs`'s `view_standard_toolbar`).
     for _ in 0..11 {
@@ -76,13 +76,13 @@ fn opening_the_arrange_panel_keeps_focus_on_arrange() {
 }
 
 /// The same finding, for "Select" — its own explicit fix (`279c0ee`)
-/// is gone too (Amendment A2 §2), for the same reason.
+/// is gone too (RFC-075 Amendment A2 §2), for the same reason.
 #[test]
 fn entering_selection_mode_keeps_focus_on_select() {
     let mut state = one_project_state();
     let mut rig = Rig::new(SIZE);
 
-    // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+    // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
     // Arrange + search = 12 presses; the 13th reaches Select.
     for _ in 0..13 {
         drive(

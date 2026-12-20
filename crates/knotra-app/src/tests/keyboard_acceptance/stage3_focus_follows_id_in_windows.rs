@@ -91,7 +91,7 @@ fn assert_awaiting_confirm_with_two_dirty_entries(state: &AppState) {
 }
 
 /// **Characterization test for a found production bug — not a test
-/// of correct behavior.** §7's own single most important row: a
+/// of correct behavior.** RFC-075 stage 3's own single most important row: a
 /// window's own moving row must not steal another project's focus
 /// out from under it. This phase's own two disposition toggles
 /// (`ids::smart_pull::check_only`/`get_anyway`) are keyed by the

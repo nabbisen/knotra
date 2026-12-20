@@ -1184,7 +1184,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("shortcut.overlay_title", "Keyboard shortcuts");
     // The one connector word a `Binding.keys` template may
     // carry (`"/ {or} Ctrl+/"`) — everything else in `keys` is a hardware
-    // legend (D1 above `BINDINGS`), but "or" names no key and was hard-coded
+    // legend (RFC-049 D1 above `BINDINGS`), but "or" names no key and was hard-coded
     // English even in the Japanese overlay.
     m.insert("shortcut.or", "or");
     m.insert("shortcut.column_keys", "Keys");

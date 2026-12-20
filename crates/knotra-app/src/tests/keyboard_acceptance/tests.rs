@@ -61,7 +61,7 @@ fn tab_sequence_follows_reading_order_and_wraps_both_ways() {
     // NeedsHelp row (no section toggle — NeedsHelp never has one —
     // name then action).
     let expected: Vec<Id> = vec![
-        // Amendment A2: the current tab is never disabled any more
+        // RFC-075 Amendment A2: the current tab is never disabled any more
         // (focus must be able to stay on it after it switches the
         // screen), so `nav_dashboard` is a Tab stop like every other
         // control here, first in reading order — even though it is
@@ -92,7 +92,7 @@ fn tab_sequence_follows_reading_order_and_wraps_both_ways() {
         );
     }
 
-    // Past the last control, Tab wraps to the first (Amendment A1) —
+    // Past the last control, Tab wraps to the first (RFC-075 Amendment A1) —
     // not "leaves the group for one press" (snora's own, un-wrapped
     // default).
     tab(&mut rig, &mut state);
@@ -126,7 +126,7 @@ fn selection_bar_exit_comes_before_the_bulk_actions_as_drawn() {
     state.selection_mode = true;
     let mut rig = Rig::new(SIZE);
 
-    // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+    // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
     // Arrange + search + Select + the row's checkbox + name + action
     // = 16 presses reaches the row's own action; the 17th reaches
     // Exit selection.
@@ -139,7 +139,7 @@ fn selection_bar_exit_comes_before_the_bulk_actions_as_drawn() {
     );
 }
 
-/// Disabled controls are skipped entirely (D4 b) — Select, with
+/// Disabled controls are skipped entirely (RFC-075 D4 b) — Select, with
 /// nothing selectable (no visible projects), is never reached.
 #[test]
 fn disabled_select_mode_is_skipped() {
@@ -147,7 +147,7 @@ fn disabled_select_mode_is_skipped() {
     state.filter.search_text = "does-not-match-anything".to_owned();
     let mut rig = Rig::new(SIZE);
 
-    // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+    // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
     // Arrange + search = 12 presses reaches the search field; the
     // 13th (a filter is active) reaches Clear filters.
     for _ in 0..13 {
@@ -174,7 +174,7 @@ fn enter_presses_a_chip_once() {
     let (mut state, _alpha_id) = one_project_state();
     let mut rig = Rig::new(SIZE);
 
-    // Shell (5, Amendment A2: neither nav tab disables); the 6th
+    // Shell (5, RFC-075 Amendment A2: neither nav tab disables); the 6th
     // reaches the first chip.
     for _ in 0..6 {
         tab(&mut rig, &mut state);
@@ -200,7 +200,7 @@ fn space_presses_a_row_checkbox_once() {
     state.selection_mode = true;
     let mut rig = Rig::new(SIZE);
 
-    // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+    // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
     // Arrange + search + Select = 13 presses reaches Select; the
     // 14th reaches the row's own checkbox.
     for _ in 0..14 {
@@ -316,7 +316,7 @@ fn arrow_down_on_a_closed_select_opens_it_not_card_focus() {
     state.dashboard_arrange_open = true;
     let mut rig = Rig::new(SIZE);
 
-    // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+    // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
     // Arrange + search + Select = 13 presses (the panel's own
     // Group/Sort selects are drawn *below* the Arrange/search/Select
     // row, not right after Arrange); the 14th reaches the open
@@ -380,7 +380,7 @@ fn empty_workspace_add_first_project_is_reachable() {
     state.load_phase = crate::state::LoadPhase::Ready;
     let mut rig = Rig::new(SIZE);
 
-    // Shell (5, Amendment A2: neither nav tab disables); the 6th
+    // Shell (5, RFC-075 Amendment A2: neither nav tab disables); the 6th
     // reaches the empty state's own button.
     for _ in 0..6 {
         tab(&mut rig, &mut state);
@@ -408,7 +408,7 @@ fn no_matches_select_is_absent_and_the_toolbars_own_clear_filters_is_reachable()
     state.filter.search_text = "does-not-match-anything".to_owned();
     let mut rig = Rig::new(SIZE);
 
-    // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
+    // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
     // Arrange + search = 12 presses; the 13th reaches the toolbar's
     // own Clear filters (now active). "Select" is absent, and the
     // no-matches block carries no focusable control of its own, so
@@ -453,7 +453,7 @@ fn enter_on_the_history_tab_leaves_focus_on_it() {
     let (mut state, _alpha_id) = one_project_state();
     let mut rig = Rig::new(SIZE);
 
-    // Amendment A2: the current tab is no longer disabled, so Tab now
+    // RFC-075 Amendment A2: the current tab is no longer disabled, so Tab now
     // reaches it too — the very first Tab stop, since Dashboard is
     // `AppState::new`'s own default screen.
     tab(&mut rig, &mut state);
@@ -531,14 +531,14 @@ fn enter_on_the_history_tab_leaves_focus_on_it() {
     );
 }
 
-/// The same round-trip, History back to Dashboard (Amendment A2).
+/// The same round-trip, History back to Dashboard (RFC-075 Amendment A2).
 #[test]
 fn enter_on_the_dashboard_tab_leaves_focus_on_it() {
     let (mut state, _alpha_id) = one_project_state();
     let mut rig = Rig::new(SIZE);
 
     // Start on History, the same way the live app would after a visit.
-    // Amendment A2: Tab order is purely positional now (neither tab is
+    // RFC-075 Amendment A2: Tab order is purely positional now (neither tab is
     // ever disabled), so the very first Tab lands on Dashboard —
     // whichever screen is current.
     drive(&mut rig, &mut state, Message::Navigate(Screen::History));

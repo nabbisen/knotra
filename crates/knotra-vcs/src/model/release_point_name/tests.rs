@@ -55,7 +55,7 @@ fn ending_with_dot_lock_is_its_own_problem() {
     );
 }
 
-/// Edges is checked before double dot and `.lock`, matching D4's own
+/// Edges is checked before double dot and `.lock`, matching RFC-081 D4's own
 /// order — a name that breaks more than one rule reports the first.
 #[test]
 fn edges_is_reported_before_double_dot_or_lock() {

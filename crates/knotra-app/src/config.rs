@@ -140,7 +140,7 @@ pub const REFRESH_AUTO_STEPS: [u32; 5] = [0, 30, 60, 300, 900];
 pub const SIMULTANEOUS_READS_STEPS: [usize; 4] = [2, 4, 8, 16];
 
 /// "History size" (was "Max operation log entries", then "Operation log
-/// size" — D20, Amendment A3 §1).
+/// size" — RFC-073 D20, Amendment A3 §1).
 pub const LOG_SIZE_STEPS: [usize; 4] = [100, 200, 500, 1000];
 
 /// "Change detection interval" (FS-watch debounce), in seconds.
@@ -148,7 +148,7 @@ pub const FS_DEBOUNCE_STEPS: [u32; 3] = [1, 2, 5];
 
 /// Snaps `value` to the nearest of `steps` (ascending) — ties favour the
 /// lower step, the same rule [`nearest_zoom_step`] uses. Shared by every
-/// `u32`-typed stepped setting D12 adds; `nearest_zoom_step` itself predates
+/// `u32`-typed stepped setting RFC-073 D12 adds; `nearest_zoom_step` itself predates
 /// this and is left as its own `u16` function rather than folded in, since
 /// zoom is RFC-071's, not D12's.
 fn nearest_step_u32(steps: &[u32], value: u32) -> u32 {
@@ -168,7 +168,7 @@ fn nearest_step_u32(steps: &[u32], value: u32) -> u32 {
 /// separate function, not a generic one, because `usize` has no portable
 /// lossless conversion to a common signed type `u32` could share (its
 /// width is platform-defined), and both settings' own `AppConfig` fields
-/// are `usize` already, for reasons outside D12's scope to change.
+/// are `usize` already, for reasons outside RFC-073 D12's scope to change.
 fn nearest_step_usize(steps: &[usize], value: usize) -> usize {
     let mut best = steps[0];
     let mut best_diff = best.abs_diff(value);

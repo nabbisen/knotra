@@ -38,7 +38,7 @@ fn state_with_one_project(behind: bool) -> AppState {
     state
 }
 
-/// Handoff §4 row 3: "The button's visibility" — shown with one
+/// RFC-074 Stage 2 handoff §4 row 3: "The button's visibility" — shown with one
 /// project behind, hidden with none, hidden in selection mode.
 #[test]
 fn get_latest_button_visible_with_updates_available_not_in_selection_mode() {
@@ -59,7 +59,7 @@ fn get_latest_button_hidden_in_selection_mode_even_with_updates_available() {
     assert!(!get_latest_button_visible(&state));
 }
 
-/// Handoff §4 row 4/§1: the button and the palette's own "Get latest
+/// RFC-074 Stage 2 handoff §4 row 4/§1: the button and the palette's own "Get latest
 /// safely" (with nothing selected) dispatch the identical message —
 /// `app/sync.rs`'s `BulkPullRequested` handler is a pure function of
 /// `state`, so the same message from either path builds the same plan.
@@ -102,7 +102,7 @@ fn get_latest_button_click_dispatches_the_same_message_as_the_palette() {
         ))
     ));
 
-    // Handoff §4 row 4: "the same rows" — driven to the real plan, not
+    // RFC-074 Stage 2 handoff §4 row 4: "the same rows" — driven to the real plan, not
     // just the same message. The project must be covered as selected
     // (`Pull`), not `Excluded`/`Deselected` — the exact shape of a
     // real bug this stage found (`app/sync.rs`'s own `BulkPullRequested`
@@ -120,7 +120,7 @@ fn get_latest_button_click_dispatches_the_same_message_as_the_palette() {
     assert_eq!(plan.entries[0].skip_reason, None);
 }
 
-/// Handoff §4 row 5: unavailable while busy — the button is still
+/// RFC-074 Stage 2 handoff §4 row 5: unavailable while busy — the button is still
 /// drawn (so it stays a stable Tab stop, not a vanishing one), but a
 /// click publishes nothing.
 #[test]

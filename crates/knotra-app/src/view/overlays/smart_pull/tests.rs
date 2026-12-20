@@ -33,7 +33,7 @@ fn mark_updates_known(state: &mut AppState, entry: &SmartPullPlanEntry) {
     state.sync.updates_known.insert(entry.project_id.clone());
 }
 
-/// Handoff §1/§3 row 1: "the counts always equal the rows", built from
+/// RFC-074 Amendment A2 §1/§3 row 1: "the counts always equal the rows", built from
 /// one mix across both languages — now covering all four segments
 /// (Amendment A2 D7 adds "Check, then get anything new" to the three
 /// this test originally covered).
@@ -76,7 +76,7 @@ fn plan_summary_segments_counts_match_the_rows_in_both_languages() {
     );
 }
 
-/// Handoff §3 row 2: a count of zero is left out entirely, not shown
+/// RFC-074 Amendment A2 §3 row 2: a count of zero is left out entirely, not shown
 /// as "Only check for updates: 0" — checked for each of the four
 /// segments in turn, including the two new ones Amendment A2 D7 adds.
 #[test]
@@ -113,7 +113,7 @@ fn plan_summary_segments_leave_zero_counts_out() {
     );
 }
 
-/// Handoff §1: "Changing a row's choice updates the line at once" —
+/// RFC-074 Amendment A2 §1: "Changing a row's choice updates the line at once" —
 /// both counts are read fresh from `plan.entries` on every call, so a
 /// changed disposition is reflected with no cache to invalidate.
 #[test]
@@ -129,7 +129,7 @@ fn plan_summary_segments_update_when_a_rows_disposition_changes() {
     assert_eq!(plan_summary_segments(&state, &p), vec!["Get latest: 1"]);
 }
 
-/// Handoff §1: never wraps inside a name. Each segment renders as its
+/// RFC-074 Amendment A2 §1: never wraps inside a name. Each segment renders as its
 /// own `text()` with `Wrapping::None` (the module doc on
 /// [`plan_summary_line`] explains why — the non-breaking-space version
 /// tried first did not hold for Japanese), so this is checked by
@@ -151,7 +151,7 @@ fn plan_summary_line_renders_one_chip_per_segment() {
     assert!(ui.find("· Only check for updates: 1").is_ok());
 }
 
-/// Handoff §1 "Decided": the all-skipped reason, read from the real
+/// RFC-074 Amendment A2 §1 "Decided": the all-skipped reason, read from the real
 /// `pull_modal` view (not the bare catalog key) so this also proves
 /// `plain.disabled.choose_one` — wrong here, since projects were
 /// chosen — no longer appears in this phase.
@@ -542,7 +542,7 @@ fn a_failed_project_s_step_is_always_shown_the_reason_only_with_details_open_in_
         );
 
         // With details open, the step stays, the reason appears
-        // (after the step, per Amendment A2 §3), and the raw
+        // (after the step, per RFC-081 Amendment A2 §3), and the raw
         // executed command also appears.
         let mut open_state = failed_with_a_step_state(locale);
         open_state.show_op_details = true;

@@ -75,7 +75,7 @@ pub enum StartupBannerMessage {
     /// Toggles the parser's own raw message / each unreadable workspace
     /// file's path and error, both otherwise hidden.
     ShowDetailsToggled,
-    /// `×`: closes the banner for this run (D3 — it returns on the next
+    /// `×`: closes the banner for this run (RFC-079 D3 — it returns on the next
     /// start while the cause remains).
     Dismissed,
 }

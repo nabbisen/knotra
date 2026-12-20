@@ -62,7 +62,7 @@ fn load_workspaces_with_one_unreadable_file_loads_the_other_and_leaves_it_unchan
     );
 }
 
-/// D4's other half: when *every* workspace file is unreadable,
+/// RFC-079 D4's other half: when *every* workspace file is unreadable,
 /// `load_workspaces` reports every one of them and loads none — the
 /// empty result that `app::init()`'s own, pre-existing fallback reads
 /// as "make a fresh My Workspace, so the app can still be used".
@@ -262,7 +262,7 @@ fn load_recent_logs_reports_an_unreadable_directory_distinctly() {
     );
 }
 
-/// The other half of D3: a directory that has simply never been
+/// The other half of RFC-047 D3: a directory that has simply never been
 /// created is genuinely "no history yet", not an error.
 #[test]
 fn load_recent_logs_treats_a_missing_directory_as_no_history_not_an_error() {

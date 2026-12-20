@@ -136,7 +136,7 @@ fn literal_gaps(template: &str) -> Vec<&str> {
 ///   `plan_summary_segments`).
 const ALLOWED_SEPARATORS: &[&str] = &[": ", " — ", " · "];
 
-/// Templates §2 opened and judged to stay, each a `(file, template)`
+/// Templates reviewed and judged to stay, each a `(file, template)`
 /// pair — every one joins a catalog label with a *dynamic* value
 /// (an OS error, a user-configured tool name, a VCS's own raw text,
 /// a free-form project-name list) that cannot be folded into a static

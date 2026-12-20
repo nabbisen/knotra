@@ -24,7 +24,7 @@ fn shift_tab(rig: &mut Rig, state: &mut AppState) {
 /// Asserts that, from whatever is focused right now, `expected.len()`
 /// Tab presses visit exactly `expected`, in order, wrapping from the
 /// last back to the first — and that the same number of Shift+Tab
-/// presses from the first wraps to the last. This is §7 row 1's own
+/// presses from the first wraps to the last. This is RFC-075 stage 3's own
 /// "by id, wrapping both ways" for one phase.
 fn assert_tab_sequence_wraps(rig: &mut Rig, state: &mut AppState, expected: &[iced::widget::Id]) {
     // Sync to the sequence's own first control first — a window's own
@@ -115,7 +115,7 @@ fn palette_tab_stays_inside_with_no_results() {
 }
 
 /// Add project — the third. Step 1: Close, the folder field, Browse,
-/// Cancel ("Next" is disabled with an empty path, D4 b, so it is
+/// Cancel ("Next" is disabled with an empty path, RFC-075 D4 b, so it is
 /// skipped). Opened through the real message
 /// (`WorkspaceMessage::AddProjectDialogOpened`), not by hand-setting
 /// `state.add_project_dialog`.
@@ -201,7 +201,7 @@ fn add_project_step2_tab_sequence_wraps() {
 /// eventually have produced.
 ///
 /// Close, All, each found row's own tick (newly found rows start
-/// ticked, D1), "Add projects (n)", Back, Cancel — the already-added
+/// ticked, RFC-076 D1), "Add projects (n)", Back, Cancel — the already-added
 /// row has no tick and is never a Tab stop, proven by its absence from
 /// this sequence rather than asserted separately: `assert_tab_sequence_
 /// wraps` already fails if Tab stops anywhere not named.
@@ -229,13 +229,13 @@ fn add_project_search_tab_sequence_wraps_over_a_populated_list() {
 }
 
 /// The same list, with nothing ticked: "Add projects (0)" is disabled
-/// with a reason (`plain.disabled.choose_one`), the same shape D4 b's
+/// with a reason (`plain.disabled.choose_one`), the same shape RFC-075 D4 b's
 /// own "Next"/"Confirm" already have with an empty path/name —
 /// `workspace_create_tab_sequence_skips_disabled_confirm`, just above,
 /// is the proof that this project's own rule for a disabled control
 /// with a reason is "excluded from Tab order while disabled", not
 /// "reserved": `reserved` (`knotra_ui::widget::keyed`'s own doc
-/// comment, Amendment A2 F3) is deliberately narrow — only a control
+/// comment, RFC-075 Amendment A2 F3) is deliberately narrow — only a control
 /// that disables *itself* on its *own* press (so real focus is sitting
 /// on it at the exact moment it vanishes from the survey, which would
 /// otherwise restart Tab from the very first control on the page).
@@ -366,7 +366,7 @@ fn remove_project_tab_sequence_wraps() {
 
 /// Create workspace — a real dialog, opened through
 /// `CreateWorkspaceDialogOpened`. Close, the name field, Confirm
-/// (disabled while the name is empty, D4 b, so skipped), Cancel.
+/// (disabled while the name is empty, RFC-075 D4 b, so skipped), Cancel.
 #[test]
 fn workspace_create_tab_sequence_skips_disabled_confirm() {
     let mut state = base_state();

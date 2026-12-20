@@ -1106,7 +1106,7 @@ pub async fn smart_pull(
 
         let push_res = run_git(project, &["stash", "push", "-m", "knotra-smart-pull"]).await;
         if !push_res.success {
-            // Decision::SaveFailed — no step is attached here: Amendment
+            // Decision::SaveFailed — no step is attached here: RFC-081 Amendment
             // A2 §2's fallback gives every Failed row with none its
             // operation's generic step.
             return (push_res, None);

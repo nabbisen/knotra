@@ -33,7 +33,7 @@ fn old_row_action_button<'a>(
     .into()
 }
 
-/// Amendment A1 §3: the row action's look at rest, restored — compared
+/// RFC-075 stage 2 Amendment A1 §3: the row action's look at rest, restored — compared
 /// byte-for-byte against the frozen pre-stage-2 construction, for both
 /// labels (`style::secondary`'s "Choose resolution"/「解決方法を選ぶ」,
 /// `style::ghost`'s "Show details"/「詳細を表示」) in English and

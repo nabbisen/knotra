@@ -191,7 +191,7 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
             }
 
             if scrolling {
-                // Amendment A7 §2 rule 3: the list at its own natural
+                // RFC-033 Amendment A7 §2 rule 3: the list at its own natural
                 // height, no inner scrollable of its own — the single
                 // scrollable wrapping this whole column, below, is the
                 // only one.

@@ -235,7 +235,7 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                             // crate's own `make_control` doc comment,
                             // `dialog_footer_guard.rs`'s module doc) —
                             // "every control that is still present"
-                            // (Amendment A6 §2) does not reach one that
+                            // (RFC-033 Amendment A6 §2) does not reach one that
                             // was never a Tab stop to begin with.
                             continue;
                         };
@@ -252,7 +252,7 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                             ));
                         }
 
-                        // A7 §3's placement rule: not scrolling, wholly
+                        // RFC-033 Amendment A7 §3's placement rule: not scrolling, wholly
                         // inside the window as before; scrolling, wholly
                         // inside the scrollable's own content bounds (no
                         // upper bound on y — the content, by definition,
@@ -658,7 +658,7 @@ fn scrolling_mode_matches_the_a10_pinned_points() {
         check_off(label, r, &mut mismatches);
     }
 
-    // Point 4 (Amendment A2 §3a): point 2's scene, at 800x600 @150% — an
+    // Point 4 (RFC-073 A8 handoff Amendment A2 §3a): point 2's scene, at 800x600 @150% — an
     // empty block is still pinned while scrolling. Measured 503.40 needed
     // over 348.00 available.
     {
@@ -734,7 +734,7 @@ fn scrolling_mode_crosses_mid_typing_at_a_pinned_point() {
         state
     }
 
-    /// Amendment A2 §3b: selection mode, `mobile-app` selected, and the
+    /// RFC-073 A8 handoff Amendment A2 §3b: selection mode, `mobile-app` selected, and the
     /// activity strip's failed result — copied from
     /// `dashboard_selection_scene` above, the only other scene that
     /// builds this exact `LatestOpState`.

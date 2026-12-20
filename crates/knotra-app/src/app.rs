@@ -73,7 +73,7 @@ pub fn init() -> (AppState, Task<Message>) {
 
     let mut ws_list = workspaces;
     if ws_list.is_empty() {
-        // D4: still made, and still the active workspace below, even when
+        // RFC-079 D4: still made, and still the active workspace below, even when
         // every file was unreadable (`state.workspace_unreadable` then
         // names every one of them) -- so the app is usable, not just
         // informative about why its one workspace starts empty.
@@ -365,7 +365,7 @@ fn handle_tick(state: &mut AppState) -> Task<Message> {
 // Shortcut
 // ---------------------------------------------------------------------------
 
-/// Amendment A2 F3: which `focus_by_id` scope Tab's own `traverse_wrapping`
+/// RFC-075 Amendment A2 F3: which `focus_by_id` scope Tab's own `traverse_wrapping`
 /// should ask — the open window's, or the page's, by the one thing
 /// `knotra-ui` itself cannot know: whether a window is open right now.
 fn window_or_page_scope(state: &AppState) -> knotra_ui::widget::keyed::Scope {

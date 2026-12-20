@@ -4,7 +4,7 @@
 //! Five questions, each its own test (or an `#[ignore]`d one with the
 //! reason it cannot run everywhere): does it render knotra's view at all;
 //! does Escape in a dialog behave the way a real window does today (it
-//! does not yet — see §2's own comment); can it give a widget's bounds;
+//! does not yet); can it give a widget's bounds;
 //! what can be varied (size/theme/language/zoom); and does a snapshot
 //! stay stable.
 //!

@@ -84,7 +84,7 @@ pub fn badge_for_filter(filter: &StatusFilter) -> (Tone, snora::Icon) {
 
 /// A needs-help row's badge. Every `DashboardCause` variant is a reason a
 /// project needs help — none of them is "all set" or "in progress" — so
-/// every one shares D3's "Needs help, Needs a choice, unreadable" row:
+/// every one shares RFC-071 D3's "Needs help, Needs a choice, unreadable" row:
 /// `danger`, alert.
 #[must_use]
 pub fn badge_for_cause(cause: DashboardCause) -> (Tone, snora::Icon) {
@@ -107,7 +107,7 @@ pub fn badge_for_loading() -> (Tone, snora::Icon) {
 
 /// An in-progress row's badge. `Uncommitted`/`Untracked` are both "work not
 /// yet saved to the repository" —
-/// D3's "Unsaved work" row, `warning`. `Ahead`/`Behind` are D3's "Local
+/// RFC-071 D3's "Unsaved work" row, `warning`. `Ahead`/`Behind` are RFC-071 D3's "Local
 /// commits"/"Updates available" rows, both `info` but with different
 /// arrows.
 #[must_use]
@@ -119,7 +119,7 @@ pub fn badge_for_progress(kind: ProgressKind) -> (Tone, snora::Icon) {
     }
 }
 
-/// An all-set row's badge. D3's "All set" row: `success`, check. A plain
+/// An all-set row's badge. RFC-071 D3's "All set" row: `success`, check. A plain
 /// function rather than a one-armed match over a unit case, since there is
 /// no enum to be exhaustive over here.
 #[must_use]

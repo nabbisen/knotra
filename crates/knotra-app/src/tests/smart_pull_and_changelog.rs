@@ -1,6 +1,6 @@
 use super::*;
 
-/// Handoff §1: with no selection, available whenever any project in the
+/// RFC-074 Stage 2 handoff §1: with no selection, available whenever any project in the
 /// workspace has a shared source — true even when the projects *with* an
 /// upstream are not the ones a hypothetical selection would have named,
 /// since there is no selection to narrow it by here at all.

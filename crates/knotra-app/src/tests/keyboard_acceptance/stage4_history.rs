@@ -117,7 +117,7 @@ fn history_tab_sequence_two_entries_one_expanded_wraps_both_ways() {
     let (mut state, id_a, id_b, _tmp) = history_state_two_entries();
     let mut rig = Rig::new(SIZE);
 
-    // Amendment A2: neither nav tab is ever disabled any more, so
+    // RFC-075 Amendment A2: neither nav tab is ever disabled any more, so
     // both are Tab stops regardless of which screen is active.
     let expected: Vec<Id> = vec![
         ids::shell::nav_dashboard(),
@@ -150,7 +150,7 @@ fn history_tab_sequence_two_entries_one_expanded_wraps_both_ways() {
 ///
 /// **Found failing against production code, then fixed at the root**
 /// (a test must never assert a known defect as correct, and the
-/// handoff's own §2 requires this exact scenario to survive). The
+/// RFC-075 stage 4 Amendment A1 handoff's own §2 requires this exact scenario to survive). The
 /// test-writing pass confirmed directly (instrumented
 /// `knotra_ui::widget::keyed::FollowsId::follow`, reverted after)
 /// that the redraw applying `persist_log`'s insert reported

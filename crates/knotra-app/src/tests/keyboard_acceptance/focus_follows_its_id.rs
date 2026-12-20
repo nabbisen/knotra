@@ -1,3 +1,5 @@
+//! RFC-075 Amendment A1/A2: focus-follows-id acceptance tests.
+
 use super::{Rig, SIZE, drive, focused_id, key};
 use crate::config::AppConfig;
 use crate::message::{BackgroundMessage, Message, SelectionMessage, ShortcutMessage};

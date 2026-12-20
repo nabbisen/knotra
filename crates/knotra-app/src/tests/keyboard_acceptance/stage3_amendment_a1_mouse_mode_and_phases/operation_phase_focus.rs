@@ -55,7 +55,7 @@ fn one_clean_project_selected() -> (AppState, ProjectId) {
     (state, id)
 }
 
-/// §4 rows 1-2. No dirty projects, so `AwaitingConfirm`'s own entry
+/// RFC-075 stage 3 Amendment A1 §4 rows 1-2. No dirty projects, so `AwaitingConfirm`'s own entry
 /// (Cancel) is a real, reachable Tab stop — unlike a dirty project's
 /// own already-selected disposition toggle (see
 /// `stage3_focus_follows_id_in_windows::entry_is_the_already_
@@ -176,7 +176,7 @@ fn get_latest_safely_by_click_then_tab_then_a_later_phase_change() {
     );
 }
 
-/// §4 row 3: opened by Enter on the selection bar's own "Get latest
+/// RFC-075 stage 3 Amendment A1 §4 row 3: opened by Enter on the selection bar's own "Get latest
 /// safely" — real prior focus, so Amendment A1 resolves Keyboard
 /// mode, and the plan's own entry (Cancel, no dirty projects) is
 /// focused the moment Planning becomes the plan.
@@ -442,7 +442,7 @@ fn get_latest_retry_preparing_to_awaiting_confirm_focuses_the_new_entry() {
     );
 }
 
-/// §4 row 4: Save release point by Ctrl+T — a real shortcut, so
+/// RFC-075 stage 3 Amendment A1 §4 row 4: Save release point by Ctrl+T — a real shortcut, so
 /// Keyboard mode is set synchronously (no `Task::then` involved at
 /// all, confirmed already by `stage3_entry_by_shortcut::ctrl_t_opens_
 /// freezer_and_focuses_the_name_field_synchronously`) — then Check

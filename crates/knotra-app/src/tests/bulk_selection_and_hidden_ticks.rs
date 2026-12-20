@@ -1,3 +1,7 @@
+//! RFC-074 stage 4, Amendment A1 (D6): a tick stays until the user removes
+//! it. `Handoff §4 row N` below names stage 4's own handoff, section
+//! 4 ("Tests and captures"), by its row in that table.
+
 use super::*;
 
 #[test]

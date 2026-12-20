@@ -409,7 +409,7 @@ fn zoom_percent_defaults_to_100() {
     assert_eq!(AppConfig::default().zoom_percent, 100);
 }
 
-/// D11: "an older settings file loads as 100" — a file written before
+/// RFC-073 D11: "an older settings file loads as 100" — a file written before
 /// this field existed has no `zoom_percent` key at all.
 #[test]
 fn load_config_without_zoom_percent_key_loads_as_100() {
@@ -424,7 +424,7 @@ fn load_config_without_zoom_percent_key_loads_as_100() {
     assert_eq!(loaded.zoom_percent, 100);
 }
 
-/// D11: "an unknown value loads as the nearest allowed one" — 140 sits
+/// RFC-073 D11: "an unknown value loads as the nearest allowed one" — 140 sits
 /// exactly between 130 and 150 (both 10 away); `nearest_zoom_step`'s own
 /// documented tie-break (favour the lower step) resolves it to 130, not
 /// 150 — the case a naive `min_by_key` over `Iterator` would get wrong,
@@ -455,7 +455,7 @@ fn load_config_with_an_unknown_zoom_percent_snaps_to_the_nearest_step() {
     }
 }
 
-/// D11: every allowed step round-trips through save and load unchanged.
+/// RFC-073 D11: every allowed step round-trips through save and load unchanged.
 #[test]
 fn every_zoom_step_round_trips_through_save_and_load() {
     for &step in &ZOOM_STEPS {
@@ -522,7 +522,7 @@ fn load_config_snaps_every_stepped_setting_to_its_nearest_choice() {
     assert_eq!(loaded.fs_debounce_secs, 5);
 }
 
-/// Amendment A5 §1: 0 ("Off") stays 0 exactly, and a non-zero value
+/// RFC-073 Amendment A5 §1: 0 ("Off") stays 0 exactly, and a non-zero value
 /// never snaps down to it — only among the non-zero choices. Before
 /// this fix, `nearest_step_u32` snapped `1` to `0` (`REFRESH_AUTO_
 /// STEPS`'s own first entry), reading a small typed interval as "turn
@@ -659,7 +659,7 @@ fn keep_unreadable_copy_preserves_the_original_bytes_exactly() {
     );
 }
 
-/// D2's "one copy per episode, never one per start": a name already
+/// RFC-079 D2's "one copy per episode, never one per start": a name already
 /// taken on disk (an earlier episode's own kept copy) is never
 /// overwritten — the next call gets `-2`, then `-3`.
 #[test]

@@ -129,7 +129,7 @@ fn matching_close_paren(source: &str, open_paren: usize) -> Option<usize> {
 }
 
 /// `(size role fn, its required line_height role fn)` — the only two
-/// roles Stage 3 applies leading to (D5/§2).
+/// roles RFC-056 Stage 3 applies leading to (D5/§2).
 const PAIRED_ROLES: &[(&str, &str)] = &[
     ("body_size", "body_line_height"),
     ("body_small_size", "body_small_line_height"),
@@ -181,7 +181,7 @@ fn count_unpaired_body_roles(clean_source: &str) -> usize {
     count
 }
 
-/// R4: every `body_size(`/`body_small_size(` call in either scanned
+/// RFC-056 R4: every `body_size(`/`body_small_size(` call in either scanned
 /// directory carries a matching `.line_height(...)` call — assertable
 /// only because Stage 3 applies it uniformly rather than per site (see
 /// this file's module doc comment). Like `no_raw_text_size_literal_

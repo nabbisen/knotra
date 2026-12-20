@@ -339,7 +339,7 @@ fn cancellation_from_the_progress_callback_stops_the_search_and_keeps_what_was_f
 }
 
 // -----------------------------------------------------------------
-// D4: "the same folder"
+// RFC-076 D4: "the same folder"
 // -----------------------------------------------------------------
 
 fn filesystem_here_is_case_insensitive(dir: &Path) -> bool {
