@@ -270,3 +270,4 @@ The Status field mirrors the folder:
 - **Withdrawn** — `Withdrawn — <one-line reason>`
 
 Full rules: [RFC 000](./done/000-rfc-lifecycle-policy.md).
+<!-- RFC-083 stage 2 proof 2 -->
