@@ -10,4 +10,4 @@ between state folders.
 | Handoff | Status |
 |---|---|
 | [`implementation-handoff.md`](implementation-handoff.md) | stage 1 in effect; stage 2 complete (`bfa179e`) |
-| [`amendment-a1-every-file-runs-a-check.md`](amendment-a1-every-file-runs-a-check.md) | waiting for the owner's acceptance of Amendment A1 |
+| [`amendment-a1-every-file-runs-a-check.md`](amendment-a1-every-file-runs-a-check.md) | open |

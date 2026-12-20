@@ -1,7 +1,7 @@
 # RFC-083 handoff — Amendment A1: a file no row names still runs the checks, and `main` never cancels
 
-**RFC:** RFC-083, Amendment A1 (at the end of the RFC). Read it first. It starts once the owner
-accepts A1, from the `main` of that day. Commit messages name "RFC-083 A1". RFC-083 D1 applies: file as soon
+**RFC:** RFC-083, Amendment A1 (at the end of the RFC). Read it first. Start now, from `main`
+at `148a0b4` or later. Commit messages name "RFC-083 A1". RFC-083 D1 applies: file as soon
 as it is pushed, with the run ids.
 
 ## 1. The `changes` step decides by exclusion

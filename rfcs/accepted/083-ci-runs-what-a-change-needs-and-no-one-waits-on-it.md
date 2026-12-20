@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Accepted |
-| Decided by | The project owner, 2026-12-20: "Yes. Accepted." Amendment A1 proposed 2026-12-21, waiting for the owner |
+| Decided by | The project owner, 2026-12-20: "Yes. Accepted." Amendment A1 accepted by the owner, 2026-12-21: "Accepted." |
 | Priority | High - every development round has been held up waiting on CI |
 | Effort | Small - one workflow reorganised, and a change to how work is filed and reviewed |
 | Target | 0.39.0, right after RFC-082's first stage |
@@ -115,7 +115,7 @@ Measured from the last 30 push runs:
 - The release and dependency workflows' own triggers.
 - Which runners GitHub provides.
 
-## Amendment A1 (proposed 2026-12-21): a file no row names still runs the checks, and `main` never cancels
+## Amendment A1 (accepted 2026-12-21): a file no row names still runs the checks, and `main` never cancels
 
 Found when reviewing stage 2. The workflow does what D2 and D3 say. The defects are in D2 and D3
 themselves.
