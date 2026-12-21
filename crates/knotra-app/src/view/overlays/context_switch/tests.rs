@@ -4,11 +4,49 @@ use crate::message::Message;
 use crate::state::AppState;
 use crate::state::context::ContextPhase;
 use iced_test::core::Size;
-use knotra_vcs::ProjectId;
 use knotra_vcs::model::operation::{
     ContextSwitchResult, ProjectOperationOutcome, ProjectOperationResult, RecoveryHint,
     RecoverySituation,
 };
+use knotra_vcs::{ContextTarget, ProjectId};
+
+/// RFC-033 Amendment A2 D6: "Change work area says its reason once,
+/// under its footer" — a `ConfirmSwitch` with `disabled_reason_key` set
+/// must show that reason's own text exactly once in the window, not
+/// twice (the window's own body text, and the footer, both drawing it).
+///
+/// **Seen failing first**, confirmed directly: reverting the `caution`
+/// computation in `switch_modal` back to always drawing the reason in
+/// the body (`disabled_reason_key.map(...).unwrap_or(...)`, without the
+/// `None` branch this commit adds) made this test find the reason text
+/// twice; reverted before this test was committed.
+#[test]
+fn change_work_area_shows_its_disabled_reason_exactly_once() {
+    for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        let mut state = AppState::new(AppConfig::default());
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+        state.context_ops.phase = ContextPhase::ConfirmSwitch {
+            project_id: ProjectId::new(),
+            project_name: "svc".to_owned(),
+            target: ContextTarget::GitLocalBranch {
+                name: "release/v2".to_owned(),
+            },
+            target_label: "release/v2".to_owned(),
+            is_dirty: true,
+            disabled_reason_key: Some("plain.switch.reason_conflict"),
+        };
+
+        let reason = state.t("plain.switch.reason_conflict").to_owned();
+        let size = Size::new(900.0, 700.0);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&state), size);
+        let count = crate::tests::retry_lease_and_misc::count_text_occurrences(&mut ui, &reason);
+        assert_eq!(
+            count, 1,
+            "({locale:?}) the disabled reason {reason:?} must appear exactly once, found \
+             {count} times"
+        );
+    }
+}
 
 fn switch_failed_state(locale: knotra_ui::i18n::Locale) -> AppState {
     let mut state = AppState::new(AppConfig::default());

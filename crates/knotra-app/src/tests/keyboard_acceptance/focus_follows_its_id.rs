@@ -277,18 +277,16 @@ fn a_tab_in_the_exact_same_step_a_reorder_happens_is_not_undone_either() {
 /// that has nothing to do with it: Alpha's own name, still really
 /// focused through the same rebuild, must stay put — not be pulled
 /// onto some other id by this reconciliation mistaking "nothing of
-/// mine changed" for "something must be reassigned". (Amendment A1's
-/// own version of this test instead pressed "Select" first and
-/// expected focus to land back on it — that was really testing the
-/// stage-2 `operation::focus` fix A2 §2 removes, not this mechanism;
-/// `keyboard_acceptance::findings::entering_selection_mode_keeps_
-/// focus_on_select` already covers that real "Select" press, and
-/// still passes with no explicit fix behind it at all — see A2's own
-/// report for why: with the whole page under one wrap, nothing here
-/// moves "Select" away from itself in the first place.)
+/// mine changed" for "something must be reassigned". Entered here by
+/// toggling Beta (RFC-033 Amendment A2 D4: "entering it any other way,
+/// such as ticking a row, keeps focus where it is") — not by
+/// `SelectionMessage::ModeEntered`, which now carries its own explicit
+/// destination (the first checkbox, `keyboard_acceptance::findings::
+/// entering_selection_mode_moves_focus_to_the_first_checkbox`) and so
+/// is no longer a case of focus merely surviving an unrelated change.
 #[test]
 fn entering_selection_mode_elsewhere_does_not_move_focus_off_alphas_row() {
-    let (mut state, alpha_id, _beta_id) = two_needs_help_projects();
+    let (mut state, alpha_id, beta_id) = two_needs_help_projects();
     let mut rig = Rig::new(SIZE);
 
     drive(
@@ -304,7 +302,7 @@ fn entering_selection_mode_elsewhere_does_not_move_focus_off_alphas_row() {
     drive(
         &mut rig,
         &mut state,
-        Message::Selection(SelectionMessage::ModeEntered),
+        Message::Selection(SelectionMessage::Toggled(beta_id)),
     );
     assert_eq!(
         focused_id(&mut rig, &state),
@@ -528,10 +526,11 @@ fn tab_reaches_the_control_after_selection_bar_fetch_once_it_disables() {
     let mut rig = Rig::new(SIZE);
 
     // Shell (5, Amendment A2: neither nav tab disables) + chips (5) +
-    // Arrange + search + Select (13) + the row's own checkbox, name,
-    // action (3, NeedsHelp) + Exit (1) = 17 presses; the 18th reaches
+    // Arrange + search (12, RFC-033 Amendment A2 D4: Select is hidden
+    // while selection mode is on) + the row's own checkbox, name,
+    // action (3, NeedsHelp) + Exit (1) = 16 presses; the 17th reaches
     // "Check for updates", the selection bar's own first bulk action.
-    for _ in 0..18 {
+    for _ in 0..17 {
         drive(
             &mut rig,
             &mut state,

@@ -229,12 +229,16 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
         .as_ref()
         .and_then(|layer| focus_ops::entry_id(state, layer));
     let before_panel = state.detail_panel.open_project_id.clone();
+    // RFC-033 Amendment A2 D4: snapshotted the same way as `before_layer`
+    // above, for `settle_selection_mode_focus`.
+    let before_selection_mode = state.selection_mode;
     let is_shortcut = matches!(message, Message::Shortcut(_));
     let task = update_inner(state, message);
     Task::batch([
         task,
         focus_ops::settle_layer_focus(state, before_layer, before_entry, is_shortcut),
         focus_ops::settle_detail_panel_focus(state, before_panel),
+        focus_ops::settle_selection_mode_focus(state, before_selection_mode),
     ])
 }
 

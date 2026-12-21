@@ -320,5 +320,5 @@ mod add_project_search_and_palette;
 mod bulk_selection_and_hidden_ticks;
 mod dashboard_and_workspace_settings;
 mod freezer_and_conflict_operations;
-mod retry_lease_and_misc;
+pub(crate) mod retry_lease_and_misc;
 mod smart_pull_and_changelog;

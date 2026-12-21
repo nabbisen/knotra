@@ -84,9 +84,14 @@ fn every_label_fits_its_control_across_the_matrix() {
                     check(&arrange, &mut failures);
                     checked += 1;
 
-                    let select = state.t("plain.selection.enter").to_owned();
-                    check(&select, &mut failures);
-                    checked += 1;
+                    // RFC-033 Amendment A2 D4: hidden outright while
+                    // selection mode is on — "Exit selection", on the
+                    // bar, is the way out, not a second press on this.
+                    if !selection_mode {
+                        let select = state.t("plain.selection.enter").to_owned();
+                        check(&select, &mut failures);
+                        checked += 1;
+                    }
 
                     let resolve = state.t("dashboard.resolve").to_owned();
                     check(&resolve, &mut failures);

@@ -343,9 +343,10 @@ fn check_reasoned_via_dialog_footer_reason(
 /// RFC-033 Amendment A2/A3, H3: every disabled-capable call site that
 /// is not `reasoned_control_maybe` itself, named by file and
 /// identity, with the category this module's own doc comment
-/// explains. 32 entries today — the 38 real sites the scan finds,
-/// minus the six on `reasoned_control_maybe` directly, which need no
-/// entry (checked by name alone in the test below).
+/// explains. 29 entries today — the 38 real sites the scan finds,
+/// minus the nine on `reasoned_control_maybe` directly (RFC-033
+/// Amendment A2 D3 moved `selection_bar.rs`'s fetch/pull/switch onto
+/// it), which need no entry (checked by name alone in the test below).
 const ALLOW_LIST: &[(&str, &str, &str)] = &[
     (
         "settings.rs",
@@ -362,22 +363,12 @@ const ALLOW_LIST: &[(&str, &str, &str)] = &[
         "ids::settings::add_workspace",
         "exempt-unreachable",
     ),
-    (
-        "selection_bar.rs",
-        "ids::selection_bar::fetch",
-        "hand-rolled",
-    ),
-    (
-        "selection_bar.rs",
-        "ids::selection_bar::pull",
-        "hand-rolled",
-    ),
+    // RFC-033 Amendment A2 D3: fetch/pull/switch moved onto
+    // `reasoned_control_maybe` directly (each now carries its own
+    // action-specific reason, in its own column) and so need no entry
+    // any more; only `tag` stays hand-rolled — it never had a reason of
+    // its own.
     ("selection_bar.rs", "ids::selection_bar::tag", "hand-rolled"),
-    (
-        "selection_bar.rs",
-        "ids::selection_bar::switch",
-        "hand-rolled",
-    ),
     (
         "command_palette.rs",
         "ids::palette::query",
@@ -643,8 +634,10 @@ fn every_disableable_call_site_is_reasoned_or_allow_listed() {
 }
 
 /// Restated here as a bare count — kept alongside the per-site check
-/// above as a cheap, independent cross-check: 38 real sites, 6 on
-/// `reasoned_control_maybe` directly and 32 in [`ALLOW_LIST`].
+/// above as a cheap, independent cross-check: 38 real sites, 9 on
+/// `reasoned_control_maybe` directly (RFC-033 Amendment A2 D3 moved
+/// `selection_bar.rs`'s fetch/pull/switch onto it, from 6) and 29 in
+/// [`ALLOW_LIST`].
 #[test]
 fn disableable_call_site_count_matches_reasoned_plus_allow_listed() {
     let mut total = 0;
@@ -656,8 +649,8 @@ fn disableable_call_site_count_matches_reasoned_plus_allow_listed() {
     }
     assert_eq!(
         total,
-        6 + ALLOW_LIST.len(),
-        "found {total} real disabled-capable call sites under view/, expected 6 (on \
+        9 + ALLOW_LIST.len(),
+        "found {total} real disabled-capable call sites under view/, expected 9 (on \
          reasoned_control_maybe directly) + {} (ALLOW_LIST) — a site was added or removed",
         ALLOW_LIST.len()
     );

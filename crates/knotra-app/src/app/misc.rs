@@ -19,6 +19,7 @@
 //! user sends.
 
 use iced::Task;
+use iced::widget::operation;
 use knotra_vcs::{
     VcsAdapter,
     model::operation::{OperationId, OperationKind, OperationLog, OperationResult},
@@ -329,15 +330,21 @@ pub(super) fn handle_selection(state: &mut AppState, msg: SelectionMessage) -> T
     let ordered: Vec<knotra_vcs::ProjectId> = state.visible_project_ids();
 
     match msg {
-        // RFC-075 stage 2 Amendment A2 §2: entering/leaving selection
-        // mode changes the whole page body's own shape (every row gains
-        // or loses a checkbox, the selection bar appears or goes) —
-        // `knotra_ui::widget::focus_by_id_page` (`view.rs`'s own wrap of the
-        // page body) now keeps "Select" focused across that change on
-        // its own; no explicit `operation::focus` is needed here any
-        // more (stage 2's own fix, removed — its tests still pass
-        // against the general mechanism).
-        SelectionMessage::ModeEntered => state.selection_mode = true,
+        // RFC-033 Amendment A2 D4: Select is about to disappear (hidden
+        // while selection mode is on), so focus moves to the next thing
+        // to do — the first shown project's checkbox — rather than being
+        // left to land wherever the general page mechanism happens to
+        // put it. Leaving selection mode, by any way, is
+        // `settle_selection_mode_focus`'s own job in `focus_ops.rs`, run
+        // after every message, so it catches every way out without this
+        // function naming each one.
+        SelectionMessage::ModeEntered => {
+            state.selection_mode = true;
+            return match ordered.first() {
+                Some(id) => operation::focus(crate::view::ids::row::checkbox(id)),
+                None => Task::none(),
+            };
+        }
         SelectionMessage::ModeExited => state.clear_selection_mode(),
         SelectionMessage::Toggled(id) => {
             let active_ids: std::collections::HashSet<_> = ordered.iter().cloned().collect();

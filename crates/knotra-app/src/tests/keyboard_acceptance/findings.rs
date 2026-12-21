@@ -75,11 +75,17 @@ fn opening_the_arrange_panel_keeps_focus_on_arrange() {
     );
 }
 
-/// The same finding, for "Select" — its own explicit fix (`279c0ee`)
-/// is gone too (RFC-075 Amendment A2 §2), for the same reason.
+/// RFC-033 Amendment A2 D4 overturns the finding this test once
+/// guarded: Select is hidden, not merely disabled, while selection
+/// mode is on (its own "stays, disabled, with pressing it a no-op" bug
+/// is what D4 fixes), so focus can no longer stay on it — it is not in
+/// the tree any more. Pressing it now moves focus to the next thing to
+/// do, the first shown project's checkbox, which `handle_selection`'s
+/// own `ModeEntered` arm sets explicitly.
 #[test]
-fn entering_selection_mode_keeps_focus_on_select() {
+fn entering_selection_mode_moves_focus_to_the_first_checkbox() {
     let mut state = one_project_state();
+    let project_id = state.workspace.as_ref().unwrap().projects[0].id.clone();
     let mut rig = Rig::new(SIZE);
 
     // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
@@ -109,9 +115,62 @@ fn entering_selection_mode_keeps_focus_on_select() {
     assert!(state.selection_mode, "selection mode must now be on");
     assert_eq!(
         focused_id(&mut rig, &state),
+        Some(ids::row::checkbox(&project_id)),
+        "Select disappears once selection mode is on, so focus must move to the first \
+         shown project's checkbox, not be left to land wherever the tree gaining new \
+         siblings happens to put it"
+    );
+}
+
+/// RFC-033 Amendment A2 D4, continued: "Leaving selection mode, by any
+/// way, puts focus on Select." Exit selection first (the bar's own
+/// control), then — selection mode entered again — `Esc`
+/// (`ShortcutMessage::Close`, `close_topmost_layer`'s own `None` branch),
+/// both landing on the same place.
+#[test]
+fn leaving_selection_mode_either_way_puts_focus_on_select() {
+    let mut state = one_project_state();
+    let mut rig = Rig::new(SIZE);
+
+    drive(
+        &mut rig,
+        &mut state,
+        Message::Selection(SelectionMessage::ModeEntered),
+    );
+    assert!(state.selection_mode, "selection mode must now be on");
+
+    drive(
+        &mut rig,
+        &mut state,
+        Message::Selection(SelectionMessage::ModeExited),
+    );
+    assert!(!state.selection_mode, "Exit selection must turn it off");
+    assert_eq!(
+        focused_id(&mut rig, &state),
         Some(ids::toolbar::select_mode()),
-        "Select must still be focused once the selection bar and every row's \
-         checkbox appear, not lost to the tree gaining new siblings"
+        "Exit selection must put focus back on Select"
+    );
+
+    drive(
+        &mut rig,
+        &mut state,
+        Message::Selection(SelectionMessage::ModeEntered),
+    );
+    assert!(state.selection_mode, "selection mode must be on again");
+
+    drive(
+        &mut rig,
+        &mut state,
+        Message::Shortcut(ShortcutMessage::Close),
+    );
+    assert!(
+        !state.selection_mode,
+        "Esc, with nothing else open, must turn selection mode off too"
+    );
+    assert_eq!(
+        focused_id(&mut rig, &state),
+        Some(ids::toolbar::select_mode()),
+        "Esc must put focus back on Select as well"
     );
 }
 

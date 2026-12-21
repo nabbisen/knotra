@@ -85,6 +85,15 @@ fn chip_element<'a>(
     )
 }
 
+/// RFC-033 Amendment A2 D4/D5: whether the current filter matches any
+/// project at all — the one predicate `select_button_visible` and
+/// [`get_latest_button_visible`] both read, through this shared function,
+/// so the two can never disagree about whether the filter is matching
+/// anything (D5: "Use the same condition `select_button_visible` uses").
+fn any_project_visible(state: &AppState) -> bool {
+    !state.dashboard_display().sections.is_empty()
+}
+
 /// RFC-074 Stage 2 D1/D5: "Get latest safely" with nothing selected.
 /// Shown only while at least one project shows "Updates available" (the
 /// same condition the "Updates available" chip's own count above zero
@@ -95,13 +104,19 @@ fn chip_element<'a>(
 /// selected; its own empty-`selected_ids` path already covers every
 /// project (`app/sync.rs`'s `SmartPullPlanRequested`), so no new message
 /// is needed here.
+/// RFC-033 Amendment A2 D5: also hidden while the filter matches
+/// nothing — `status_filter_count` alone (unlike `any_project_visible`)
+/// does not read the active search/status filter, so a project could be
+/// "Behind" while nothing is actually shown.
 /// `pub(crate)`, not `pub(super)`: `view.rs` reads the exact same
 /// condition this function's own call site below does, to decide whether
 /// `ids::toolbar::get_latest()` belongs in the page's `reserved` list —
 /// one shared predicate, so the two can never disagree about whether the
 /// button is actually drawn.
 pub(crate) fn get_latest_button_visible(state: &AppState) -> bool {
-    !state.selection_mode && state.status_filter_count(&StatusFilter::Behind) > 0
+    !state.selection_mode
+        && any_project_visible(state)
+        && state.status_filter_count(&StatusFilter::Behind) > 0
 }
 
 fn toolbar_get_latest<'a>(state: &'a AppState, tokens: &Tokens) -> Option<Element<'a, Message>> {
@@ -134,8 +149,11 @@ fn toolbar_get_latest<'a>(state: &'a AppState, tokens: &Tokens) -> Option<Elemen
 /// filter matches nothing" — never "nothing registered yet". Every match
 /// sitting in a closed group (RFC-073 D16 W3) keeps its own reason, shown
 /// on the control below, unchanged.
+/// RFC-033 Amendment A2 D4: also hidden while `state.selection_mode` is
+/// on — pressing it there did nothing, since entering selection mode a
+/// second time is a no-op; "Exit selection", on the bar, is the way out.
 pub(crate) fn select_button_visible(state: &AppState) -> bool {
-    !state.dashboard_display().sections.is_empty()
+    !state.selection_mode && any_project_visible(state)
 }
 
 /// RFC-035 R15: the Select control's disabled reason must

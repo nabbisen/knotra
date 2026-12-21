@@ -286,7 +286,10 @@ impl iced_test::Selector for CountTextOccurrences<'_> {
     }
 }
 
-fn count_text_occurrences(ui: &mut iced_test::Simulator<'_, Message>, text: &str) -> usize {
+pub(crate) fn count_text_occurrences(
+    ui: &mut iced_test::Simulator<'_, Message>,
+    text: &str,
+) -> usize {
     let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let selector = CountTextOccurrences {
         text,

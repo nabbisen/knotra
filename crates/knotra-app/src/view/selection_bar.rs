@@ -7,18 +7,17 @@
 //! their own `guided_button` reason cascade, so "Busy" or "Choose at least
 //! one project" appeared up to four times in one viewport, confirmed by a
 //! 2x2 capture at Stage 4. R13's shared
-//! reasons (busy, and choose-at-least-one) now render once, in a single
-//! group-level slot below the count; R14's action-specific reasons (fetch
-//! has nothing checkable, pull has no upstream, switch needs exactly one
-//! project) render in one contextual slot beneath the actions, each
-//! labelled by its own action, rather than per-button. Neither is dropped —
-//! R14 requires they "remain available", just consolidated rather than
-//! repeated.
+//! reasons (busy, and choose-at-least-one) render once, in a single
+//! group-level slot below the count, unchanged by RFC-033 Amendment A2.
 //!
-//! This moves the four actions off `guided_button` (whose
-//! reason-beneath-itself composition is exactly what created the
-//! duplication) onto a plain button — the same narrow migration
-//! `select_mode_button` made in Stage 2 for the same reason.
+//! RFC-033 Amendment A2 D3 replaces R14's single contextual slot (which
+//! stacked fetch's/pull's/switch's own reasons under the whole row, each
+//! prefixed with its action's name, costing 271.6 px of a 428 px page with
+//! three of them at once): each reason now sits directly under its own
+//! action, via `reasoned_control_maybe`, so the position says which action
+//! it explains and no prefix is needed. R14's own aim still holds — each
+//! reason stays available, and none is repeated under every control — and
+//! the row's own height is the tallest reason's, not their sum.
 
 use iced::{
     Alignment, Element, Length,
@@ -26,7 +25,7 @@ use iced::{
     widget::{Space, column, container, row, text},
 };
 
-use knotra_ui::widget::{ghost_control, secondary_control_maybe};
+use knotra_ui::widget::{ghost_control, reasoned_control_maybe, secondary_control_maybe, style};
 
 use crate::{
     message::{ContextMessage, FreezerMessage, Message, SelectionMessage, SyncMessage},
@@ -64,11 +63,6 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
 
     let summary = state.selection_summary();
     let count = summary.selected_count;
-    let label = if count == 0 {
-        state.t("plain.selection.none").to_owned()
-    } else {
-        selected_count_line(state, count)
-    };
 
     // RFC-074 Amendment A1 (D6): the one place allowed to read the raw
     // selection directly (`selection_raw_read_guard.rs`'s own allowlist) —
@@ -80,6 +74,28 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
         .selected_ids
         .len()
         .saturating_sub(summary.selected_count);
+
+    // RFC-033 Amendment A2 D1: the bar's first line says one thing.
+    // Shown-and-selected and hidden-but-selected are each other's reasons
+    // for existing ("✓ n selected" counts what the actions below act on;
+    // the hidden line explains why that count can be lower than the raw
+    // selection), so when both are true, both stay — read together they
+    // do not contradict each other the way "No projects selected" does
+    // sitting above "Selected but not shown". With none shown, the hidden
+    // line alone already says there is a selection, so "No projects
+    // selected" is false and is not drawn; with nothing hidden either,
+    // the hidden line itself is the only one dropped, below.
+    let label_is_hidden_line = count == 0 && hidden_count > 0;
+    let label = if count > 0 {
+        selected_count_line(state, count)
+    } else if hidden_count > 0 {
+        hidden_count_line(state, hidden_count)
+    } else {
+        state.t("plain.selection.none").to_owned()
+    };
+    // The hidden line already shown as the first line above must not be
+    // repeated below.
+    let show_hidden_line_below = hidden_count > 0 && !label_is_hidden_line;
 
     let busy = state.operation_interlock.is_busy();
 
@@ -103,47 +119,36 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
     let switch_msg =
         (count == 1 && !busy).then_some(Message::Context(ContextMessage::BulkOpenRequested));
 
-    // R14: action-specific reasons, shown only when the shared (group)
-    // reason above does not already explain the disablement. Each is
-    // labelled by its own action so more than one can be listed at once
-    // without ambiguity — one contextual slot, not a fourth `guided_button`
-    // repeating the busy/choose-one text it would otherwise still carry.
-    let mut contextual_reasons: Vec<String> = Vec::new();
-    if can_act {
-        if summary.fetchable_ids.is_empty() {
-            contextual_reasons.push(format!(
-                "{}: {}",
-                state.t("plain.check_for_updates"),
-                state.t("plain.selection.none_fetchable")
-            ));
-        }
-        if !summary.has_upstream {
-            contextual_reasons.push(format!(
-                "{}: {}",
-                state.t("plain.get_latest"),
-                state.t("plain.disabled.no_upstream")
-            ));
-        }
-        if count > 1 {
-            contextual_reasons.push(format!(
-                "{}: {}",
-                state.t("plain.change_work_area"),
-                state.t("plain.selection.choose_one_work_area")
-            ));
-        }
-    }
+    // RFC-033 Amendment A2 D3: each action-specific reason, shown only
+    // when the shared (group) reason above does not already explain the
+    // disablement, and attached below in that action's own column — this
+    // replaces RFC-035 R14's single contextual slot, which stacked all
+    // three under the whole row with its action's name as a prefix. R14's
+    // own aim holds: each reason stays available, and none is repeated
+    // under every control; the position now says which action it
+    // explains, so the prefix is no longer needed.
+    let fetch_reason = (can_act && summary.fetchable_ids.is_empty())
+        .then(|| state.t("plain.selection.none_fetchable"));
+    let pull_reason =
+        (can_act && !summary.has_upstream).then(|| state.t("plain.disabled.no_upstream"));
+    let switch_reason =
+        (can_act && count > 1).then(|| state.t("plain.selection.choose_one_work_area"));
 
     let tokens = &state.theme.tokens;
-    let fetch_btn = secondary_control_maybe(
+    let fetch_btn = reasoned_control_maybe(
         tokens,
         state.t("plain.check_for_updates"),
         fetch_msg,
+        fetch_reason,
+        style::secondary,
         ids::selection_bar::fetch(),
     );
-    let pull_btn = secondary_control_maybe(
+    let pull_btn = reasoned_control_maybe(
         tokens,
         state.t("plain.get_latest"),
         pull_msg,
+        pull_reason,
+        style::secondary,
         ids::selection_bar::pull(),
     );
     let tag_btn = secondary_control_maybe(
@@ -152,10 +157,12 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
         tag_msg,
         ids::selection_bar::tag(),
     );
-    let switch_btn = secondary_control_maybe(
+    let switch_btn = reasoned_control_maybe(
         tokens,
         state.t("plain.change_work_area"),
         switch_msg,
+        switch_reason,
+        style::secondary,
         ids::selection_bar::switch(),
     );
 
@@ -171,14 +178,20 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
     // RFC-071 Amendment A3 D14: the selection count is this bar's own
     // status — read to confirm what the four actions below will act on,
     // not a count incidental to something else — `body`.
-    let command_row = row![
-        text(label)
-            .size(snora::design::style::text::body_size(tokens))
-            .line_height(snora::design::style::text::body_line_height(tokens)),
-        Space::new().width(Length::Fill),
-        clear_btn,
-    ]
-    .align_y(Alignment::Center);
+    // RFC-033 Amendment A2 D1: when the first line is the hidden-count
+    // line, it keeps the same `Wrapping::None` the below-the-actions
+    // rendering already used for it — Japanese has no spaces for cosmic
+    // text's CJK line-breaking to respect.
+    let label_text = text(label)
+        .size(snora::design::style::text::body_size(tokens))
+        .line_height(snora::design::style::text::body_line_height(tokens));
+    let label_text = if label_is_hidden_line {
+        label_text.wrapping(Wrapping::None)
+    } else {
+        label_text
+    };
+    let command_row =
+        row![label_text, Space::new().width(Length::Fill), clear_btn,].align_y(Alignment::Center);
 
     // RFC-035 R8: a 2x2 grid at compact width, chosen over an
     // action menu — these four actions are already always-visible in
@@ -216,10 +229,12 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
 
     // RFC-071 Amendment A3 D14: reasons — `body`.
     let mut content = column![command_row].spacing(6);
-    if hidden_count > 0 {
+    if show_hidden_line_below {
         // RFC-074 Amendment A1 (D6) §3: "Selected but not shown: n (not
         // included)" / 「選択中で非表示: n 件（対象外）」 — the owner's own
-        // approved text, exact in both languages for any count.
+        // approved text, exact in both languages for any count. Drawn
+        // here only when it is not already the first line above
+        // (RFC-033 Amendment A2 D1: the two must never both say it).
         // `Wrapping::None`, as `plan_summary_line` already settled on for
         // the same "never wraps inside a word" requirement: Japanese has
         // no spaces for cosmic text's CJK line-breaking to respect.
@@ -238,13 +253,6 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
         );
     }
     content = content.push(actions);
-    for reason in contextual_reasons {
-        content = content.push(
-            text(reason)
-                .size(snora::design::style::text::body_size(tokens))
-                .line_height(snora::design::style::text::body_line_height(tokens)),
-        );
-    }
 
     let bar = container(content.padding([6, 12])).width(Length::Fill);
 

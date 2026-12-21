@@ -127,10 +127,11 @@ fn selection_bar_exit_comes_before_the_bulk_actions_as_drawn() {
     let mut rig = Rig::new(SIZE);
 
     // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
-    // Arrange + search + Select + the row's checkbox + name + action
-    // = 16 presses reaches the row's own action; the 17th reaches
+    // Arrange + search (RFC-033 Amendment A2 D4: Select is hidden while
+    // selection mode is on) + the row's checkbox + name + action
+    // = 15 presses reaches the row's own action; the 16th reaches
     // Exit selection.
-    for _ in 0..17 {
+    for _ in 0..16 {
         tab(&mut rig, &mut state);
     }
     assert_eq!(
@@ -201,9 +202,10 @@ fn space_presses_a_row_checkbox_once() {
     let mut rig = Rig::new(SIZE);
 
     // Shell (5, RFC-075 Amendment A2: neither nav tab disables) + chips (5) +
-    // Arrange + search + Select = 13 presses reaches Select; the
-    // 14th reaches the row's own checkbox.
-    for _ in 0..14 {
+    // Arrange + search = 12 presses (RFC-033 Amendment A2 D4: Select is
+    // hidden while selection mode is on, so it is not among them); the
+    // 13th reaches the row's own checkbox.
+    for _ in 0..13 {
         tab(&mut rig, &mut state);
     }
     assert_eq!(

@@ -266,6 +266,26 @@ pub(super) fn settle_detail_panel_focus(
     }
 }
 
+/// RFC-033 Amendment A2 D4: "Leaving selection mode, by any way, puts
+/// focus on Select." There are several ways in (found by instrument):
+/// `SelectionMessage::ModeExited`/`::Clear`, `Esc` (`close_topmost_layer`'s
+/// `None` branch), and a project removal or an undo that empties the
+/// selection (`workspace.rs`). Rather than naming each at its own call
+/// site, this compares selection mode before and after every message, the
+/// same shape as [`settle_layer_focus`] — so a future way out is covered
+/// without this function needing to learn about it. Entering selection
+/// mode by pressing Select is handled at that one call site instead
+/// (`handle_selection`'s own `ModeEntered` arm), since unlike leaving, the
+/// destination there depends on *how* it was entered (ticking a row keeps
+/// focus where it is; pressing Select moves it to the first checkbox).
+pub(super) fn settle_selection_mode_focus(state: &AppState, before: bool) -> Task<Message> {
+    if before && !state.selection_mode {
+        operation::focus(crate::view::ids::toolbar::select_mode())
+    } else {
+        Task::none()
+    }
+}
+
 /// RFC-035 R22's card arrow-navigation, RFC-075 D6: `↑`/`↓`/
 /// `j`/`k` move real focus among `dashboard::card_focus_ids`'s row-name
 /// ids — a distinct, narrower traversal from Tab's. A no-op on any screen

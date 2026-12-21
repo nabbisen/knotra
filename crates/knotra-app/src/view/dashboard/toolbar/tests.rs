@@ -59,6 +59,52 @@ fn get_latest_button_hidden_in_selection_mode_even_with_updates_available() {
     assert!(!get_latest_button_visible(&state));
 }
 
+/// RFC-033 Amendment A2 D5: hidden while the active filter matches no
+/// project, even though one really is "Behind" — `status_filter_count`
+/// alone does not read the search filter, so this is the case D5 exists
+/// to close.
+#[test]
+fn get_latest_button_hidden_when_filter_matches_nothing() {
+    let mut state = state_with_one_project(true);
+    state.apply_filter(crate::message::FilterMessage::SearchChanged(
+        "no such project".to_owned(),
+    ));
+    assert!(
+        state.dashboard_display().sections.is_empty(),
+        "sanity: the filter matches nothing"
+    );
+    assert!(!get_latest_button_visible(&state));
+}
+
+/// RFC-033 Amendment A2 D5: "It returns as soon as a project is shown" —
+/// clearing the filter that hid it above brings it straight back.
+#[test]
+fn get_latest_button_returns_once_the_filter_matches_again() {
+    let mut state = state_with_one_project(true);
+    state.apply_filter(crate::message::FilterMessage::SearchChanged(
+        "no such project".to_owned(),
+    ));
+    assert!(!get_latest_button_visible(&state));
+
+    state.apply_filter(crate::message::FilterMessage::SearchChanged(String::new()));
+    assert!(get_latest_button_visible(&state));
+}
+
+/// RFC-033 Amendment A2 D4: "The toolbar's Select is hidden while
+/// selection mode is on." — `select_button_visible` itself, the
+/// predicate both `view_standard_toolbar` and `view_compact_toolbar`
+/// gate the control on.
+#[test]
+fn select_button_hidden_in_selection_mode() {
+    let mut state = state_with_one_project(false);
+    assert!(
+        select_button_visible(&state),
+        "sanity: visible outside selection mode, with a project to select"
+    );
+    state.selection_mode = true;
+    assert!(!select_button_visible(&state));
+}
+
 /// RFC-074 Stage 2 handoff §4 row 4/§1: the button and the palette's own "Get latest
 /// safely" (with nothing selected) dispatch the identical message —
 /// `app/sync.rs`'s `BulkPullRequested` handler is a pure function of

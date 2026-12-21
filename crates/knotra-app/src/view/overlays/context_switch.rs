@@ -214,12 +214,18 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             disabled_reason_key,
             ..
         } => {
-            let caution = if let Some(reason_key) = disabled_reason_key {
-                state.t(reason_key)
+            // RFC-033 Amendment A2 D6: while the switch is unavailable
+            // for a reason (`disabled_reason_key` is set), that reason is
+            // shown once, under the footer (`switch_reason`, below) — the
+            // window's own text does not draw a second copy. Available,
+            // the text is unchanged: the uncommitted-work caution, or the
+            // no-next-step line.
+            let caution = if disabled_reason_key.is_some() {
+                None
             } else if *is_dirty {
-                state.t("plain.switch.dirty_hint")
+                Some(state.t("plain.switch.dirty_hint"))
             } else {
-                state.t("plain.no_next_step")
+                Some(state.t("plain.no_next_step"))
             };
             let switch_reason = if state.operation_interlock.is_busy() {
                 Some(state.t("plain.activity.busy"))
@@ -251,29 +257,31 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                 switch_reason,
             );
 
-            (
-                column![
-                    text(project_name)
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens)),
-                    text(target_label)
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens)),
-                    // RFC-071 Amendment A3 D14: kept body_small — the VCS
-                    // kind label beside the target's own name.
-                    text(state.t(context_target_kind_key(target)))
-                        .size(snora::design::style::text::body_small_size(tokens))
-                        .line_height(snora::design::style::text::body_small_line_height(tokens)),
-                    // A caution/reason the user must read before confirming
-                    // — `body`.
+            let mut body = column![
+                text(project_name)
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens)),
+                text(target_label)
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens)),
+                // RFC-071 Amendment A3 D14: kept body_small — the VCS
+                // kind label beside the target's own name.
+                text(state.t(context_target_kind_key(target)))
+                    .size(snora::design::style::text::body_small_size(tokens))
+                    .line_height(snora::design::style::text::body_small_line_height(tokens)),
+            ]
+            .spacing(12);
+            if let Some(caution) = caution {
+                // A caution/reason the user must read before confirming
+                // — `body`.
+                body = body.push(
                     text(caution)
                         .size(snora::design::style::text::body_size(tokens))
                         .line_height(snora::design::style::text::body_line_height(tokens)),
-                ]
-                .spacing(12)
-                .into(),
-                footer,
-            )
+                );
+            }
+
+            (body.into(), footer)
         }
 
         ContextPhase::Switching { target_label, .. } => (
