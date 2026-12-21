@@ -824,3 +824,63 @@ ways.
 - **Implemented** (2026-12-11), through handoff Amendments A1 to A11; the last commit reviewed is
   `b0b9167` (Review 370). The same handoff made the dashboard keep every control at its natural size,
   and scroll the page below the shell bar as one when nothing else can give (A6 to A11).
+
+## Amendment A2 (proposed 2026-12-21): the selection bar and the toolbar say one thing at a time
+
+Found by the 0.38.0 whole-app captures, and scheduled for 0.39.0. It finishes A1's reasons rules
+on the dashboard: every unavailable control says why or is hidden (R1); one reason, said once, next
+to the control it explains (R2). It needs no new text.
+
+**What is wrong today:**
+
+- **"No projects selected" shows directly above "Selected but not shown: 1 (not included)".** Read
+  together, the two lines contradict each other.
+- **Action reasons stack.** Each one goes on its own line under all four actions, prefixed with
+  its action's name. With three of them, at 1280 × 720 and 150 % zoom, the bar is 271.6 px of a
+  428 px page.
+- **The toolbar's Select stays in selection mode,** where pressing it does nothing. When every
+  match is in a closed group, it is even disabled there with a reason, "open a group and choose
+  projects", beside a bar that is already choosing.
+- **The toolbar's Get latest safely shows while the filter matches nothing.** The page says no
+  project matches, and still offers an action.
+- **Change work area prints its reason twice** when it is unavailable: in the window's text, and
+  again under its footer.
+
+**Decisions:**
+
+- **D1. The bar's first line says one thing.**
+  - With projects selected and shown: "✓ n selected".
+  - With none shown but some selected: only "Selected but not shown: n (not included)".
+  - With none selected at all: "No projects selected".
+  - When some selected projects are shown and others are not, the shown count and the hidden
+    line are both true, and both stay.
+- **D2. The shared reason stays once, under the first line** ("Wait for the current operation to
+  finish." or "Choose at least one project."). This is RFC-035 R13, unchanged.
+- **D3. An action's own reason sits directly under that action,** in its column, without its name
+  as a prefix: the position says which action it explains.
+  - The actions keep a shared top edge, so a reason never moves a neighbour.
+  - The reasons take the height of the tallest one, not the sum of all.
+  - **This replaces RFC-035 R14's "one contextual slot".** R14's own aim holds: each reason
+    stays available, and none is repeated under every control.
+- **D4. The toolbar's Select is hidden while selection mode is on.** Exit selection, on the bar,
+  is the way out. This is R1: hide a control that cannot apply.
+  - **Focus is never lost.** Select is pressed with focus on it, then disappears. Focus moves to
+    the first shown project's checkbox, the next thing to do. Leaving selection mode, by any way,
+    puts focus on Select.
+- **D5. The toolbar's Get latest safely is hidden while the filter matches nothing,** as Select
+  already is (RFC-073 A8). It returns as soon as a project is shown.
+- **D6. Change work area says its reason once,** under its footer (A1's rule for footers). The
+  window's text shows the caution about uncommitted work only while the action is available.
+
+**Rejected:**
+
+- **One reason line at a time, chosen by priority.** It would hide true reasons; R1 asks for every
+  unavailable control to say why.
+- **Reasons only on focus or hover.** A disabled control is not focused, and a reason must not
+  depend on a pointer.
+- **Hiding Check for updates or Get latest safely when they cannot apply to the selection.** The
+  four actions would then appear and disappear as ticks change. That moves every neighbour, which
+  R3 forbids.
+
+**Handoff:**
+`rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/selection-bar-and-toolbar-say-one-thing.md`.
