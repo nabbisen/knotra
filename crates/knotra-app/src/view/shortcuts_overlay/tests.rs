@@ -4,8 +4,8 @@ use knotra_ui::i18n::{Catalog, Locale};
 /// RFC-049 D4/R6: `every_literal_t_call_names_an_existing_key` only sees
 /// literal `t(...)` calls written with the key inline — resolving
 /// `b.where_key`/`b.action_key` through a variable is invisible to it,
-/// the same gap RFC-038 needed a dedicated guard for (`label_en`,
-/// `061`/`062`). Driven from `BINDINGS` itself, not a hand-copied list
+/// the same gap RFC-038 needed a dedicated guard for (`label_en`).
+/// Driven from `BINDINGS` itself, not a hand-copied list
 /// of keys, so a new row added without adding its keys fails here
 /// rather than shipping a key rendered as its own name.
 #[test]

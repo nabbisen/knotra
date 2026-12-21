@@ -1,9 +1,9 @@
 //! Toned status-banner primitive (RFC-032), deferred from Stage 1
-//! (`098`) until Stage 5 gave it a real consumer.
+//! until Stage 5 gave it a real consumer.
 //!
 //! Checked first whether this could be a thin
 //! pass-through over `snora::design::notice::Notice` the way `chip`
-//! could not be (`094`: the ring needed a `Style` `snora`'s function did
+//! could not be (the ring needed a `Style` `snora`'s function did
 //! not expose). **It can** — `Notice`'s builder (tone/title/body/action/
 //! dismiss) has no focus-ring requirement at all (RFC-032's own doc
 //! comment: "Focus rings follow the iced 0.14 limitation... documented,

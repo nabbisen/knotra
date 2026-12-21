@@ -137,6 +137,34 @@ fn bare_number_marker_matches(line: &str) -> Vec<String> {
     matches
 }
 
+/// Every backtick-quoted three-digit number in `line` — RFC-082
+/// Amendment A3 §1's shape, always a private citation regardless of what
+/// follows it, unlike [`bare_number_marker_matches`]'s shapes (which
+/// need a trailing marker before they count as a citation at all).
+fn backtick_quoted_number_matches(line: &str) -> Vec<String> {
+    let bytes = line.as_bytes();
+    let mut matches = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] != b'`' {
+            i += 1;
+            continue;
+        }
+        let digit_start = i + 1;
+        let mut end = digit_start;
+        while end < bytes.len() && bytes[end].is_ascii_digit() {
+            end += 1;
+        }
+        if end - digit_start == 3 && bytes.get(end) == Some(&b'`') {
+            matches.push(line[digit_start..end].to_string());
+            i = end + 1;
+        } else {
+            i += 1;
+        }
+    }
+    matches
+}
+
 /// Every `DEC-<n>`/`N-<n>` identifier in `line`, neither preceded by
 /// another identifier character — RFC-082 Amendment A2 §1's fourth and
 /// fifth shapes, each naming a document this repository does not hold.
@@ -288,6 +316,9 @@ fn violations_in_file(path: &Path) -> Vec<String> {
         }
         for matched in dangling_identifier_matches(line) {
             found.push(format!("{}:{line_no}\t{matched}", path.display()));
+        }
+        for matched in backtick_quoted_number_matches(line) {
+            found.push(format!("{}:{line_no}\t`{matched}`", path.display()));
         }
     }
     found
@@ -486,52 +517,13 @@ fn has_handoff_section_mark(text: &str) -> bool {
     false
 }
 
-/// True if `text` contains a bare `D<n>` — not preceded or followed by
-/// another identifier character (letter, digit or `_`), so this never
-/// matches the tail or middle of a longer word or a Rust identifier.
-fn has_bare_decision_number(text: &str) -> bool {
-    let bytes = text.as_bytes();
-    for (i, &b) in bytes.iter().enumerate() {
-        if b != b'D' {
-            continue;
-        }
-        if i > 0 {
-            let prev = bytes[i - 1];
-            if prev.is_ascii_alphanumeric() || prev == b'_' {
-                continue;
-            }
-        }
-        let rest = &text[i + 1..];
-        let digit_count = rest.chars().take_while(char::is_ascii_digit).count();
-        if digit_count == 0 {
-            continue;
-        }
-        let after = &rest[digit_count..];
-        if after
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
-        {
-            continue;
-        }
-        return true;
-    }
-    false
-}
-
 /// True if `text` contains [`finding_keyword`] immediately followed by
-/// optional spaces then at least one ASCII digit (`Finding <n>`,
-/// unconditionally a label), or a bare `F<n>` immediately preceded —
-/// skipping only a short run of punctuation, a `§<n>` mark, or a `/` —
-/// by a bare amendment number (`A<m>`, with or without the word
-/// `Amendment` in front of it). RFC-082 Amendment A2 §2's finding-label
-/// shape.
-///
-/// This adjacency is also what tells a finding label apart from a
-/// keyboard key of the same shape (`F6`, say): a key name is never
-/// written directly after an amendment number this way, so it never
-/// matches — not because of a separate exclusion rule, but because
-/// nothing here looks for `F<n>` except right after `A<m>`.
+/// optional spaces then at least one ASCII digit — `Finding <n>`,
+/// unconditionally a label (the spelled-out word is never ambiguous with
+/// anything else). RFC-082 Amendment A2 §2's finding-label shape; the
+/// bare `F<n>` form it also used to recognize moved to
+/// [`has_bare_capital_letter_label`] in Amendment A3, which generalizes
+/// it alongside every other bare single-letter shape.
 fn has_finding_label(text: &str) -> bool {
     let finding = finding_keyword();
     let mut search_from = 0;
@@ -543,60 +535,99 @@ fn has_finding_label(text: &str) -> bool {
         }
         search_from = after;
     }
+    false
+}
 
-    let bytes = text.as_bytes();
-    for (i, &b) in bytes.iter().enumerate() {
-        if b != b'A' {
+/// Whether `line` mentions a keyboard key or binding — RFC-082 Amendment
+/// A3 §3's exception test for [`has_bare_capital_letter_label`]. Checked
+/// per line, not over the whole comment block: a function-key mention
+/// and its own "key"/"bind" word are always written in the same
+/// sentence, and scoping this to the whole block risks the opposite
+/// mistake — silently excusing a real, unrelated label (an `F<n>`
+/// finding, say) from ever being checked, just because some other
+/// sentence in the same block happens to mention a key. `keyed.rs`'s own
+/// module doc is exactly this case: it mentions "key" several lines away
+/// from its own `A2 F1`/`F2`/`F3` labels, which must still be checked.
+fn line_mentions_a_key(line: &str) -> bool {
+    let lower = line.to_lowercase();
+    lower.contains("key") || lower.contains("bind")
+}
+
+/// True if `line` contains a capital letter immediately followed by one
+/// or two ASCII digits, standing alone as its own word — neither
+/// preceded nor followed by another identifier character (letter, digit
+/// or `_`). RFC-082 Amendment A3 §3's general label shape, replacing
+/// Amendment A1 §3's bare `D<n>` and Amendment A2 §2's bare `F<n>`
+/// (after `A<m>`) special cases with one rule for every letter.
+///
+/// **Exception:** a function key, `F1`–`F12`, on a line that also
+/// mentions "key", "keys" or "bind" ([`line_mentions_a_key`]) — this is
+/// what tells a real label apart from a keyboard key of the same shape
+/// (`F6`, say), now that the old "only right after `A<m>`" adjacency
+/// rule is gone.
+fn has_bare_capital_letter_label_in_line(line: &str) -> bool {
+    let near_a_key = line_mentions_a_key(line);
+    let bytes = line.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if !b.is_ascii_uppercase() {
+            i += 1;
             continue;
         }
         if i > 0 {
             let prev = bytes[i - 1];
             if prev.is_ascii_alphanumeric() || prev == b'_' {
+                i += 1;
                 continue;
             }
         }
-        let after_a = &text[i + 1..];
-        let digit_count = after_a.chars().take_while(char::is_ascii_digit).count();
-        if digit_count == 0 {
+        let rest = &line[i + 1..];
+        let digit_count = rest.chars().take_while(char::is_ascii_digit).count();
+        if digit_count == 0 || digit_count > 2 {
+            i += 1;
             continue;
         }
-        let mut cursor = &after_a[digit_count..];
-        loop {
-            let trimmed = cursor.trim_start_matches(' ');
-            if let Some(stripped) = trimmed.strip_prefix('§') {
-                let digits = stripped.chars().take_while(char::is_ascii_digit).count();
-                if digits > 0 {
-                    cursor = &stripped[digits..];
-                    continue;
-                }
-            }
-            if let Some(stripped) = trimmed.strip_prefix('/') {
-                cursor = stripped;
-                continue;
-            }
-            cursor = trimmed;
-            break;
-        }
-        let cursor = cursor.strip_prefix('(').unwrap_or(cursor);
-        if cursor.as_bytes().first() == Some(&b'F')
-            && cursor.as_bytes().get(1).is_some_and(u8::is_ascii_digit)
+        let after = &rest[digit_count..];
+        if after
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
         {
-            return true;
+            i += 1;
+            continue;
         }
+        if b == b'F'
+            && near_a_key
+            && let Ok(value) = rest[..digit_count].parse::<u32>()
+            && (1..=12).contains(&value)
+        {
+            i += 1 + digit_count;
+            continue;
+        }
+        return true;
     }
     false
 }
 
-/// True if `text` contains any of RFC-082 Amendment A2 §2's six label
-/// shapes (RFC-082 Amendment A1 §3's original five, plus the finding
-/// label).
+/// True if any line of `text` has a bare capital-letter label per
+/// [`has_bare_capital_letter_label_in_line`].
+fn has_bare_capital_letter_label(text: &str) -> bool {
+    text.split('\n').any(has_bare_capital_letter_label_in_line)
+}
+
+/// True if `text` contains any of RFC-082 Amendment A3 §3's label
+/// shapes (RFC-082 Amendment A1 §3's original five, minus the bare
+/// `D<n>` special case, plus the spelled-out finding keyword and the
+/// one general bare-capital-letter rule that now covers `D<n>`, `F<n>`,
+/// `R<n>`, `S<n>`, `C<n>` and any other letter uniformly).
 fn has_label(text: &str) -> bool {
     has_amendment_label(text)
         || has_section_mark(text)
-        || has_bare_decision_number(text)
         || has_stage_label(text)
         || has_handoff_section_mark(text)
         || has_finding_label(text)
+        || has_bare_capital_letter_label(text)
 }
 
 /// True if `text` names a public RFC the way §3 requires for an

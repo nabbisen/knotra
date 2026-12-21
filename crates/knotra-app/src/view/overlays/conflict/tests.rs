@@ -50,7 +50,7 @@ fn state_with_status(vcs_kind: VcsKind) -> (AppState, ProjectId) {
 /// recorded `VcsKind` must actually reach `conflict_vcs_kind_for_project`
 /// as `Jujutsu`, not merely happen to pair correctly with whichever arm
 /// a broken lookup fell into (the same coverage-vs-pairing distinction
-/// `062` drew for `label_en`).
+/// already drawn elsewhere for `label_en`).
 #[test]
 fn conflict_vcs_kind_for_project_reports_jujutsu_for_a_jj_project() {
     let (state, project_id) = state_with_status(VcsKind::Jujutsu);
@@ -60,8 +60,8 @@ fn conflict_vcs_kind_for_project_reports_jujutsu_for_a_jj_project() {
     );
 }
 
-/// The Git-side counterpart — R3 requires Git rows stay unchanged, which
-/// starts with this refactored lookup still resolving Git projects to
+/// The Git-side counterpart — RFC-045 R3 requires Git rows stay unchanged,
+/// which starts with this refactored lookup still resolving Git projects to
 /// `VcsKind::Git` exactly as the bool it replaced did.
 #[test]
 fn conflict_vcs_kind_for_project_reports_git_for_a_git_project() {

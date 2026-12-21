@@ -194,7 +194,7 @@ fn resolve_write_target(path: &Path) -> io::Result<PathBuf> {
     // Case (a): nothing safe to write through to. Refuse rather than
     // self-heal by replacing the link with a regular file — that would
     // destroy something the user deliberately created, irreversibly, with
-    // nothing shown (owner direction, `119`).
+    // nothing shown — the owner's own explicit direction.
     Err(io::Error::other(format!(
         "\"{}\" is a symlink pointing to a missing location (\"{}\"); the \
          directory it would need to be created in (\"{}\") does not exist. \

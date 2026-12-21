@@ -462,7 +462,7 @@ jobs:
           name: release-Windows-x64
           path: archive
 
-      # R1: makeappx.exe ships in the Windows SDK, but the runner image's
+      # RFC-061 R1: makeappx.exe ships in the Windows SDK, but the runner image's
       # inventory does not name it, so it is located explicitly and the job
       # fails loudly, listing every path searched, if it is absent. No SDK is
       # installed here - if it is missing, that is a separate decision.
@@ -533,7 +533,7 @@ jobs:
           }
           Write-Host "Verified: AppxManifest.xml Identity Version = $manifestVersion"
 
-      # R2: the shipped files, plus the manifest at the root and Assets/
+      # RFC-061 R2: the shipped files, plus the manifest at the root and Assets/
       # beside it. `7z` is already used by this workflow on Windows.
       - name: Stage the package directory
         run: |
@@ -557,7 +557,7 @@ jobs:
           }
           Get-ChildItem staging -Recurse | ForEach-Object { Write-Host $_.FullName }
 
-      # R4: no /nv. Semantic validation checks that every file the manifest
+      # RFC-061 R4: no /nv. Semantic validation checks that every file the manifest
       # references is present in the package - the one defect this job could
       # otherwise ship silently, since a missing tile asset is invisible until
       # Partner Center rejects the submission.
@@ -571,7 +571,7 @@ jobs:
           Write-Host "Packed: $msix ($((Get-Item $msix).Length) bytes)"
           "MSIX_PATH=$msix" >> $env:GITHUB_ENV
 
-      # R5: an artifact, not a release asset.
+      # RFC-061 R5: an artifact, not a release asset.
       - name: Upload the MSIX artifact
         uses: actions/upload-artifact@v7
         with:

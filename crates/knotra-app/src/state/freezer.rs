@@ -49,7 +49,7 @@ pub struct FreezerState {
     pub impact_warnings: Vec<ImpactWarning>,
     /// Whether topology data existed to check against for the current
     /// `ValidationReady`. `false` is "not checked" — distinct from `true`
-    /// with `impact_warnings` empty, "checked, found nothing" (R3).
+    /// with `impact_warnings` empty, "checked, found nothing" (RFC-044 R3).
     pub topology_checked: bool,
     /// Per-project inclusion: true = include in freeze.
     pub project_selection: std::collections::HashMap<ProjectId, bool>,

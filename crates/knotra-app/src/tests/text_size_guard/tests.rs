@@ -1,5 +1,5 @@
-/// The two directories R8 scopes this guard to, resolved from this
-/// crate's own manifest directory the same way `suppressions_guard.rs`'s
+/// The two directories RFC-056 R8 scopes this guard to, resolved from
+/// this crate's own manifest directory the same way `suppressions_guard.rs`'s
 /// `crates_dir()` reaches a sibling crate.
 fn scan_dirs() -> Vec<std::path::PathBuf> {
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));

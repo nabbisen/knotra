@@ -110,8 +110,9 @@ fn catches_a_planted_unanchored_finding_label() {
     );
 }
 
-/// **Planted pass: an anchored `F2`** — the bare shape, right after a
-/// bare amendment number, in a block that also names the RFC.
+/// **Planted pass: an anchored bare finding label** — the shape with no
+/// spelled-out "Finding" in front of it, in a block that also names the
+/// RFC.
 #[test]
 fn does_not_flag_an_anchored_bare_finding_label() {
     let content = "// RFC-999 Amendment A2 F2: anchored right here.\n".to_string();
@@ -126,9 +127,10 @@ fn does_not_flag_an_anchored_bare_finding_label() {
 }
 
 /// **Planted pass: a keyboard key named `F6`**, not a finding label —
-/// RFC-082 Amendment A2 §2's key-name exclusion, demonstrated in a file
-/// with no RFC named anywhere, so this only passes because `F6` here is
-/// never recognized as a label at all, not because of anchoring.
+/// RFC-082 Amendment A3 §3's key-name exception: `F1`–`F12` on a line
+/// that also mentions "key"/"bind" is never recognized as a label at
+/// all, demonstrated in a file with no RFC named anywhere, so this only
+/// passes because of the exception, not because of anchoring.
 #[test]
 fn does_not_flag_a_keyboard_key_named_f6() {
     let content =
@@ -140,7 +142,76 @@ fn does_not_flag_a_keyboard_key_named_f6() {
     let violations = unanchored_label_violations_in_file(&path);
     assert!(
         violations.is_empty(),
-        "a keyboard key named F6, with no amendment number right before it, must not be \
-         flagged even though this file names no RFC anywhere: {violations:#?}"
+        "a keyboard key named F6, on a line that mentions binding, must not be flagged even \
+         though this file names no RFC anywhere: {violations:#?}"
+    );
+}
+
+/// **Planted violation: an unanchored bare `S<n>` label** — RFC-082
+/// Amendment A3 §3's general rule, no RFC named anywhere.
+#[test]
+fn catches_a_planted_unanchored_bare_s_label() {
+    let content = "// S3: a private safe-operation label with no RFC named.\n".to_string();
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = unanchored_label_violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+}
+
+/// **Planted violation: an unanchored bare `R<n>` label** — the same
+/// general rule, a two-digit number this time, no RFC named anywhere.
+#[test]
+fn catches_a_planted_unanchored_bare_r_label() {
+    let content = "// R22: a private requirement label with no RFC named.\n".to_string();
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = unanchored_label_violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+}
+
+/// **Planted pass: an anchored bare `S<n>` label** — the same shape as
+/// above, in a block that also names the RFC.
+#[test]
+fn does_not_flag_an_anchored_bare_s_label() {
+    let content = "// RFC-999 S3: anchored right here.\n".to_string();
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = unanchored_label_violations_in_file(&path);
+    assert!(
+        violations.is_empty(),
+        "an anchored S3 must not be flagged: {violations:#?}"
+    );
+}
+
+/// **Planted pass: a function-key mention far from its own label, in
+/// the same block but a different sentence, must not excuse a real
+/// label from being checked** — RFC-082 Amendment A3 §3's own
+/// motivation (`keyed.rs`'s module doc mentions "key" several lines
+/// away from its own `F1`/`F2`/`F3` labels). The key mention's line
+/// must not suppress detection on a different line in the same block.
+#[test]
+fn a_key_mention_on_one_line_does_not_excuse_an_unanchored_label_on_another() {
+    let content =
+        "// mentions a key binding here.\n// S3: a private label with no RFC named.\n".to_string();
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = unanchored_label_violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "the key mention on the first line must not suppress the S3 violation on the \
+         second: {violations:#?}"
     );
 }

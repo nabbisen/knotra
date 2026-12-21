@@ -3,8 +3,8 @@ use super::*;
 /// The window width `AppState` seeds `window_width` from
 /// (`state.rs::INITIAL_WINDOW_SIZE`) — duplicated here as a literal
 /// rather than imported, since `knotra-ui` does not and should not
-/// depend on `knotra-app`. R3's tolerance is checked against this
-/// value, not derived from it.
+/// depend on `knotra-app`. RFC-051 R3's tolerance is checked against
+/// this value, not derived from it.
 const DEFAULT_WINDOW_WIDTH: f32 = 1100.0;
 /// The application's minimum window width (`main.rs`'s `min_size`).
 const MIN_WINDOW_WIDTH: f32 = 800.0;

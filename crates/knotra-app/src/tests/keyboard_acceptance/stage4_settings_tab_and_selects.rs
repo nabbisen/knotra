@@ -610,7 +610,7 @@ fn settings_rename_entry_is_the_name_field_cancel_returns_to_its_own_rename_butt
 }
 
 /// The same entry/return pair for Remove: the entry is the dialog's
-/// own safe default, Cancel (R6 — never the destructive action), and
+/// own safe default, Cancel — never the destructive action — and
 /// closing by Cancel returns focus to `ids::settings::
 /// workspace_remove(&b_id)`, never `ids::switcher::delete()`.
 #[test]

@@ -44,7 +44,7 @@ fn attribute_bodies_after<'a>(source: &'a str, prefix: &str) -> Vec<&'a str> {
 /// The count of `#[...]`/`#![...]` attributes in `source` whose body
 /// contains `allow(` — a bare `#[allow(dead_code)]`, a multi-lint
 /// `#[allow(a, b)]`, an inner `#![allow(x)]`, and a wrapped
-/// `#[cfg_attr(test, allow(dead_code))]` all count once each (R2).
+/// `#[cfg_attr(test, allow(dead_code))]` all count once each (RFC-052 R2).
 fn count_allow_attributes(source: &str) -> usize {
     let mut count = 0;
     for prefix in ["#![", "#["] {

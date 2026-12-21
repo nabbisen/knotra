@@ -101,7 +101,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
             let (tone, glyph) = super::history::aggregate_badge(&log.result);
             // RFC-035 R16: `failed` is now guarded the same
             // way `skipped` already was — a fully successful run no longer
-            // prints "0 failed" (`060` finding 4). `succeeded` stays
+            // prints "0 failed", as it once did. `succeeded` stays
             // unconditional: it is the segment that anchors the count, and
             // a run with zero successes needs "0 succeeded" to say so.
             // Building the segments as a list and joining them (rather than

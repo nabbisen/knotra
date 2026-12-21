@@ -13,8 +13,8 @@ fn app_dir() -> std::path::PathBuf {
 }
 
 /// Counts occurrences of `pattern` (`text("` or `text(format!("`) whose
-/// next character is an alphabetic letter — the leading-letter test R8
-/// and this guard's own doc comment describe. A glyph (`✕`, `✓`, `✗`,
+/// next character is an alphabetic letter — the leading-letter test
+/// RFC-048 R8 and this guard's own doc comment describe. A glyph (`✕`, `✓`, `✗`,
 /// `—`), a digit, or punctuation right after the opening quote is not
 /// counted, on purpose (see the module doc comment's "what this cannot
 /// see" list).

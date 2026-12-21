@@ -123,9 +123,9 @@ fn dashboard_preference_save_failure_keeps_session_choice_and_warns() {
 // RFC-071 Amendment A7: every setting is saved when it changes.
 // ---------------------------------------------------------------------------
 
-/// A7 item 1: a select (theme), the file-monitoring switch, and a valid
-/// typed field all reach disk with no "Save settings" step — there is no
-/// such message any more, only the change itself.
+/// RFC-071 Amendment A7 item 1: a select (theme), the file-monitoring
+/// switch, and a valid typed field all reach disk with no "Save settings"
+/// step — there is no such message any more, only the change itself.
 #[test]
 fn every_kind_of_setting_persists_without_a_save_step() {
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -168,7 +168,7 @@ fn every_kind_of_setting_persists_without_a_save_step() {
     assert_eq!(loaded.external_editor.as_deref(), Some("/usr/bin/nvim"));
 }
 
-/// A7's refinement: a failed save must show in the
+/// RFC-071 Amendment A7's refinement: a failed save must show in the
 /// activity line *and* in Settings, for a change made from Settings
 /// itself — the case the un-amended handoff already covered.
 #[test]
@@ -201,7 +201,7 @@ fn a_failed_save_from_settings_shows_in_both_places() {
     assert_eq!(state.status_bar, state.settings_save_msg);
 }
 
-/// A7's refinement: zoom's shortcuts work *outside*
+/// RFC-071 Amendment A7's refinement: zoom's shortcuts work *outside*
 /// Settings, so a failed save from one must still reach the activity line
 /// — not only `settings_save_msg`, which nothing would be on screen to
 /// read at the moment a dashboard-bound `Ctrl+Plus` fires.

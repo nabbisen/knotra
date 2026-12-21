@@ -284,8 +284,8 @@ fn check_literal_heights(path: &std::path::Path, clean_source: &str, out: &mut V
     }
 }
 
-/// R3: every fixed-height button label in either scanned directory is
-/// built through `centered_button_label`. The expected set is empty by
+/// RFC-062 R3: every fixed-height button label in either scanned directory
+/// is built through `centered_button_label`. The expected set is empty by
 /// design, the same shape `text_size_guard.rs` and
 /// `suppressions_guard.rs` use for a regression that should never
 /// reappear: a new entry means a fixed-height button stopped using the

@@ -17,8 +17,8 @@ mod workspace;
 // `resolve_project_file_path` moved to `conflict_ops` (its only in-crate,
 // non-test caller); re-exported here, gated the same as its only consumer
 // (`tests.rs`, `#[cfg(test)]` in main.rs), so `crate::app::resolve_project_file_path`
-// keeps resolving for the three call sites there (R3) without an unused-import
-// warning in a normal build, where nothing else uses this path.
+// keeps resolving for the three call sites there (RFC-040 R3) without an
+// unused-import warning in a normal build, where nothing else uses this path.
 #[cfg(test)]
 pub(crate) use conflict_ops::resolve_project_file_path;
 

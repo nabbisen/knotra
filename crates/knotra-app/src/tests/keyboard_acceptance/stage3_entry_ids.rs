@@ -424,8 +424,8 @@ fn workspace_create_entry_is_the_name_field() {
 }
 
 /// Row 4: `DeleteWorkspaceConfirmed` ("Confirm delete") is never the
-/// entry — "Cancel" is (R6: a destructive dialog never defaults onto
-/// its own destructive action).
+/// entry — "Cancel" is: a destructive dialog never defaults onto its own
+/// destructive action.
 #[test]
 fn workspace_delete_entry_is_cancel_never_confirm() {
     let mut state = base_state();
@@ -604,7 +604,8 @@ fn no_dialog_ever_opens_with_focus_on_a_danger_control() {
         Layer::Resolve(project_id),
     ));
 
-    // Resolve: Ready to finish, between that operation's own steps (A1).
+    // Resolve: Ready to finish, between that operation's own steps
+    // (RFC-077 Amendment A1).
     let (mut s, project_id) = ready_to_finish_state(vec![knotra_vcs::OperationInProgress::new(
         knotra_vcs::GitOperation::CherryPick,
         knotra_vcs::OperationStage::BetweenSteps,

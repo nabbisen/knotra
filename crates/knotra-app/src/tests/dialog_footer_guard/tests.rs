@@ -136,8 +136,8 @@ fn cancel_and_primary_share_a_top_edge_at_every_zoom_and_size() {
                             let (py, cy) = (primary.bounds().y, cancel.bounds().y);
                             // Within 1px: same line, nothing further to
                             // check here. Otherwise: wrapped onto two
-                            // lines (A3's second bullet), so Cancel must
-                            // be the upper one.
+                            // lines (RFC-033 Amendment A3's second bullet),
+                            // so Cancel must be the upper one.
                             if (py - cy).abs() > 1.0 && cy >= py {
                                 failures.push(format!(
                                     "{context}: wrapped onto two lines, Cancel (top={cy}) must \

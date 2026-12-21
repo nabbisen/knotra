@@ -269,8 +269,9 @@ fn row_action<'a>(
 /// the pre-stage-2 `row_action_button` used `[0, 12]`, and the 160px track
 /// was sized around *that* box, not an 18px one. The extra 6px of padding
 /// on each side was enough to visibly shift the label right and push the
-/// box's own right edge onto the track's border (seen directly in C2, at
-/// x 636-796 — the track's own right edge is x 796). Rebuilt here, on the
+/// box's own right edge onto the track's border (seen directly in a
+/// measurement screenshot, at x 636-796 — the track's own right edge is
+/// x 796). Rebuilt here, on the
 /// same `snora::design::control` the generic vocabulary itself uses, with
 /// the one byte-for-byte difference that actually matters: the padding.
 fn row_action_control<'a, M: Clone + 'a>(

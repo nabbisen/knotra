@@ -81,8 +81,8 @@ fn every_recovery_hint_construction_names_its_situation() {
             let body = &source[open_idx..=close_idx];
             // `situation_kind: Some(...)`, not merely present — a
             // freshly constructed hint passing `None` is exactly the
-            // gap this guard exists to catch (S6 reserves `None` for
-            // a hint loaded from a History file written before this
+            // gap this guard exists to catch (RFC-081 S6 reserves `None`
+            // for a hint loaded from a History file written before this
             // field existed, never for a new one).
             if !body.contains("situation_kind: Some(") {
                 let line = source[..open_idx].matches('\n').count() + 1;

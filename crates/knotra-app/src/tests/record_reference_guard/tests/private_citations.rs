@@ -132,9 +132,10 @@ fn catches_a_planted_bare_document_number_citation() {
     let correcting = correcting_marker();
     let finding = finding_keyword();
     let bare_f_number = format!("{}{}", "30", "3");
+    let bare_f_label = format!("{}{}", "F", "2");
     let content = format!(
         "// the null SHA (097 {correcting} 095 {finding} 1). Also seen\n\
-         // bare, as in the earlier note {bare_f_number} F2 above.\n"
+         // bare, as in the earlier note {bare_f_number} {bare_f_label} above.\n"
     );
     let dir = write_temp_file("planted.rs", &content);
     let path = dir.path().join("planted.rs");
@@ -190,6 +191,27 @@ fn catches_a_planted_dec_and_n_dash_citation() {
         violations.iter().any(|v| v.contains(&format!("{n_dash}9"))),
         "expected a {n_dash} violation: {violations:#?}"
     );
+}
+
+/// **Planted violation, class 1f: a backtick-quoted three-digit
+/// number** — RFC-082 Amendment A3 §1's shape, always a citation
+/// regardless of what follows it. Built from parts so this file never
+/// spells the number out as one piece, the same discipline every other
+/// planted fixture in this guard already follows.
+#[test]
+fn catches_a_planted_backtick_quoted_number_citation() {
+    let number = format!("{}{}", "12", "9");
+    let content = format!("// deferred from Stage 1 (`{number}`) until Stage 5.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&number));
 }
 
 /// **Planted pass: `N-` inside an ordinary identifier** is not this
