@@ -480,3 +480,135 @@ given.
 Production release remains **No-Go** until **both** the RFC drafting track and
 the UI/UX foundation track are complete, the accepted RFCs are implemented, and
 the verification track passes with current evidence.
+
+---
+
+## Releases 0.24.0 – 0.38.0
+
+Each release's full notes are in `CHANGELOG.md`. Work recorded by a commit-reference row instead of
+an RFC is listed in `rfcs/README.md`.
+
+### v0.24.0 — 2026-07-30
+
+The Production Readiness Reset release: what the interface offers is what it does.
+
+RFCs: [RFC-023](rfcs/done/023-workspace-management-completion.md), [RFC-024](rfcs/done/024-smart-pull-modal-execution-completion.md), [RFC-025](rfcs/done/025-freezer-release-point-execution-completion.md), [RFC-026](rfcs/done/026-conflict-resolution-action-completion-and-editor-launch-hardening.md), [RFC-027](rfcs/done/027-selection-mode-and-bulk-selection-completion.md), [RFC-028](rfcs/done/028-command-palette-action-completion.md), [RFC-029](rfcs/done/029-typed-context-switching-and-context-switch-modal-completion.md), [RFC-030](rfcs/done/030-changelog-modal-completion.md), [RFC-031](rfcs/done/031-activity-retry-semantics.md), [RFC-032](rfcs/done/032-dashboard-grouping-sorting-and-tier-density.md), [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md), [RFC-034](rfcs/done/034-design-foundation-shell-and-overlay-host.md), [RFC-036](rfcs/done/036-keyboard-navigation-and-focus-traversal.md).
+
+### v0.25.0 — 2026-08-04
+
+The dashboard moves onto the design system, and `app.rs` is broken apart.
+
+RFCs: [RFC-035](rfcs/done/035-dashboard-and-selection-migration.md), [RFC-040](rfcs/done/040-app-module-decomposition.md).
+
+### v0.26.0 — 2026-08-10
+
+The settings file survives a crash, a full disk or a symlink.
+
+RFCs: [RFC-041](rfcs/done/041-background-module-decomposition.md).
+
+### v0.27.0 — 2026-08-10
+
+Every modal renders through the same design system.
+
+RFCs: [RFC-037](rfcs/done/037-mutating-workflow-overlays.md).
+
+### v0.28.0 — 2026-08-15
+
+Translated throughout, and Jujutsu support run for the first time.
+
+RFCs: [RFC-038](rfcs/done/038-settings-and-history.md), [RFC-039](rfcs/done/039-per-project-vcs-history.md), [RFC-042](rfcs/done/042-catalog-integrity.md), [RFC-043](rfcs/done/043-eliminate-dead-code-suppressions.md), [RFC-044](rfcs/done/044-release-impact-warnings.md), [RFC-045](rfcs/done/045-jujutsu-conflict-guidance.md), [RFC-046](rfcs/done/046-operation-logs-store-codes-not-text.md), [RFC-047](rfcs/done/047-unreadable-history-is-stated.md), [RFC-048](rfcs/done/048-detail-panel-localisation.md), [RFC-049](rfcs/done/049-shortcuts-overlay-localisation.md), [RFC-050](rfcs/done/050-wording-accuracy-and-one-disclosure-vocabulary.md), [RFC-051](rfcs/done/051-overlay-widths-scale-with-the-window.md), [RFC-052](rfcs/done/052-suppressions-tracked-in-every-form.md), [RFC-053](rfcs/done/053-three-suppressions-removed.md), [RFC-054](rfcs/done/054-conflict-row-prose-gets-its-own-line.md), [RFC-055](rfcs/done/055-log-since-excludes-the-jj-working-copy.md).
+
+### v0.29.0 — 2026-09-23
+
+The test suite runs on Windows and macOS too.
+
+RFCs: [RFC-056](rfcs/done/056-snora-0.37-typography-and-accessibility.md), [RFC-057](rfcs/done/057-adopt-snora-design-theme-as-the-base-theme.md), [RFC-058](rfcs/done/058-the-resolve-sheet-carries-its-own-boundary.md), [RFC-059](rfcs/done/059-upgrade-snora-from-0.38-to-0.49.md), [RFC-060](rfcs/done/060-ci-covers-what-we-ship.md).
+
+### v0.29.1 — 2026-09-24
+
+A security fix.
+
+RFCs: [RFC-061](rfcs/done/061-microsoft-store-package.md).
+
+### v0.30.0 — 2026-10-18
+
+Button labels sit in the middle of their buttons.
+
+RFCs: [RFC-062](rfcs/done/062-button-labels-are-centred.md).
+
+### v0.31.0 — 2026-10-20
+
+"Save release point" checks only the projects you chose.
+
+RFCs: [RFC-063](rfcs/done/063-publish-to-crates-io-from-the-release-pipeline.md), [RFC-064](rfcs/done/064-the-store-manifest-carries-the-real-version.md), [RFC-065](rfcs/done/065-the-ready-check-lists-only-what-is-being-released.md).
+
+### v0.31.1 — 2026-10-21
+
+Everyday words in "Save release point", and a redrawn icon.
+
+### v0.32.0 — 2026-10-29
+
+Every window works from the keyboard; "Stop this fix attempt" asks first.
+
+RFCs: [RFC-066](rfcs/done/066-keyboard-use-stays-inside-the-open-window.md), [RFC-067](rfcs/done/067-stopping-a-fix-attempt-asks-first.md).
+
+### v0.32.1 — 2026-10-29
+
+Three layout fixes.
+
+### v0.33.0 — 2026-11-04
+
+Easier to read: larger text, a colour and symbol per status, zoom, high-contrast themes.
+
+RFCs: [RFC-070](rfcs/done/070-high-contrast-themes.md), [RFC-071](rfcs/done/071-every-screen-reads-at-a-glance.md).
+
+### v0.34.0 — 2026-11-21
+
+Calmer by default.
+
+RFCs: [RFC-073](rfcs/accepted/073-calm-by-default.md) (first part; see its handoffs).
+
+### v0.35.0 — 2026-11-26
+
+Every screen and window works from the keyboard.
+
+RFCs: [RFC-075](rfcs/done/075-one-keyboard-model.md), [RFC-068](rfcs/accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) (the app side).
+
+### v0.36.0 — 2026-11-28
+
+Get latest safely takes one step.
+
+RFCs: [RFC-074](rfcs/done/074-one-step-not-three.md).
+
+### v0.37.0 — 2026-11-30
+
+Add a whole folder of projects in one step.
+
+RFCs: [RFC-076](rfcs/done/076-add-a-folder-of-projects.md).
+
+### v0.38.0 — 2026-12-14
+
+Every result says what happened, and what to do next.
+
+RFCs: [RFC-077](rfcs/done/077-a-conflict-always-shows-its-way-forward.md), [RFC-078](rfcs/done/078-upgrade-snora-from-0.66-to-0.69.md), [RFC-079](rfcs/done/079-a-file-knotra-cannot-read-is-kept-and-explained.md), [RFC-080](rfcs/done/080-a-command-knotra-shows-runs-where-you-paste-it.md).
+
+---
+
+## v0.39.0 — the plan
+
+Accepted by the owner on 2026-12-15, with the record restoration (RFC-082) scheduled ahead of the
+rest on 2026-12-19. Items in order, each with its status.
+
+| # | Item | Record | Status |
+|---|---|---|---|
+| 1 | Every problem says what happened, and what to do | [RFC-081](rfcs/done/081-every-problem-says-what-happened-and-what-to-do.md) | Done |
+| 2 | knotra's record stands on its own | [RFC-082](rfcs/accepted/082-knotra-s-record-stands-on-its-own.md) | In progress: code, CI and config done; records, this roadmap and the guard over `rfcs/` and `docs/` open |
+| 3 | CI runs what a change needs, and no one waits on it | [RFC-083](rfcs/done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | Done |
+| 4 | The 512-pixel icon the Flatpak needs | [RFC-068](rfcs/accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) follow-up | Done; the Flathub submission follows 0.39.0 |
+| 5 | The selection bar says one thing at a time | an RFC, not yet written | Next |
+| 6 | snora 0.69 to 0.72 | an RFC, not yet written | Measured; no code change expected |
+| 7 | knotra follows the system's look | an RFC, not yet written | Planned |
+| 8 | Whole-app review, part 2 | its findings become RFCs | After item 2 |
+| 9 | Remove knotra's data safely, and "Your data" | [RFC-072](rfcs/accepted/072-remove-knotra-s-data-safely.md), [RFC-073](rfcs/accepted/073-calm-by-default.md) D18 | Only if the owner's Windows check returns in time; stage 1 waits on branch `rfc-072/stage-1` |
+
+Not in 0.39.0: rfd 0.18, Japanese line breaking, snora 0.73.

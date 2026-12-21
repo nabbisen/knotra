@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Implemented (v0.32.0, main: 69788ec). Accepted 2026-10-21 |
 | Priority | High - most windows cannot be used from the keyboard, and the shortcuts sheet describes keys that do not exist |
 | Effort | Medium-large - one layer model, ten focus orders, one subscription, the shortcuts sheet |
 | Target | 0.32.0 (`.git-exclude/reviewed/226-release-plan-0.31.1-and-0.32.0.md` §3) |

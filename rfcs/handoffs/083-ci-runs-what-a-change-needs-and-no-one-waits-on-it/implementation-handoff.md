@@ -1,6 +1,6 @@
 # RFC-083 handoff — CI runs what a change needs, and no one waits on it
 
-**RFC:** `rfcs/accepted/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md`. Read it first.
+**RFC:** `rfcs/done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md`. Read it first.
 
 Two stages. **Stage 1 starts now** and changes no file. **Stage 2 starts now** (2026-12-20). It waited for
 the RFC-082 handoff's stages 1–2 and its Amendment A1, because they also change

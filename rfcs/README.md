@@ -55,7 +55,6 @@ path, not the RFC's presence here.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
-| [083](./accepted/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | CI runs what a change needs, and no one waits on it | implemented; moves to Done with the index rebuild | High |
 | [082](./accepted/082-knotra-s-record-stands-on-its-own.md) | knotra's record stands on its own | 0.39.0 | High |
 | [073](./accepted/073-calm-by-default.md) | Calm by default | see its handoffs for what is open | High |
 | [072](./accepted/072-remove-knotra-s-data-safely.md) | Remove knotra's data safely | stage 1 on branch `rfc-072/stage-1`, waiting on the owner's Windows check | High |
@@ -67,6 +66,24 @@ path, not the RFC's presence here.
 
 Implemented and shipped.  These are historical records; the design decisions
 they contain remain authoritative.
+
+### v0.32.0 – 0.39.0
+
+| ID   | Title                                           | Shipped    |
+|------|-------------------------------------------------|------------|
+| [083](./done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | CI runs what a change needs, and no one waits on it | main (0.39.0) |
+| [081](./done/081-every-problem-says-what-happened-and-what-to-do.md) | Every problem says what happened, and what to do | main (0.39.0) |
+| [080](./done/080-a-command-knotra-shows-runs-where-you-paste-it.md) | A command knotra shows runs where you paste it | v0.38.0 |
+| [079](./done/079-a-file-knotra-cannot-read-is-kept-and-explained.md) | A file knotra cannot read is kept, and explained | v0.38.0 |
+| [078](./done/078-upgrade-snora-from-0.66-to-0.69.md) | Upgrade snora from 0.66 to 0.69 | v0.38.0 |
+| [077](./done/077-a-conflict-always-shows-its-way-forward.md) | A conflict always shows its way forward | v0.38.0 |
+| [076](./done/076-add-a-folder-of-projects.md) | Add a folder of projects in one step | v0.37.0 |
+| [074](./done/074-one-step-not-three.md) | One step, not three | v0.36.0; completed v0.37.0 |
+| [075](./done/075-one-keyboard-model.md) | One keyboard model: snora's | v0.35.0; completed v0.38.0 |
+| [071](./done/071-every-screen-reads-at-a-glance.md) | Every screen reads at a glance | v0.33.0 |
+| [070](./done/070-high-contrast-themes.md) | High-contrast themes | v0.33.0 |
+| [067](./done/067-stopping-a-fix-attempt-asks-first.md) | Stopping a fix attempt asks first | v0.32.0 |
+| [066](./done/066-keyboard-use-stays-inside-the-open-window.md) | Keyboard use stays inside the open window | v0.32.0 |
 
 ### main — Production Readiness Reset checkpoint
 
@@ -208,6 +225,146 @@ they contain remain authoritative.
 
 No RFCs have been withdrawn or superseded yet.
 See [archive/](.//archive/.gitkeep) for the placeholder.
+
+---
+
+## Commit-reference index
+
+Commit messages from 0.24.0 to 0.39.0 cite developer tasks and internal reviews by number. Those
+documents are not part of the repository, and the history is not rewritten (RFC-082 D2). Search a
+number here to find the public record of that work. Rows marked "the record RFC-082 D1 still owes"
+gain a link when that record is written. From RFC-082 on, commit messages cite RFCs and handoffs
+instead.
+
+<!-- commit-reference index -->
+
+### Tasks
+
+| Task | Release | What it was | Record |
+|---|---|---|---|
+| 081 | 0.29.0 | Deleting a workspace file reports a blocked directory the same way on every platform | [RFC-060](./done/060-ci-covers-what-we-ship.md); `CHANGELOG.md`, 0.29.0 |
+| 082 | 0.29.0 | The loaders tell a blocked directory from a missing one | [RFC-060](./done/060-ci-covers-what-we-ship.md); `CHANGELOG.md`, 0.29.0 |
+| 083 | 0.29.0 | Loading the configuration tells a blocked directory from a missing one | `CHANGELOG.md`, 0.29.0 |
+| 085 | 0.29.1 | A dependency lifted past a security advisory | `CHANGELOG.md`, 0.29.1 |
+| 090 | 0.31.0 | The crates.io dry run checks against a version above any published; one constructor for an unreadable entry | [RFC-063](./done/063-publish-to-crates-io-from-the-release-pipeline.md), [RFC-065](./done/065-the-ready-check-lists-only-what-is-being-released.md) |
+| 092 | 0.31.1 | The release check names no internal feature on screen | `CHANGELOG.md`, 0.31.1 |
+| 095 | 0.32.0–0.34.0 | Global shortcuts wait while a window is open; Escape closes a window as its Close does | [RFC-066](./done/066-keyboard-use-stays-inside-the-open-window.md); `CHANGELOG.md`, 0.32.0 |
+| 096 | 0.32.0 | snora 0.53 | `CHANGELOG.md`, 0.32.0 |
+| 097 | 0.32.0 | A conflicted file's name never shares a line with its buttons | `CHANGELOG.md`, 0.32.0 |
+| 098 | 0.32.0–0.33.0 | Three windows get a surface and a dim | `CHANGELOG.md`, 0.32.0 |
+| 100 | 0.32.1 | Three layout fixes | `CHANGELOG.md`, 0.32.1 |
+| 102 | 0.33.0 | The folder picker starts where you last added a project; release archive names | `CHANGELOG.md`, 0.33.0 |
+| 103 | 0.33.0 | History shows project names, and search finds the current name | `CHANGELOG.md`, 0.33.0 |
+| 104 | 0.33.0 | A new installation starts in the light theme | `CHANGELOG.md`, 0.33.0 |
+| 106 | 0.34.0 | Linux app ID, desktop entry and AppStream metainfo | `CHANGELOG.md`, 0.34.0 |
+| 107 | 0.34.0 | snora 0.57 | `CHANGELOG.md`, 0.34.0 |
+| 108 | 0.34.0 | A headless UI test level | the record RFC-082 D1 still owes |
+| 110 | 0.34.0 | The chip row wraps, the label guard is strict, Tab at the second level | [RFC-073](./accepted/073-calm-by-default.md) |
+| 111 | 0.34.0 | Escape closes a window even from its field | [RFC-066](./done/066-keyboard-use-stays-inside-the-open-window.md); `CHANGELOG.md`, 0.34.0 |
+| 112 | 0.34.0 | snora 0.65, and snora's own chip styles | `CHANGELOG.md`, 0.34.0 |
+| 113 | 0.34.0 | Dates and times move from chrono to jiff | `CHANGELOG.md`, 0.34.0 |
+| 115 | 0.34.0 | A project whose status cannot be read is never shown as all set; endringer 0.33.5 | `CHANGELOG.md`, 0.34.0 |
+| 117 | 0.34.0 | The detail panel stands apart from the page | `CHANGELOG.md`, 0.34.0 |
+| 118 | 0.35.0 | Get latest safely's notes get their own line | `CHANGELOG.md`, 0.35.0 |
+| 119 | 0.35.0 | A catalog key is never a translated text | `CHANGELOG.md`, 0.35.0 |
+| 120 | 0.35.0 | Times in your own time zone | `CHANGELOG.md`, 0.35.0 |
+| 121 | 0.35.0 | The documentation says what knotra does now | `CHANGELOG.md`, 0.35.0 |
+| 122 | 0.35.0 | No Japanese line ends in a stranded word | `CHANGELOG.md`, 0.35.0 |
+| 123 | 0.35.0 | Headless tests render in software, never on the GPU | the record RFC-082 D1 still owes |
+| 124 | 0.35.0 | The owner's Japanese wording for four descriptions | `CHANGELOG.md`, 0.35.0 |
+| 127 | 0.36.0 | An unreachable function removed | no user-visible change; this row is the record |
+| 129 | 0.36.0 | endringer 0.34 and Rust 1.95 | `CHANGELOG.md`, 0.36.0 |
+| 130 | 0.36.0 | The rest of RFC-074 stage 4 | [RFC-074](./done/074-one-step-not-three.md) |
+| 131 | 0.36.0 | Release preparation | `CHANGELOG.md`, 0.36.0 |
+| 132 | 0.37.0 | The guide says what 0.36.0 does | `CHANGELOG.md`, 0.37.0 |
+| 134 | 0.37.0 | snora 0.66, and three guide fixes | `CHANGELOG.md`, 0.37.0 |
+| 139 | 0.38.0 | Dependencies checked, and their licences shipped | `CHANGELOG.md`, 0.38.0 |
+| 140 | 0.38.0 | Three small fixes to the dependency checks | `CHANGELOG.md`, 0.38.0 |
+| 143 | 0.38.0 | Every dialog shows its way forward | `CHANGELOG.md`, 0.38.0 |
+| 144 | 0.38.0 | Every catalog sentence is one whole template | `CHANGELOG.md`, 0.38.0 |
+| 145 | 0.38.0 | Dialogs fit their content; lists join in each language | `CHANGELOG.md`, 0.38.0 |
+| 146 | 0.38.0–0.39.0 (unreleased) | Stop runs the command for the operation actually in progress | [RFC-077](./done/077-a-conflict-always-shows-its-way-forward.md) |
+| 150 | 0.38.0 | Release preparation | `CHANGELOG.md`, 0.38.0 |
+| 152 | 0.39.0 (unreleased) | Local runs follow the machine's resource rules; CI runs more checks | the record RFC-082 D1 still owes |
+| 153 | 0.39.0 (unreleased) | Tests in their own files | the record RFC-082 D1 still owes |
+| 154 | 0.39.0 (unreleased) | Fixes to the test-layout guard and test modules | the record RFC-082 D1 still owes |
+| 155 | 0.39.0 (unreleased) | One clippy fix, and a test-harness scenario | the record RFC-082 D1 still owes |
+
+### Reviews
+
+| Review | Release | What it reviewed | Record |
+|---|---|---|---|
+| 044 | 0.24.0–0.25.0 | Preparation for the next Production Readiness Reset RFCs | [RFC-035](./done/035-dashboard-and-selection-migration.md), [RFC-036](./done/036-keyboard-navigation-and-focus-traversal.md), [RFC-040](./done/040-app-module-decomposition.md) |
+| 062 | 0.24.0 | GUI audit, July 2026 | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
+| 075 | 0.24.0 | RFC-036, its draft | [RFC-036](./done/036-keyboard-navigation-and-focus-traversal.md) |
+| 077 | 0.24.0 | RFC-036 stage 2 | [RFC-036](./done/036-keyboard-navigation-and-focus-traversal.md) |
+| 080 | 0.24.0 | RFC-036 stage 5 | [RFC-036](./done/036-keyboard-navigation-and-focus-traversal.md) |
+| 083 | 0.24.0 | RFC-036 stage 6 | [RFC-036](./done/036-keyboard-navigation-and-focus-traversal.md) |
+| 086 | 0.25.0 | RFC-040 stage 1 | [RFC-040](./done/040-app-module-decomposition.md) |
+| 087 | 0.25.0 | RFC-040 stage 2 | [RFC-040](./done/040-app-module-decomposition.md) |
+| 089 | 0.25.0 | RFC-040 stage 3 | [RFC-040](./done/040-app-module-decomposition.md) |
+| 096 | 0.25.0 | Git integration tests made hermetic | `ROADMAP.md`, operational hygiene track |
+| 112 | 0.25.0 | RFC-035, complete | [RFC-035](./done/035-dashboard-and-selection-migration.md) |
+| 132 | 0.28.0 | RFC-037 stage 2 | [RFC-037](./done/037-mutating-workflow-overlays.md) |
+| 175 | 0.29.0 | RFC-058 | [RFC-058](./done/058-the-resolve-sheet-carries-its-own-boundary.md) |
+| 191 | 0.29.0 | RFC-060 stage 1 | [RFC-060](./done/060-ci-covers-what-we-ship.md) |
+| 192 | 0.29.0 | RFC-060 stage 2, a Windows defect | [RFC-060](./done/060-ci-covers-what-we-ship.md) |
+| 201 | 0.29.0 | RFC-060 stage 3 | [RFC-060](./done/060-ci-covers-what-we-ship.md) |
+| 202 | 0.29.0 | RFC-060 stage 3, follow-up | [RFC-060](./done/060-ci-covers-what-we-ship.md) |
+| 216 | 0.30.0 | snora 0.52 | `CHANGELOG.md`, 0.30.0 |
+| 224 | 0.31.1 | Task 092 | `CHANGELOG.md`, 0.31.1 |
+| 261 | 0.33.0 | The Store listing for 0.33.0 | `packaging/windows/store-listing.md` |
+| 268 | 0.34.0 | Jujutsu naming; Task 106 | `CHANGELOG.md`, 0.34.0 |
+| 271 | 0.34.0 | RFC-073 stage 2 | [RFC-073](./accepted/073-calm-by-default.md) |
+| 272 | 0.34.0 | snora 0.57, assessed | `CHANGELOG.md`, 0.34.0 |
+| 280 | 0.34.0 | Tasks 107, 108 and 110 | [RFC-073](./accepted/073-calm-by-default.md); `CHANGELOG.md`, 0.34.0 |
+| 299 | 0.35.0 | RFC-075 stage 2 | [RFC-075](./done/075-one-keyboard-model.md) |
+| 300 | 0.35.0 | RFC-075 stage 2, Amendment A1 | [RFC-075](./done/075-one-keyboard-model.md) |
+| 307 | 0.35.0 | RFC-075 stage 5; Task 120 | [RFC-075](./done/075-one-keyboard-model.md) |
+| 310 | 0.35.0 | Tasks 121 and 123 | `CHANGELOG.md`, 0.35.0 |
+| 311 | 0.35.0 | Tasks 122 and 123 | `CHANGELOG.md`, 0.35.0 |
+| 312 | 0.35.0 | Tasks 122 and 124 | `CHANGELOG.md`, 0.35.0 |
+| 316 | 0.36.0 | RFC-074 stage 1 | [RFC-074](./done/074-one-step-not-three.md) |
+| 317 | 0.36.0 | RFC-074 stage 2 | [RFC-074](./done/074-one-step-not-three.md) |
+| 323 | 0.36.0 | Open items decided for 0.36.0 | [RFC-074](./done/074-one-step-not-three.md) |
+| 324 | 0.36.0 | RFC-074 stage 4, and the 0.36.0 plan | [RFC-074](./done/074-one-step-not-three.md) |
+| 333 | 0.37.0 | RFC-076 stage 2 | [RFC-076](./done/076-add-a-folder-of-projects.md) |
+| 334 | 0.37.0 | RFC-076 stage 3, and the 0.37.0 plan | [RFC-076](./done/076-add-a-folder-of-projects.md) |
+| 340 | 0.38.0 | RFC-072 stage 1 | [RFC-072](./accepted/072-remove-knotra-s-data-safely.md) |
+| 341 | 0.38.0 | RFC-072 stage 1, fixes | [RFC-072](./accepted/072-remove-knotra-s-data-safely.md) |
+| 343 | 0.38.0 | Dependency checks and licences, designed | `CHANGELOG.md`, 0.38.0 |
+| 344 | 0.38.0 | Tasks 139 and 140 | `CHANGELOG.md`, 0.38.0 |
+| 347 | 0.38.0 | Whole-app review, part 1 | [RFC-073](./accepted/073-calm-by-default.md), [RFC-077](./done/077-a-conflict-always-shows-its-way-forward.md) |
+| 349 | 0.38.0 | Task 146 | [RFC-077](./done/077-a-conflict-always-shows-its-way-forward.md) |
+| 350 | 0.38.0 | RFC-077 | [RFC-077](./done/077-a-conflict-always-shows-its-way-forward.md) |
+| 352 | 0.38.0 | RFC-078 | [RFC-078](./done/078-upgrade-snora-from-0.66-to-0.69.md) |
+| 354 | 0.38.0 | RFC-075 Amendment A2 | [RFC-075](./done/075-one-keyboard-model.md) |
+| 356 | 0.38.0 | Task 145 | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md); `CHANGELOG.md`, 0.38.0 |
+| 357 | 0.38.0 | RFC-079 | [RFC-079](./done/079-a-file-knotra-cannot-read-is-kept-and-explained.md) |
+| 358 | 0.38.0 | RFC-079 Amendment A1 | [RFC-079](./done/079-a-file-knotra-cannot-read-is-kept-and-explained.md) |
+| 360 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
+| 361 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
+| 362 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
+| 364 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
+| 367 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
+| 368 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
+| 369 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
+| 370 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
+| 371 | 0.38.0 | RFC-073 Amendment A8 | [RFC-073](./accepted/073-calm-by-default.md) |
+| 372 | 0.38.0 | RFC-073 Amendment A8 | [RFC-073](./accepted/073-calm-by-default.md) |
+| 373 | 0.38.0 | RFC-073 Amendment A8 | [RFC-073](./accepted/073-calm-by-default.md) |
+| 374 | 0.38.0 | RFC-073 Amendment A8 | [RFC-073](./accepted/073-calm-by-default.md) |
+| 375 | 0.38.0 | RFC-073 Amendment A8 | [RFC-073](./accepted/073-calm-by-default.md) |
+| 378 | 0.38.0 | RFC-080 | [RFC-080](./done/080-a-command-knotra-shows-runs-where-you-paste-it.md) |
+| 380 | 0.38.0 | Release preparation for 0.38.0 | `CHANGELOG.md`, 0.38.0 |
+| 384 | 0.39.0 (unreleased) | RFC-081, a text and the plain-language guard | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
+| 385 | 0.39.0 (unreleased) | RFC-081 | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
+| 386 | 0.39.0 (unreleased) | RFC-081 Amendment A2 | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
+| 389 | 0.39.0 (unreleased) | Tasks 152 and 153 | the record RFC-082 D1 still owes |
+| 390 | 0.39.0 (unreleased) | Task 154 | the record RFC-082 D1 still owes |
+| 397 | 0.39.0 (unreleased) | RFC-083 stage 2 | [RFC-083](./done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) |
+
+<!-- end commit-reference index -->
 
 ---
 

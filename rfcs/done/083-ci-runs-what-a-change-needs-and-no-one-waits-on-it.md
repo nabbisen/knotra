@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented (main: 1f94e7e, bfa179e; Amendment A1 0dbcc8c, 4f131fd, bea26b2; follow-up aa0231f). It moves to `done/` when the index's Done list is rebuilt under RFC-082 |
+| Status | Implemented (main: 1f94e7e, bfa179e; Amendment A1 0dbcc8c, 4f131fd, bea26b2; follow-up aa0231f) |
 | Decided by | The project owner, 2026-12-20: "Yes. Accepted." Amendment A1 accepted by the owner, 2026-12-21: "Accepted." |
 | Priority | High - every development round has been held up waiting on CI |
 | Effort | Small - one workflow reorganised, and a change to how work is filed and reviewed |
