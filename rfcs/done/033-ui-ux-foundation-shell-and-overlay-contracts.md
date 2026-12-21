@@ -825,7 +825,7 @@ ways.
   `b0b9167` (Review 370). The same handoff made the dashboard keep every control at its natural size,
   and scroll the page below the shell bar as one when nothing else can give (A6 to A11).
 
-## Amendment A2 (proposed 2026-12-21): the selection bar and the toolbar say one thing at a time
+## Amendment A2 (accepted by the owner 2026-12-21): the selection bar and the toolbar say one thing at a time
 
 Found by the 0.38.0 whole-app captures, and scheduled for 0.39.0. It finishes A1's reasons rules
 on the dashboard: every unavailable control says why or is hidden (R1); one reason, said once, next

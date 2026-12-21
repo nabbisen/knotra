@@ -1,7 +1,7 @@
 # RFC-033 handoff: the selection bar and the toolbar say one thing at a time
 
 **RFC:** RFC-033, Amendment A2 (at the end of the RFC). Read it, and the rules R1–R3 of
-`footers-and-reasons.md`, first. **It starts once the owner accepts Amendment A2.** Commit
+`footers-and-reasons.md`, first. **Start now:** the owner accepted Amendment A2 on 2026-12-21. Commit
 messages name "RFC-033 A2". RFC-083 D1 applies: file as soon as the work is pushed, with the run
 ids. The ground rules of the RFC-082 and RFC-083 handoffs hold: run `record_reference_guard`
 before pushing a change in its scope, keep the scratch `CARGO_TARGET_DIR` outside the worktree, and

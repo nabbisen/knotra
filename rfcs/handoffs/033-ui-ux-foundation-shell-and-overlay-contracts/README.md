@@ -21,4 +21,4 @@ between state folders.
 | [`footers-and-reasons-amendment-a9-the-decision-counts-the-gaps.md`](footers-and-reasons-amendment-a9-the-decision-counts-the-gaps.md) | complete (2026-12-11, RFC-033 Amendment A1) |
 | [`footers-and-reasons-amendment-a10-an-empty-list-has-a-height.md`](footers-and-reasons-amendment-a10-an-empty-list-has-a-height.md) | complete (2026-12-11, RFC-033 Amendment A1) |
 | [`footers-and-reasons-amendment-a11-centred-in-both-modes.md`](footers-and-reasons-amendment-a11-centred-in-both-modes.md) | complete (2026-12-11, RFC-033 Amendment A1) |
-| [`selection-bar-and-toolbar-say-one-thing.md`](selection-bar-and-toolbar-say-one-thing.md) | waiting for the owner's acceptance of Amendment A2 |
+| [`selection-bar-and-toolbar-say-one-thing.md`](selection-bar-and-toolbar-say-one-thing.md) | ready (Amendment A2 accepted 2026-12-21) |
