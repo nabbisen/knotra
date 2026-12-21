@@ -605,7 +605,7 @@ rest on 2026-12-19. Items in order, each with its status.
 | 2 | knotra's record stands on its own | [RFC-082](rfcs/accepted/082-knotra-s-record-stands-on-its-own.md) | In progress: code, CI and config done; the index, this roadmap and the records done ([RFC-084](rfcs/done/084-headless-ui-tests-rendered-in-software.md), [RFC-085](rfcs/done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md)); private references in `rfcs/` and this roadmap, and the guard over them, open |
 | 3 | CI runs what a change needs, and no one waits on it | [RFC-083](rfcs/done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | Done |
 | 4 | The 512-pixel icon the Flatpak needs | [RFC-068](rfcs/accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) follow-up | Done; the Flathub submission follows 0.39.0 |
-| 5 | The selection bar says one thing at a time | an RFC, not yet written | Next |
+| 5 | The selection bar says one thing at a time | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md) Amendment A2 | Accepted 2026-12-21; handoff ready |
 | 6 | snora 0.69 to 0.72 | an RFC, not yet written | Measured; no code change expected |
 | 7 | knotra follows the system's look | an RFC, not yet written | Planned |
 | 8 | Whole-app review, part 2 | its findings become RFCs | After item 2 |
