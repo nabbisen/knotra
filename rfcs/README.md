@@ -71,8 +71,10 @@ they contain remain authoritative.
 
 | ID   | Title                                           | Shipped    |
 |------|-------------------------------------------------|------------|
+| [085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) | Tests live in their own files, and CI runs every lint (recorded after the fact) | main (0.39.0) |
 | [083](./done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | CI runs what a change needs, and no one waits on it | main (0.39.0) |
 | [081](./done/081-every-problem-says-what-happened-and-what-to-do.md) | Every problem says what happened, and what to do | main (0.39.0) |
+| [084](./done/084-headless-ui-tests-rendered-in-software.md) | Headless UI tests, rendered in software (recorded after the fact) | v0.34.0; completed v0.35.0 |
 | [080](./done/080-a-command-knotra-shows-runs-where-you-paste-it.md) | A command knotra shows runs where you paste it | v0.38.0 |
 | [079](./done/079-a-file-knotra-cannot-read-is-kept-and-explained.md) | A file knotra cannot read is kept, and explained | v0.38.0 |
 | [078](./done/078-upgrade-snora-from-0.66-to-0.69.md) | Upgrade snora from 0.66 to 0.69 | v0.38.0 |
@@ -232,9 +234,8 @@ See [archive/](.//archive/.gitkeep) for the placeholder.
 
 Commit messages from 0.24.0 to 0.39.0 cite developer tasks and internal reviews by number. Those
 documents are not part of the repository, and the history is not rewritten (RFC-082 D2). Search a
-number here to find the public record of that work. Rows marked "the record RFC-082 D1 still owes"
-gain a link when that record is written. From RFC-082 on, commit messages cite RFCs and handoffs
-instead.
+number here to find the public record of that work. From RFC-082 on, commit messages cite RFCs
+and handoffs instead.
 
 <!-- commit-reference index -->
 
@@ -258,7 +259,7 @@ instead.
 | 104 | 0.33.0 | A new installation starts in the light theme | `CHANGELOG.md`, 0.33.0 |
 | 106 | 0.34.0 | Linux app ID, desktop entry and AppStream metainfo | `CHANGELOG.md`, 0.34.0 |
 | 107 | 0.34.0 | snora 0.57 | `CHANGELOG.md`, 0.34.0 |
-| 108 | 0.34.0 | A headless UI test level | the record RFC-082 D1 still owes |
+| 108 | 0.34.0 | A headless UI test level | [RFC-084](./done/084-headless-ui-tests-rendered-in-software.md) |
 | 110 | 0.34.0 | The chip row wraps, the label guard is strict, Tab at the second level | [RFC-073](./accepted/073-calm-by-default.md) |
 | 111 | 0.34.0 | Escape closes a window even from its field | [RFC-066](./done/066-keyboard-use-stays-inside-the-open-window.md); `CHANGELOG.md`, 0.34.0 |
 | 112 | 0.34.0 | snora 0.65, and snora's own chip styles | `CHANGELOG.md`, 0.34.0 |
@@ -270,7 +271,7 @@ instead.
 | 120 | 0.35.0 | Times in your own time zone | `CHANGELOG.md`, 0.35.0 |
 | 121 | 0.35.0 | The documentation says what knotra does now | `CHANGELOG.md`, 0.35.0 |
 | 122 | 0.35.0 | No Japanese line ends in a stranded word | `CHANGELOG.md`, 0.35.0 |
-| 123 | 0.35.0 | Headless tests render in software, never on the GPU | the record RFC-082 D1 still owes |
+| 123 | 0.35.0 | Headless tests render in software, never on the GPU | [RFC-084](./done/084-headless-ui-tests-rendered-in-software.md) |
 | 124 | 0.35.0 | The owner's Japanese wording for four descriptions | `CHANGELOG.md`, 0.35.0 |
 | 127 | 0.36.0 | An unreachable function removed | no user-visible change; this row is the record |
 | 129 | 0.36.0 | endringer 0.34 and Rust 1.95 | `CHANGELOG.md`, 0.36.0 |
@@ -285,10 +286,10 @@ instead.
 | 145 | 0.38.0 | Dialogs fit their content; lists join in each language | `CHANGELOG.md`, 0.38.0 |
 | 146 | 0.38.0–0.39.0 (unreleased) | Stop runs the command for the operation actually in progress | [RFC-077](./done/077-a-conflict-always-shows-its-way-forward.md) |
 | 150 | 0.38.0 | Release preparation | `CHANGELOG.md`, 0.38.0 |
-| 152 | 0.39.0 (unreleased) | Local runs follow the machine's resource rules; CI runs more checks | the record RFC-082 D1 still owes |
-| 153 | 0.39.0 (unreleased) | Tests in their own files | the record RFC-082 D1 still owes |
-| 154 | 0.39.0 (unreleased) | Fixes to the test-layout guard and test modules | the record RFC-082 D1 still owes |
-| 155 | 0.39.0 (unreleased) | One clippy fix, and a test-harness scenario | the record RFC-082 D1 still owes |
+| 152 | 0.39.0 (unreleased) | Local runs follow the machine's resource rules; CI runs more checks | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
+| 153 | 0.39.0 (unreleased) | Tests in their own files | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
+| 154 | 0.39.0 (unreleased) | Fixes to the test-layout guard and test modules | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
+| 155 | 0.39.0 (unreleased) | One clippy fix, and a test-harness scenario | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
 
 ### Reviews
 
@@ -360,8 +361,8 @@ instead.
 | 384 | 0.39.0 (unreleased) | RFC-081, a text and the plain-language guard | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
 | 385 | 0.39.0 (unreleased) | RFC-081 | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
 | 386 | 0.39.0 (unreleased) | RFC-081 Amendment A2 | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
-| 389 | 0.39.0 (unreleased) | Tasks 152 and 153 | the record RFC-082 D1 still owes |
-| 390 | 0.39.0 (unreleased) | Task 154 | the record RFC-082 D1 still owes |
+| 389 | 0.39.0 (unreleased) | Tasks 152 and 153 | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
+| 390 | 0.39.0 (unreleased) | Task 154 | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
 | 397 | 0.39.0 (unreleased) | RFC-083 stage 2 | [RFC-083](./done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) |
 
 <!-- end commit-reference index -->
