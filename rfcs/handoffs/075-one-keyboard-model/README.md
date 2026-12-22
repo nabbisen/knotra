@@ -21,5 +21,6 @@ between state folders.
 | [`stage-4-amendment-a1.md`](stage-4-amendment-a1.md) | complete |
 | [`stage-4-settings-and-history.md`](stage-4-settings-and-history.md) | complete |
 | [`stage-5-retirement.md`](stage-5-retirement.md) | complete |
-| [`get-latest-opens-with-focus.md`](get-latest-opens-with-focus.md) | implemented (`7ee4d73`, `70f5e8c`, `567fdac`); one amendment open |
-| [`get-latest-opens-with-focus-amendment-a1-focus-when-the-answer-arrives.md`](get-latest-opens-with-focus-amendment-a1-focus-when-the-answer-arrives.md) | ready |
+| [`get-latest-opens-with-focus.md`](get-latest-opens-with-focus.md) | implemented (`7ee4d73`, `70f5e8c`, `567fdac`) |
+| [`get-latest-opens-with-focus-amendment-a1-focus-when-the-answer-arrives.md`](get-latest-opens-with-focus-amendment-a1-focus-when-the-answer-arrives.md) | implemented (`6bf4424`, `12b93c1`) |
+| [`get-latest-opens-with-focus-amendment-a2-one-press-is-one-press.md`](get-latest-opens-with-focus-amendment-a2-one-press-is-one-press.md) | ready |

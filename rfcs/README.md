@@ -44,6 +44,7 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| 087  | [knotra follows the system's look](./proposed/087-knotra-follows-the-system-s-look.md) | 0.39.0 | Medium |
 
 ---
 
