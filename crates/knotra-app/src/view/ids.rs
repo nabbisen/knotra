@@ -230,11 +230,14 @@ pub mod smart_pull {
     pub fn retry_failed_close() -> Id {
         Id::new("smart_pull.retry_failed_close")
     }
-    pub fn check_only(index: usize) -> Id {
-        Id::from(format!("smart_pull.entry.{index}.check_only"))
+    /// RFC-086 D2: named by project, as [`super::row`]'s own ids are — a
+    /// retry rebuilds the plan, so a position-keyed id could outlive the
+    /// project it used to name.
+    pub fn check_only(id: &ProjectId) -> Id {
+        Id::from(format!("smart_pull.entry.{id}.check_only"))
     }
-    pub fn get_anyway(index: usize) -> Id {
-        Id::from(format!("smart_pull.entry.{index}.get_anyway"))
+    pub fn get_anyway(id: &ProjectId) -> Id {
+        Id::from(format!("smart_pull.entry.{id}.get_anyway"))
     }
     pub fn start() -> Id {
         Id::new("smart_pull.start")

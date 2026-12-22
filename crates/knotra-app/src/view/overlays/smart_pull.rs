@@ -70,9 +70,8 @@ pub fn entry_id(state: &AppState) -> Option<iced::widget::Id> {
             let first_choice = plan
                 .entries
                 .iter()
-                .enumerate()
-                .find(|(_, e)| e.is_dirty && !e.has_conflict && e.skip_reason.is_none())
-                .map(|(i, _)| crate::view::ids::smart_pull::check_only(i));
+                .find(|e| e.is_dirty && !e.has_conflict && e.skip_reason.is_none())
+                .map(|e| crate::view::ids::smart_pull::check_only(&e.project_id));
             Some(first_choice.unwrap_or_else(crate::view::ids::smart_pull::cancel))
         }
         SyncPhase::Done(_) => Some(crate::view::ids::smart_pull::done_close()),
@@ -207,7 +206,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
             .spacing(8)
             .into();
 
-            for (i, entry) in plan.entries.iter().enumerate() {
+            for entry in &plan.entries {
                 let (action_label, note) = disposition_plain(
                     state,
                     entry.disposition.clone(),
@@ -228,7 +227,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                                 SmartPullDisposition::FetchOnly,
                                 state.t("plain.get_latest.check_only"),
                                 curr == &SmartPullDisposition::FetchOnly,
-                                crate::view::ids::smart_pull::check_only(i),
+                                crate::view::ids::smart_pull::check_only(&entry.project_id),
                             ),
                             pick_disposition_btn(
                                 tokens,
@@ -236,7 +235,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                                 SmartPullDisposition::StashAndPull,
                                 state.t("plain.get_latest.get_anyway"),
                                 curr == &SmartPullDisposition::StashAndPull,
-                                crate::view::ids::smart_pull::get_anyway(i),
+                                crate::view::ids::smart_pull::get_anyway(&entry.project_id),
                             ),
                         ]
                         .spacing(4)
@@ -523,12 +522,11 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
         SyncPhase::AwaitingConfirm(plan) => plan
             .entries
             .iter()
-            .enumerate()
-            .filter(|(_, e)| e.is_dirty && !e.has_conflict && e.skip_reason.is_none())
-            .flat_map(|(i, _)| {
+            .filter(|e| e.is_dirty && !e.has_conflict && e.skip_reason.is_none())
+            .flat_map(|e| {
                 [
-                    crate::view::ids::smart_pull::check_only(i),
-                    crate::view::ids::smart_pull::get_anyway(i),
+                    crate::view::ids::smart_pull::check_only(&e.project_id),
+                    crate::view::ids::smart_pull::get_anyway(&e.project_id),
                 ]
             })
             .collect(),

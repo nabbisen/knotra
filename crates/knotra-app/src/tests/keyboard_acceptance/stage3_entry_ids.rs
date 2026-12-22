@@ -80,7 +80,7 @@ fn smart_pull_entry_awaiting_confirm_is_the_first_dirty_entrys_toggle_never_star
                 disposition: SmartPullDisposition::Pull,
             },
             SmartPullPlanEntry {
-                project_id: dirty_id,
+                project_id: dirty_id.clone(),
                 project_name: dirty.name.clone(),
                 is_dirty: true,
                 has_conflict: false,
@@ -93,9 +93,9 @@ fn smart_pull_entry_awaiting_confirm_is_the_first_dirty_entrys_toggle_never_star
     let entry = crate::view::overlays::smart_pull_entry_id(&state);
     assert_eq!(
         entry,
-        Some(ids::smart_pull::check_only(1)),
-        "the entry must be the first dirty entry's own toggle, at its real index (1), \
-         not index 0"
+        Some(ids::smart_pull::check_only(&dirty_id)),
+        "the entry must be the first dirty entry's own toggle — Dirty's, not Clean's, \
+         even though Dirty is second in the plan"
     );
     assert_ne!(
         entry,
