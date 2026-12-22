@@ -1,0 +1,24 @@
+# RFC-075 handoffs
+
+Companion execution documents for
+[`rfcs/done/075-one-keyboard-model.md`](../../done/075-one-keyboard-model.md),
+per [RFC 000 § Companion handoffs](../../done/000-rfc-lifecycle-policy.md).
+
+Status is **inherited from RFC-075**. These documents have no lifecycle of their own and do not move
+between state folders.
+
+| Handoff | Status |
+|---|---|
+| [`amendment-a2-focus-stays-on-the-tab.md`](amendment-a2-focus-stays-on-the-tab.md) | complete |
+| [`stage-0-measure.md`](stage-0-measure.md) | complete |
+| [`stage-1-primitives.md`](stage-1-primitives.md) | complete |
+| [`stage-2-amendment-a1-focus-follows-its-id.md`](stage-2-amendment-a1-focus-follows-its-id.md) | complete |
+| [`stage-2-amendment-a2-ids-from-the-tree.md`](stage-2-amendment-a2-ids-from-the-tree.md) | complete |
+| [`stage-2-page.md`](stage-2-page.md) | complete |
+| [`stage-3-amendment-a1.md`](stage-3-amendment-a1.md) | complete |
+| [`stage-3-amendment-a2.md`](stage-3-amendment-a2.md) | complete |
+| [`stage-3-windows.md`](stage-3-windows.md) | complete |
+| [`stage-4-amendment-a1.md`](stage-4-amendment-a1.md) | complete |
+| [`stage-4-settings-and-history.md`](stage-4-settings-and-history.md) | complete |
+| [`stage-5-retirement.md`](stage-5-retirement.md) | complete |
+| [`get-latest-opens-with-focus.md`](get-latest-opens-with-focus.md) | ready |

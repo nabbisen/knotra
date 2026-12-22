@@ -9,4 +9,4 @@ between state folders.
 
 | Handoff | Status |
 |---|---|
-| [`implementation-handoff.md`](implementation-handoff.md) | ready |
+| [`implementation-handoff.md`](implementation-handoff.md) | implemented (`fcd5722`, `f9bbcd6`); in review |

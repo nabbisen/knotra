@@ -21,6 +21,6 @@ between state folders.
 | [`footers-and-reasons-amendment-a9-the-decision-counts-the-gaps.md`](footers-and-reasons-amendment-a9-the-decision-counts-the-gaps.md) | complete (2026-12-11, RFC-033 Amendment A1) |
 | [`footers-and-reasons-amendment-a10-an-empty-list-has-a-height.md`](footers-and-reasons-amendment-a10-an-empty-list-has-a-height.md) | complete (2026-12-11, RFC-033 Amendment A1) |
 | [`footers-and-reasons-amendment-a11-centred-in-both-modes.md`](footers-and-reasons-amendment-a11-centred-in-both-modes.md) | complete (2026-12-11, RFC-033 Amendment A1) |
-| [`selection-bar-and-toolbar-say-one-thing.md`](selection-bar-and-toolbar-say-one-thing.md) | implemented (`35665f0`); one amendment open |
-| [`selection-bar-and-toolbar-say-one-thing-amendment-a1-focus-only-where-select-is.md`](selection-bar-and-toolbar-say-one-thing-amendment-a1-focus-only-where-select-is.md) | implemented (`38d498c`); its comments are corrected by the next |
-| [`selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md`](selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md) | ready |
+| [`selection-bar-and-toolbar-say-one-thing.md`](selection-bar-and-toolbar-say-one-thing.md) | complete (2026-12-22, RFC-033 Amendment A2) |
+| [`selection-bar-and-toolbar-say-one-thing-amendment-a1-focus-only-where-select-is.md`](selection-bar-and-toolbar-say-one-thing-amendment-a1-focus-only-where-select-is.md) | complete (2026-12-22, RFC-033 Amendment A2) |
+| [`selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md`](selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md) | complete (2026-12-22, RFC-033 Amendment A2) |

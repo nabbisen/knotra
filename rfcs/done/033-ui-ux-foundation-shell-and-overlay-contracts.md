@@ -884,3 +884,10 @@ to the control it explains (R2). It needs no new text.
 
 **Handoff:**
 `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/selection-bar-and-toolbar-say-one-thing.md`.
+
+**Implemented** (2026-12-22): `35665f0`, `38d498c`, `217457b`. Two things were learned on the way:
+- **D3 makes the reasons' space shorter in seven of eight measured cases.** The eighth is English at
+  800 × 600 and 150 % zoom, where a reason wraps in its narrower column: 124.0 px, against 107.6 px
+  before. That is accepted, because each reason stays with its action and the page scrolls there.
+- **D4's focus moves to Select only when Select is drawn.** Otherwise the page's own rule picks the
+  nearest remaining control.
