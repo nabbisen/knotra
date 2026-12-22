@@ -610,6 +610,6 @@ rest on 2026-12-19. Items in order, each with its status.
 | 7 | knotra follows the system's look | an RFC, not yet written | Planned |
 | 8 | Whole-app review, part 2 | its findings become RFCs | After item 2 |
 | 9 | Remove knotra's data safely, and "Your data" | [RFC-072](rfcs/accepted/072-remove-knotra-s-data-safely.md), [RFC-073](rfcs/accepted/073-calm-by-default.md) D18 | Only if the owner's Windows check returns in time; stage 1 waits on branch `rfc-072/stage-1` |
-| 10 | Get latest opens with focus, and Enter works in it | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect against its rules | Added 2026-12-22; handoff ready |
+| 10 | Get latest opens with focus, and Enter works in it | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect against its rules | From the palette: done; from other controls: handoff ready |
 
 Not in 0.39.0: rfd 0.18, Japanese line breaking, snora 0.73 and 0.74.
