@@ -555,8 +555,9 @@ pub enum PaletteMessage {
     /// is the one and only way a keyboard reader ever activates one.
     /// Carried as its own variant, not folded into [`EntryClicked`], so the
     /// dispatch handler can tell a keyboard activation from a mouse click
-    /// and mark the window it opens as reached from the keyboard
-    /// (`AppState::keyboard_opens_next_window`) — a click never does.
+    /// and wrap the command it dispatches in [`Message::KeyboardDispatch`]
+    /// — marking the window that command goes on to open as reached from
+    /// the keyboard — a click never does.
     EntrySubmitted(usize),
     /// RFC-075 stage 3 §4: ↓ (`true`)/↑ (`false`) moving the highlight.
     HighlightMoved(bool),
