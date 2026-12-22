@@ -649,3 +649,53 @@ fn window_scope_answers_tab_inside_it_page_scope_never_does() {
         "closing the window must return focus to the page's own control that opened it"
     );
 }
+
+/// RFC-075 handoff "Get latest opens with focus" §3 (K3): a real Enter
+/// press was once seen to do nothing on "Start getting latest" (Space
+/// worked) — this drives a real `key(..., Named::Enter)` once Tab has genuinely
+/// landed real focus there (never a hand-sent `ExecuteRequested`), the one
+/// path that finding was ever about. Could not be reproduced live through
+/// `gui-session.sh` either (see this fork's own report): both the main
+/// Enter and the keypad Enter correctly pressed a genuinely focused
+/// control there and on "Close" in the same session. Kept here as the
+/// acceptance-level regression this handoff asked for, independent of
+/// whatever the live session's own cause turns out to have been.
+#[test]
+fn get_latest_start_button_presses_on_a_real_enter_once_really_focused() {
+    let (mut state, id) = one_behind_project_not_selected();
+    state.selection_mode = true;
+    state.selection.select_all(std::slice::from_ref(&id));
+    let mut rig = Rig::new(SIZE);
+
+    drive(
+        &mut rig,
+        &mut state,
+        Message::Sync(SyncMessage::BulkPullRequested),
+    );
+    drive(
+        &mut rig,
+        &mut state,
+        Message::Sync(SyncMessage::SmartPullPlanRequested),
+    );
+    assert_eq!(
+        crate::state::layer::top_layer(&state),
+        Some(Layer::GetLatest),
+        "sanity: the plan must be open"
+    );
+
+    assert!(
+        tab_to(&mut rig, &mut state, &ids::smart_pull::start()),
+        "sanity: Tab must be able to reach \"Start getting latest\""
+    );
+
+    key(&mut rig, &state, Named::Enter);
+    assert!(
+        matches!(
+            last_message(&rig),
+            Message::Sync(SyncMessage::ExecuteRequested)
+        ),
+        "a real Enter press on a genuinely focused \"Start getting latest\" must publish the \
+         same message a click does; got {:?}",
+        last_message(&rig)
+    );
+}
