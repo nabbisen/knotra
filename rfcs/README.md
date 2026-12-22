@@ -44,7 +44,6 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
-| [086](./proposed/086-upgrade-snora-from-0.69-to-0.72.md) | Upgrade snora from 0.69 to 0.72 | v0.39.0 | Medium |
 
 ---
 
@@ -56,6 +55,7 @@ path, not the RFC's presence here.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [086](./accepted/086-upgrade-snora-from-0.69-to-0.72.md) | Upgrade snora from 0.69 to 0.72 | 0.39.0 | Medium |
 | [082](./accepted/082-knotra-s-record-stands-on-its-own.md) | knotra's record stands on its own | 0.39.0 | High |
 | [073](./accepted/073-calm-by-default.md) | Calm by default | see its handoffs for what is open | High |
 | [072](./accepted/072-remove-knotra-s-data-safely.md) | Remove knotra's data safely | stage 1 on branch `rfc-072/stage-1`, waiting on the owner's Windows check | High |
