@@ -156,36 +156,27 @@ fn disposition_toggle_follows_its_own_project_across_a_reorder() {
     );
 }
 
-/// **A second, independent finding** (not the id-keying one above),
-/// and the root cause of what first looked like a `settle_layer_
-/// focus`/`Task::then` harness bug while writing the test above:
-/// `smart_pull_entry_id`'s own doc comment (`view/overlays/
-/// smart_pull.rs` ~line 38) says "the first dirty project's own
-/// disposition choice stands in for" the phase's entry, and its code
-/// picks that project's own `check_only(&project_id)` unconditionally.
-/// But `pick_disposition_btn`'s own doc comment (same file, ~line 680)
-/// says the *already-selected* disposition's own button has no
-/// `on_press` and so "is briefly not a Tab stop, same as every other
-/// self-disabling control" — and every entry's disposition starts
-/// `FetchOnly`, i.e. "Check only" *is* the default, already-selected
-/// choice. So in the common case this phase is reached in at all —
-/// nothing has been toggled yet — `smart_pull_entry_id` names a
-/// control that cannot be focused, and `settle_layer_focus`'s own
-/// `operation::focus(entry_now)` call is a real no-op, not a harness
-/// limitation: confirmed directly below by asserting Tab cannot reach
-/// Alpha's own `check_only` in this exact state, the same state
-/// `smart_pull_entry_id` names it the entry for.
+/// RFC-075 handoff "Get latest opens with focus" §2 (K2) fixed the defect
+/// this test used to document: `smart_pull_entry_id`'s old code picked the first dirty
+/// project's own `check_only(&project_id)` — but every entry's disposition
+/// starts `FetchOnly`, i.e. "Check only" *is* the default, already-selected
+/// choice, and `pick_disposition_btn`'s own self-disabling default (same
+/// file) takes an already-selected button out of the Tab order entirely
+/// ("briefly not a Tab stop, same as every other self-disabling control"),
+/// so `settle_layer_focus`'s own `operation::focus(entry_now)` call was
+/// always a no-op in the common case this phase is reached in at all.
 ///
-/// Item 4 ("a change is never the entry") is why `check_only` — the
-/// no-op, "stay as you are" choice — was picked over `get_anyway` in
-/// the first place; the bug is that the *same* property that makes
-/// it safe to land on (pressing it would do nothing) is exactly what
-/// makes `control.rs` take it out of the Tab order entirely, so it
-/// cannot be landed on by Tab, or settled onto by `operation::focus`,
-/// either. Documented here, not fixed (out of this task's scope).
+/// Now the entry is Cancel, always, while the plan is shown — checked two
+/// ways: it names Cancel even with a real choice in the plan (both
+/// entries dirty, nothing toggled yet, the same fixture this test used to
+/// use for the opposite point), and changing one project's own choice
+/// afterward does not steal real focus away from a different, unrelated
+/// row the user had already pressed — focus moves only when something
+/// explicitly asks it to, never as a side effect of the plan's own data
+/// changing underneath it.
 #[test]
-fn entry_is_the_already_selected_and_so_unreachable_disposition_toggle() {
-    let (mut state, alpha_id, _beta_id) = awaiting_confirm_with_two_dirty_projects();
+fn smart_pull_entry_is_cancel_and_changing_a_choice_does_not_move_focus() {
+    let (mut state, alpha_id, beta_id) = awaiting_confirm_with_two_dirty_projects();
     let mut rig = Rig::new(SIZE);
 
     drive(
@@ -201,8 +192,7 @@ fn entry_is_the_already_selected_and_so_unreachable_disposition_toggle() {
     assert_awaiting_confirm_with_two_dirty_entries(&state);
 
     // Both entries default to `FetchOnly` — "Check only" already
-    // selected on both, confirmed before drawing any conclusion from
-    // it.
+    // selected on both, confirmed before drawing any conclusion from it.
     if let crate::state::sync::SyncPhase::AwaitingConfirm(plan) = &state.sync.phase {
         for e in &plan.entries {
             assert_eq!(
@@ -214,57 +204,45 @@ fn entry_is_the_already_selected_and_so_unreachable_disposition_toggle() {
         }
     }
 
-    // `smart_pull_entry_id` names Alpha's own `check_only` as this
-    // phase's entry.
     assert_eq!(
         crate::view::overlays::smart_pull_entry_id(&state),
-        Some(ids::smart_pull::check_only(&alpha_id))
+        Some(ids::smart_pull::cancel()),
+        "RFC-075 handoff §2: the entry is Cancel, always, while the plan is shown — even \
+         with a real choice in it"
     );
 
-    // Yet Tab cannot reach it: `control.rs`'s own self-disabling
-    // default takes it out of the Tab order, so cycling Tab well
-    // past the window's own control count never lands on it.
-    let mut reached_entry = false;
-    for _ in 0..20 {
+    // Tab to Alpha's own "Get anyway" (a real Tab stop, unlike the
+    // already-selected "Check only").
+    for _ in 0..10 {
         drive(
             &mut rig,
             &mut state,
             Message::Shortcut(crate::message::ShortcutMessage::FocusNext),
         );
-        if focused_id(&mut rig, &state) == Some(ids::smart_pull::check_only(&alpha_id)) {
-            reached_entry = true;
+        if focused_id(&mut rig, &state) == Some(ids::smart_pull::get_anyway(&alpha_id)) {
             break;
         }
     }
-    assert!(
-        !reached_entry,
-        "expected Tab to never reach Alpha's own check_only while it is the \
-         already-selected, self-disabling choice — if this now fails, smart_pull.rs's own \
-         disabling rule changed and this test (and the bug it documents) should be \
-         revisited"
+    assert_eq!(
+        focused_id(&mut rig, &state),
+        Some(ids::smart_pull::get_anyway(&alpha_id)),
+        "sanity: Tab must be able to reach Alpha's own \"Get anyway\""
     );
 
-    // And this is exactly why `settle_layer_focus` could not have
-    // settled real focus onto it either: a fresh query, independent
-    // of the Tab cycling above, still reports nothing real actually
-    // held by that id in this window.
-    let mut fresh_rig = Rig::new(SIZE);
-    let (mut fresh_state, fresh_alpha_id, _fresh_beta_id) =
-        awaiting_confirm_with_two_dirty_projects();
+    // Change Beta's own choice — a different row, so Alpha's own real
+    // focus has no reason to move at all, let alone back to Cancel.
     drive(
-        &mut fresh_rig,
-        &mut fresh_state,
-        Message::Sync(SyncMessage::BulkPullRequested),
+        &mut rig,
+        &mut state,
+        Message::Sync(SyncMessage::DispositionChanged(
+            beta_id,
+            knotra_vcs::model::operation::SmartPullDisposition::Pull,
+        )),
     );
-    drive(
-        &mut fresh_rig,
-        &mut fresh_state,
-        Message::Sync(SyncMessage::SmartPullPlanRequested),
-    );
-    assert_ne!(
-        focused_id(&mut fresh_rig, &fresh_state),
-        Some(ids::smart_pull::check_only(&fresh_alpha_id)),
-        "the phase becoming ready must not have settled focus onto its own named entry, \
-         since that entry is not a real Tab stop in this state"
+
+    assert_eq!(
+        focused_id(&mut rig, &state),
+        Some(ids::smart_pull::get_anyway(&alpha_id)),
+        "changing a choice must not move focus away from the row the user already pressed"
     );
 }

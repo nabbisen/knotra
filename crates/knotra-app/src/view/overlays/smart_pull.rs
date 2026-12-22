@@ -35,11 +35,16 @@ use crate::{
     view::command_copy_row::command_copy_row,
 };
 
-/// RFC-075 stage 3 §3: Get latest safely's own entry per phase.
-/// `ExecuteRequested` starts a change, so "Start" is never the entry — the
-/// first dirty project's own disposition choice stands in for it, falling
-/// back to Cancel when there is none. `Idle`/`Planning`/`RetryPreparing`/
-/// `FetchRunning`/`PullRunning` have no controls.
+/// RFC-075 stage 3 §3, revised by the RFC-075 handoff "Get latest opens
+/// with focus" §2 (K2): `ExecuteRequested` starts a change, so "Start" is
+/// never the entry — but the plan's own disposition toggle is no better a
+/// choice while the plan is shown, since the first dirty project's own
+/// toggle is already the selected, disabled disposition, so focusing it
+/// focuses nothing at all. The entry is Cancel, always, while the plan is
+/// shown, whether or not it has a real choice in it; changing a choice does
+/// not move focus away from the row the user just pressed.
+/// `Idle`/`Planning`/`RetryPreparing`/`FetchRunning`/`PullRunning` have no
+/// controls.
 pub fn entry_id(state: &AppState) -> Option<iced::widget::Id> {
     use crate::state::sync::SyncPhase;
 
@@ -66,14 +71,7 @@ pub fn entry_id(state: &AppState) -> Option<iced::widget::Id> {
                 crate::view::ids::smart_pull::retry_failed_close()
             })
         }
-        SyncPhase::AwaitingConfirm(plan) => {
-            let first_choice = plan
-                .entries
-                .iter()
-                .find(|e| e.is_dirty && !e.has_conflict && e.skip_reason.is_none())
-                .map(|e| crate::view::ids::smart_pull::check_only(&e.project_id));
-            Some(first_choice.unwrap_or_else(crate::view::ids::smart_pull::cancel))
-        }
+        SyncPhase::AwaitingConfirm(_) => Some(crate::view::ids::smart_pull::cancel()),
         SyncPhase::Done(_) => Some(crate::view::ids::smart_pull::done_close()),
     }
 }

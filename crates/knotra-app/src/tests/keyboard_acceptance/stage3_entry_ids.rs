@@ -60,10 +60,15 @@ fn smart_pull_entry_idle_is_none() {
     assert_eq!(crate::view::overlays::smart_pull_entry_id(&state), None);
 }
 
-/// Row 4: `ExecuteRequested` ("Start getting latest") is never the
-/// entry — the first dirty entry's own disposition toggle stands in.
+/// RFC-075 handoff "Get latest opens with focus" §2 (K2): the entry is
+/// Cancel, always, while the plan is shown — not the first dirty entry's
+/// own disposition toggle (that toggle starts out already-selected and
+/// disabled, so focus could never actually reach it). `ExecuteRequested`
+/// ("Start getting latest") is never the entry either, for the same
+/// reason this rule exists: a control that starts a change is never the
+/// entry.
 #[test]
-fn smart_pull_entry_awaiting_confirm_is_the_first_dirty_entrys_toggle_never_start() {
+fn smart_pull_entry_awaiting_confirm_with_a_choice_is_cancel_never_the_toggle_or_start() {
     let mut state = base_state();
     let dirty = Project::new("Dirty", "/tmp");
     let dirty_id = dirty.id.clone();
@@ -93,9 +98,14 @@ fn smart_pull_entry_awaiting_confirm_is_the_first_dirty_entrys_toggle_never_star
     let entry = crate::view::overlays::smart_pull_entry_id(&state);
     assert_eq!(
         entry,
+        Some(ids::smart_pull::cancel()),
+        "the entry must be Cancel while the plan is shown, even with a real choice in it — \
+         never Dirty's own (already-selected, disabled) toggle"
+    );
+    assert_ne!(
+        entry,
         Some(ids::smart_pull::check_only(&dirty_id)),
-        "the entry must be the first dirty entry's own toggle — Dirty's, not Clean's, \
-         even though Dirty is second in the plan"
+        "the first dirty entry's own toggle must never be the entry"
     );
     assert_ne!(
         entry,
