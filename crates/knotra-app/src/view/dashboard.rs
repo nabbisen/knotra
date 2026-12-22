@@ -30,8 +30,8 @@ mod width_mode;
 
 use empty::{empty_workspace, no_matches, view_without_workspace};
 use section::view_section;
-pub(crate) use toolbar::get_latest_button_visible;
 use toolbar::view_toolbar;
+pub(crate) use toolbar::{get_latest_button_visible, select_button_visible};
 pub(crate) use width_mode::WidthMode;
 
 /// RFC-035 R22's card arrow-navigation, RFC-075 D6: a coarser

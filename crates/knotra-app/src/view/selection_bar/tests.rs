@@ -175,6 +175,110 @@ fn ticking_a_project_then_filtering_it_out_shows_only_the_hidden_line() {
     }
 }
 
+/// RFC-033 A2's own Amendment A1 §2: the D1 state (one project ticked,
+/// then filtered out, so the first line is the hidden-count line, drawn
+/// with `Wrapping::None` beside Exit selection) checked at every case the
+/// D3 matrix already covers — both locales, both zoom levels, the real
+/// window's minimum and a generous size. A non-wrapping line beside a
+/// button has pushed controls out of windows before this amendment; this
+/// is the one case the D3 matrix itself did not reach, since it never put
+/// the bar in this particular state.
+#[test]
+fn hidden_count_first_line_fits_beside_exit_selection_at_every_zoom_and_size() {
+    let mut failures: Vec<String> = Vec::new();
+    let mut boxes: Vec<String> = Vec::new();
+
+    for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        for &zoom in &[100.0_f32, 150.0_f32] {
+            for &(physical_w, physical_h) in &[(1280.0_f32, 720.0_f32), (800.0_f32, 600.0_f32)] {
+                let mut state = AppState::new(AppConfig::default());
+                state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+                let project = Project::new("Alpha", "/tmp/alpha");
+                let project_id = project.id.clone();
+                state.workspace = Some(Workspace {
+                    projects: vec![project],
+                    ..Workspace::new("Main")
+                });
+                state.load_phase = crate::state::LoadPhase::Ready;
+
+                let _ = crate::app::update(
+                    &mut state,
+                    Message::Selection(SelectionMessage::Toggled(project_id)),
+                );
+                let _ = crate::app::update(
+                    &mut state,
+                    Message::Filter(crate::message::FilterMessage::SearchChanged(
+                        "no such project".to_owned(),
+                    )),
+                );
+                assert_eq!(
+                    state.selection_summary().selected_count,
+                    0,
+                    "locale={locale:?}: sanity: the filter must hide Alpha's own row"
+                );
+
+                let logical = crate::tests::headless::logical_size_at_zoom(
+                    Size::new(physical_w, physical_h),
+                    zoom,
+                );
+                let mode = WidthMode::from_width(logical.width);
+                let context = format!(
+                    "locale={locale:?} zoom={zoom}% physical={physical_w}x{physical_h} \
+                     mode={mode:?}"
+                );
+
+                let bar = view(&state, mode).expect("the bar still renders");
+                let mut ui = crate::tests::headless::simulator(bar, logical);
+
+                let exit = ui
+                    .find(state.t("plain.exit_selection"))
+                    .unwrap_or_else(|e| panic!("{context}: Exit selection not found: {e}"))
+                    .bounds();
+                let hidden = ui
+                    .find(hidden_count_line(&state, 1).as_str())
+                    .unwrap_or_else(|e| panic!("{context}: the hidden line not found: {e}"))
+                    .bounds();
+
+                for (label, b) in [("exit", exit), ("hidden_line", hidden)] {
+                    let fits = b.x >= -0.5
+                        && b.y >= -0.5
+                        && b.x + b.width <= logical.width + 0.5
+                        && b.y + b.height <= logical.height + 0.5;
+                    if !fits {
+                        failures.push(format!(
+                            "{context}: {label} bounds {b:?} do not lie wholly inside the window"
+                        ));
+                    }
+                }
+
+                let overlaps = exit.x < hidden.x + hidden.width
+                    && hidden.x < exit.x + exit.width
+                    && exit.y < hidden.y + hidden.height
+                    && hidden.y < exit.y + exit.height;
+                if overlaps {
+                    failures.push(format!(
+                        "{context}: the hidden-count line {hidden:?} overlaps Exit selection \
+                         {exit:?}"
+                    ));
+                }
+
+                boxes.push(format!("{context}: exit={exit:?} hidden_line={hidden:?}"));
+            }
+        }
+    }
+
+    eprintln!(
+        "hidden_count_first_line_fits_beside_exit_selection:\n{}",
+        boxes.join("\n")
+    );
+    assert!(
+        failures.is_empty(),
+        "{} of the matrix's own cases failed:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
 /// RFC-033 Amendment A2 D2/D3, across the handoff's own matrix: a state
 /// with all three action-specific reasons true at once (two projects
 /// selected, neither fetchable, neither with an upstream — `AppState::

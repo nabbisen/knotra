@@ -266,8 +266,9 @@ pub(super) fn settle_detail_panel_focus(
     }
 }
 
-/// RFC-033 Amendment A2 D4: "Leaving selection mode, by any way, puts
-/// focus on Select." There are several ways in (found by instrument):
+/// RFC-033 Amendment A2 D4, made exact by its own Amendment A1: "Leaving
+/// selection mode, by any way, puts focus on Select — only where Select
+/// is drawn." There are several ways out (found by instrument):
 /// `SelectionMessage::ModeExited`/`::Clear`, `Esc` (`close_topmost_layer`'s
 /// `None` branch), and a project removal or an undo that empties the
 /// selection (`workspace.rs`). Rather than naming each at its own call
@@ -278,8 +279,23 @@ pub(super) fn settle_detail_panel_focus(
 /// (`handle_selection`'s own `ModeEntered` arm), since unlike leaving, the
 /// destination there depends on *how* it was entered (ticking a row keeps
 /// focus where it is; pressing Select moves it to the first checkbox).
+///
+/// **Amendment A1's own fix**: iced 0.14's `focus` operation unfocuses
+/// every focusable whose id is not the target (`iced_core`'s own
+/// `focusable.rs`), so focusing Select when it is not drawn leaves
+/// nothing focused at all — the exact failure D4 exists to prevent. Select
+/// is drawn only when the Dashboard is showing, no window is open on top,
+/// and [`dashboard::select_button_visible`] holds — the same three
+/// conditions `view.rs`'s own toolbar render reads, so this and the view
+/// cannot disagree about whether Select exists to focus. Anywhere else,
+/// this returns `Task::none()` and leaves the page's own focus rules
+/// (`settle_layer_focus`, run just before this in `app.rs`'s own
+/// `Task::batch`) as the only thing that moved focus.
 pub(super) fn settle_selection_mode_focus(state: &AppState, before: bool) -> Task<Message> {
-    if before && !state.selection_mode {
+    let select_is_drawn = matches!(state.screen, Screen::Dashboard)
+        && layer::top_layer(state).is_none()
+        && dashboard::select_button_visible(state);
+    if before && !state.selection_mode && select_is_drawn {
         operation::focus(crate::view::ids::toolbar::select_mode())
     } else {
         Task::none()

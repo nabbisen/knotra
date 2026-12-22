@@ -236,3 +236,339 @@ fn save_release_point_result_row_copy_is_reachable_by_tab() {
          presses"
     );
 }
+
+/// RFC-033 Amendment A2's own Amendment A1 §1: `settle_selection_mode_focus`
+/// must never focus Select when it is not drawn — six states where
+/// selection mode ends, matched to the amendment's own case list. Each
+/// asserts "some control is focused", and where Select is drawn, that it is
+/// Select.
+mod amendment_a1_focus_only_where_select_is {
+    use super::*;
+    use crate::message::{BackgroundMessage, FilterMessage, WorkspaceMessage};
+    use crate::state::workspace_mgr::CreateWorkspaceDialog;
+    use knotra_vcs::{WorkspaceId, WorkspaceStatus};
+
+    fn one_project_state_with_paths(paths: crate::config::AppPaths) -> AppState {
+        let mut state = AppState::new_with_paths(AppConfig::default(), paths);
+        let project = Project::new("Alpha", "/tmp");
+        state.all_workspaces = vec![Workspace {
+            projects: vec![project],
+            ..Workspace::new("Main")
+        }];
+        state.active_workspace_idx = 0;
+        state.workspace = state.all_workspaces.first().cloned();
+        state.load_phase = crate::state::LoadPhase::Ready;
+        state
+    }
+
+    /// Both `CreateWorkspaceConfirmed` and `WorkspaceSwitched` start a real
+    /// async refresh (`shared::refresh_workspace_task`/`scan_topology_task`)
+    /// that this synchronous harness never runs on its own — driven here
+    /// through the one real message that ends it in production
+    /// (`BackgroundMessage::WorkspaceStatusRefreshed`,
+    /// `app/background/status.rs`'s own `workspace_status_refreshed`, the
+    /// only place `load_phase` is ever set back to `Ready`), the same
+    /// precedent `focus_follows_its_id.rs` already uses — not a direct
+    /// field write, which would skip whatever redraw a real completion
+    /// triggers.
+    fn drive_empty_refresh_completed(rig: &mut Rig, state: &mut AppState) {
+        drive(
+            rig,
+            state,
+            Message::Background(BackgroundMessage::WorkspaceStatusRefreshed(
+                WorkspaceStatus {
+                    projects: Vec::new(),
+                    last_refresh: None,
+                },
+            )),
+        );
+    }
+
+    /// **Seen failing first** against `35665f0`: before this amendment's
+    /// fix, `settle_selection_mode_focus` unconditionally focused
+    /// `ids::toolbar::select_mode()`, and iced 0.14's `focus` operation
+    /// unfocuses every id but the target — Select is not in the tree on a
+    /// brand-new, empty workspace, so nothing ended up focused at all.
+    /// Confirmed in a scratch worktree at `35665f0` (`git worktree add`,
+    /// never a revert of this checkout's own tracked files): this exact
+    /// test, run against that commit unmodified, panics at the final
+    /// assertion with `focused_id` returning `None`.
+    #[test]
+    fn creating_an_empty_workspace_while_selecting_leaves_some_control_focused() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let paths = crate::config::AppPaths::under(tmp.path().to_path_buf());
+        let mut state = one_project_state_with_paths(paths);
+        let mut rig = Rig::new(SIZE);
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Selection(SelectionMessage::ModeEntered),
+        );
+        assert!(state.selection_mode, "sanity: selection mode must be on");
+
+        state.workspace_mgr.create_dialog = Some(CreateWorkspaceDialog {
+            name: "Lab".to_owned(),
+            error: None,
+        });
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::CreateWorkspaceConfirmed),
+        );
+        drive_empty_refresh_completed(&mut rig, &mut state);
+
+        assert!(
+            !state.selection_mode,
+            "sanity: creating a workspace clears selection mode"
+        );
+        assert_eq!(
+            state.workspace.as_ref().map(|ws| ws.projects.len()),
+            Some(0),
+            "sanity: the new workspace is empty, so Select is not drawn"
+        );
+        assert!(
+            focused_id(&mut rig, &state).is_some(),
+            "some control must be focused once the new, empty workspace is showing, even \
+             though Select is gone"
+        );
+    }
+
+    /// Same failure shape as the case above, confirmed the same way
+    /// against `35665f0` in a scratch worktree.
+    #[test]
+    fn switching_to_an_empty_workspace_while_selecting_leaves_some_control_focused() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let paths = crate::config::AppPaths::under(tmp.path().to_path_buf());
+        let mut state = one_project_state_with_paths(paths);
+        let empty_id: WorkspaceId = {
+            let empty_ws = Workspace::new("Empty");
+            let id = empty_ws.id;
+            state.all_workspaces.push(empty_ws);
+            id
+        };
+        let mut rig = Rig::new(SIZE);
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Selection(SelectionMessage::ModeEntered),
+        );
+        assert!(state.selection_mode, "sanity: selection mode must be on");
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::WorkspaceSwitched(empty_id)),
+        );
+        drive_empty_refresh_completed(&mut rig, &mut state);
+
+        assert!(
+            !state.selection_mode,
+            "sanity: switching workspace clears selection mode"
+        );
+        assert_eq!(
+            state.workspace.as_ref().map(|ws| ws.projects.len()),
+            Some(0),
+            "sanity: the workspace switched to is empty, so Select is not drawn"
+        );
+        assert!(
+            focused_id(&mut rig, &state).is_some(),
+            "some control must be focused once the empty workspace is showing, even though \
+             Select is gone"
+        );
+    }
+
+    /// Removing the one selected project leaves the workspace empty, so
+    /// `RemoveProjectConfirmed`'s own `if state.selection.is_empty() {
+    /// state.selection_mode = false; }` ends selection mode with no
+    /// project, and so no Select, left to focus.
+    #[test]
+    fn removing_the_last_project_while_selecting_leaves_some_control_focused() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let paths = crate::config::AppPaths::under(tmp.path().to_path_buf());
+        let mut state = one_project_state_with_paths(paths);
+        let project_id = state.workspace.as_ref().unwrap().projects[0].id.clone();
+        let mut rig = Rig::new(SIZE);
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Selection(SelectionMessage::ModeEntered),
+        );
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::row::checkbox(&project_id)),
+            "sanity: pressing Select establishes real focus on the one row's checkbox, so \
+             this test starts from a genuinely held focus, not from nothing"
+        );
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Selection(SelectionMessage::Toggled(project_id.clone())),
+        );
+        assert_eq!(state.selection.selected_ids.len(), 1);
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Workspace(WorkspaceMessage::RemoveProjectConfirmed(project_id)),
+        );
+
+        assert!(
+            !state.selection_mode,
+            "sanity: removing the only selected project empties the selection and ends \
+             selection mode"
+        );
+        assert_eq!(
+            state.workspace.as_ref().map(|ws| ws.projects.len()),
+            Some(0),
+            "sanity: the workspace is now empty, so Select is not drawn"
+        );
+        assert!(
+            focused_id(&mut rig, &state).is_some(),
+            "some control must be focused once the project is gone, even though Select is \
+             gone too"
+        );
+    }
+
+    /// With the filter matching nothing, `select_button_visible` is false
+    /// before *and* after "Exit selection" — Select was never drawn to
+    /// begin with, so this is the sharpest version of the defect: the old
+    /// code focused an id that was never in the tree at all.
+    #[test]
+    fn exit_selection_with_no_match_leaves_some_control_focused() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let paths = crate::config::AppPaths::under(tmp.path().to_path_buf());
+        let mut state = one_project_state_with_paths(paths);
+        let project_id = state.workspace.as_ref().unwrap().projects[0].id.clone();
+        let mut rig = Rig::new(SIZE);
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Selection(SelectionMessage::ModeEntered),
+        );
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::row::checkbox(&project_id)),
+            "sanity: pressing Select establishes real focus on the one row's checkbox"
+        );
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Filter(FilterMessage::SearchChanged("no such project".to_owned())),
+        );
+        assert!(
+            state.dashboard_display().sections.is_empty(),
+            "sanity: the filter must hide Alpha's own row"
+        );
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Selection(SelectionMessage::ModeExited),
+        );
+        assert!(
+            !state.selection_mode,
+            "sanity: Exit selection must turn it off"
+        );
+        assert!(
+            focused_id(&mut rig, &state).is_some(),
+            "some control must be focused once selection ends with the filter matching \
+             nothing, even though Select is not drawn"
+        );
+    }
+
+    /// The same state as above, left by `Esc` instead of "Exit selection"
+    /// — `close_topmost_layer`'s own `None` branch.
+    #[test]
+    fn esc_with_no_match_leaves_some_control_focused() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let paths = crate::config::AppPaths::under(tmp.path().to_path_buf());
+        let mut state = one_project_state_with_paths(paths);
+        let project_id = state.workspace.as_ref().unwrap().projects[0].id.clone();
+        let mut rig = Rig::new(SIZE);
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Selection(SelectionMessage::ModeEntered),
+        );
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::row::checkbox(&project_id)),
+            "sanity: pressing Select establishes real focus on the one row's checkbox"
+        );
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Filter(FilterMessage::SearchChanged("no such project".to_owned())),
+        );
+        assert!(
+            state.dashboard_display().sections.is_empty(),
+            "sanity: the filter must hide Alpha's own row"
+        );
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Shortcut(ShortcutMessage::Close),
+        );
+        assert!(
+            !state.selection_mode,
+            "sanity: Esc, with nothing else open, must turn selection mode off too"
+        );
+        assert!(
+            focused_id(&mut rig, &state).is_some(),
+            "some control must be focused once Esc ends selection mode with the filter \
+             matching nothing"
+        );
+    }
+
+    /// Today's working case, kept exactly as it was: with the filter
+    /// matching the one project, "Exit selection" still lands on Select —
+    /// `select_button_visible` is true both before and after, so the new
+    /// three-way check is not stricter than the old unconditional one
+    /// here.
+    #[test]
+    fn exit_selection_with_a_match_still_focuses_select() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let paths = crate::config::AppPaths::under(tmp.path().to_path_buf());
+        let mut state = one_project_state_with_paths(paths);
+        let project_id = state.workspace.as_ref().unwrap().projects[0].id.clone();
+        let mut rig = Rig::new(SIZE);
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Selection(SelectionMessage::Toggled(project_id)),
+        );
+        assert!(
+            state.selection_mode,
+            "sanity: ticking enters selection mode"
+        );
+        assert!(
+            !state.dashboard_display().sections.is_empty(),
+            "sanity: the one project is still shown, unfiltered"
+        );
+
+        drive(
+            &mut rig,
+            &mut state,
+            Message::Selection(SelectionMessage::ModeExited),
+        );
+        assert!(
+            !state.selection_mode,
+            "sanity: Exit selection must turn it off"
+        );
+        assert_eq!(
+            focused_id(&mut rig, &state),
+            Some(ids::toolbar::select_mode()),
+            "with the filter matching a project, Select is drawn again and focus must land \
+             on it, exactly as before this amendment"
+        );
+    }
+}
