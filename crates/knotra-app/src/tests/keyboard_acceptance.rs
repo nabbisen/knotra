@@ -459,3 +459,14 @@ mod stage4_amendment_a1;
 /// pass despite the defect this covers.
 #[cfg(test)]
 mod stage3_get_latest_opens_with_focus;
+
+/// RFC-075 handoff "Get latest opens with focus" Amendment A1 §1 — a
+/// window that opens before its own plan/list is ready must land on
+/// whatever entry it has once the keyboard/mouse answer arrives, not the
+/// one (if any) it had when it opened. Both possible arrival orders of
+/// `Message::WindowFocusModeResolved` and the window's own "content is
+/// ready" message, each its own test; every control named in the
+/// handoff's own §1; a second instance of the same defect class, found
+/// by instrument (`ChangeWorkArea`'s own `LoadingList` phase).
+#[cfg(test)]
+mod stage3_amendment_a1_focus_when_the_answer_arrives;

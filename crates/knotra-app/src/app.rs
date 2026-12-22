@@ -346,11 +346,27 @@ fn update_inner(state: &mut AppState, message: Message) -> Task<Message> {
         // `Keyboard`, a window stays `Keyboard` for the rest of its life
         // (its own documented rule), so this never writes over it, whether
         // the late answer agrees or not.
+        //
+        // RFC-075 handoff "Get latest opens with focus" Amendment A1 §1:
+        // on the one transition that matters — not yet `Keyboard`, becomes
+        // `Keyboard` — this is also the one place that focuses the top
+        // window's entry, read fresh right now rather than relying on
+        // whatever `settle_layer_focus` saw back when the window first
+        // opened (which may have had no entry yet, e.g. a plan still being
+        // built). If the mode was already `Keyboard`, the guard above has
+        // already left it untouched and nothing is re-focused either — the
+        // reader has pressed Tab or an arrow since, and focus stays there.
         Message::WindowFocusModeResolved(mode) => {
-            if state.window_focus_mode != Some(crate::state::layer::WindowFocusMode::Keyboard) {
+            let was_keyboard =
+                state.window_focus_mode == Some(crate::state::layer::WindowFocusMode::Keyboard);
+            if !was_keyboard {
                 state.window_focus_mode = Some(mode);
             }
-            Task::none()
+            if !was_keyboard && mode == crate::state::layer::WindowFocusMode::Keyboard {
+                focus_ops::focus_top_layer_entry_now(state)
+            } else {
+                Task::none()
+            }
         }
         Message::StartupBanner(msg) => startup_banner::handle_startup_banner(state, msg),
         // Always unwrapped by `update` above before `update_inner` is ever

@@ -1,6 +1,6 @@
 //! RFC-075 stage 3, Amendment A1/A2: focus-return-on-close acceptance tests.
 
-use super::{Rig, SIZE, drive, focused_id, key};
+use super::{Rig, SIZE, drive, drive_following_outputs, focused_id, key};
 use crate::config::AppConfig;
 use crate::message::{
     DetailPanelMessage, Message, PaletteMessage, ShortcutMessage, SyncMessage, WorkspaceMessage,
@@ -189,6 +189,25 @@ fn two_needs_help_projects() -> (AppState, ProjectId, ProjectId) {
 /// RemoveProjectRequested`, exactly as a keyboard-only reader would
 /// produce them. Asserts the confirm dialog's own entry, Keep, is
 /// focused on open (row 2's own first half).
+///
+/// **No hand-sent `WindowFocusModeResolved` here any more**: the detail
+/// panel is not a `Layer` (`settle_layer_focus` never sees it opening, so
+/// nothing about `window_focus_mode` is actually settled by that message —
+/// the hand-send used to be vestigial, left over from
+/// `open_create_workspace_dialog`'s own pattern without noticing this
+/// helper's window hasn't opened yet at that point). RFC-075 handoff "Get
+/// latest opens with focus" Amendment A1 §1 makes that vestigial write load
+/// -bearing in the wrong way: once `RemoveProjectRequested` actually opens
+/// `Layer::RemoveProject`, `Message::WindowFocusModeResolved`'s own handler
+/// only focuses the entry on the transition *into* `Keyboard` — a mode
+/// already `Keyboard` beforehand (even for an unrelated reason) now reads
+/// as "the reader already moved focus with Tab/an arrow since," and is
+/// left alone. `drive_following_outputs` instead lets the real race this
+/// window's own opening runs settle for itself, through the genuine
+/// `tab_anchor` round trip (real, since Beta's row really was tabbed to
+/// and really held focus) — the same real chain `stage3_get_latest_opens_
+/// with_focus.rs`'s own module doc warns hand-sending this message can
+/// mask.
 fn open_remove_confirm_for_beta(rig: &mut Rig, state: &mut AppState, beta_id: &ProjectId) {
     assert!(tab_to(rig, state, &ids::row::name(beta_id)));
     key(rig, state, Named::Enter);
@@ -198,11 +217,6 @@ fn open_remove_confirm_for_beta(rig: &mut Rig, state: &mut AppState, beta_id: &P
         other => panic!("expected DetailPanel(Opened(Beta)), got {other:?}"),
     }
     drive(rig, state, opened);
-    drive(
-        rig,
-        state,
-        Message::WindowFocusModeResolved(WindowFocusMode::Keyboard),
-    );
 
     assert!(tab_to(rig, state, &ids::detail_panel::remove()));
     key(rig, state, Named::Enter);
@@ -213,7 +227,7 @@ fn open_remove_confirm_for_beta(rig: &mut Rig, state: &mut AppState, beta_id: &P
         }
         other => panic!("expected RemoveProjectRequested(Beta), got {other:?}"),
     }
-    drive(rig, state, requested);
+    drive_following_outputs(rig, state, requested);
     assert_eq!(
         crate::state::layer::top_layer(state),
         Some(Layer::RemoveProject)

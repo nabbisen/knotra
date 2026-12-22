@@ -70,6 +70,26 @@ fn focus_entry(state: &AppState, layer: &Layer) -> Task<Message> {
     }
 }
 
+/// RFC-075 handoff "Get latest opens with focus" Amendment A1 §1: the one
+/// place `Message::WindowFocusModeResolved`'s own handler (`app.rs`) calls
+/// into when its answer is "Keyboard" — against whichever layer is on top
+/// *right now*, and that layer's own entry *right now*, never a value
+/// captured earlier. `settle_layer_focus`'s own async branch used to close
+/// over the entry it saw the moment a window opened and carry that stale
+/// value all the way into this same focus call; a window that opens before
+/// its plan is ready (so with no entry yet) kept that `None` even after the
+/// plan became ready and a real entry (e.g. Cancel) existed, and the
+/// window-answer race left nothing ever focused. Reading both `top_layer`
+/// and `entry_id` fresh, only once the answer is actually known, means
+/// whichever of "the plan becomes ready" and "the answer arrives" happens
+/// second always sees the other's result already applied to `state`.
+pub(super) fn focus_top_layer_entry_now(state: &AppState) -> Task<Message> {
+    match layer::top_layer(state) {
+        Some(layer) => focus_entry(state, &layer),
+        None => Task::none(),
+    }
+}
+
 /// RFC-075 stage 3 §3, revised by Amendment A1 §2: one step, run after every
 /// `update()` call with the layer that was on top *before* the message was
 /// handled, and whether that message itself was a keyboard shortcut
@@ -116,12 +136,20 @@ fn focus_entry(state: &AppState, layer: &Layer) -> Task<Message> {
 ///     widget::keyed::tab_anchor` (which reflects the page's own
 ///     last-known focus even while frozen), resolved only *after* this
 ///     function returns, so the mode itself cannot be written here
-///     synchronously; the `Task::then` closure instead emits
-///     `Message::WindowFocusModeResolved`, which `update_inner` applies
-///     next time through, alongside focusing the entry when the anchor
-///     reports real prior focus. A click leaves nothing focused (RFC-121:
-///     a click presses without focusing), so the anchor reports none, the
-///     window resolves to `Mouse` mode, and nothing is focused.
+///     synchronously; the `Task::then` closure only emits
+///     `Message::WindowFocusModeResolved`, never a focus of its own
+///     (RFC-075 handoff "Get latest opens with focus" Amendment A1 §1) —
+///     a window that opens before its own plan is ready has no entry yet,
+///     so capturing one here and focusing it from this closure, once the
+///     answer arrives, could only ever focus whatever the window had at
+///     the moment it opened, not whatever it has now. `update_inner`'s own
+///     `Message::WindowFocusModeResolved` arm is the one place that
+///     focuses, reading the top layer's entry fresh at that point
+///     (`focus_top_layer_entry_now`) — by which time a plan that raced this
+///     answer has either already arrived or has not, and either order
+///     reaches the same, correct entry. A click leaves nothing focused
+///     (RFC-121: a click presses without focusing), so the anchor reports
+///     none, the window resolves to `Mouse` mode, and nothing is focused.
 /// - **The same layer is on top, still open:** nothing happens at all
 ///   unless `window_focus_mode` is `Keyboard` — Amendment A1 §2's "phase
 ///   change focuses the new entry only in keyboard mode; in mouse mode
@@ -180,27 +208,23 @@ pub(super) fn settle_layer_focus(
                     state.window_focus_mode = Some(WindowFocusMode::Keyboard);
                     return focus_entry(state, layer);
                 }
-                // Computed now, while `state` is still in hand — the
-                // `Task::then` closure below runs later, against
-                // whatever `tab_anchor` reports, with no `AppState` of
-                // its own to ask again.
-                let entry = entry_id(state, layer);
+                // Amendment A1 §1: no entry is captured here any more —
+                // this arm's only job is to find out which mode the
+                // window opened in. `Message::WindowFocusModeResolved`'s
+                // own handler (`app.rs`) is the one place that focuses,
+                // reading the entry fresh once the answer actually
+                // arrives (`focus_top_layer_entry_now`) rather than
+                // whatever this function saw the moment the window first
+                // opened, which may have had no entry at all (e.g. a plan
+                // still being built).
                 knotra_ui::widget::keyed::tab_anchor(knotra_ui::widget::keyed::Scope::Page).then(
-                    move |anchor| {
-                        if anchor.is_some_and(|a| a.focused.is_some()) {
-                            let focus = match &entry {
-                                Some(id) => operation::focus(id.clone()),
-                                None => Task::none(),
-                            };
-                            Task::batch([
-                                Task::done(Message::WindowFocusModeResolved(
-                                    WindowFocusMode::Keyboard,
-                                )),
-                                focus,
-                            ])
+                    |anchor| {
+                        let mode = if anchor.is_some_and(|a| a.focused.is_some()) {
+                            WindowFocusMode::Keyboard
                         } else {
-                            Task::done(Message::WindowFocusModeResolved(WindowFocusMode::Mouse))
-                        }
+                            WindowFocusMode::Mouse
+                        };
+                        Task::done(Message::WindowFocusModeResolved(mode))
                     },
                 )
             }
