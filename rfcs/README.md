@@ -44,6 +44,7 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [086](./proposed/086-upgrade-snora-from-0.69-to-0.72.md) | Upgrade snora from 0.69 to 0.72 | v0.39.0 | Medium |
 
 ---
 
