@@ -282,13 +282,18 @@ pub(super) fn settle_detail_panel_focus(
 ///
 /// **Amendment A1's own fix**: iced 0.14's `focus` operation unfocuses
 /// every focusable whose id is not the target (`iced_core`'s own
-/// `focusable.rs`), so focusing Select when it is not drawn leaves
-/// nothing focused at all — the exact failure D4 exists to prevent. Select
-/// is drawn only when the Dashboard is showing, no window is open on top,
-/// and [`dashboard::select_button_visible`] holds — the same three
-/// conditions `view.rs`'s own toolbar render reads, so this and the view
-/// cannot disagree about whether Select exists to focus. Anywhere else,
-/// this returns `Task::none()` and leaves the page's own focus rules
+/// `focusable.rs`). Focusing Select when it is not drawn is not itself a
+/// visible loss — `knotra_ui::widget::keyed::FollowsId::follow` finds
+/// nothing really focused afterward and moves focus to a surviving
+/// neighbour of whatever it remembers, so no user-visible failure has been
+/// shown either way. Asking for focus only where Select is drawn still
+/// leaves that choice to the one rule that already decides it, rather than
+/// to two rules whose order has to be relied on. Select is drawn only when
+/// the Dashboard is showing, no window is open on top, and
+/// [`dashboard::select_button_visible`] holds — the same three conditions
+/// `view.rs`'s own toolbar render reads, so this and the view cannot
+/// disagree about whether Select exists to focus. Anywhere else, this
+/// returns `Task::none()` and leaves the page's own focus rules
 /// (`settle_layer_focus`, run just before this in `app.rs`'s own
 /// `Task::batch`) as the only thing that moved focus.
 pub(super) fn settle_selection_mode_focus(state: &AppState, before: bool) -> Task<Message> {

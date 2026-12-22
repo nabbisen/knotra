@@ -284,15 +284,14 @@ mod amendment_a1_focus_only_where_select_is {
         );
     }
 
-    /// **Seen failing first** against `35665f0`: before this amendment's
-    /// fix, `settle_selection_mode_focus` unconditionally focused
-    /// `ids::toolbar::select_mode()`, and iced 0.14's `focus` operation
-    /// unfocuses every id but the target — Select is not in the tree on a
-    /// brand-new, empty workspace, so nothing ended up focused at all.
-    /// Confirmed in a scratch worktree at `35665f0` (`git worktree add`,
-    /// never a revert of this checkout's own tracked files): this exact
-    /// test, run against that commit unmodified, panics at the final
-    /// assertion with `focused_id` returning `None`.
+    /// Holds the rule: once a brand-new, empty workspace is showing with
+    /// selection mode just ended, some control must still be focused, even
+    /// though Select is not drawn. This passed against `35665f0` too, before
+    /// this amendment's fix — `knotra_ui::widget::keyed::FollowsId::follow`
+    /// finds nothing really focused after `settle_selection_mode_focus`'s
+    /// old unconditional focus on `ids::toolbar::select_mode()` lands on a
+    /// control not in the tree, and moves focus to a surviving neighbour of
+    /// whatever it remembers, so no loss of focus was ever visible here.
     #[test]
     fn creating_an_empty_workspace_while_selecting_leaves_some_control_focused() {
         let tmp = tempfile::tempdir().expect("tempdir");
@@ -334,8 +333,9 @@ mod amendment_a1_focus_only_where_select_is {
         );
     }
 
-    /// Same failure shape as the case above, confirmed the same way
-    /// against `35665f0` in a scratch worktree.
+    /// The same case as above, by switching workspace instead of creating
+    /// one: holds the same rule, and passed against `35665f0` for the same
+    /// reason — `FollowsId::follow`'s own neighbour fallback.
     #[test]
     fn switching_to_an_empty_workspace_while_selecting_leaves_some_control_focused() {
         let tmp = tempfile::tempdir().expect("tempdir");
@@ -433,9 +433,10 @@ mod amendment_a1_focus_only_where_select_is {
     }
 
     /// With the filter matching nothing, `select_button_visible` is false
-    /// before *and* after "Exit selection" — Select was never drawn to
-    /// begin with, so this is the sharpest version of the defect: the old
-    /// code focused an id that was never in the tree at all.
+    /// before *and* after "Exit selection" — Select is never in the tree
+    /// here, before or after this amendment's fix, so the old code's
+    /// unconditional focus on it always relied on `FollowsId::follow`'s own
+    /// neighbour fallback, the same as every other case in this module.
     #[test]
     fn exit_selection_with_no_match_leaves_some_control_focused() {
         let tmp = tempfile::tempdir().expect("tempdir");
