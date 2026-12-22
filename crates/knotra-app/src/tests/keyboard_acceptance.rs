@@ -182,6 +182,54 @@ fn drive(rig: &mut Rig, state: &mut AppState, msg: Message) {
     rig.cache = ui.into_cache();
 }
 
+/// Like [`drive`], but also feeds every `Message` a returned `Task` itself
+/// publishes (`Action::Output` — `Task::done`, and `.then`'s own closure)
+/// back through a further `drive_following_outputs` call of its own,
+/// recursively, instead of silently discarding it the way `drive` does.
+/// This is what the real app does between one `update()` call and the
+/// next; `drive` cannot, since its loop only runs `Action::Widget`
+/// operations and ignores everything else.
+///
+/// **Not folded into `drive` itself**: most of this file's own tests
+/// drive a message chain one hop at a time *on purpose*, asserting state
+/// in between each one — folding this in there would silently re-run every
+/// later hop a second time the moment a test drove an earlier one. Reach
+/// for this instead only when the real, unmodified chain of messages a
+/// `Task` produces is itself what is under test (RFC-075 handoff "Get
+/// latest opens with focus" §1 — a window's own open-mode resolution,
+/// which async-round-trips through more than one message of its own) —
+/// exactly where sending an intermediate message like
+/// `WindowFocusModeResolved` by hand instead would hide the very ordering
+/// bug this exists to catch.
+fn drive_following_outputs(rig: &mut Rig, state: &mut AppState, msg: Message) {
+    use iced::futures::StreamExt;
+
+    let task = crate::app::update(state, msg);
+    let mut ui = rebuild(rig, state);
+    if let Some(mut stream) = iced_test::runtime::task::into_stream(task) {
+        loop {
+            match iced::futures::executor::block_on(stream.next()) {
+                Some(iced_test::runtime::Action::Widget(mut op)) => loop {
+                    ui.operate(&rig.renderer, &mut operation::black_box(op.as_mut()));
+                    match op.finish() {
+                        Outcome::None | Outcome::Some(()) => break,
+                        Outcome::Chain(next) => op = next,
+                    }
+                },
+                Some(iced_test::runtime::Action::Output(next)) => {
+                    rig.cache = ui.into_cache();
+                    drive_following_outputs(rig, state, next);
+                    ui = rebuild(rig, state);
+                }
+                Some(_) => continue,
+                None => break,
+            }
+        }
+    }
+    redraw(rig, &mut ui);
+    rig.cache = ui.into_cache();
+}
+
 /// A single named key (Enter, Space, an arrow), delivered directly to the
 /// real widget tree — the same event path a user's keyboard driver would
 /// produce, for the controls (text fields, snora's own `Select`) that
@@ -400,3 +448,14 @@ mod stage4_history;
 /// what every one of these actually exercises.
 #[cfg(test)]
 mod stage4_amendment_a1;
+
+/// RFC-075 handoff "Get latest opens with focus" §1 — a window opened by a
+/// command chosen from the keyboard in another window (so far, only the
+/// Command Palette) must end up in `Keyboard` focus mode, however many
+/// messages its own opening takes and whatever order they settle in.
+/// Driven through [`drive_following_outputs`], never by hand-sending
+/// `Message::WindowFocusModeResolved` — that is exactly what let the
+/// pre-existing palette test in `stage3_amendment_a1_return_on_close`
+/// pass despite the defect this covers.
+#[cfg(test)]
+mod stage3_get_latest_opens_with_focus;

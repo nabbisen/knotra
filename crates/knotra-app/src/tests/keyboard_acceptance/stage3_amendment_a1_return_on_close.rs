@@ -394,7 +394,7 @@ fn palette_opens_get_latest_safely_cancel_returns_to_the_palette_opener() {
     drive(
         &mut rig,
         &mut state,
-        Message::Palette(PaletteMessage::EntryClicked(idx)),
+        Message::Palette(PaletteMessage::EntrySubmitted(idx)),
     );
     drive(
         &mut rig,
@@ -594,7 +594,7 @@ fn add_project_search_shown_via_palette() -> (AppState, Rig, tempfile::TempDir) 
     drive(
         &mut rig,
         &mut state,
-        Message::Palette(PaletteMessage::EntryClicked(idx)),
+        Message::Palette(PaletteMessage::EntrySubmitted(idx)),
     );
     drive(
         &mut rig,

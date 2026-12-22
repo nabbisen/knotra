@@ -232,7 +232,16 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
     // RFC-033 Amendment A2 D4: snapshotted the same way as `before_layer`
     // above, for `settle_selection_mode_focus`.
     let before_selection_mode = state.selection_mode;
-    let is_shortcut = matches!(message, Message::Shortcut(_));
+    // RFC-075 handoff "Get latest opens with focus" §1: a command a
+    // keyboard activation dispatched as a separate message (so far only
+    // `Message::Palette`'s own `EntrySubmitted` handler) counts the same as
+    // a direct shortcut for whatever window it goes on to open — unwrapped
+    // here, before `update_inner` (and every handler downstream of it) ever
+    // sees it, so nothing else needs to know this wrapper exists.
+    let (is_shortcut, message) = match message {
+        Message::KeyboardDispatch(inner) => (true, *inner),
+        other => (matches!(other, Message::Shortcut(_)), other),
+    };
     let task = update_inner(state, message);
     Task::batch([
         task,
@@ -344,6 +353,10 @@ fn update_inner(state: &mut AppState, message: Message) -> Task<Message> {
             Task::none()
         }
         Message::StartupBanner(msg) => startup_banner::handle_startup_banner(state, msg),
+        // Always unwrapped by `update` above before `update_inner` is ever
+        // called — kept here only so this match stays exhaustive over every
+        // `Message` variant, the same way it always has.
+        Message::KeyboardDispatch(inner) => update_inner(state, *inner),
     }
 }
 

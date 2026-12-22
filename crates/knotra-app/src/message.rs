@@ -62,6 +62,19 @@ pub enum Message {
     /// anywhere else.
     WindowFocusModeResolved(crate::state::layer::WindowFocusMode),
     StartupBanner(StartupBannerMessage),
+    /// RFC-075 handoff "Get latest opens with focus" §1: wraps a command a
+    /// keyboard activation dispatches as a separate, later message
+    /// (`PaletteMessage::EntrySubmitted`'s own handler, so far the only
+    /// such dispatch point) — so whichever window that command opens, in
+    /// whatever later message that turns out to be, is read by
+    /// `app::update`'s own `is_shortcut` check the same as a direct
+    /// `Message::Shortcut`, instead of racing `knotra_ui::widget::keyed::
+    /// tab_anchor` for an answer that can no longer be right once the
+    /// window that dispatched this (the palette) has already closed and
+    /// nothing on the page is really focused any more. Unwrapped by
+    /// `app::update` before `update_inner` ever sees it — every other
+    /// message handler always sees the real, un-wrapped message.
+    KeyboardDispatch(Box<Message>),
 }
 
 /// RFC-079 D2/D3: the startup banner's own actions.
@@ -533,7 +546,18 @@ pub enum PaletteMessage {
     Opened,
     Closed,
     QueryChanged(String),
+    /// A real mouse click on a result row's own button (`on_press`).
     EntryClicked(usize),
+    /// RFC-075 handoff "Get latest opens with focus" §1: the same result,
+    /// activated by a real Enter press on the search field instead
+    /// (`styled_text_input`'s own `on_submit`) — results are not Tab stops
+    /// of their own (this window's only entry is the search field), so this
+    /// is the one and only way a keyboard reader ever activates one.
+    /// Carried as its own variant, not folded into [`EntryClicked`], so the
+    /// dispatch handler can tell a keyboard activation from a mouse click
+    /// and mark the window it opens as reached from the keyboard
+    /// (`AppState::keyboard_opens_next_window`) — a click never does.
+    EntrySubmitted(usize),
     /// RFC-075 stage 3 §4: ↓ (`true`)/↑ (`false`) moving the highlight.
     HighlightMoved(bool),
 }

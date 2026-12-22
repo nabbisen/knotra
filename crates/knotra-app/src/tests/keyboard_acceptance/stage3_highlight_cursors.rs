@@ -269,16 +269,16 @@ fn enter_runs_the_highlighted_palette_entry() {
     assert!(
         matches!(
             rig.messages(),
-            [Message::Palette(PaletteMessage::EntryClicked(1))]
+            [Message::Palette(PaletteMessage::EntrySubmitted(1))]
         ),
-        "Enter on the field, with index 1 highlighted, must publish EntryClicked(1) — \
-         not EntryClicked(0) or nothing; got {:?}",
+        "Enter on the field, with index 1 highlighted, must publish EntrySubmitted(1) — \
+         not EntrySubmitted(0), EntryClicked, or nothing; got {:?}",
         rig.messages()
     );
 
     let published = rig.messages()[0].clone();
     drive(&mut rig, &mut state, published);
-    // `EntryClicked`'s own handler (`app/misc.rs::handle_palette`)
+    // `EntrySubmitted`'s own handler (`app/misc.rs::handle_palette`)
     // closes the palette and returns `Task::done(DetailPanelMessage::
     // Opened(..))` as its *output* — `drive()` only ever applies a
     // task's `Action::Widget` operations (see its own doc comment),

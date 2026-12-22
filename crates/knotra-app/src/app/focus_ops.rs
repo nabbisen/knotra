@@ -77,6 +77,12 @@ fn focus_entry(state: &AppState, layer: &Layer) -> Task<Message> {
 /// from a mouse click). Also the sole reader *and* writer of
 /// `state.window_focus_mode` (`Keyboard`/`Mouse`, `None` while no window is
 /// open) — no window-opening site anywhere else sets focus or this mode.
+/// RFC-075 handoff "Get latest opens with focus" §1 widens what counts as
+/// "a keyboard shortcut" here: `app::update` also sets `is_shortcut` for a
+/// command a keyboard activation dispatched as its own, later message
+/// (`Message::KeyboardDispatch`'s own doc) — a window that command goes on
+/// to open, in that very call, is reached from the keyboard exactly like a
+/// direct shortcut, with nothing here needing to know the two cases apart.
 ///
 /// - **A different layer is on top** (`before != current`):
 ///   - **no layer now** (the window closed): `window_focus_mode` resets to

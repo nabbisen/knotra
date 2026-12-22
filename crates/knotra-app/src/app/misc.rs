@@ -378,23 +378,46 @@ pub(super) fn handle_palette(state: &mut AppState, msg: PaletteMessage) -> Task<
             state.palette.highlighted = None;
             crate::state::palette::update_results(state);
         }
-        PaletteMessage::EntryClicked(i) => match crate::state::palette::dispatch_entry(state, i) {
-            crate::state::palette::PaletteDispatch::Dispatched(msg) => {
-                state.palette.close();
-                return Task::done(msg);
-            }
-            crate::state::palette::PaletteDispatch::Disabled(reason) => {
-                state.palette.notice_key = Some(reason);
-            }
-            crate::state::palette::PaletteDispatch::Noop => {
-                state.palette.notice_key = Some("palette.disabled.unavailable");
-            }
-        },
+        PaletteMessage::EntryClicked(i) => return dispatch_palette_entry(state, i, false),
+        PaletteMessage::EntrySubmitted(i) => return dispatch_palette_entry(state, i, true),
         PaletteMessage::HighlightMoved(forward) => {
             crate::state::palette::move_highlight(state, forward);
         }
     }
     Task::none()
+}
+
+/// RFC-075 handoff "Get latest opens with focus" §1: shared by
+/// `EntryClicked` (a mouse click) and `EntrySubmitted` (a real Enter press
+/// on the search field) — the two ways a result is ever activated. Only
+/// `from_keyboard` differs: when set, the dispatched command is wrapped in
+/// `Message::KeyboardDispatch` so whichever window it opens, in whatever
+/// later message that turns out to be, is read as reached from the
+/// keyboard (see that variant's own doc).
+fn dispatch_palette_entry(
+    state: &mut AppState,
+    index: usize,
+    from_keyboard: bool,
+) -> Task<Message> {
+    match crate::state::palette::dispatch_entry(state, index) {
+        crate::state::palette::PaletteDispatch::Dispatched(msg) => {
+            state.palette.close();
+            let msg = if from_keyboard {
+                Message::KeyboardDispatch(Box::new(msg))
+            } else {
+                msg
+            };
+            Task::done(msg)
+        }
+        crate::state::palette::PaletteDispatch::Disabled(reason) => {
+            state.palette.notice_key = Some(reason);
+            Task::none()
+        }
+        crate::state::palette::PaletteDispatch::Noop => {
+            state.palette.notice_key = Some("palette.disabled.unavailable");
+            Task::none()
+        }
+    }
 }
 
 pub(super) fn handle_dashboard(state: &mut AppState, msg: DashboardMessage) -> Task<Message> {

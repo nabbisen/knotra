@@ -60,7 +60,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
     let highlighted_on_submit = state
         .palette
         .highlighted
-        .map(|i| Message::Palette(PaletteMessage::EntryClicked(i)));
+        .map(|i| Message::Palette(PaletteMessage::EntrySubmitted(i)));
     let input = styled_text_input(
         tokens,
         state.t("palette.search_placeholder"),
