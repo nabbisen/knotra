@@ -9,6 +9,12 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — knotra can follow your system's look
+
+Settings → Theme has a new first option, "Same as system". knotra is then light or dark as your
+system is, and uses its high-contrast theme when your system asks for more contrast. It changes when
+your system does. Your current theme is kept until you choose it.
+
 ## [0.38.0] — 2026-12-14
 
 **Every result says what happened, and what to do next.**

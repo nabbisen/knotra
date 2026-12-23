@@ -4,7 +4,7 @@ Location: `~/.config/knotra/config.toml`
 
 ```toml
 locale = "En"                # "En" or "Ja"
-theme = "light"               # "light", "dark", "high_contrast_light", or "high_contrast_dark"
+theme = "light"               # "light", "dark", "high_contrast_light", "high_contrast_dark", or "system"
 refresh_interval_secs = 60   # 0 = manual only; also 30, 300, 900
 max_concurrent_reads = 8
 max_log_entries = 200

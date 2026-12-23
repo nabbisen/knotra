@@ -3,8 +3,10 @@
 Every change here is saved as soon as you make it, to `~/.config/knotra/config.toml` — there is no
 Save button.
 
-**Display**: language (English / 日本語), theme (Dark / Light / High contrast light / High contrast
-dark), and zoom — all take effect immediately.
+**Display**: language (English / 日本語), theme (Same as system / Dark / Light / High contrast light /
+High contrast dark), and zoom — all take effect immediately. Same as system follows your system's
+light-or-dark setting, and its high-contrast setting if it has one; your current theme is kept until
+you choose it.
 
 **Refresh**: how often knotra refreshes project statuses on its own (Off / Every 30 seconds / Every
 minute / Every 5 minutes / Every 15 minutes).
