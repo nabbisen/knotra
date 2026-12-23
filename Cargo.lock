@@ -5341,6 +5341,7 @@ checksum = "99ac43f91a8f34e0ab9f995c20f5ab67e77ab924aa342480b6eb7b86c926c5c4"
 dependencies = [
  "iced",
  "iced_runtime",
+ "mundy",
  "snora-core",
  "snora-design",
  "snora-interaction",
