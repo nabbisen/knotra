@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted, except what a new installation starts with: Amendment A1, proposed |
-| Decided by | project owner, 2026-12-23 - "Accepted on the others." |
+| Status | Accepted, with Amendment A1 (the first screen asks for the theme) |
+| Decided by | project owner, 2026-12-23 - "Accepted on the others."; Amendment A1, the same day - "Yes. Accepted." |
 | Priority | Medium - people set light, dark or more contrast once, in their system, and knotra ignores it |
 | Effort | Small - one theme choice, one subscription, one text in two languages |
 | Target | 0.39.0 |
@@ -60,7 +60,7 @@ With **Same as system**:
 
 ### D4. Who gets it
 
-- **A new installation:** Light, as since 0.33.0, until Amendment A1 is decided.
+- **A new installation:** Light, as since 0.33.0, until stage 2 (Amendment A1) changes it.
 - **A settings file that names a theme:** that theme, unchanged. knotra writes every setting whenever
   one changes, so a saved "light" may never have been chosen. The file cannot tell. Keeping it means
   nobody's window changes colour because of an update.
@@ -136,11 +136,11 @@ The settings guide and the configuration reference name the new option, in the s
 ## Stages
 
 1. "Same as system": D1 to D7. Handoff: `rfcs/handoffs/087-knotra-follows-the-system-s-look/`.
-2. Amendment A1, once accepted.
+2. Amendment A1: the welcome screen, and the new default.
 
 ## Amendment A1 - the first screen asks for the theme
 
-**Status: Proposed.** The owner asked, 2026-12-23: "How about asking user to choose at the startup?"
+**Status: Accepted** by the project owner, 2026-12-23. The owner had asked, 2026-12-23: "How about asking user to choose at the startup?"
 
 ### The problem
 
@@ -186,4 +186,4 @@ system. A new person should not have to find Settings to say so.
 
 ## Owner inputs
 
-1. **Accept Amendment A1**, with its text.
+None open.

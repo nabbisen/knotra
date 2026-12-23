@@ -10,3 +10,4 @@ between state folders.
 | Handoff | Status |
 |---|---|
 | [`stage-1-same-as-system.md`](stage-1-same-as-system.md) | ready |
+| [`stage-2-the-first-screen-asks.md`](stage-2-the-first-screen-asks.md) | after stage 1 |
