@@ -266,7 +266,8 @@ fn varies_theme() {
     ] {
         let mut state = make_state();
         install_one_project(&mut state);
-        state.theme = knotra_ui::KnotraTheme::from_choice(choice);
+        state.theme =
+            knotra_ui::KnotraTheme::from_choice(choice, snora::system::SystemAppearance::default());
         let base = state.theme.base.clone();
 
         let pixel = chip_background_pixel(&mut state, &base);

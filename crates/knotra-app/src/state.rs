@@ -220,9 +220,16 @@ pub struct ConfigApplied {
     pub config: AppConfig,
 }
 
-pub fn config_applied(config: AppConfig) -> ConfigApplied {
+/// RFC-087 D3: `system` is the system's last known answer, passed in
+/// rather than read fresh here — this function has no `&AppState` of its
+/// own to read it from, and both callers already hold the right value:
+/// `AppState::new_with_paths` has none yet (`SystemAppearance::default()`,
+/// "no preference" on both axes, the same starting point `AppState`'s own
+/// field below takes), `read_config_again` has whatever the subscription
+/// has reported so far and must not reset it.
+pub fn config_applied(config: AppConfig, system: snora::system::SystemAppearance) -> ConfigApplied {
     ConfigApplied {
-        theme: KnotraTheme::from_choice(config.theme),
+        theme: KnotraTheme::from_choice(config.theme, system),
         catalog: Catalog::for_locale(config.locale),
         settings_edit: SettingsEdit::from_config(&config),
         config,
@@ -538,6 +545,17 @@ pub struct AppState {
     pub paths: AppPaths,
     pub catalog: Catalog,
     pub theme: KnotraTheme,
+    /// RFC-087 D3: the system's last answer, from the always-on
+    /// `snora::system::appearance_changes()` subscription
+    /// (`app::subscription`) — starts as [`Default`], "no preference" on
+    /// both axes, matching a system that has genuinely answered that way,
+    /// so a not-yet-answered start draws exactly as D2's own "nothing, or
+    /// no answer" row does. `Message::SystemAppearanceChanged`'s handler
+    /// is this field's only writer; `config_applied` is the only place
+    /// that reads it to build `theme`, so start-up, Settings, "Read
+    /// again", and a change in the system all build `theme` from the
+    /// same pair (`config.theme`, this field) through the same function.
+    pub system_appearance: snora::system::SystemAppearance,
     /// RFC-079 D1: what the most recent `load_config` found — at startup,
     /// or after Read again/Use default settings (RFC-079 Commit 3).
     /// `app/shared.rs::persist_config` reads this to decide whether, and
@@ -752,11 +770,13 @@ impl AppState {
     }
 
     pub fn new_with_paths(config: AppConfig, paths: AppPaths) -> Self {
-        let applied = config_applied(config);
+        let system_appearance = snora::system::SystemAppearance::default();
+        let applied = config_applied(config, system_appearance);
         AppState {
             screen: Screen::Dashboard,
             catalog: applied.catalog,
             theme: applied.theme,
+            system_appearance,
             config_read: ConfigRead::AllRead,
             config_kept_copy_path: None,
             config_session_only: false,

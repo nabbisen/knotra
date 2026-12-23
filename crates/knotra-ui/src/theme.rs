@@ -31,6 +31,14 @@ pub enum ThemeChoice {
     Dark,
     HighContrastLight,
     HighContrastDark,
+    /// RFC-087 D1: knotra is light or dark as the system is, and uses the
+    /// matching high-contrast theme when the system asks for more
+    /// contrast — see [`KnotraTheme::from_choice`]'s own `System` arm for
+    /// the mapping. The default does not change in this stage: a new
+    /// installation, a settings file with no theme, and an unrecognized
+    /// value all still give [`ThemeChoice::Light`] (`config.rs`'s
+    /// `resolve_theme_key` is unchanged by this variant's addition).
+    System,
 }
 
 /// The application's iced `Theme` extension carrying knotra-specific tokens.
@@ -57,13 +65,55 @@ impl KnotraTheme {
     /// preference: `git grep` finds no `KnotraTheme::light()`/`dark()`/
     /// `high_contrast_light()`/`high_contrast_dark()` call anywhere under
     /// `crates/knotra-app`.
+    ///
+    /// RFC-087 D2/D3: `system` is the system's last known answer — `None`
+    /// scheme and [`snora::system::SystemContrast::NoPreference`] before
+    /// the always-on subscription (`app::subscription`) has ever reported
+    /// one, exactly like a system that genuinely has no preference, so a
+    /// not-yet-answered system and a system with nothing to say draw the
+    /// same (D2's own "nothing, or no answer" row). Read only when
+    /// `choice` is [`ThemeChoice::System`] — every other choice ignores it
+    /// entirely, by construction (the other four arms below never
+    /// mention it).
     #[must_use]
-    pub fn from_choice(choice: ThemeChoice) -> Self {
+    pub fn from_choice(choice: ThemeChoice, system: snora::system::SystemAppearance) -> Self {
         match choice {
             ThemeChoice::Light => Self::light(),
             ThemeChoice::Dark => Self::dark(),
             ThemeChoice::HighContrastLight => Self::high_contrast_light(),
             ThemeChoice::HighContrastDark => Self::high_contrast_dark(),
+            ThemeChoice::System => {
+                // RFC-087 D2: a light, standard-contrast default —
+                // `resolve` fills in whatever the system actually said,
+                // never lowering contrast and never guessing a scheme the
+                // system did not report.
+                let appearance = system.resolve(snora::design::Appearance::new(
+                    snora::design::Scheme::Light,
+                    snora::design::ContrastLevel::Standard,
+                ));
+                // Dispatches to knotra's own four constructors below, never
+                // to `snora::design::Appearance::tokens()` — that method
+                // maps straight to `snora::design::Tokens`'s own plain
+                // presets, skipping both of knotra's own per-theme
+                // adjustments (`tokens.targets.min`, `tokens.typography.
+                // label`) every constructor here applies. `ContrastLevel`
+                // is `#[non_exhaustive]` (snora may add a level later), so
+                // this needs a wildcard even though `resolve` only ever
+                // produces `Standard` or `High` from a `Standard` default
+                // (its own doc comment) — any contrast short of `High`
+                // (today only ever `Standard`) falls to the plain scheme
+                // theme, the same as RFC-087 D2's own table has it.
+                match (appearance.scheme, appearance.contrast) {
+                    (snora::design::Scheme::Light, snora::design::ContrastLevel::High) => {
+                        Self::high_contrast_light()
+                    }
+                    (snora::design::Scheme::Dark, snora::design::ContrastLevel::High) => {
+                        Self::high_contrast_dark()
+                    }
+                    (snora::design::Scheme::Light, _) => Self::light(),
+                    (snora::design::Scheme::Dark, _) => Self::dark(),
+                }
+            }
         }
     }
 

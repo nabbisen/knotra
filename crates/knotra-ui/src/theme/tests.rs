@@ -930,3 +930,6 @@ fn every_labelled_control_meets_its_presets_own_text_floor() {
         failures.join("\n")
     );
 }
+
+#[cfg(test)]
+mod system_choice;

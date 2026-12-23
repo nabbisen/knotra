@@ -353,8 +353,9 @@ fn load_config_with_broken_syntax_uses_every_default_and_carries_the_message() {
     assert_eq!(loaded, AppConfig::default());
 }
 
-/// RFC-070 D1: every saved form round-trips — `save_config` then
-/// `load_config` returns the same `ThemeChoice`, for each of the four.
+/// RFC-070 D1, widened by RFC-087 D1: every saved form round-trips —
+/// `save_config` then `load_config` returns the same `ThemeChoice`, for
+/// each of the five, `System` (`"system"`) included.
 #[test]
 fn every_theme_choice_round_trips_through_save_and_load() {
     for choice in [
@@ -362,6 +363,7 @@ fn every_theme_choice_round_trips_through_save_and_load() {
         ThemeChoice::Dark,
         ThemeChoice::HighContrastLight,
         ThemeChoice::HighContrastDark,
+        ThemeChoice::System,
     ] {
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let paths = AppPaths::under(tmp.path().to_path_buf());

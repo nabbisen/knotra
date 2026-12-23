@@ -53,6 +53,15 @@ pub enum Message {
     /// `state.width_mode` — iced's own documented subscription shape
     /// (`iced-0.14.0/src/lib.rs:358`), not a knotra-invented mechanism.
     WindowResized(iced::Size),
+    /// RFC-087 D3: the system's color scheme/contrast preference, the
+    /// current value or a changed one — `snora::system::
+    /// appearance_changes()`'s own item, mapped straight through by
+    /// `app::subscription`. Stores the new answer in `state.
+    /// system_appearance` and rebuilds `state.theme` only when `state.
+    /// config.theme` is `ThemeChoice::System` — any other choice means
+    /// this changes nothing on screen. Does nothing else: no save, no
+    /// status read, no focus change.
+    SystemAppearanceChanged(snora::system::SystemAppearance),
     /// RFC-075 stage 3 Amendment A1 §2: a just-opened window's keyboard/
     /// mouse mode, resolved asynchronously (`knotra_ui::widget::keyed::
     /// tab_anchor`'s own result) by `app/focus_ops.rs::settle_layer_focus`

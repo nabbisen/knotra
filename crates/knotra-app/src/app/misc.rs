@@ -126,7 +126,11 @@ pub(super) fn handle_settings(state: &mut AppState, msg: SettingsMessage) -> Tas
         }
         SettingsMessage::ThemeChanged(choice) => {
             state.config.theme = choice;
-            state.theme = knotra_ui::KnotraTheme::from_choice(choice);
+            // RFC-087 D3: `state.system_appearance` is whatever the
+            // subscription has already reported — choosing Same as
+            // system applies it at once, with no wait for a fresh
+            // answer.
+            state.theme = knotra_ui::KnotraTheme::from_choice(choice, state.system_appearance);
             shared::persist_config(state);
             state.settings_select_open = None;
         }

@@ -126,7 +126,21 @@ pub fn subscription(state: &AppState) -> Subscription<Message> {
     // `width_mode.rs`'s module doc for why).
     let resize_sub = iced::window::resize_events().map(|(_id, size)| Message::WindowResized(size));
 
-    Subscription::batch([tick_sub, keyboard_sub, fs_sub, resize_sub])
+    // RFC-087 D3: the only reader of the system's appearance — always on,
+    // regardless of `state.config.theme` (so choosing Same as system is
+    // right at once, with no wait for a fresh answer) — never also `iced`'s
+    // own system-theme reading, per snora's own "read the system once"
+    // rule.
+    let system_appearance_sub =
+        snora::system::appearance_changes().map(Message::SystemAppearanceChanged);
+
+    Subscription::batch([
+        tick_sub,
+        keyboard_sub,
+        fs_sub,
+        resize_sub,
+        system_appearance_sub,
+    ])
 }
 
 /// The `Event`-level half of the keyboard subscription's mapping: only a
@@ -367,6 +381,19 @@ fn update_inner(state: &mut AppState, message: Message) -> Task<Message> {
             } else {
                 Task::none()
             }
+        }
+        // RFC-087 D3: stores the new answer, then rebuilds `theme` through
+        // the same `config_applied`/`from_choice` path everything else
+        // uses — but only when `config.theme` is actually `System`; any
+        // other choice means this changes nothing on screen. Nothing else:
+        // no save (`system_appearance` is never persisted — it is not a
+        // setting), no status read, no focus change.
+        Message::SystemAppearanceChanged(appearance) => {
+            state.system_appearance = appearance;
+            if state.config.theme == knotra_ui::ThemeChoice::System {
+                state.theme = knotra_ui::KnotraTheme::from_choice(state.config.theme, appearance);
+            }
+            Task::none()
         }
         Message::StartupBanner(msg) => startup_banner::handle_startup_banner(state, msg),
         // Always unwrapped by `update` above before `update_inner` is ever

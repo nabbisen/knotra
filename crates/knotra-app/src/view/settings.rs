@@ -173,8 +173,12 @@ fn view_display_section(state: &AppState) -> Element<'_, Message> {
     .align_y(Alignment::Center);
 
     // RFC-070 D3: Light, Dark, High contrast light, High contrast dark —
-    // the RFC's own order.
+    // the RFC's own order. RFC-087 D1 adds Same as system first.
     let theme_options = vec![
+        (
+            ThemeChoice::System,
+            state.t("settings.theme_system").to_owned(),
+        ),
         (
             ThemeChoice::Light,
             state.t("settings.theme_light").to_owned(),

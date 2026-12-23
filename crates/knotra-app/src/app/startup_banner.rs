@@ -37,7 +37,11 @@ pub(super) fn handle_startup_banner(
 /// no longer applies to this one.
 fn read_config_again(state: &mut AppState) {
     let (config, read) = load_config(&state.paths);
-    let applied = config_applied(config);
+    // RFC-087 D3: `state.system_appearance` is passed through unchanged —
+    // "Read again" rereads `config.toml`, not the system, so whatever the
+    // subscription has reported so far must still apply to the theme
+    // this rebuilds.
+    let applied = config_applied(config, state.system_appearance);
     state.config = applied.config;
     state.theme = applied.theme;
     state.catalog = applied.catalog;

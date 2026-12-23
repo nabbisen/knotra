@@ -470,3 +470,10 @@ mod stage3_get_latest_opens_with_focus;
 /// by instrument (`ChangeWorkArea`'s own `LoadingList` phase).
 #[cfg(test)]
 mod stage3_amendment_a1_focus_when_the_answer_arrives;
+
+/// RFC-087 handoff "Same as system" §4/R4: a system appearance change,
+/// with a window open and a control focused and text already typed into
+/// a real field, changes colors only — focus and the typed text are
+/// exactly as they were.
+#[cfg(test)]
+mod system_appearance_preserves_focus_and_text;

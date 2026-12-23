@@ -382,11 +382,17 @@ fn theme_select_open_arrow_down_enter_focus_survives_the_theme_swap() {
     drive(&mut rig, &mut state, opened);
     assert_eq!(state.settings_select_open, Some(SettingsSelect::Theme));
 
-    // Light (index 0), then Dark (index 1) — Enter chooses Dark.
+    // RFC-087 D1 adds Same as system first: System (index 0), Light
+    // (index 1), Dark (index 2) — Enter chooses Dark.
     keys(
         &mut rig,
         &state,
-        &[Named::ArrowDown, Named::ArrowDown, Named::Enter],
+        &[
+            Named::ArrowDown,
+            Named::ArrowDown,
+            Named::ArrowDown,
+            Named::Enter,
+        ],
     );
     let chosen = last_message(&rig);
     assert!(

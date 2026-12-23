@@ -1066,6 +1066,8 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("settings.section.advanced", "Advanced");
     m.insert("settings.locale_label", "Language");
     m.insert("settings.theme_label", "Theme");
+    // RFC-087 D1.
+    m.insert("settings.theme_system", "Same as system");
     m.insert("settings.theme_dark", "Dark");
     m.insert("settings.theme_light", "Light");
     // RFC-070 D5.
@@ -2150,6 +2152,8 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("settings.section.advanced", "詳細設定");
     m.insert("settings.locale_label", "言語");
     m.insert("settings.theme_label", "テーマ");
+    // RFC-087 D1.
+    m.insert("settings.theme_system", "システムに合わせる");
     m.insert("settings.theme_dark", "ダーク");
     m.insert("settings.theme_light", "ライト");
     // RFC-070 D5.
