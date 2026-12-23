@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
-| Decided by | - |
+| Status | Accepted, except what a new installation starts with: Amendment A1, proposed |
+| Decided by | project owner, 2026-12-23 - "Accepted on the others." |
 | Priority | Medium - people set light, dark or more contrast once, in their system, and knotra ignores it |
 | Effort | Small - one theme choice, one subscription, one text in two languages |
 | Target | 0.39.0 |
@@ -14,7 +14,8 @@
 
 Settings → Theme gains a first option, **Same as system**. With it, knotra is light or dark as the
 system is, and uses its high-contrast theme when the system asks for more contrast. It changes when
-the system changes, with no restart. New installations start with it. A theme already saved is kept.
+the system changes, with no restart. A theme already saved is kept. What a new installation starts
+with is Amendment A1.
 
 ## Problem
 
@@ -59,13 +60,12 @@ With **Same as system**:
 
 ### D4. Who gets it
 
-- **A new installation:** Same as system. This replaces 0.33.0's "a new installation starts in the
-  light theme". Light remains what is drawn when the system does not say.
+- **A new installation:** Light, as since 0.33.0, until Amendment A1 is decided.
 - **A settings file that names a theme:** that theme, unchanged. knotra writes every setting whenever
   one changes, so a saved "light" may never have been chosen. The file cannot tell. Keeping it means
   nobody's window changes colour because of an update.
-- **A settings file with no theme, old or new:** Same as system. `dark_theme`, the older key, still
-  means Dark or Light.
+- **A settings file with no theme:** the default, as a new installation. `dark_theme`, the older key,
+  still means Dark or Light.
 - **A value knotra does not know:** the default, with the existing banner.
 
 ### D5. While the window is open
@@ -96,16 +96,14 @@ decided here as an amendment. No remedy is assumed.
 CHANGELOG `[Unreleased]`:
 
 ```markdown
-### Added — knotra follows your system's look
+### Added — knotra can follow your system's look
 
 Settings → Theme has a new first option, "Same as system". knotra is then light or dark as your
 system is, and uses its high-contrast theme when your system asks for more contrast. It changes when
-your system does. New installations start with it. If you already use knotra, your theme is kept;
-choose "Same as system" to follow your system.
+your system does. Your current theme is kept until you choose it.
 ```
 
-The settings guide and the configuration reference name the new option and the new default, in the
-same change.
+The settings guide and the configuration reference name the new option, in the same change.
 
 ## Alternatives
 
@@ -135,7 +133,57 @@ same change.
 - Following the system's language, text size, accent colour or reduced motion.
 - New themes or colours.
 
+## Stages
+
+1. "Same as system": D1 to D7. Handoff: `rfcs/handoffs/087-knotra-follows-the-system-s-look/`.
+2. Amendment A1, once accepted.
+
+## Amendment A1 - the first screen asks for the theme
+
+**Status: Proposed.** The owner asked, 2026-12-23: "How about asking user to choose at the startup?"
+
+### The problem
+
+No default is right for everyone. Some people want dark, some light, and some have already told their
+system. A new person should not have to find Settings to say so.
+
+### The design
+
+- **The welcome screen asks.** Under "Add project folder" stands one quiet line: **Theme**, with the
+  same list as in Settings, and below it "You can change this later in Settings."
+- **It starts as Same as system.** So the first window already matches the system where the system
+  says, and is light where it does not. One choice changes it, at once, and it is saved.
+- **It blocks nothing.** A person who ignores it can add a project straight away. "Add project folder"
+  stays the only filled button and the control Tab reaches first.
+- **It is the same setting,** not a second one: the same list, the same order, the same saved value.
+- **It is there whenever the welcome screen is,** which is when the workspace has no projects. knotra
+  keeps no record of having asked.
+- **The default becomes Same as system** for a new installation and for a settings file that names no
+  theme. A saved theme is kept (D4).
+- RFC-073 D1 left the welcome screen with its message and its button alone, to keep the toolbar off an
+  empty dashboard. The toolbar stays off. This one line is added on purpose.
+
+### Texts (owner approval needed)
+
+| Key | English | Japanese |
+|---|---|---|
+| `settings.theme_label` (exists) | Theme | テーマ |
+| `plain.empty.theme_later` | You can change this later in Settings. | あとから「設定」で変更できます。 |
+
+### Alternatives
+
+- **A question that must be answered before knotra opens.** Rejected: it stands between a new person and
+  the program, and asks before they have seen what they are choosing for.
+- **Always start dark, or always light.** Rejected: either is wrong for many people, and most have
+  already told their system.
+
+### Requirements
+
+- The welcome screen fits at 800 × 600 with zoom 150 %, with the list open, in both languages.
+- By keyboard: Tab goes from "Add project folder" to the theme, and choosing leaves focus on it.
+- A new installation that never touches it saves nothing for it by itself.
+- The guide's first-start page shows it.
+
 ## Owner inputs
 
-1. **Accept**, with the text above.
-2. **D4:** new installations follow the system, in place of always starting light.
+1. **Accept Amendment A1**, with its text.

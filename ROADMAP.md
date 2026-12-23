@@ -607,7 +607,7 @@ rest on 2026-12-19. Items in order, each with its status.
 | 4 | The 512-pixel icon the Flatpak needs | [RFC-068](rfcs/accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) follow-up | Done; the Flathub submission follows 0.39.0 |
 | 5 | The selection bar says one thing at a time | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md) Amendment A2 | Done |
 | 6 | snora 0.69 to 0.72 | [RFC-086](rfcs/accepted/086-upgrade-snora-from-0.69-to-0.72.md) | Implemented (`fcd5722`, `f9bbcd6`); in review |
-| 7 | knotra follows the system's look | [RFC-087](rfcs/proposed/087-knotra-follows-the-system-s-look.md) | Proposed |
+| 7 | knotra follows the system's look | [RFC-087](rfcs/accepted/087-knotra-follows-the-system-s-look.md) | Stage 1: handoff ready; Amendment A1 (the first screen asks) proposed |
 | 8 | Whole-app review, part 2 | its findings become RFCs | After item 2 |
 | 9 | Remove knotra's data safely, and "Your data" | [RFC-072](rfcs/accepted/072-remove-knotra-s-data-safely.md), [RFC-073](rfcs/accepted/073-calm-by-default.md) D18 | Only if the owner's Windows check returns in time; stage 1 waits on branch `rfc-072/stage-1` |
 | 10 | Get latest opens with focus, and Enter works in it | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect against its rules | Implemented; one measurement open |
