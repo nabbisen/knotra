@@ -44,7 +44,6 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
-| 087  | [knotra follows the system's look](./proposed/087-knotra-follows-the-system-s-look.md) | 0.39.0 | Medium |
 
 ---
 
@@ -56,6 +55,7 @@ path, not the RFC's presence here.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [087](./accepted/087-knotra-follows-the-system-s-look.md) | knotra follows the system's look (Amendment A1 proposed) | 0.39.0 | Medium |
 | [086](./accepted/086-upgrade-snora-from-0.69-to-0.72.md) | Upgrade snora from 0.69 to 0.72 | 0.39.0 | Medium |
 | [082](./accepted/082-knotra-s-record-stands-on-its-own.md) | knotra's record stands on its own | 0.39.0 | High |
 | [073](./accepted/073-calm-by-default.md) | Calm by default | see its handoffs for what is open | High |
