@@ -24,3 +24,4 @@ between state folders.
 | [`selection-bar-and-toolbar-say-one-thing.md`](selection-bar-and-toolbar-say-one-thing.md) | complete (2026-12-22, RFC-033 Amendment A2) |
 | [`selection-bar-and-toolbar-say-one-thing-amendment-a1-focus-only-where-select-is.md`](selection-bar-and-toolbar-say-one-thing-amendment-a1-focus-only-where-select-is.md) | complete (2026-12-22, RFC-033 Amendment A2) |
 | [`selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md`](selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md) | complete (2026-12-22, RFC-033 Amendment A2) |
+| [`every-tab-stop-can-be-seen.md`](every-tab-stop-can-be-seen.md) | ready |
