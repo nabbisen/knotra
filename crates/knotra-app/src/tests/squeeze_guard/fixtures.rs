@@ -1,14 +1,14 @@
 use std::collections::HashMap;
 
 use iced::widget::Id;
-use iced_test::core::Size;
+use iced_test::core::{Rectangle, Size};
 
 use crate::config::AppConfig;
 use crate::state::AppState;
 
-pub(super) struct Scene {
-    pub(super) name: String,
-    pub(super) build: Box<dyn Fn() -> AppState>,
+pub(crate) struct Scene {
+    pub(crate) name: String,
+    pub(crate) build: Box<dyn Fn() -> AppState>,
     pub(super) ids: Vec<Id>,
 }
 
@@ -234,7 +234,7 @@ fn startup_banner_case_b_scene() -> AppState {
     state
 }
 
-pub(super) fn scenes() -> Vec<Scene> {
+pub(crate) fn scenes() -> Vec<Scene> {
     use crate::view::ids;
 
     let mut scenes = vec![
@@ -300,6 +300,20 @@ pub(super) fn scenes() -> Vec<Scene> {
     }
 
     scenes
+}
+
+/// RFC-033 Amendment A7 §3's placement rule, lifted out so
+/// `tab_stop_guard.rs`'s own walk checks every stop it finds by the exact
+/// same rule this guard already checks its own named controls by: not
+/// scrolling, wholly inside the window; scrolling, wholly inside the
+/// scrollable's own content bounds (no upper bound on y — the content
+/// extends however far it needs to) and still wholly inside the window's
+/// own width.
+pub(crate) fn fits_in_window_or_scroll(b: Rectangle, scrolling: bool, logical: Size) -> bool {
+    b.x >= -0.5
+        && b.y >= -0.5
+        && b.x + b.width <= logical.width + 0.5
+        && (scrolling || b.y + b.height <= logical.height + 0.5)
 }
 
 /// Per-locale: a label's own natural width depends on its language, so

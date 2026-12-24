@@ -27,6 +27,7 @@ pub(crate) mod source_files;
 mod squeeze_guard;
 mod suppressions_guard;
 mod system_appearance;
+mod tab_stop_guard;
 mod tab_verification;
 mod test_layout_guard;
 mod text_input_height_guard;

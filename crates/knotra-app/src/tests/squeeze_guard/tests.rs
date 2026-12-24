@@ -8,7 +8,8 @@ use crate::state::AppState;
 use super::fixtures::{
     ScrollMeasurement, check_no_piece_fills_its_probe, dashboard_no_matches_scene,
     dashboard_no_matches_selection_scene, dashboard_selection_no_reasons_scene_with_id,
-    dashboard_selection_scene, measure_scroll_decision, natural_sizes, scenes,
+    dashboard_selection_scene, fits_in_window_or_scroll, measure_scroll_decision, natural_sizes,
+    scenes,
 };
 
 /// A control must keep its own natural size at every real
@@ -259,10 +260,7 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                         // extends however far it needs to and the window
                         // only ever shows a slice of it) and still wholly
                         // inside the window's own width.
-                        let fits = b.x >= -0.5
-                            && b.y >= -0.5
-                            && b.x + b.width <= logical.width + 0.5
-                            && (scrolling || b.y + b.height <= logical.height + 0.5);
+                        let fits = fits_in_window_or_scroll(b, scrolling, logical);
                         if !fits {
                             failures.push(format!(
                                 "{context} id={id:?}: bounds {b:?} (scrolling={scrolling}) do \

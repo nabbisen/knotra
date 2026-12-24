@@ -253,17 +253,34 @@ pub fn surface<'a, Message: Clone + 'a>(
     body: impl Into<Element<'a, Message>>,
     footer: impl Into<Element<'a, Message>>,
 ) -> Element<'a, Message> {
-    use iced::widget::{Space, column, container, row, scrollable, text};
+    use iced::widget::{column, container, row, scrollable, text};
 
     // RFC-071 D1: every dialog's title is `strong` — it is the one line
     // that names what the whole window is, so it outranks the window's own
     // body text.
+    //
+    // RFC-033 "every Tab stop can be seen" handoff §1/§2: found live by the
+    // walk, not assumed — at a narrow enough window, a long enough title
+    // (confirmed in Japanese, "リストから削除"/"停止して編集を破棄") left no
+    // room for the close control's own `Length::Fixed(BUTTON_HEIGHT)`
+    // square, and iced's flex still compressed it below that fixed size
+    // rather than leaving it alone (the close control is `every dialog's
+    // own "Close"`, per its own comment below — so every dialog shared the
+    // one defect). `Length::Fill` here, not a trailing `Space::Fill`
+    // spacer: the title now claims whatever width the close control (and
+    // the row's own spacing) leaves it, and `text`'s own default
+    // `Wrapping::Word` wraps it onto a second line the moment that is not
+    // enough — the header row is `Shrink`-height, so it simply grows
+    // taller, the way Amendment A6 already asks a scrollable body to give
+    // way instead of squeezing a neighbour; nothing here before this fix
+    // ever gave the close control's own fixed square a reason to shrink.
     let mut header = row![strong(
-        text(title.into()).size(snora::design::style::text::title_size(tokens))
+        text(title.into())
+            .size(snora::design::style::text::title_size(tokens))
+            .width(Length::Fill)
     )]
     .align_y(iced::Alignment::Center)
-    .spacing(8)
-    .push(Space::new().width(Length::Fill));
+    .spacing(8);
 
     let has_close = on_close.is_some();
     if let Some(close_msg) = on_close {

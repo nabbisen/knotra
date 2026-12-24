@@ -71,3 +71,8 @@
 
 mod fixtures;
 mod tests;
+
+/// RFC-033 "every Tab stop can be seen" handoff: `tab_stop_guard.rs`
+/// reuses this guard's own scene list and placement rule rather than
+/// keeping a second one of either.
+pub(crate) use fixtures::{Scene, fits_in_window_or_scroll, scenes};

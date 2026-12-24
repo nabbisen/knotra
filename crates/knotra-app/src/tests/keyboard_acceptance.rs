@@ -42,7 +42,7 @@ use iced_test::runtime::user_interface::{self, UserInterface};
 /// carries a tree's widget state through a rebuild, the renderer, every
 /// message published so far, and the (fixed, headless) cursor and size
 /// every call here uses.
-struct Rig {
+pub(crate) struct Rig {
     cache: user_interface::Cache,
     renderer: iced::Renderer,
     messages: Vec<Message>,
@@ -51,7 +51,7 @@ struct Rig {
 }
 
 impl Rig {
-    fn new(size: Size) -> Self {
+    pub(crate) fn new(size: Size) -> Self {
         use iced_test::renderer::graphics::text::font_system;
         font_system()
             .write()
@@ -123,7 +123,7 @@ fn redraw(rig: &mut Rig, ui: &mut UserInterface<'_, Message, Theme, iced::Render
     );
 }
 
-struct FindFocused(Option<Id>);
+struct FindFocused(Option<(Id, Rectangle)>);
 
 impl Operation for FindFocused {
     fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
@@ -132,18 +132,22 @@ impl Operation for FindFocused {
     fn focusable(
         &mut self,
         id: Option<&Id>,
-        _bounds: Rectangle,
+        bounds: Rectangle,
         state: &mut dyn operation::Focusable,
     ) {
         if state.is_focused() {
-            self.0 = id.cloned();
+            self.0 = id.map(|id| (id.clone(), bounds));
         }
     }
 }
 
-/// The focused control's own `.id()`, or `None` — rebuilds the current
-/// view against `state` to ask, same as every other query here.
-fn focused_id(rig: &mut Rig, state: &AppState) -> Option<Id> {
+/// The focused control's own `.id()` and rendered bounds, or `None` if
+/// nothing is focused (or the focused control has no id of its own) —
+/// rebuilds the current view against `state` to ask, same as every other
+/// query here. RFC-033 "every Tab stop can be seen" handoff: the bounds
+/// are what lets a caller walking Tab check each stop's own size and
+/// placement without a second rebuild.
+pub(crate) fn focused_id_and_bounds(rig: &mut Rig, state: &AppState) -> Option<(Id, Rectangle)> {
     let mut ui = rebuild(rig, state);
     redraw(rig, &mut ui);
     let mut found = FindFocused(None);
@@ -152,13 +156,18 @@ fn focused_id(rig: &mut Rig, state: &AppState) -> Option<Id> {
     found.0
 }
 
+/// The focused control's own `.id()`, or `None`.
+fn focused_id(rig: &mut Rig, state: &AppState) -> Option<Id> {
+    focused_id_and_bounds(rig, state).map(|(id, _)| id)
+}
+
 /// Drives `msg` through the real `app::update` (mutating `state`
 /// synchronously, exactly as the live app does), then runs every widget
 /// operation the returned `Task` yields against a view rebuilt from the
 /// state `update` left behind — the one path every test below uses to
 /// move or query real focus. This is the one function in this file where
 /// a message changes `state`; every other helper only ever reads it.
-fn drive(rig: &mut Rig, state: &mut AppState, msg: Message) {
+pub(crate) fn drive(rig: &mut Rig, state: &mut AppState, msg: Message) {
     use iced::futures::StreamExt;
 
     let task = crate::app::update(state, msg);
