@@ -364,8 +364,8 @@ fn theme_select_open_arrow_down_enter_focus_survives_the_theme_swap() {
     let mut rig = Rig::new(SIZE);
     assert_eq!(
         state.config.theme,
-        ThemeChoice::Light,
-        "sanity: default theme"
+        ThemeChoice::System,
+        "sanity: default theme (RFC-087 stage 2 D2)"
     );
 
     assert!(tab_to(&mut rig, &mut state, &ids::settings::theme()));
@@ -505,7 +505,7 @@ fn escape_with_a_settings_select_open_closes_only_the_select() {
     );
     assert_eq!(
         state.config.theme,
-        ThemeChoice::Light,
+        ThemeChoice::System,
         "Escape must not have chosen anything"
     );
     assert_eq!(

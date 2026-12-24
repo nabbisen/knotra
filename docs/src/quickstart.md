@@ -16,6 +16,8 @@ cargo build --release -p knotra
 
 On first run the Dashboard shows an empty state with an **Add project folder** button. Click it and give it a folder's path. If the folder itself is a local Git or jj repository, name it and it's added. Otherwise, knotra looks inside and lists every project it finds there — untick any you don't want, then add the rest at once.
 
+The first screen also lets you choose the theme — it starts at "Same as system", and you can pick another straight away (you can always change it later in Settings).
+
 To add more projects to an existing workspace, open the **Command palette** from the header and choose "Add project folder" there.
 
 ## 4. Refresh

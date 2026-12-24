@@ -49,7 +49,7 @@ use crate::{
 /// wrapper of its own — one that would sit outside this already-narrower
 /// cap and never do anything. The `const` assertion below keeps that
 /// relationship checked at compile time rather than assumed.
-const FORM_MAX_WIDTH: f32 = 680.0;
+pub(super) const FORM_MAX_WIDTH: f32 = 680.0;
 
 const _: () = assert!(FORM_MAX_WIDTH <= WIDE_CONTENT_WIDTH);
 
@@ -128,6 +128,64 @@ fn field_grid<'a>(mode: WidthMode, cells: Vec<Element<'a, Message>>) -> Element<
 // not a `validated_field` candidate)
 // ---------------------------------------------------------------------------
 
+/// RFC-087 stage 2 §1: "one function builds the Theme list, and Settings
+/// and the welcome screen both call it: the same options, order, message
+/// and saved value." `id` is the one thing that legitimately differs
+/// between callers (Settings uses `ids::settings::theme()`; the welcome
+/// screen its own `ids::empty::theme()`) — everything else, including
+/// `Message::Settings(SettingsMessage::ThemeChanged(_))` and
+/// `state.settings_select_open`'s shared open/closed flag, is the exact
+/// same real message and the exact same real state both callers read and
+/// drive, not merely two call sites that happen to agree today.
+pub(super) fn theme_list_row(state: &AppState, id: iced::widget::Id) -> Element<'_, Message> {
+    let tokens = &state.theme.tokens;
+
+    // RFC-070 D3: Light, Dark, High contrast light, High contrast dark —
+    // the RFC's own order. RFC-087 D1 adds Same as system first.
+    let theme_options = vec![
+        (
+            ThemeChoice::System,
+            state.t("settings.theme_system").to_owned(),
+        ),
+        (
+            ThemeChoice::Light,
+            state.t("settings.theme_light").to_owned(),
+        ),
+        (ThemeChoice::Dark, state.t("settings.theme_dark").to_owned()),
+        (
+            ThemeChoice::HighContrastLight,
+            state.t("settings.theme_high_contrast_light").to_owned(),
+        ),
+        (
+            ThemeChoice::HighContrastDark,
+            state.t("settings.theme_high_contrast_dark").to_owned(),
+        ),
+    ];
+    row![
+        text(state.t("settings.theme_label"))
+            .size(snora::design::style::text::body_size(tokens))
+            .line_height(snora::design::style::text::body_line_height(tokens)),
+        Space::new().width(Length::Fill),
+        select::select_control(
+            tokens,
+            theme_options,
+            Some(state.config.theme),
+            state.settings_select_open == Some(SettingsSelect::Theme),
+            |value| Message::Settings(SettingsMessage::ThemeChanged(value)),
+            |opened| {
+                Message::Settings(SettingsMessage::SelectOpenChanged(
+                    SettingsSelect::Theme,
+                    opened,
+                ))
+            },
+            id,
+        ),
+    ]
+    .spacing(8)
+    .align_y(Alignment::Center)
+    .into()
+}
+
 /// RFC-070 D3, extended by Amendment A1: both the language and the theme
 /// choice are one `select` each, showing the current choice directly — no
 /// separate "Active: …" note, and no button disabled *because* it is the
@@ -174,47 +232,7 @@ fn view_display_section(state: &AppState) -> Element<'_, Message> {
 
     // RFC-070 D3: Light, Dark, High contrast light, High contrast dark —
     // the RFC's own order. RFC-087 D1 adds Same as system first.
-    let theme_options = vec![
-        (
-            ThemeChoice::System,
-            state.t("settings.theme_system").to_owned(),
-        ),
-        (
-            ThemeChoice::Light,
-            state.t("settings.theme_light").to_owned(),
-        ),
-        (ThemeChoice::Dark, state.t("settings.theme_dark").to_owned()),
-        (
-            ThemeChoice::HighContrastLight,
-            state.t("settings.theme_high_contrast_light").to_owned(),
-        ),
-        (
-            ThemeChoice::HighContrastDark,
-            state.t("settings.theme_high_contrast_dark").to_owned(),
-        ),
-    ];
-    let theme_row = row![
-        text(state.t("settings.theme_label"))
-            .size(snora::design::style::text::body_size(tokens))
-            .line_height(snora::design::style::text::body_line_height(tokens)),
-        Space::new().width(Length::Fill),
-        select::select_control(
-            tokens,
-            theme_options,
-            Some(state.config.theme),
-            state.settings_select_open == Some(SettingsSelect::Theme),
-            |value| Message::Settings(SettingsMessage::ThemeChanged(value)),
-            |opened| {
-                Message::Settings(SettingsMessage::SelectOpenChanged(
-                    SettingsSelect::Theme,
-                    opened,
-                ))
-            },
-            ids::settings::theme(),
-        ),
-    ]
-    .spacing(8)
-    .align_y(Alignment::Center);
+    let theme_row = theme_list_row(state, ids::settings::theme());
 
     // RFC-071 D11/D12: percent labels ("115 %") are numbers, not catalog
     // text — the RFC's own words for this, matching the Zoom in/out

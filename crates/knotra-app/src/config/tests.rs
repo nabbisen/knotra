@@ -83,17 +83,37 @@ fn load_config_with_no_config_directory_uses_defaults_and_no_warning() {
 }
 
 /// Pinned by name — a brand-new installation (no settings
-/// file at all) must load `Light`, not merely "the current default"
-/// (already covered, genericly, by the assertion just above).
+/// file at all) must load `System` (RFC-087 stage 2 D2), not merely "the
+/// current default" (already covered, genericly, by the assertion just
+/// above).
 #[test]
-fn load_config_with_no_settings_file_loads_as_light() {
+fn load_config_with_no_settings_file_loads_as_system() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let paths = AppPaths::under(tmp.path().to_path_buf()); // config dir never created
 
     let (loaded, read) = load_config(&paths);
 
     assert_eq!(read, ConfigRead::AllRead);
-    assert_eq!(loaded.theme, ThemeChoice::Light);
+    assert_eq!(loaded.theme, ThemeChoice::System);
+}
+
+/// RFC-087 stage 2 D2: "a file with no theme" is its own case, distinct
+/// from no file at all — a real file, with another key already saved,
+/// that simply predates `theme`/`dark_theme` ever being written, must
+/// still load the current default (`System`), not `Light`.
+#[test]
+fn load_config_with_other_keys_but_no_theme_key_loads_as_system() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let paths = AppPaths::under(tmp.path().to_path_buf());
+    std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
+    std::fs::write(&paths.config_file, "refresh_interval_secs = 300\n")
+        .expect("config.toml with no theme/dark_theme key");
+
+    let (loaded, read) = load_config(&paths);
+
+    assert_eq!(read, ConfigRead::AllRead);
+    assert_eq!(loaded.theme, ThemeChoice::System);
+    assert_eq!(loaded.refresh_interval_secs, 300);
 }
 
 /// A config directory blocked by a plain file must not read

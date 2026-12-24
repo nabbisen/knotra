@@ -486,3 +486,11 @@ mod stage3_amendment_a1_focus_when_the_answer_arrives;
 /// exactly as they were.
 #[cfg(test)]
 mod system_appearance_preserves_focus_and_text;
+
+/// RFC-087 stage 2 "the first screen asks for the theme" §4 — the
+/// welcome screen's own Theme list: Tab order, apply/save/close/focus on
+/// choosing, Escape, the `Navigate` same-screen fix, writing nothing to
+/// disk on a bare system answer, and staying undrawn once a project
+/// exists.
+#[cfg(test)]
+mod welcome_screen_theme_choice;

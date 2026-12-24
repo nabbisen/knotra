@@ -60,12 +60,18 @@ fn choosing_same_as_system_applies_the_already_known_answer_at_once() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let paths = AppPaths::under(tmp.path().to_path_buf());
     let mut state = make_state_with_paths(paths);
+    // RFC-087 stage 2 D2 made `System` the default — set an explicit
+    // non-System choice here so the test still exercises "not yet System"
+    // before "chosen", rather than starting already-System by coincidence
+    // of the new default.
+    state.config.theme = knotra_ui::ThemeChoice::Light;
+    state.theme = knotra_ui::KnotraTheme::from_choice(state.config.theme, state.system_appearance);
 
     dispatch(&mut state, Message::SystemAppearanceChanged(dark_answer()));
     assert_eq!(
         state.theme.tokens,
         knotra_ui::KnotraTheme::light().tokens,
-        "sanity: still Light, the default choice, before System is chosen"
+        "sanity: still Light while the choice is Light, not System"
     );
 
     dispatch(
@@ -93,13 +99,21 @@ fn read_again_keeps_the_system_answer() {
     std::fs::create_dir_all(paths.config_file.parent().unwrap()).expect("config dir");
     std::fs::write(&paths.config_file, "theme = \"system\"\n").expect("config.toml");
     let mut state = make_state_with_paths(paths);
+    // RFC-087 stage 2 D2 made `System` the default, so `make_state_with_
+    // paths`'s own `AppConfig::default()` no longer demonstrates "the
+    // file has not been read yet" on its own (it would already match the
+    // file's own `theme = "system"` by coincidence) — set an explicit
+    // non-System in-memory choice instead, so "Read again" below has an
+    // actual change to prove.
+    state.config.theme = knotra_ui::ThemeChoice::Light;
+    state.theme = knotra_ui::KnotraTheme::from_choice(state.config.theme, state.system_appearance);
 
     dispatch(&mut state, Message::SystemAppearanceChanged(dark_answer()));
     assert_eq!(
         state.theme.tokens,
         knotra_ui::KnotraTheme::light().tokens,
-        "sanity: config.theme is still Light (make_state_with_paths starts from \
-         AppConfig::default(), not a read of the file) before Read again"
+        "sanity: still Light while the in-memory choice is Light, before Read \
+         again reads the file"
     );
 
     dispatch(

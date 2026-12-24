@@ -15,6 +15,12 @@ Settings → Theme has a new first option, "Same as system". knotra is then ligh
 system is, and uses its high-contrast theme when your system asks for more contrast. It changes when
 your system does. Your current theme is kept until you choose it.
 
+### Changed — the first screen lets you choose the theme
+
+A new installation now starts with "Same as system", where it used to start light. The welcome screen
+shows the same Theme list as Settings, so you can choose another straight away. If you already use
+knotra, your theme is kept.
+
 ## [0.38.0] — 2026-12-14
 
 **Every result says what happened, and what to do next.**

@@ -132,6 +132,14 @@ pub mod empty {
     pub fn add_first_project() -> Id {
         Id::new("dashboard.empty.add_first_project")
     }
+
+    /// RFC-087 stage 2 §1: the welcome screen's own Theme list — distinct
+    /// from `ids::settings::theme()`, since the two are drawn on different
+    /// screens (never both at once) and each needs its own real id for a
+    /// test to tell which one it reached.
+    pub fn theme() -> Id {
+        Id::new("dashboard.empty.theme")
+    }
 }
 
 /// RFC-033 Amendment A7/A8: the dashboard body's own scrollable wrapper —

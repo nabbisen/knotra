@@ -1,11 +1,11 @@
 use super::*;
 
 /// Pinned by name, not merely "whatever `#[default]` happens
-/// to mark" — the whole point is that the default moved,
-/// so the test must name the value it moved *to*.
+/// to mark" — RFC-087 stage 2 D2 moved the default from `Light` to
+/// `System`, so the test must name the value it moved *to*.
 #[test]
-fn theme_choice_default_is_light() {
-    assert_eq!(ThemeChoice::default(), ThemeChoice::Light);
+fn theme_choice_default_is_system() {
+    assert_eq!(ThemeChoice::default(), ThemeChoice::System);
 }
 
 /// `snora_design::contrast::contrast_ratio` takes `snora_design::Color`,

@@ -4,7 +4,7 @@ use iced::widget::Id;
 use iced_test::core::{Rectangle, Size};
 
 use crate::config::AppConfig;
-use crate::state::AppState;
+use crate::state::{AppState, SettingsSelect};
 
 pub(crate) struct Scene {
     pub(crate) name: String,
@@ -157,6 +157,35 @@ fn dashboard_empty_workspace_scene() -> AppState {
     state.workspace = Some(workspace);
     state.load_phase = crate::state::LoadPhase::Ready;
 
+    state
+}
+
+/// RFC-087 stage 2 §4: the welcome screen's own Theme list, open — the
+/// same scene as [`dashboard_empty_workspace_scene`], plus the one state
+/// change that opens it (`state.settings_select_open`, the exact field
+/// `SettingsMessage::SelectOpenChanged` itself sets — not a second,
+/// view-only notion of "open").
+///
+/// **Deliberately not added to [`scenes`]'s own returned list.** An open
+/// select's own menu items carry no stable id of their own across a
+/// redraw (`select.rs`'s own module doc; confirmed live: each one comes
+/// back as a fresh `Id::unique()` every rebuild) — fine for this guard's
+/// own named-id check below (nothing here is looked up by one of those
+/// ids), but fatal to `tab_stop_guard.rs`'s walk, which starts cold
+/// (nothing focused) and detects a full circle by the *first* stop's id
+/// recurring: Tab reaches this scene's already-open menu and keeps
+/// finding a never-before-seen id at the same screen position, forever.
+/// That is a pre-existing, unrelated quirk of the select widget's own
+/// interaction with Tab while open (nothing a real user's Tab-from-
+/// nothing walk would ever reach this way either, since reaching an open
+/// state at all takes a real ArrowDown on the focused trigger, not Tab) —
+/// out of scope for this handoff to fix or paper over, so this scene
+/// rides only `no_control_is_drawn_smaller_than_its_natural_size` below,
+/// via its own one extra iteration, not the list `tab_stop_guard.rs`
+/// shares.
+pub(super) fn dashboard_empty_workspace_theme_open_scene() -> AppState {
+    let mut state = dashboard_empty_workspace_scene();
+    state.settings_select_open = Some(SettingsSelect::Theme);
     state
 }
 

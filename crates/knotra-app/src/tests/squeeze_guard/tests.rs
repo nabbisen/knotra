@@ -6,11 +6,28 @@ use crate::config::AppConfig;
 use crate::state::AppState;
 
 use super::fixtures::{
-    ScrollMeasurement, check_no_piece_fills_its_probe, dashboard_no_matches_scene,
+    Scene, ScrollMeasurement, check_no_piece_fills_its_probe,
+    dashboard_empty_workspace_theme_open_scene, dashboard_no_matches_scene,
     dashboard_no_matches_selection_scene, dashboard_selection_no_reasons_scene_with_id,
     dashboard_selection_scene, fits_in_window_or_scroll, measure_scroll_decision, natural_sizes,
     scenes,
 };
+
+/// RFC-087 stage 2 §4: the welcome screen's own Theme list, open — one
+/// extra scene for this guard's own named-id check alone, deliberately
+/// not part of [`scenes`]'s own list (see
+/// `dashboard_empty_workspace_theme_open_scene`'s own doc comment for
+/// why `tab_stop_guard.rs` must not walk it).
+fn theme_open_scene() -> Scene {
+    Scene {
+        name: "dashboard, workspace with no projects, theme list open".to_owned(),
+        build: Box::new(dashboard_empty_workspace_theme_open_scene),
+        ids: vec![
+            crate::view::ids::empty::add_first_project(),
+            crate::view::ids::empty::theme(),
+        ],
+    }
+}
 
 /// A control must keep its own natural size at every real
 /// window the handoff's own matrix names, not only stay inside it.
@@ -27,7 +44,10 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
     let mut checked = 0usize;
     let mut scenes_with_at_least_one_control = 0usize;
 
-    for scene in scenes() {
+    for scene in scenes()
+        .into_iter()
+        .chain(std::iter::once(theme_open_scene()))
+    {
         let mut scene_had_a_control = false;
 
         for &locale in &[knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {

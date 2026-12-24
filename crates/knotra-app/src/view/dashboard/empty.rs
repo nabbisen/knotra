@@ -67,7 +67,13 @@ pub(super) fn empty_workspace(state: &AppState) -> Element<'_, Message> {
     let tokens = &state.theme.tokens;
     // RFC-073 Amendment A2: `primary` — the sole action on this screen
     // (RFC-071 D5's "one filled button per area"). RFC-075 stage 2 §3:
-    // now reachable by Tab, where it was not before.
+    // now reachable by Tab, where it was not before. RFC-087 stage 2 §1:
+    // "Add project folder" stays the only filled button and first in Tab
+    // order; the Theme list (built by the exact same function Settings
+    // uses, `settings::theme_list_row`, so the two can never drift) comes
+    // next, then a quiet note that it can be changed later. Nothing here
+    // persists that this screen was ever shown — it is drawn whenever
+    // `empty_workspace` is, nowhere else, and closes with the screen.
     container(
         column![
             text(state.t("plain.empty.welcome_title"))
@@ -81,6 +87,32 @@ pub(super) fn empty_workspace(state: &AppState) -> Element<'_, Message> {
                 Message::Workspace(WorkspaceMessage::AddProjectDialogOpened),
                 ids::empty::add_first_project(),
             ),
+            // The row's own internal `Space::Fill` (`theme_list_row`'s own
+            // `row![label, Space::Fill, select]`, built for Settings' wide
+            // form area) has no reach to bound itself to here: a
+            // nominally-`Shrink` column still hands a `Fill` descendant
+            // the *whole available width* to measure against (RFC-033
+            // Amendment A10 §1's own finding, above, for a `Container`;
+            // the same holds one level further in, for a `Row`) — without
+            // this cap the label and select end up pinned to this
+            // screen's own left and right edges instead of sitting beside
+            // each other as one centred block, like every other control
+            // here. `max_width` bounds what the inner `Fill` has to fill,
+            // not the row's own `Shrink` sizing: `settings::FORM_MAX_WIDTH`
+            // is the same ceiling Settings' own, wider form area already
+            // holds this row to, so the gap this produces is never wider
+            // than Settings' own.
+            container(crate::view::settings::theme_list_row(
+                state,
+                ids::empty::theme()
+            ))
+            .max_width(crate::view::settings::FORM_MAX_WIDTH),
+            text(state.t("plain.empty.theme_later"))
+                .size(snora::design::style::text::body_size(tokens))
+                .line_height(snora::design::style::text::body_line_height(tokens))
+                .color(snora::design::style::color::to_iced_color(
+                    tokens.palette.text_secondary
+                )),
         ]
         .spacing(14)
         .align_x(Alignment::Center),

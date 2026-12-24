@@ -14,19 +14,20 @@ use iced::Color;
 /// same reason: a value a user never sees, read back from their own saved
 /// file.
 ///
-/// `Light` is the default, not `Dark` — never a recorded design
-/// decision before this, just the shape the very first commit happened to
-/// take. For many older eyes, dark text on a light background is easier to
-/// read: more light reaching the eye, and less blooming of light text
-/// against a dark field for anyone with astigmatism. A user who prefers
-/// dark still chooses it in Settings, and `load_config`'s own
-/// `dark_theme = true` compatibility mapping (RFC-070 D1) means anyone who
-/// already chose it — before or after this change — keeps it; only a
-/// genuinely unconfigured, brand-new installation is affected.
+/// `System` is the default (RFC-087 stage 2 D2) — not `Light`, no longer.
+/// `Light` had been the default from the very first commit, with no
+/// recorded design reason beyond its own shape; for many older eyes, dark
+/// text on a light background is still easier to read, so a user who
+/// prefers dark still chooses it in Settings, exactly as before.
+/// `load_config`'s own `dark_theme = true` compatibility mapping
+/// (RFC-070 D1) means anyone who already chose a theme — before or after
+/// this change, by either the old boolean or the current `theme` key —
+/// keeps it unchanged; only a genuinely unconfigured, brand-new
+/// installation (or an older file with neither key) now gets
+/// [`ThemeChoice::System`] instead of [`ThemeChoice::Light`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ThemeChoice {
-    #[default]
     Light,
     Dark,
     HighContrastLight,
@@ -34,10 +35,17 @@ pub enum ThemeChoice {
     /// RFC-087 D1: knotra is light or dark as the system is, and uses the
     /// matching high-contrast theme when the system asks for more
     /// contrast — see [`KnotraTheme::from_choice`]'s own `System` arm for
-    /// the mapping. The default does not change in this stage: a new
+    /// the mapping. RFC-087 stage 2 D2: this is now the default — a new
     /// installation, a settings file with no theme, and an unrecognized
-    /// value all still give [`ThemeChoice::Light`] (`config.rs`'s
-    /// `resolve_theme_key` is unchanged by this variant's addition).
+    /// value (which still shows its own fallback banner) all give this
+    /// variant (`config.rs`'s `resolve_theme_key` needed no edit: it
+    /// already called `ThemeChoice::default()` for exactly these three
+    /// cases). Until the system answers, or if it never does,
+    /// [`KnotraTheme::from_choice`]'s own `System` arm already resolves
+    /// against a light/standard-contrast default by construction, so
+    /// Light is what is actually drawn in the meantime — nothing here
+    /// needed to additionally encode that.
+    #[default]
     System,
 }
 

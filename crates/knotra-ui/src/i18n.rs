@@ -902,6 +902,10 @@ fn en_strings() -> HashMap<Key, &'static str> {
     );
     m.insert("plain.empty.add_first", "Add project folder");
     m.insert(
+        "plain.empty.theme_later",
+        "You can change this later in Settings.",
+    );
+    m.insert(
         "plain.empty.no_match",
         "No projects match the current filter.",
     );
@@ -2005,6 +2009,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.empty.welcome_title", "knotra へようこそ");
     m.insert("plain.empty.welcome_body",    "最初のプロジェクトフォルダーを追加してください。knotra が確認し、対応が必要なものをお伝えします。");
     m.insert("plain.empty.add_first", "プロジェクトフォルダーを追加");
+    m.insert(
+        "plain.empty.theme_later",
+        "あとから「設定」で変更できます。",
+    );
     m.insert(
         "plain.empty.no_match",
         "現在のフィルターに一致するプロジェクトはありません。",

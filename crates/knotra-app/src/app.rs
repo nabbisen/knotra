@@ -282,8 +282,26 @@ fn update_inner(state: &mut AppState, message: Message) -> Task<Message> {
                 state.arrange_select_open = None;
             }
             // RFC-075 stage 4 §2: leaving Settings closes whichever of its
-            // own selects was open, the same shape.
-            if screen != crate::state::Screen::Settings {
+            // own selects was open, the same shape. RFC-087 stage 2 §1:
+            // the welcome screen's own Theme list now reuses this exact
+            // same flag (Settings and the welcome screen are never drawn
+            // together, so one flag safely serves both) —
+            // `settings_select_open` can only be `Some` while
+            // `state.screen` is already whichever of the two screens
+            // opened it, so "leaving the screen closes the list"
+            // generalizes to a real screen change (`screen !=
+            // state.screen`), not a fixed "unless Settings" check. This
+            // also fixes a real bug a fixed two-screen
+            // exemption would not: it still closes the list on a genuine
+            // Settings-to-Dashboard or Dashboard-to-Settings switch (each
+            // truly leaves the screen that opened it), while a same-screen
+            // re-`Navigate` — e.g. pressing the shell's still-visible,
+            // already-active "Dashboard" nav tab (`shell.rs`'s own
+            // `on_press`, unconditional on every press) while the welcome
+            // screen's own list is open — no longer silently closes it,
+            // matching `arrange_select_open`'s own already-protected
+            // equivalent just above.
+            if screen != state.screen {
                 state.settings_select_open = None;
             }
             state.screen = screen;
