@@ -9,4 +9,5 @@ between state folders.
 
 | Handoff | Status |
 |---|---|
-| [`implementation-handoff.md`](implementation-handoff.md) | ready |
+| [`implementation-handoff.md`](implementation-handoff.md) | implemented (`0439b89`, `67f974f`, `eb14c4d`) |
+| [`implementation-handoff-amendment-a1-what-only-a-tag-runs-is-rehearsed.md`](implementation-handoff-amendment-a1-what-only-a-tag-runs-is-rehearsed.md) | ready, first |

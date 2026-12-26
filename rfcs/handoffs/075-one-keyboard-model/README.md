@@ -24,4 +24,5 @@ between state folders.
 | [`get-latest-opens-with-focus.md`](get-latest-opens-with-focus.md) | complete (`7ee4d73`, `70f5e8c`, `567fdac`) |
 | [`get-latest-opens-with-focus-amendment-a1-focus-when-the-answer-arrives.md`](get-latest-opens-with-focus-amendment-a1-focus-when-the-answer-arrives.md) | complete (`6bf4424`, `12b93c1`) |
 | [`get-latest-opens-with-focus-amendment-a2-one-press-is-one-press.md`](get-latest-opens-with-focus-amendment-a2-one-press-is-one-press.md) | ready |
-| [`an-open-list-can-be-used.md`](an-open-list-can-be-used.md) | ready, first |
+| [`an-open-list-can-be-used.md`](an-open-list-can-be-used.md) | implemented (`5b447d3`) |
+| [`an-open-list-can-be-used-amendment-a1-click-after-enter.md`](an-open-list-can-be-used-amendment-a1-click-after-enter.md) | ready |
