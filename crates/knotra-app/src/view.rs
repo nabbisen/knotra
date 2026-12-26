@@ -335,7 +335,13 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
         }
         reserved.extend(dashboard::visible_row_get_latest_ids(state));
     }
-    let page: Element<'_, Message> = knotra_ui::widget::focus_by_id_page(page, &reserved);
+    // RFC-075 §2: the only two lists the page can have open at once (there
+    // is no third — see `state.rs`'s own doc on each), passed through so
+    // `FollowsId::follow` can tell a reader's own arrow-key move inside an
+    // open list apart from focus genuinely having nowhere to go.
+    let list_open = state.settings_select_open.is_some() || state.arrange_select_open.is_some();
+    let page: Element<'_, Message> =
+        knotra_ui::widget::focus_by_id_page(page, &reserved, list_open);
 
     // -----------------------------------------------------------------------
     // snora AppLayout: skeleton + standard modal overlays (RFC-0013).

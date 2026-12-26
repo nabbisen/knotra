@@ -51,46 +51,6 @@ fn last_message(rig: &Rig) -> Message {
         .expect("the key press must have published a message")
 }
 
-/// `super::key`'s own multi-press twin: delivers every one of
-/// `presses` as its own `UserInterface::update` call against the
-/// *same* `UserInterface` (built once, from `state` as it stands
-/// right now), with a single redraw only once every press has been
-/// handled — never one redraw per press the way repeated `key()`
-/// calls would.
-///
-/// **Needed for moving within an already-open select's own list**:
-/// `snora::design::select` keeps no highlighted-item state of its
-/// own across a redraw — only real `operation::Focusable` focus
-/// does — and the whole page sits inside `knotra_ui::widget::keyed::
-/// FollowsId` (`focus_by_id_page`), whose own reconciliation runs on
-/// every `RedrawRequested` and pulls real focus back to its last
-/// *tracked* id (the select's own trigger, since the open list's
-/// items carry no id of their own, `select.rs`'s module doc). A
-/// `key()` call's own redraw, run after *each* press, would reset
-/// "nothing (menu-wise) focused" before the next one ever reaches
-/// `MenuKeys`, so every press would land on the list's first item
-/// again — never the real behaviour: a real keyboard driver delivers
-/// several presses before the next frame redraws, not one redraw per
-/// key. Seen directly: the three select tests below first failed
-/// with exactly that shape (always choosing the open list's first
-/// item, regardless of how many ↓ presses were sent) until they were
-/// rewritten onto this batched helper.
-fn keys(rig: &mut Rig, state: &AppState, presses: &[Named]) {
-    let mut ui = super::rebuild(rig, state);
-    for &named in presses {
-        let events = [iced_test::simulator::press_key(named, None)];
-        let _ = ui.update(
-            &events,
-            rig.cursor,
-            &mut rig.renderer,
-            &mut super::clipboard::Null,
-            &mut rig.messages,
-        );
-    }
-    super::redraw(rig, &mut ui);
-    rig.cache = ui.into_cache();
-}
-
 /// Same shape as `stage3_tab_and_confinement::assert_tab_sequence_wraps`
 /// — a hand-rolled copy, not a shared export, matching this file's own
 /// per-module convention.
@@ -320,14 +280,11 @@ fn locale_select_open_arrow_down_enter_focus_survives_the_retranslation() {
     assert_eq!(state.settings_select_open, Some(SettingsSelect::Locale));
 
     // Within the open list: ↓ lands on "English" (index 0), a second ↓
-    // moves to "日本語" (index 1); Enter chooses it. One batch
-    // (`keys`, not three separate `key()` calls) — see that helper's
-    // own doc comment for why.
-    keys(
-        &mut rig,
-        &state,
-        &[Named::ArrowDown, Named::ArrowDown, Named::Enter],
-    );
+    // moves to "日本語" (index 1); Enter chooses it. One key, one
+    // redraw, same as a real keyboard (RFC-075 handoff §3).
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::Enter);
     let chosen = last_message(&rig);
     assert!(
         matches!(
@@ -383,17 +340,12 @@ fn theme_select_open_arrow_down_enter_focus_survives_the_theme_swap() {
     assert_eq!(state.settings_select_open, Some(SettingsSelect::Theme));
 
     // RFC-087 D1 adds Same as system first: System (index 0), Light
-    // (index 1), Dark (index 2) — Enter chooses Dark.
-    keys(
-        &mut rig,
-        &state,
-        &[
-            Named::ArrowDown,
-            Named::ArrowDown,
-            Named::ArrowDown,
-            Named::Enter,
-        ],
-    );
+    // (index 1), Dark (index 2) — Enter chooses Dark. One key, one
+    // redraw, same as a real keyboard (RFC-075 handoff §3).
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::Enter);
     let chosen = last_message(&rig);
     assert!(
         matches!(
@@ -436,12 +388,11 @@ fn zoom_select_open_arrow_down_enter_focus_survives_the_zoom_change() {
     drive(&mut rig, &mut state, opened);
     assert_eq!(state.settings_select_open, Some(SettingsSelect::Zoom));
 
-    // 100% (index 0), then 115% (index 1) — Enter chooses 115%.
-    keys(
-        &mut rig,
-        &state,
-        &[Named::ArrowDown, Named::ArrowDown, Named::Enter],
-    );
+    // 100% (index 0), then 115% (index 1) — Enter chooses 115%. One
+    // key, one redraw, same as a real keyboard (RFC-075 handoff §3).
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::Enter);
     let chosen = last_message(&rig);
     assert!(
         matches!(chosen, Message::Settings(SettingsMessage::ZoomChanged(115))),

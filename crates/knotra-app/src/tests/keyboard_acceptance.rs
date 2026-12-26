@@ -277,6 +277,86 @@ fn type_text(rig: &mut Rig, state: &AppState, text: &str) {
     rig.cache = ui.into_cache();
 }
 
+struct FindText<'a> {
+    want: &'a str,
+    found: Option<Rectangle>,
+}
+
+impl Operation for FindText<'_> {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+    fn text(&mut self, _id: Option<&Id>, bounds: Rectangle, text: &str) {
+        if text == self.want {
+            self.found = Some(bounds);
+        }
+    }
+}
+
+/// The rendered bounds of the first plain-text widget whose content is
+/// exactly `label` — `UserInterface::operate`'s own two-part body (the
+/// root tree, then whatever overlay is open right now, `iced_runtime`'s
+/// `user_interface.rs`) reaches an open list's own items this way even
+/// though they carry no id of their own: the dropdown is a genuine
+/// overlay, visited by this top-level `operate` call the same as any
+/// other, unlike [`keyed::FollowsId`]'s own *internal* survey (a
+/// `Widget::operate` call on its own `content` alone, which never visits
+/// a sibling overlay) — confirmed by reading `snora_widgets::form::Skin::
+/// label` directly: every item is a plain `iced::widget::text`, whose own
+/// `operate` reports itself through `Operation::text` (`iced_core::
+/// widget::text::Text::operate`), the hook this reads.
+fn find_text_bounds(rig: &mut Rig, state: &AppState, label: &str) -> Rectangle {
+    let mut ui = rebuild(rig, state);
+    redraw(rig, &mut ui);
+    let mut found = FindText {
+        want: label,
+        found: None,
+    };
+    ui.operate(&rig.renderer, &mut found);
+    rig.cache = ui.into_cache();
+    found
+        .found
+        .unwrap_or_else(|| panic!("no rendered text matches {label:?}"))
+}
+
+/// A real mouse click on the open list's own item labelled `label` — press,
+/// a redraw, then release, another redraw (RFC-075 handoff §3: "a click on
+/// each item chooses it, with a redraw between press and release" — the
+/// shape that told a live click apart from a headless one in §1's own
+/// triage).
+fn click_item(rig: &mut Rig, state: &AppState, label: &str) {
+    let bounds = find_text_bounds(rig, state, label);
+    rig.cursor = mouse::Cursor::Available(bounds.center());
+
+    let mut ui = rebuild(rig, state);
+    let press = [iced::Event::Mouse(mouse::Event::ButtonPressed(
+        mouse::Button::Left,
+    ))];
+    let _ = ui.update(
+        &press,
+        rig.cursor,
+        &mut rig.renderer,
+        &mut clipboard::Null,
+        &mut rig.messages,
+    );
+    redraw(rig, &mut ui);
+    rig.cache = ui.into_cache();
+
+    let mut ui = rebuild(rig, state);
+    let release = [iced::Event::Mouse(mouse::Event::ButtonReleased(
+        mouse::Button::Left,
+    ))];
+    let _ = ui.update(
+        &release,
+        rig.cursor,
+        &mut rig.renderer,
+        &mut clipboard::Null,
+        &mut rig.messages,
+    );
+    redraw(rig, &mut ui);
+    rig.cache = ui.into_cache();
+}
+
 /// A widget event only *produces* a [`Message`] (`key`/`type_text` above,
 /// via `ui.update`) — `app::update` is what actually changes `state`, same
 /// as a live frame. Runs `drive` on every message collected since `before`,
@@ -494,3 +574,12 @@ mod system_appearance_preserves_focus_and_text;
 /// exists.
 #[cfg(test)]
 mod welcome_screen_theme_choice;
+
+/// RFC-075 handoff "an open list can be used" §3 — one table of every real
+/// list in the app (Language, Theme, Zoom, Refresh, Simultaneous reads,
+/// Log size, the watch delay, Group, Sort, and Theme on the welcome
+/// screen), each checked for ↓/↑/Home/End, Enter-and-focus-returns,
+/// Escape-changes-nothing, and a click with a redraw between press and
+/// release.
+#[cfg(test)]
+mod open_list_navigation;

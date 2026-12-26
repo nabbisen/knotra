@@ -159,6 +159,7 @@ fn an_empty_survey_leaves_remembered_focus_untouched() {
             ]
             .spacing(8),
             &[],
+            false,
         )
     }
 
@@ -172,7 +173,7 @@ fn an_empty_survey_leaves_remembered_focus_untouched() {
     // The window opens: this content becomes `Inert`'s own hidden
     // content — simulated here directly as "draws nothing at all",
     // the same empty survey `Inert` itself produces.
-    h = h.rebuilt(focus_by_id(Space::new(), &[]));
+    h = h.rebuilt(focus_by_id(Space::new(), &[], false));
     h.redraw();
     assert_eq!(h.focused_id(), None, "nothing to find while hidden");
 

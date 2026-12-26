@@ -428,11 +428,17 @@ pub(super) fn handle_dashboard(state: &mut AppState, msg: DashboardMessage) -> T
     match msg {
         DashboardMessage::GroupingChanged(grouping) => {
             state.config.dashboard_grouping = grouping;
+            // RFC-075 handoff "an open list can be used" §3: choosing
+            // closes the list, same as every `SettingsMessage::*Changed`
+            // handler already does for `settings_select_open` — this one
+            // never did, so the open-list acceptance test caught it.
+            state.arrange_select_open = None;
             shared::persist_config(state);
             Task::none()
         }
         DashboardMessage::SortChanged(sort) => {
             state.config.dashboard_sort = sort;
+            state.arrange_select_open = None;
             shared::persist_config(state);
             Task::none()
         }

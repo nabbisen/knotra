@@ -57,29 +57,6 @@ fn last_message(rig: &Rig) -> Message {
         .expect("the key press must have published a message")
 }
 
-/// `stage4_settings_tab_and_selects.rs`'s own `keys` helper, copied
-/// rather than shared across a module boundary neither file was built
-/// to cross: several presses must land in one real `UserInterface`
-/// before its own redraw, or `knotra_ui::widget::keyed`'s focus-by-id
-/// reconciliation pulls focus back to the select's own trigger between
-/// every single press, landing on the open list's first item every
-/// time regardless of how many presses were sent.
-fn keys(rig: &mut Rig, state: &AppState, presses: &[Named]) {
-    let mut ui = super::rebuild(rig, state);
-    for &named in presses {
-        let events = [iced_test::simulator::press_key(named, None)];
-        let _ = ui.update(
-            &events,
-            rig.cursor,
-            &mut rig.renderer,
-            &mut super::clipboard::Null,
-            &mut rig.messages,
-        );
-    }
-    super::redraw(rig, &mut ui);
-    rig.cache = ui.into_cache();
-}
-
 /// RFC-087 stage 2 §1: "Add project folder" stays the only filled
 /// button and first in Tab order; the theme list is next.
 #[test]
@@ -141,17 +118,12 @@ fn choosing_a_theme_on_the_welcome_screen_applies_saves_closes_and_keeps_focus()
     // downs from the freshly opened list (which starts with nothing
     // highlighted) lands on Dark, the same count Settings' own
     // `theme_select_open_arrow_down_enter_focus_survives_the_theme_swap`
-    // uses for the identical list.
-    keys(
-        &mut rig,
-        &state,
-        &[
-            Named::ArrowDown,
-            Named::ArrowDown,
-            Named::ArrowDown,
-            Named::Enter,
-        ],
-    );
+    // uses for the identical list. One key, one redraw, same as a real
+    // keyboard (RFC-075 handoff §3).
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::ArrowDown);
+    key(&mut rig, &state, Named::Enter);
     let chosen = last_message(&rig);
     assert!(
         matches!(

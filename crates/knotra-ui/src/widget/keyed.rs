@@ -195,30 +195,49 @@ fn focus_by_id<'a, Message: 'a>(
     content: impl Into<Element<'a, Message>>,
     reserved: &[Id],
     scope: Scope,
+    list_open: bool,
 ) -> Element<'a, Message> {
     FollowsId {
         content: content.into(),
         reserved: reserved.to_vec(),
         scope,
+        list_open,
     }
     .into()
 }
 
 /// The page's own one `focus_by_id` wrap (`view.rs`) — [`Scope::Page`].
+///
+/// `list_open`: whether a `snora` select is open anywhere on the page right
+/// now (`view.rs`'s own `state.settings_select_open.is_some() ||
+/// state.arrange_select_open.is_some()` — RFC-075, "an open list can be
+/// used" §2). While it is open, real focus genuinely belongs to the open
+/// list's own highlighted item — which has no id this widget can see, the
+/// same as any other id-less target — and `follow` must not mistake that
+/// for "focus was lost" and reclaim the trigger's old focus; see
+/// [`FollowsId::follow`]'s own comment on the one arm this gates.
 pub fn focus_by_id_page<'a, Message: 'a>(
     content: impl Into<Element<'a, Message>>,
     reserved: &[Id],
+    list_open: bool,
 ) -> Element<'a, Message> {
-    focus_by_id(content, reserved, Scope::Page)
+    focus_by_id(content, reserved, Scope::Page, list_open)
 }
 
 /// Every window's own `focus_by_id` wrap (each `overlays::*`/
 /// `workspace_manager`/`command_palette`/etc. view) — [`Scope::Window`].
+///
+/// `list_open` is always `false` here: no window today ever draws a
+/// `snora` select of its own (confirmed by reading every `view/` site that
+/// calls this — RFC-075 §1's own survey), so there is nothing yet to wire
+/// a real flag to. A window that gains one must thread its own open flag
+/// through here the same way `view.rs` does for the page, not assume this
+/// stays safe to leave `false`.
 pub fn focus_by_id_window<'a, Message: 'a>(
     content: impl Into<Element<'a, Message>>,
     reserved: &[Id],
 ) -> Element<'a, Message> {
-    focus_by_id(content, reserved, Scope::Window)
+    focus_by_id(content, reserved, Scope::Window, false)
 }
 
 #[derive(Default)]
@@ -245,6 +264,10 @@ struct FollowsId<'a, Message> {
     content: Element<'a, Message>,
     reserved: Vec<Id>,
     scope: Scope,
+    /// RFC-075 §2: a `snora` select is open somewhere in `content` right
+    /// now — see [`focus_by_id_page`]'s own doc for where this comes from
+    /// and [`FollowsId::follow`] for what it gates.
+    list_open: bool,
 }
 
 /// Every focus target's own id, in order, and which one (if any) is
@@ -489,6 +512,40 @@ impl<Message> FollowsId<'_, Message> {
             &self.reserved,
             state.focused.as_ref(),
         );
+
+        // RFC-075, "an open list can be used" §2: while a `snora` select is
+        // open, its own highlighted item is real focus this widget cannot
+        // see — `snora-interaction`'s `MenuKeys::Act` moves real focus onto
+        // it with every arrow press, the same way it unfocuses every
+        // *other* real target in `content` to do it (confirmed by reading
+        // `menu_keys.rs` directly: `Act::focusable` calls `state.unfocus()`
+        // on anything that is not the one target it moves to), and that
+        // item has no id of its own (`form.rs`'s own dropdown items are
+        // plain `skin.control(...)`, never given one). Read from here,
+        // that is indistinguishable from "focus was lost to nowhere" — the
+        // same `survey.focused == None` the `(None, Some(remembered))` arm
+        // below exists for — **unless** the trigger was never really
+        // focused in the first place: a click opens and uses a list fine
+        // with no help from this widget at all, because `on_press` alone
+        // never calls `Focusable::focus()`, so `state.focused` stays
+        // `None` throughout and the ordinary `(None, None)` arm already
+        // no-ops correctly. It is specifically a **reader who reached the
+        // trigger by Tab first** — real focus genuinely on it, remembered
+        // here — whose every arrow press this widget would otherwise see
+        // as "lost", and "recover" by reclaiming the trigger's old focus
+        // on the very next redraw: undone before the reader's next press
+        // lands, every time, which is why it read as permanently stuck on
+        // the list's first item rather than merely wrong once. Leaving
+        // `state` exactly as it is — no `FocusById`, no `UnfocusAll`, the
+        // same freeze [`Self::follow`]'s own `Inert`-hidden early return
+        // above uses — is enough: the list's own `Act` is already doing
+        // the right thing on its own, and the trigger regains real focus
+        // for real (a genuine `Some(None) -> Some(id)` change this widget
+        // sees and reconciles normally) when the list closes and chooses
+        // or cancels, the same as Escape or Enter on any other control.
+        if self.list_open && survey.focused.is_none() && state.focused.is_some() {
+            return;
+        }
 
         // Stage 4 Amendment A1: something really, currently
         // focused is the reader's own only when `focus_belongs_to_reader`
