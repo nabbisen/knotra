@@ -14,9 +14,17 @@ fails users, and may fail certification.
 
 ## Before you submit
 
-- **The package.** Download `release-Windows-msix` from the release workflow run
-  for the version you are submitting. It is not attached to the GitHub release,
-  because an unsigned package cannot be installed; Partner Center signs it.
+**Since RFC-088 (0.39.0), a release tag submits the package itself**, when the repository variable
+`STORE_PUBLISH` is `true`: the `store-check` job checks that the Store will accept the release (the five
+credentials, sign-in, knotra's own application, no submission already pending) before anything is published
+anywhere; `store` then uploads the package as a draft, sets "What's new" (the text below, in every listing
+language), reads the draft back, and commits it. A pre-release tag (`0.40.0-rc.1`) never reaches the Store -
+only a plain `X.Y.Z` tag does.
+
+- **"What's new in this version"** is written by the release itself, every time: English "knotra X.Y.Z.
+  Release notes: `https://github.com/nabbisen/knotra/releases/tag/X.Y.Z`"; for a listing whose language
+  starts with "ja", Japanese "knotra X.Y.Z。リリースノート（英語）: `https://github.com/nabbisen/knotra/releases/tag/X.Y.Z`"
+  instead. Nobody writes this by hand.
 - **The identity must match.** `AppxManifest.xml`'s `Identity Name` and
   `Publisher` must be exactly what Partner Center reserved. A mismatch fails at
   submission.
@@ -27,6 +35,22 @@ fails users, and may fail certification.
   fails if they differ, and the release job checks it again before packing.
 - **Privacy policy URL**:
   `https://github.com/nabbisen/knotra/blob/main/PRIVACY.md`
+- **Price, screenshots, description, age rating** are never touched by the release - set and keep them
+  current in Partner Center directly, as before.
+- **Signing** is the Store's own: no certificate or secret for this ever reaches CI.
+
+### Submitting by hand
+
+When `STORE_PUBLISH` is not `true` (the default, until the owner sets it after reviewing a release), the
+Store is left out of that release entirely - `store-check` and `store` both pass with a notice and touch
+nothing. The package is still built, as a workflow artifact, so a release can still be sent to the Store by
+hand exactly as before RFC-088:
+
+- Download `release-Windows-msix` from the release workflow run for the version you are submitting. It is
+  not attached to the GitHub release, because an unsigned package cannot be installed; Partner Center signs
+  it.
+- Upload it as a new submission, and write "What's new" yourself (the same text the release would have
+  written, above) in each listing language Partner Center offers.
 
 ## Required
 

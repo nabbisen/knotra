@@ -1,15 +1,17 @@
 name: Release
 
-# Pushing a version tag produces the whole release. `notes` first checks
-# that the tag matches the crates' version, so a mistagged commit publishes
-# nothing anywhere (RFC-063 A1); it then extracts the notes while
-# `dependencies` runs in parallel. Every platform is built and archived, and
-# only once all three have succeeded does `publish` create the GitHub
-# Release with all three archives attached at once - a platform failure
-# means no release at all, rather than a partial one missing a binary
-# (RFC-060 D4). After it, `crates` publishes the three crates to crates.io
-# (RFC-063). Beside it, `msix` builds the Microsoft Store package as a
-# workflow artifact (RFC-061).
+# Pushing a version tag produces the whole release. `notes` first checks that the tag matches the crates'
+# version and that its commit is on `main` (RFC-063 A1, RFC-088 D8), so a mistagged or off-branch commit
+# publishes nothing anywhere; it then extracts the notes while `dependencies` runs in parallel. Every platform
+# is built and archived, and the Windows archive is then repackaged as a Microsoft Store MSIX (`msix`,
+# RFC-061) - skipped, with a notice, for a pre-release tag, whose version an MSIX cannot carry. `store-check`
+# (RFC-088 D3) then checks, read-only, that the Store will accept this release, unless `STORE_PUBLISH` is not
+# `true` or this is a pre-release tag, in which case it too passes with a notice. Only once that has passed
+# does `publish` create the GitHub Release with all three platform archives attached at once - a platform
+# build failing, or the package failing to build or to pass the Store check, now means no release at all,
+# rather than a partial one (RFC-060 D4, RFC-088 D3). After it, `crates` publishes the three crates to
+# crates.io (RFC-063) and, beside it, `store` submits the package to the Microsoft Store (RFC-088 D4) -
+# neither waits for the other. A dry run (`workflow_dispatch`) never reaches `publish`, `crates` or `store`.
 
 on:
   push:
@@ -38,8 +40,12 @@ jobs:
     name: Release notes
     runs-on: ubuntu-latest
     steps:
+      # RFC-088 D8: the ancestry check below needs this commit's and main's full history, not just the tip a
+      # shallow clone would give it.
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       # RFC-063 D3 (Amendment A1): the toolchain is needed only for the
       # version guard's `cargo metadata` call below — `notes` otherwise never
@@ -95,6 +101,18 @@ jobs:
 
           [ "$mismatch" -eq 0 ]
 
+      # RFC-088 D8: the one check this workflow makes about where the commit lives, not merely what it is
+      # tagged. `fetch-depth: 0` above gives this checkout every branch and tag the remote has, so
+      # `origin/main` is resolvable without a second checkout step.
+      - name: Check the tagged commit is on main (RFC-088 D8)
+        if: github.event_name == 'push'
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::the tagged commit $GITHUB_SHA is not on main"
+            exit 1
+          fi
+          echo "$GITHUB_SHA is on main."
+
       # The release notes are the CHANGELOG section for this exact version,
       # so the published notes and the changelog cannot drift apart. A tag
       # with no matching section fails here rather than publishing an empty
@@ -130,7 +148,7 @@ jobs:
           fi
 
       - name: Upload release notes
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-notes
           path: notes.md
@@ -140,7 +158,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Mirrors dependencies.yaml's own gate exactly: checkout, presence
       # check, toolchain, cargo-deny cache/install, scan (RFC-060 D2).
@@ -177,7 +195,7 @@ jobs:
 
       - name: Cache cargo-deny
         id: cache-cargo-deny
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cargo/bin/cargo-deny
           key: cargo-deny-0.20.2-${{ runner.os }}
@@ -196,14 +214,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install Rust toolchain
         run: rustup toolchain install "$TOOLCHAIN" --profile minimal
 
       - name: Cache cargo-about
         id: cache-cargo-about
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cargo/bin/cargo-about
           key: cargo-about-0.9.3-${{ runner.os }}
@@ -228,7 +246,7 @@ jobs:
             packaging/third-party-licenses.hbs -o THIRD-PARTY-LICENSES.txt
 
       - name: Upload third-party licences
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: third-party-licenses
           path: THIRD-PARTY-LICENSES.txt
@@ -260,7 +278,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # knotra is an iced/wgpu GUI application; on Linux it needs Wayland,
       # xkbcommon, and GL headers present at build time.
@@ -280,7 +298,7 @@ jobs:
           rustup target add ${{ matrix.target }} --toolchain "$TOOLCHAIN"
 
       - name: Cache cargo registry and build
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.cargo/registry
@@ -301,7 +319,7 @@ jobs:
       # Built once by `third_party_licenses` and shared here, rather than
       # regenerated per platform (see that job's own comment).
       - name: Download third-party licences
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: third-party-licenses
 
@@ -352,112 +370,78 @@ jobs:
       # No release upload here — `publish` attaches all three archives at
       # once, only after every platform has built (RFC-060 D4).
       - name: Upload archive artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-${{ matrix.name }}
           path: ${{ env.ASSET }}
 
-  # Recovery: a transient failure (a flaky runner, a network blip) is
-  # cleared by re-running only the failed jobs from the Actions UI;
-  # `publish` then proceeds against the same tag and the same build
-  # outputs. A failure that needs a code fix needs a new tag — re-running
-  # rebuilds the same commit, so it cannot pick up a fix that has not been
-  # tagged yet. If `publish` itself fails after a fix is needed, the tag
-  # already pushed points at a commit that will never produce a release —
-  # delete that tag (`git push --delete origin <tag>` and locally) and push
-  # a new one once the fix lands, rather than re-running or re-pushing the
-  # same tag.
-  publish:
-    name: Publish release
-    needs: build
-    runs-on: ubuntu-latest
-    # A dispatched run (no tag) produces artifacts from notes/dependencies/build
-    # for inspection and stops here - it never creates a release. Only a real
-    # tag push publishes.
-    if: github.event_name == 'push'
-    permissions:
-      contents: write
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: artifacts
-
-      # This job has no `actions/checkout`, so `gh` has no git remote to read
-      # the repository from — `GH_REPO` is what tells it instead.
-      # A checkout would also supply one, but cloning the repository
-      # just to name it is the heavier fix.
-      - name: Create the release with all archives attached
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "$GITHUB_REF_NAME" \
-            --notes-file artifacts/release-notes/notes.md \
-            artifacts/release-Linux-x64-gnu/* \
-            artifacts/release-macOS-aarch64/* \
-            artifacts/release-Windows-x64/*
-
   # RFC-061: repackage the Windows archive as an MSIX for the Microsoft Store.
   #
-  # A sibling of `publish`, never a step inside `build`: both need only
-  # `build`, so a failure here cannot stop a release from being published
-  # (R6). The package is a workflow artifact and deliberately NOT attached to
-  # the GitHub release - an unsigned MSIX is not installable, and the Store
-  # signs what the owner submits, so no certificate or secret enters CI (R5,
-  # R7). It also runs on workflow_dispatch, which is how it is verified
-  # without cutting a release.
+  # Needs only `build`, but is no longer a harmless sibling of `publish`: RFC-088 put it ahead of
+  # `store-check` ahead of `publish`, so a real failure here now holds back the GitHub release, crates.io and
+  # the Store alike — RFC-088 D3's "the package now holds the release back" is new, and it is meant to extend
+  # here too; it did not hold anything back before (RFC-061's own R6 said the opposite). The package is still
+  # a workflow artifact, deliberately NOT attached to the GitHub release - an unsigned MSIX is not installable,
+  # and the Store signs what the owner submits, so no certificate or secret enters CI here (R5, R7). It also
+  # runs on workflow_dispatch, which is how it is verified without cutting a release.
   #
-  # PowerShell rather than the workflow's default bash: this job is all
-  # Windows paths (`C:\Program Files (x86)\...` has spaces and parentheses)
-  # and version comparison, which pwsh handles natively instead of through
-  # Git Bash's path translation. Native commands are checked via
-  # $LASTEXITCODE explicitly rather than trusting the shell to fail.
+  # A pre-release tag's crate version (e.g. 1.2.3-rc.1) cannot become an MSIX version, which is four plain
+  # numbers. This job always runs: deciding otherwise, in the job's own `if:`, would skip it outright on such
+  # a tag, and a skipped job skips every job that needs it — `store-check`, then `publish`, then `crates` and
+  # `store` — which would also skip the GitHub release and crates.io for a pre-release tag that is supposed to
+  # get both (RFC-088 D5). Instead, its first step decides, every step after it is conditioned on that
+  # decision, and the job itself still succeeds either way — shown as skipped per-step rather than failed,
+  # with a `::notice::` explaining why, and without `always()`, which would also let a real failure in this
+  # job through to `publish` undetected. `store-check` and `store` read this job's own `skip` output rather
+  # than re-deriving the same decision a second time.
   #
-  # A pre-release tag's crate version
-  # (e.g. 1.2.3-rc.1) cannot become an MSIX version, which is four plain
-  # numbers. Deciding this from the ref, in its own job that always runs,
-  # lets `msix` itself be skipped outright on a pre-release tag — shown as
-  # skipped rather than failed — while still leaving a `::notice::` in the
-  # log explaining why. A tag never has two consecutive dots, so testing for
-  # a hyphen in the ref name is equivalent to testing the crate version's own
-  # shape, without needing `msix` to start (and check out the repo) first
-  # just to decide not to run.
-  msix-gate:
-    name: Decide whether to package an MSIX
+  # PowerShell, not the workflow's default bash, for every step after the decision: this job is all Windows
+  # paths (`C:\Program Files (x86)\...` has spaces and parentheses) and version comparison, which pwsh handles
+  # natively instead of through Git Bash's path translation. Native commands are checked via $LASTEXITCODE
+  # explicitly rather than trusting the shell to fail. The decision step itself stays bash - a plain string
+  # test needs none of that.
+  msix:
+    name: Windows MSIX package
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
     outputs:
       skip: ${{ steps.decide.outputs.skip }}
     steps:
-      - name: Decide
+      - name: Decide whether to package an MSIX
         id: decide
+        shell: bash
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF_NAME" == *-* ]]; then
-            echo "::notice::Skipping the Windows MSIX package: '$GITHUB_REF_NAME' is a pre-release tag, and an MSIX version must be four plain numbers."
+            echo "::notice::Skipping the Windows MSIX package: '$GITHUB_REF_NAME' is a pre-release tag, and an MSIX version must be four plain numbers. The Store check and submission are skipped too (RFC-088 D5); the GitHub release and crates.io still run."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-  msix:
-    name: Windows MSIX package
-    needs: [build, msix-gate]
-    if: needs.msix-gate.outputs.skip != 'true'
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: pwsh
-    steps:
+      # Unconditional, even when the decision above was to skip packaging: scripts/test-store-release-notes.sh
+      # (cases) below needs it, and this job runs on every release run and every dry run alike.
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # RFC-088 §5: the Windows-only paths (cygpath, find, the temp root, curl -K - with -T) run here, in Git
+      # Bash, for real, before a tag ever reaches them - this job runs on every release run and every dry run
+      # alike, unlike store-check and store, which are tag-push only. Cases only, not --mutations: those are
+      # pure logic, already covered on ubuntu-latest by ci.yaml's own release_scripts job; rerunning them here
+      # on every release would only slow the release down without checking anything this job's own runner is
+      # for.
+      - name: scripts/test-store-release-notes.sh (cases)
+        shell: bash
+        run: bash scripts/test-store-release-notes.sh
 
       # Repack exactly what was built and shipped, rather than rebuilding, so
       # the package holds byte-for-byte the binary users get; LICENSE,
       # NOTICE and THIRD-PARTY-LICENSES.txt are already inside the archive.
       - name: Download the Windows archive
-        uses: actions/download-artifact@v8
+        if: steps.decide.outputs.skip != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-Windows-x64
           path: archive
@@ -467,6 +451,7 @@ jobs:
       # fails loudly, listing every path searched, if it is absent. No SDK is
       # installed here - if it is missing, that is a separate decision.
       - name: Locate makeappx.exe
+        if: steps.decide.outputs.skip != 'true'
         run: |
           $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
           $sdkPattern = Join-Path $kits 'bin\*\x64\makeappx.exe'
@@ -498,6 +483,7 @@ jobs:
       # more - kept in step by tests/store_manifest_version.rs, and checked
       # again by the step right after this one (RFC-064).
       - name: Read the crate version
+        if: steps.decide.outputs.skip != 'true'
         run: |
           $inSection = $false
           $crateVersion = $null
@@ -524,6 +510,7 @@ jobs:
       # manifest is copied into the package. Writes nothing - the manifest
       # is no longer edited at any point in this job.
       - name: Verify the manifest's version matches the crate
+        if: steps.decide.outputs.skip != 'true'
         run: |
           $xml = [xml](Get-Content -Raw packaging/windows/AppxManifest.xml)
           $manifestVersion = $xml.Package.Identity.Version
@@ -536,6 +523,7 @@ jobs:
       # RFC-061 R2: the shipped files, plus the manifest at the root and Assets/
       # beside it. `7z` is already used by this workflow on Windows.
       - name: Stage the package directory
+        if: steps.decide.outputs.skip != 'true'
         run: |
           $zips = @(Get-ChildItem -Path archive -Filter *.zip)
           if ($zips.Count -ne 1) {
@@ -562,6 +550,7 @@ jobs:
       # otherwise ship silently, since a missing tile asset is invisible until
       # Partner Center rejects the submission.
       - name: Pack the MSIX
+        if: steps.decide.outputs.skip != 'true'
         run: |
           New-Item -ItemType Directory -Path out | Out-Null
           $staging = (Resolve-Path staging).Path
@@ -573,11 +562,248 @@ jobs:
 
       # RFC-061 R5: an artifact, not a release asset.
       - name: Upload the MSIX artifact
-        uses: actions/upload-artifact@v7
+        if: steps.decide.outputs.skip != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-Windows-msix
           path: ${{ env.MSIX_PATH }}
           if-no-files-found: error
+
+  # RFC-088 D3: before anything is published anywhere, check that the Microsoft Store will accept this
+  # release. This job only reads - it never publishes, submits, updates or deletes, and
+  # scripts/test-store-check.sh fails if store-check.sh ever claims otherwise.
+  #
+  # Needs the package (`msix`), since knotra.exe is what would eventually reach the Store, even though this
+  # job itself never uploads it. A pre-release tag skips the real check, with its own notice, reusing `msix`'s
+  # own decision - D5's "never goes to the Store" already means there is nothing to check on such a tag.
+  # `STORE_PUBLISH` not `true` also passes with a notice: the owner's one way to leave the Store out of a
+  # release (D3's "way out") - the package is still built, for uploading by hand.
+  #
+  # `environment: microsoft-store`: the five Store credentials are secrets of this environment, never
+  # repository secrets, and the environment now accepts only version tags (D2, set 2026-12-26 with the
+  # owner's permission) - a copy of this workflow on any other ref is refused by GitHub before a single step
+  # here runs, with nothing in this file able to change that. `store` below shares the same environment; the
+  # two never run at once within a single release, since `store` needs this job to finish first - two
+  # different tags' runs overlapping is not something either job's own code guards against, and is left to the
+  # operational practice of pushing one release tag at a time (D1).
+  store-check:
+    name: Check the Microsoft Store will accept this release
+    needs: [build, msix]
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    environment: microsoft-store
+    outputs:
+      skip: ${{ steps.decide.outputs.skip }}
+    steps:
+      - name: Decide whether to check
+        id: decide
+        run: |
+          if [ "${{ needs.msix.outputs.skip }}" = "true" ]; then
+            echo "::notice::Skipping the Store check: this is a pre-release tag, which never reaches the Store (RFC-088 D5)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ vars.STORE_PUBLISH }}" != "true" ]; then
+            echo "::notice::Skipping the Store check: STORE_PUBLISH is not 'true', so this release leaves the Store out (RFC-088 D3). The package is still built, for uploading by hand."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.decide.outputs.skip != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install the Microsoft Store CLI (pinned, hash-checked)
+        if: steps.decide.outputs.skip != 'true'
+        run: scripts/install-msstore.sh msstore-cli
+
+      - name: Check the Store credentials are present
+        if: steps.decide.outputs.skip != 'true'
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          STORE_PRODUCT_ID: ${{ secrets.STORE_PRODUCT_ID }}
+        run: scripts/store-check.sh credentials
+
+      - name: Sign in to the Microsoft Store CLI
+        if: steps.decide.outputs.skip != 'true'
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          msstore-cli/msstore.exe reconfigure \
+            --tenantId "$AZURE_AD_TENANT_ID" \
+            --sellerId "$SELLER_ID" \
+            --clientId "$AZURE_AD_APPLICATION_CLIENT_ID" \
+            --clientSecret "$AZURE_AD_APPLICATION_SECRET"
+
+      - name: Check knotra's application, and that nothing is pending
+        if: steps.decide.outputs.skip != 'true'
+        env:
+          MSSTORE: msstore-cli/msstore.exe
+          STORE_PRODUCT_ID: ${{ secrets.STORE_PRODUCT_ID }}
+        run: scripts/store-check.sh app
+
+  # Recovery: a transient failure (a flaky runner, a network blip) is
+  # cleared by re-running only the failed jobs from the Actions UI;
+  # `publish` then proceeds against the same tag and the same build
+  # outputs. A failure that needs a code fix needs a new tag — re-running
+  # rebuilds the same commit, so it cannot pick up a fix that has not been
+  # tagged yet. If `publish` itself fails after a fix is needed, the tag
+  # already pushed points at a commit that will never produce a release —
+  # delete that tag (`git push --delete origin <tag>` and locally) and push
+  # a new one once the fix lands, rather than re-running or re-pushing the
+  # same tag.
+  #
+  # `needs: [build, store-check]`, not just `build`: RFC-088 put the Microsoft Store package and its check
+  # ahead of this job, so a failure in either now holds the GitHub release back too (RFC-088 D3). `store-check`
+  # passing with a notice, on a pre-release tag or when `STORE_PUBLISH` is not `true`, is success as far as
+  # this job is concerned either way.
+  publish:
+    name: Publish release
+    needs: [build, store-check]
+    runs-on: ubuntu-latest
+    # A dispatched run (no tag) produces artifacts from notes/dependencies/build
+    # for inspection and stops here - it never creates a release. Only a real
+    # tag push publishes.
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+
+      # This job has no `actions/checkout`, so `gh` has no git remote to read
+      # the repository from — `GH_REPO` is what tells it instead.
+      # A checkout would also supply one, but cloning the repository
+      # just to name it is the heavier fix.
+      - name: Create the release with all archives attached
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file artifacts/release-notes/notes.md \
+            artifacts/release-Linux-x64-gnu/* \
+            artifacts/release-macOS-aarch64/* \
+            artifacts/release-Windows-x64/*
+
+  # RFC-088 D4: submits the Microsoft Store package as a draft, sets "What's new" in every listing language,
+  # reads the draft back, and only then commits it - never on a pre-release tag, and never when
+  # `STORE_PUBLISH` is not `true` (the same two gates `store-check` already applied, reused here from its own
+  # `skip` output rather than re-derived a second time).
+  #
+  # Needs the package, the check and the GitHub release - it does not wait for `crates`, nor they for it (D4):
+  # a Store submission failing here never un-publishes the GitHub release or the crates, and neither does a
+  # crates.io failure stop this job. `environment: microsoft-store`: see `store-check`'s own comment: the same
+  # credentials, the same tag-only rule, and the same reliance on tags being pushed one at a time.
+  store:
+    name: Submit to the Microsoft Store
+    needs: [build, msix, store-check, publish]
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    environment: microsoft-store
+    steps:
+      - name: Decide whether to submit
+        id: decide
+        run: |
+          if [ "${{ needs.store-check.outputs.skip }}" = "true" ]; then
+            echo "::notice::Skipping the Store submission: store-check already explained why."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.decide.outputs.skip != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Read the crate version
+        if: steps.decide.outputs.skip != 'true'
+        run: |
+          TOML_VERSION=""
+          in_section=0
+          while IFS= read -r line; do
+            if [[ "$line" =~ ^\[(.+)\]$ ]]; then
+              if [ "${BASH_REMATCH[1]}" = "workspace.package" ]; then in_section=1; else in_section=0; fi
+              continue
+            fi
+            if [ "$in_section" -eq 1 ] && [[ "$line" =~ ^[[:space:]]*version[[:space:]]*=[[:space:]]*\"([^\"]+)\" ]]; then
+              TOML_VERSION="${BASH_REMATCH[1]}"
+              break
+            fi
+          done < Cargo.toml
+          if [ -z "$TOML_VERSION" ]; then
+            echo "::error::no version found under [workspace.package] in Cargo.toml"
+            exit 1
+          fi
+          echo "CRATE_VERSION=$TOML_VERSION" >> "$GITHUB_ENV"
+
+      - name: Download the MSIX package
+        if: steps.decide.outputs.skip != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-Windows-msix
+          path: msix
+
+      - name: Locate the MSIX package
+        if: steps.decide.outputs.skip != 'true'
+        run: |
+          files=(msix/*.msix)
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "::error::expected exactly one .msix in msix/, found ${#files[@]}"
+            exit 1
+          fi
+          echo "MSIX_PATH=${files[0]}" >> "$GITHUB_ENV"
+
+      - name: Install the Microsoft Store CLI (pinned, hash-checked)
+        if: steps.decide.outputs.skip != 'true'
+        run: scripts/install-msstore.sh msstore-cli
+
+      - name: Sign in to the Microsoft Store CLI
+        if: steps.decide.outputs.skip != 'true'
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          msstore-cli/msstore.exe reconfigure \
+            --tenantId "$AZURE_AD_TENANT_ID" \
+            --sellerId "$SELLER_ID" \
+            --clientId "$AZURE_AD_APPLICATION_CLIENT_ID" \
+            --clientSecret "$AZURE_AD_APPLICATION_SECRET"
+
+      # An empty folder, given as both TMP and TEMP to the two steps below, so the CLI's own Upload.zip lands
+      # somewhere scripts/store-release-notes.sh can find it predictably (its own doc comment explains why it
+      # never reads plain TMP or TEMP, which Git Bash may rewrite).
+      - name: Make an empty upload root for the Store CLI
+        if: steps.decide.outputs.skip != 'true'
+        run: |
+          mkdir -p store-upload-root
+          echo "STORE_UPLOAD_ROOT=$(pwd)/store-upload-root" >> "$GITHUB_ENV"
+
+      - name: Publish the package as a draft (no commit)
+        if: steps.decide.outputs.skip != 'true'
+        env:
+          TMP: ${{ env.STORE_UPLOAD_ROOT }}
+          TEMP: ${{ env.STORE_UPLOAD_ROOT }}
+          STORE_PRODUCT_ID: ${{ secrets.STORE_PRODUCT_ID }}
+        run: msstore-cli/msstore.exe publish "$MSIX_PATH" -id "$STORE_PRODUCT_ID" --noCommit
+
+      - name: Set "What's new" and commit the submission
+        if: steps.decide.outputs.skip != 'true'
+        env:
+          STORE_UPLOAD_ROOT: ${{ env.STORE_UPLOAD_ROOT }}
+          STORE_PRODUCT_ID: ${{ secrets.STORE_PRODUCT_ID }}
+          MSSTORE: msstore-cli/msstore.exe
+        run: scripts/store-release-notes.sh "$MSIX_PATH" "$CRATE_VERSION"
 
   # RFC-063: the one real crates.io upload this workflow ever performs,
   # gated behind everything else succeeding first.
@@ -622,7 +848,7 @@ jobs:
       id-token: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install Linux build dependencies
         run: |
@@ -643,7 +869,7 @@ jobs:
       # tag can never reach this step, let alone obtain a token.
       - name: Authenticate to crates.io
         id: auth
-        uses: rust-lang/crates-io-auth-action@v1
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
 
       # The sparse index serves one JSON object per published version, one
       # per line, matched here on the parsed "vers" field only — never a
@@ -722,7 +948,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install Linux build dependencies
         run: |

@@ -47,3 +47,6 @@ uuid                        = { version = "1", features = ["v4", "serde"] }
 filetime                    = "0.2"
 tempfile                    = "3"
 png                          = "0.18"
+# RFC-088 R1: a real YAML parser to read .github/workflows/release.yaml's job graph, rather than a
+# hand-rolled regex over YAML (actionlint needs an install step CI does not otherwise have).
+saphyr                       = "0.4"

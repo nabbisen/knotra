@@ -11,9 +11,9 @@ repository.workspace    = true
 keywords.workspace      = true
 categories.workspace    = true
 
-# Checks the repository's Store manifest and Linux metainfo, neither of
-# which is part of this crate.
-exclude = ["tests/store_manifest_version.rs", "tests/metainfo_version.rs"]
+# Checks the repository's Store manifest, Linux metainfo and release workflow, none of which is part of this
+# crate.
+exclude = ["tests/store_manifest_version.rs", "tests/metainfo_version.rs", "tests/release_workflow_structure.rs"]
 
 [[bin]]
 name    = "knotra"
@@ -54,3 +54,5 @@ knotra-ui                   = { workspace = true, features = ["test-support"] }
 # `iced_test` itself already resolves to (Cargo.lock), so this adds no
 # second copy to the dependency graph.
 png                          = { workspace = true }
+# RFC-088 R1: parses .github/workflows/release.yaml for tests/release_workflow_structure.rs.
+saphyr                       = { workspace = true }
