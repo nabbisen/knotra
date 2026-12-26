@@ -367,7 +367,8 @@ fn check_concurrency_group(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Amendment A1 §6/F6: report 424 claimed this was already checked; nothing did. `msix` has no job-level
+/// RFC-088 Amendment A1 §6/F6: a prior claim that this was already checked did not hold; nothing did.
+/// `msix` has no job-level
 /// `if:` of its own (a pre-release tag's hyphenated ref would then skip the whole job, and a skipped job
 /// skips every job that needs it — store-check, then publish, then crates and store, which must still
 /// publish the GitHub release and crates.io on such a tag). Every step in `msix` that actually packages

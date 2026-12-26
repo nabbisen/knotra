@@ -570,7 +570,7 @@ jobs:
           Write-Host "Packed: $msix ($((Get-Item $msix).Length) bytes)"
           "MSIX_PATH=$msix" >> $env:GITHUB_ENV
 
-      # Amendment A1 §3: what `store` does before its secret steps, exercised here for real on a manual run,
+      # RFC-088 Amendment A1 §3: what `store` does before its secret steps, exercised here for real on a manual run,
       # against the package this job just packed - the same script `store` itself calls, so there is only one
       # copy of this logic to drift. Re-sets MSIX_PATH and STORE_UPLOAD_ROOT from the script's own output.
       - name: Prepare the Store upload paths (rehearsal)
@@ -578,7 +578,7 @@ jobs:
         shell: bash
         run: scripts/store-upload-prep.sh out "${{ runner.temp }}"
 
-      # Amendment A1 §2/§3: proves, on a real Windows runner, that a native Windows program (pwsh itself, not
+      # RFC-088 Amendment A1 §2/§3: proves, on a real Windows runner, that a native Windows program (pwsh itself, not
       # Git Bash) and the Git Bash script above agree on where $env:TMP/$env:TEMP point - the thing the
       # removed "$(pwd)/store-upload-root" Git Bash path could not be shown to do (see this amendment's own
       # report for the live check of the old shape). No secret is read or needed: the package is already on
