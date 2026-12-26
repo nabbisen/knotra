@@ -436,6 +436,13 @@ jobs:
         shell: bash
         run: bash scripts/test-store-release-notes.sh
 
+      # RFC-088 §4: a dry run still downloads, hash-checks and starts the pinned Store CLI - none of that
+      # needs a secret - so a change to the pin or to install-msstore.sh is caught here, on every release and
+      # dry run, instead of only the next time a real tag reaches store-check.
+      - name: Install the Microsoft Store CLI (pinned, hash-checked)
+        shell: bash
+        run: scripts/install-msstore.sh msstore-cli-dry-run
+
       # Repack exactly what was built and shipped, rather than rebuilding, so
       # the package holds byte-for-byte the binary users get; LICENSE,
       # NOTICE and THIRD-PARTY-LICENSES.txt are already inside the archive.
