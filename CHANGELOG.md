@@ -14,6 +14,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 In a list such as Theme, Zoom or Sort, ↓ and ↑ now move through every choice. Before, they never got
 past the first one.
 
+Choosing a Group or Sort now closes its list.
+
 ### Added — knotra can follow your system's look
 
 Settings → Theme has a new first option, "Same as system". knotra is then light or dark as your
