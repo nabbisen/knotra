@@ -25,6 +25,7 @@ knotra-vcs                  = { workspace = true }
 
 iced                        = { workspace = true }
 snora                       = { workspace = true }
+mundy                       = { workspace = true }
 
 jiff                        = { workspace = true }
 dirs                        = { workspace = true }

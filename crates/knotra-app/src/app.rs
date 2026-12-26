@@ -71,6 +71,11 @@ pub fn init() -> (AppState, Task<Message>) {
     }
     state.workspace_unreadable = ws_errors;
 
+    // RFC-087 stage 3: before anything is drawn, so a system that is actually dark is never shown
+    // a light frame first — the subscription installed below answers the same question again,
+    // asynchronously, and would otherwise be the only source of truth until its first item lands.
+    apply_startup_system_appearance(&mut state, startup_system_appearance);
+
     let mut ws_list = workspaces;
     if ws_list.is_empty() {
         // RFC-079 D4: still made, and still the active workspace below, even when
@@ -94,6 +99,68 @@ pub fn init() -> (AppState, Task<Message>) {
         shared::scan_topology_task(&mut state),
     ]);
     (state, task)
+}
+
+/// RFC-087 stage 3: `read`'s one-shot answer, if `state.config.theme` is
+/// [`knotra_ui::ThemeChoice::System`], replaces `state.system_appearance`'s own starting default
+/// (`SystemAppearance::default()`, set by `AppState::new_with_paths`) and rebuilds `state.theme`
+/// from it, through the same `KnotraTheme::from_choice` call `Message::SystemAppearanceChanged`'s
+/// own handler already makes once the subscription's first item lands. With any other theme
+/// choice, `read` is never called — the answer would never be used. `read` taken as a parameter
+/// (rather than calling `startup_system_appearance` directly) so a test can supply one that
+/// answers at once, answers `None`, or panics if called at all, with no real `mundy` call in any
+/// of them.
+fn apply_startup_system_appearance(
+    state: &mut AppState,
+    read: impl FnOnce() -> Option<snora::system::SystemAppearance>,
+) {
+    if state.config.theme != knotra_ui::ThemeChoice::System {
+        return;
+    }
+    let Some(appearance) = read() else {
+        return;
+    };
+    state.system_appearance = appearance;
+    state.theme = knotra_ui::KnotraTheme::from_choice(state.config.theme, appearance);
+}
+
+/// The real `read` `apply_startup_system_appearance` is given in production: one blocking call to
+/// the system, bounded to 100 ms. `mundy`'s own doc comment: on Linux the bound holds; on macOS
+/// and Windows `mundy` ignores it and answers directly, so this never waits the full 100 ms there.
+/// `None` on a timeout or when the system cannot answer — the default `state` already carries
+/// stands, and the subscription's own later answer (if one ever comes) still applies normally
+/// through `Message::SystemAppearanceChanged`. Must run on the main thread (`mundy`'s own
+/// requirement, and why this is called from `init`, not spawned elsewhere).
+fn startup_system_appearance() -> Option<snora::system::SystemAppearance> {
+    let preferences = mundy::Preferences::once_blocking(
+        mundy::Interest::ColorScheme | mundy::Interest::Contrast,
+        Duration::from_millis(100),
+    )?;
+    Some(system_appearance_from_mundy(preferences))
+}
+
+/// `mundy::Preferences` as the `SystemAppearance` `snora::system::appearance_changes()` would
+/// itself report for the same values — kept in step, case by case, with snora's own (private)
+/// `scheme_from`/`contrast_from` in `snora-0.72.0/src/system.rs`: light/dark map to themselves,
+/// anything else (including a preference `mundy` may add later) is "no preference", never a guess;
+/// `Contrast::More` is the one request snora reports, everything else (including `mundy`'s
+/// web-only `Less` and its unused `Custom`) is "no preference" too.
+fn system_appearance_from_mundy(
+    preferences: mundy::Preferences,
+) -> snora::system::SystemAppearance {
+    let mut appearance = snora::system::SystemAppearance::default();
+    if let Some(scheme) = match preferences.color_scheme {
+        mundy::ColorScheme::Light => Some(snora::design::Scheme::Light),
+        mundy::ColorScheme::Dark => Some(snora::design::Scheme::Dark),
+        _ => None,
+    } {
+        appearance = appearance.with_scheme(scheme);
+    }
+    let contrast = match preferences.contrast {
+        mundy::Contrast::More => snora::system::SystemContrast::More,
+        _ => snora::system::SystemContrast::NoPreference,
+    };
+    appearance.with_contrast(contrast)
 }
 
 // ---------------------------------------------------------------------------

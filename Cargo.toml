@@ -28,6 +28,11 @@ endringer-jj                = "0.34"
 iced                        = { version = "0.14", features = ["tokio", "image", "svg", "advanced"] }
 iced_test                   = { version = "0.14" }
 snora                       = { version = "0.72", features = ["design", "lucide-icons", "system-appearance"] }
+# RFC-087 stage 3: knotra's own one-shot startup read (`app::startup_system_appearance`) — the same
+# version snora's own "system-appearance" feature already pins, with only the two preferences
+# knotra reads. Must move together with snora's own mundy requirement: a snora update that bumps
+# its own pin moves this one too, in the same commit, or two different versions could both resolve.
+mundy                        = { version = "0.2", default-features = false, features = ["color-scheme", "contrast"] }
 
 jiff                        = { version = "0.2", features = ["serde"] }
 dirs                        = "5"

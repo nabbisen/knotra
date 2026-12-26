@@ -3458,6 +3458,7 @@ dependencies = [
  "jiff 0.2.24",
  "knotra-ui",
  "knotra-vcs",
+ "mundy",
  "png 0.18.1",
  "rfd",
  "saphyr",

@@ -264,3 +264,152 @@ fn window_resized_keeps_window_width_and_width_mode_paired() {
     // `responsive`'s own closure argument.
     assert_eq!(state.window_height, 700.0);
 }
+
+// ---------------------------------------------------------------------------
+// RFC-087 stage 3: no light flash at the start
+// ---------------------------------------------------------------------------
+
+fn state_with_theme(theme: knotra_ui::ThemeChoice) -> AppState {
+    AppState::new(AppConfig {
+        theme,
+        ..AppConfig::default()
+    })
+}
+
+// `KnotraTheme` derives only `Debug`/`Clone` (RFC-033 D7's own token bundle has no reason to be
+// compared for equality in production code) — `Debug` text stands in for equality in these tests.
+fn theme_fingerprint(theme: &knotra_ui::KnotraTheme) -> String {
+    format!("{theme:?}")
+}
+
+/// `mundy::Preferences` is `#[non_exhaustive]`: built from `Default`, then its own `pub` fields
+/// assigned directly, since a struct-expression with `..Default::default()` is still refused for
+/// a non-exhaustive type from outside its crate (E0639).
+fn mundy_prefs(color_scheme: mundy::ColorScheme, contrast: mundy::Contrast) -> mundy::Preferences {
+    let mut prefs = mundy::Preferences::default();
+    prefs.color_scheme = color_scheme;
+    prefs.contrast = contrast;
+    prefs
+}
+
+/// Every non-`System` choice must never call `read` at all — the answer would never be used.
+#[test]
+fn only_system_asks_the_system() {
+    for theme in [
+        knotra_ui::ThemeChoice::Light,
+        knotra_ui::ThemeChoice::Dark,
+        knotra_ui::ThemeChoice::HighContrastLight,
+        knotra_ui::ThemeChoice::HighContrastDark,
+    ] {
+        let mut state = state_with_theme(theme);
+        let before = (state.system_appearance, theme_fingerprint(&state.theme));
+        apply_startup_system_appearance(&mut state, || {
+            panic!("read must not be called for {theme:?}")
+        });
+        assert_eq!(
+            (state.system_appearance, theme_fingerprint(&state.theme)),
+            before,
+            "{theme:?} changed state even though read was never called"
+        );
+    }
+}
+
+#[test]
+fn system_asks_and_applies_a_real_answer() {
+    let mut state = state_with_theme(knotra_ui::ThemeChoice::System);
+    let answered = snora::system::SystemAppearance::default()
+        .with_scheme(snora::design::Scheme::Dark)
+        .with_contrast(snora::system::SystemContrast::NoPreference);
+
+    apply_startup_system_appearance(&mut state, || Some(answered));
+
+    assert_eq!(state.system_appearance, answered);
+    assert_eq!(
+        theme_fingerprint(&state.theme),
+        theme_fingerprint(&knotra_ui::KnotraTheme::from_choice(
+            knotra_ui::ThemeChoice::System,
+            answered
+        ))
+    );
+}
+
+/// No answer (a timeout, or a system that cannot say): the default already in `state` — set by
+/// `AppState::new_with_paths` before this ever runs — stands untouched. No banner, nothing saved:
+/// this function touches only `system_appearance` and `theme`, and only when `read` answers.
+#[test]
+fn no_answer_leaves_the_default_standing() {
+    let mut state = state_with_theme(knotra_ui::ThemeChoice::System);
+    let before = (state.system_appearance, theme_fingerprint(&state.theme));
+
+    apply_startup_system_appearance(&mut state, || None);
+
+    assert_eq!(
+        (state.system_appearance, theme_fingerprint(&state.theme)),
+        before
+    );
+}
+
+/// An answer that resolves to the same theme the default already produces changes nothing a
+/// person would see — `resolve`'s own idempotence at this call site, not new logic here.
+#[test]
+fn the_same_answer_twice_changes_nothing_on_screen() {
+    let mut state = state_with_theme(knotra_ui::ThemeChoice::System);
+    let before_theme = theme_fingerprint(&state.theme);
+    let no_preference = snora::system::SystemAppearance::default();
+
+    apply_startup_system_appearance(&mut state, || Some(no_preference));
+    assert_eq!(theme_fingerprint(&state.theme), before_theme);
+
+    apply_startup_system_appearance(&mut state, || Some(no_preference));
+    assert_eq!(theme_fingerprint(&state.theme), before_theme);
+}
+
+/// `mundy::Preferences` -> `SystemAppearance`, kept in step with snora's own (private)
+/// `scheme_from`/`contrast_from`: every `ColorScheme` and every `Contrast` variant, each case.
+#[test]
+fn mundy_mapping_matches_snora_s_own_case_by_case() {
+    let prefs = mundy_prefs;
+
+    assert_eq!(
+        system_appearance_from_mundy(prefs(
+            mundy::ColorScheme::Light,
+            mundy::Contrast::NoPreference
+        ))
+        .scheme,
+        Some(snora::design::Scheme::Light)
+    );
+    assert_eq!(
+        system_appearance_from_mundy(prefs(
+            mundy::ColorScheme::Dark,
+            mundy::Contrast::NoPreference
+        ))
+        .scheme,
+        Some(snora::design::Scheme::Dark)
+    );
+    assert_eq!(
+        system_appearance_from_mundy(prefs(
+            mundy::ColorScheme::NoPreference,
+            mundy::Contrast::NoPreference
+        ))
+        .scheme,
+        None,
+        "no preference must never become a guessed scheme"
+    );
+
+    assert_eq!(
+        system_appearance_from_mundy(prefs(
+            mundy::ColorScheme::NoPreference,
+            mundy::Contrast::More
+        ))
+        .contrast,
+        snora::system::SystemContrast::More
+    );
+    assert_eq!(
+        system_appearance_from_mundy(prefs(
+            mundy::ColorScheme::NoPreference,
+            mundy::Contrast::NoPreference
+        ))
+        .contrast,
+        snora::system::SystemContrast::NoPreference
+    );
+}
