@@ -7,6 +7,7 @@
 | Effort | Small - one job, no new dependency, no new secret |
 | Target | Production Readiness Reset - distribution |
 | Related files | `.github/workflows/release.yaml`, `packaging/windows/AppxManifest.xml` |
+| Amended by | RFC-088, 2026-12-26: the release sends the package to the Store (a non-goal here), and a failed package or Store check now holds the release back (D1) |
 | Related | `.git-exclude/reviewed/198-...md` (the packaging review), `.git-exclude/reviewed/199-...md` (the scope decision), `rfcs/done/060-...md` D4 (the four-job pipeline this extends) |
 | Decided by | project owner, 2026-09-22 - Store listing in 0.29.0's successor, artifact only |
 

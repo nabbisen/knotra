@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted, with Amendment A1 (the first screen asks for the theme). Amendment A2 (no light flash at the start) proposed |
-| Decided by | project owner, 2026-12-23 - "Accepted on the others."; Amendment A1, the same day - "Yes. Accepted." |
+| Status | Accepted, with Amendment A1 (the first screen asks for the theme), and Amendment A2 (no light flash at the start) |
+| Decided by | project owner, 2026-12-23 - "Accepted on the others."; Amendment A1, the same day - "Yes. Accepted."; Amendment A2, 2026-12-26 - "RFC 087 amendment and 088 draft are accepted." |
 | Priority | Medium - people set light, dark or more contrast once, in their system, and knotra ignores it |
 | Effort | Small - one theme choice, one subscription, one text in two languages |
 | Target | 0.39.0 |
@@ -137,6 +137,7 @@ The settings guide and the configuration reference name the new option, in the s
 
 1. "Same as system": D1 to D7. Handoff: `rfcs/handoffs/087-knotra-follows-the-system-s-look/`.
 2. Amendment A1: the welcome screen, and the new default.
+3. Amendment A2: the system is asked before the window opens.
 
 ## Amendment A1 - the first screen asks for the theme
 
@@ -186,7 +187,7 @@ system. A new person should not have to find Settings to say so.
 
 ## Amendment A2 - no light flash at the start
 
-**Status: Proposed.**
+**Status: Accepted** by the project owner, 2026-12-26.
 
 ### What was measured
 
@@ -222,4 +223,4 @@ turned dark 22 to 43 ms later. Measured on Linux, inside knotra. A person who ch
 
 ## Owner inputs
 
-Amendment A2.
+None open.

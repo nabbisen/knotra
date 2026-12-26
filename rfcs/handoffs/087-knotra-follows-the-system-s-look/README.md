@@ -12,3 +12,4 @@ between state folders.
 | [`stage-1-same-as-system.md`](stage-1-same-as-system.md) | complete (`edfa869`, `25260ad`, `1d8a80e`) |
 | [`stage-1-amendment-a1-the-first-moment-is-timed-by-knotra.md`](stage-1-amendment-a1-the-first-moment-is-timed-by-knotra.md) | complete; its finding is RFC-087 Amendment A2 |
 | [`stage-2-the-first-screen-asks.md`](stage-2-the-first-screen-asks.md) | implemented (`3d9ded8`); its layout is finished in RFC-033's `every-tab-stop-can-be-seen` Amendment A1 |
+| [`stage-3-no-light-flash.md`](stage-3-no-light-flash.md) | ready, after RFC-075's `an-open-list-can-be-used.md` |

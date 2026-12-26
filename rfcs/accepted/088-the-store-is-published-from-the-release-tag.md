@@ -2,7 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
+| Decided by | project owner, 2026-12-26 - "RFC 087 amendment and 088 draft are accepted." |
 | Priority | Medium - every release now needs a download and an upload by hand |
 | Effort | Medium - two jobs, three scripts, their tests |
 | Target | 0.39.0 |
@@ -86,7 +87,7 @@ job that needs it, so this case has its own test.
 
 The tagged commit must be on `main`. The tag already has to match the version.
 
-## Texts (owner approval needed)
+## Texts (approved with this RFC)
 
 "What's new in this version", written by the release itself:
 
@@ -128,7 +129,8 @@ What only a real tag can prove is said in the report: the Store's own answers, a
 
 ## Owner inputs
 
-1. Accept this design, D3's change to RFC-061 included.
-2. The two texts.
-3. Confirm that knotra has one published submission in the Store. The tool copies the last one.
-4. After it is built: set the repository variable `STORE_PUBLISH` to `true`.
+After it is built and reviewed: set the repository variable `STORE_PUBLISH` to `true`. The Store must hold one
+published submission of knotra, since the tool copies the last one. The README already sends people to the
+Store.
+
+Handoff: `rfcs/handoffs/088-the-store-is-published-from-the-release-tag/`.
