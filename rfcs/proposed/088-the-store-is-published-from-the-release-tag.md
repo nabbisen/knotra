@@ -22,7 +22,7 @@ The design follows omriss, which released this way
 
 - **P1. Every release needs handwork.** The owner downloads the package and uploads it in Partner Center.
 - **P2. A mistake is found late.** A wrong or expired credential would only show after the rest is public.
-- **P3. The release environments accept any branch.** `crates-io` and `microsoft-store` have no rule. A copy
+- **P3. The release environments accepted any branch.** `crates-io` and `microsoft-store` had no rule. A copy
   of a workflow on any branch of this repository could use them.
 
 ## Design
@@ -35,6 +35,7 @@ version in words before the tag exists.
 ### D2. The environments accept version tags only
 
 - `crates-io` and `microsoft-store` accept tags of the form `[0-9]*.[0-9]*.[0-9]*`, and nothing else.
+  Set on 2026-12-26, with the owner's permission.
 - The Store's five values are secrets of `microsoft-store`. They are never repository secrets.
 - Before every tag, the release check reads both rules and the secrets' **names**.
 - The rule is proved once by a branch that tries and is refused.
