@@ -5,3 +5,7 @@ This product includes software developed by the knotra contributors.
 
 This software is licensed under the Apache License, Version 2.0.
 See the LICENSE file for the full license text.
+
+This product includes scripts/install-msstore.sh, scripts/store-check.sh and scripts/store-release-notes.sh,
+adapted from software developed as part of the omriss project (https://github.com/nabbisen/omriss), licensed
+under the Apache License, Version 2.0.

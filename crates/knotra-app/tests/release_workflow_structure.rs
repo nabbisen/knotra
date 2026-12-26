@@ -160,6 +160,21 @@ fn check_publishing_jobs_push_only(text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// `environment:` is either a bare string or a mapping (`environment: { name: ..., url: ... }`) — GitHub
+/// accepts both. Amendment A1 §6/F6: the original check only read the bare-string form, so a job written
+/// with the mapping form parsed as "no environment" (`None`) and silently passed either way — missing both a
+/// job that smuggled in an environment this way, and a failure to prove a required one is really there.
+fn environment_name(job: &Yaml) -> Option<String> {
+    match job.as_mapping_get("environment") {
+        None => None,
+        Some(y) => y.as_str().map(str::to_string).or_else(|| {
+            y.as_mapping_get("name")
+                .and_then(Yaml::as_str)
+                .map(str::to_string)
+        }),
+    }
+}
+
 fn check_environments_scoped(text: &str) -> Result<(), String> {
     let doc = parse(text)?;
     let jobs = jobs_of(&doc)?;
@@ -170,8 +185,8 @@ fn check_environments_scoped(text: &str) -> Result<(), String> {
             .find(|(k, _)| k.as_str() == Some(*name))
             .map(|(_, v)| v)
             .ok_or_else(|| format!("no job named '{name}'"))?;
-        let actual = job.as_mapping_get("environment").and_then(Yaml::as_str);
-        if actual != *expected {
+        let actual = environment_name(job);
+        if actual.as_deref() != *expected {
             return Err(format!(
                 "job '{name}' has environment: {actual:?}, expected {expected:?}"
             ));
@@ -180,11 +195,34 @@ fn check_environments_scoped(text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Does a `permissions:` node (a job's own, or the workflow's top-level one) grant `id-token: write` — either
+/// directly, or via the single-string shorthand `write-all`, which GitHub treats as every permission
+/// (Amendment A1 §6/F6: the original check only read `permissions.id-token`, missing both this shorthand and
+/// a workflow-wide `permissions:` block applying to every job that does not override it).
+fn grants_id_token_write(permissions: &Yaml) -> bool {
+    if permissions.as_str() == Some("write-all") {
+        return true;
+    }
+    permissions
+        .as_mapping_get("id-token")
+        .and_then(Yaml::as_str)
+        == Some("write")
+}
+
 /// The crates.io sign-in permission (`id-token: write`) is what lets `crates` mint an OIDC token for
 /// crates.io trusted publishing; it must exist on that job and nowhere else, or a copy of this permission on
-/// another job would let that job authenticate too.
+/// another job (or a workflow-wide grant) would let that job authenticate too.
 fn check_sign_in_permission_unique(text: &str) -> Result<(), String> {
     let doc = parse(text)?;
+    if let Some(top) = doc.as_mapping_get("permissions")
+        && grants_id_token_write(top)
+    {
+        return Err(
+            "the workflow's own top-level 'permissions:' grants id-token: write (or write-all) — every \
+             job that does not override it would then inherit crates.io's own sign-in permission"
+                .to_string(),
+        );
+    }
     let jobs = jobs_of(&doc)?;
     let map = jobs.as_mapping().ok_or("'jobs' is not a mapping")?;
     let mut holders = Vec::new();
@@ -192,16 +230,14 @@ fn check_sign_in_permission_unique(text: &str) -> Result<(), String> {
         let Some(name) = k.as_str() else { continue };
         let has_id_token = job
             .as_mapping_get("permissions")
-            .and_then(|p| p.as_mapping_get("id-token"))
-            .and_then(Yaml::as_str)
-            == Some("write");
+            .is_some_and(grants_id_token_write);
         if has_id_token {
             holders.push(name.to_string());
         }
     }
     if holders != vec!["crates".to_string()] {
         return Err(format!(
-            "'id-token: write' is on {holders:?}, expected only ['crates']"
+            "'id-token: write' (or 'write-all') is on {holders:?}, expected only ['crates']"
         ));
     }
     Ok(())
@@ -213,7 +249,11 @@ fn check_sign_in_permission_unique(text: &str) -> Result<(), String> {
 fn check_actions_pinned(text: &str) -> Result<(), String> {
     for (lineno, line) in text.lines().enumerate() {
         let trimmed = line.trim_start();
-        let Some(rest) = trimmed.strip_prefix("uses: ") else {
+        // Amendment A1 §6/F6: a step can write its list-item dash and `uses:` on the same line
+        // (`- uses: actions/checkout@...`), which `trim_start()` alone does not turn into something
+        // `strip_prefix("uses: ")` matches — it still starts with `- `, not `uses: `.
+        let after_dash = trimmed.strip_prefix("- ").unwrap_or(trimmed);
+        let Some(rest) = after_dash.strip_prefix("uses: ") else {
             continue;
         };
         let Some(at) = rest.find('@') else {
@@ -246,12 +286,191 @@ fn check_actions_pinned(text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Every `if:` value anywhere in the document (job-level or step-level) — walked recursively so a new job or
+/// a nested structure needs no change here.
+fn every_if_value<'a>(node: &'a Yaml<'a>, out: &mut Vec<&'a str>) {
+    if let Some(map) = node.as_mapping() {
+        for (k, v) in map.iter() {
+            if k.as_str() == Some("if")
+                && let Some(s) = v.as_str()
+            {
+                out.push(s);
+            }
+            every_if_value(v, out);
+        }
+    } else if let Some(seq) = node.as_vec() {
+        for item in seq {
+            every_if_value(item, out);
+        }
+    }
+}
+
+/// Amendment A1 §6/F6: `always()`, `cancelled()` and `failure()` would each let a step or job run (or a
+/// skip/failure propagate) in a way this file's own per-step skip chains, and `needs.X.outputs.skip` reads,
+/// are built specifically to avoid. Scoped to actual `if:` values (not the file's own prose, which explains,
+/// in comments, exactly why these are not used) — a plain substring search over the whole file would catch
+/// its own explanatory comments as if they were violations.
+fn check_no_dangerous_conditionals(text: &str) -> Result<(), String> {
+    let doc = parse(text)?;
+    let mut ifs = Vec::new();
+    every_if_value(&doc, &mut ifs);
+    for if_text in ifs {
+        for bad in ["always()", "cancelled()", "failure()"] {
+            if if_text.contains(bad) {
+                return Err(format!(
+                    "an 'if:' value contains '{bad}' ({if_text:?}) — the pre-release and Store-publish skip \
+                     chains are built entirely on steps.*.outputs.skip / needs.*.outputs.skip; any of these \
+                     three could let a step run, or a failure propagate, in a way that bypasses them"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Amendment A1 §5/§6: `store-check` and `store` share one `concurrency:` group that never cancels a
+/// running job — what actually stops two different tags' own runs from reaching the Store at once, replacing
+/// the old comment that left this to "the operational practice of pushing one release tag at a time".
+fn check_concurrency_group(text: &str) -> Result<(), String> {
+    let doc = parse(text)?;
+    let jobs = jobs_of(&doc)?;
+    let map = jobs.as_mapping().ok_or("'jobs' is not a mapping")?;
+    let mut groups = Vec::new();
+    for name in ["store-check", "store"] {
+        let job = map
+            .iter()
+            .find(|(k, _)| k.as_str() == Some(name))
+            .map(|(_, v)| v)
+            .ok_or_else(|| format!("no job named '{name}'"))?;
+        let concurrency = job
+            .as_mapping_get("concurrency")
+            .ok_or_else(|| format!("job '{name}' has no 'concurrency:' group"))?;
+        let group = concurrency
+            .as_mapping_get("group")
+            .and_then(Yaml::as_str)
+            .ok_or_else(|| format!("job '{name}'s concurrency has no 'group:'"))?;
+        let cancel = concurrency.as_mapping_get("cancel-in-progress");
+        if cancel.and_then(Yaml::as_bool) != Some(false) {
+            return Err(format!(
+                "job '{name}'s concurrency has cancel-in-progress: {cancel:?}, expected exactly `false` — a \
+                 second release's job must queue, never cancel a submission mid-flight"
+            ));
+        }
+        groups.push(group.to_string());
+    }
+    if groups[0] != groups[1] {
+        return Err(format!(
+            "'store-check' and 'store' use different concurrency groups ({groups:?}) — two different tags' \
+             runs could then both reach the Store at once, one in each job"
+        ));
+    }
+    Ok(())
+}
+
+/// Amendment A1 §6/F6: report 424 claimed this was already checked; nothing did. `msix` has no job-level
+/// `if:` of its own (a pre-release tag's hyphenated ref would then skip the whole job, and a skipped job
+/// skips every job that needs it — store-check, then publish, then crates and store, which must still
+/// publish the GitHub release and crates.io on such a tag). Every step in `msix` that actually packages
+/// instead carries its own `steps.decide.outputs.skip` condition; `store-check` and `store` each take their
+/// skip decision from the job before them, rather than re-deriving the same pre-release-tag-shape test.
+fn check_pre_release_chain(text: &str) -> Result<(), String> {
+    let doc = parse(text)?;
+    let jobs = jobs_of(&doc)?;
+    let map = jobs.as_mapping().ok_or("'jobs' is not a mapping")?;
+
+    let find_job = |name: &str| -> Result<&Yaml, String> {
+        map.iter()
+            .find(|(k, _)| k.as_str() == Some(name))
+            .map(|(_, v)| v)
+            .ok_or_else(|| format!("no job named '{name}'"))
+    };
+    let find_step = |job: &Yaml, step_name: &str| -> Result<(), String> {
+        let steps = job
+            .as_mapping_get("steps")
+            .and_then(Yaml::as_vec)
+            .ok_or("job has no 'steps' sequence")?;
+        let step = steps
+            .iter()
+            .find(|s| s.as_mapping_get("name").and_then(Yaml::as_str) == Some(step_name))
+            .ok_or_else(|| format!("no step named '{step_name}'"))?;
+        let run_text = step
+            .as_mapping_get("run")
+            .and_then(Yaml::as_str)
+            .unwrap_or("");
+        let if_text = step
+            .as_mapping_get("if")
+            .and_then(Yaml::as_str)
+            .unwrap_or("");
+        if !(run_text.contains("needs.msix.outputs.skip")
+            || run_text.contains("needs.store-check.outputs.skip")
+            || if_text.contains("needs.msix.outputs.skip")
+            || if_text.contains("needs.store-check.outputs.skip"))
+        {
+            return Err(format!(
+                "step '{step_name}' does not read the previous job's own 'outputs.skip' — it would be \
+                 re-deriving the pre-release-tag-shape test a second time instead of reusing the decision"
+            ));
+        }
+        Ok(())
+    };
+
+    let msix = find_job("msix")?;
+    if msix.as_mapping_get("if").is_some() {
+        return Err(
+            "job 'msix' has its own 'if:' — a pre-release tag would then skip the whole job, which would \
+             also skip store-check, publish, crates and store"
+                .to_string(),
+        );
+    }
+    let msix_steps = msix
+        .as_mapping_get("steps")
+        .and_then(Yaml::as_vec)
+        .ok_or("job 'msix' has no 'steps' sequence")?;
+    for step in msix_steps {
+        let name = step
+            .as_mapping_get("name")
+            .and_then(Yaml::as_str)
+            .unwrap_or("<unnamed>");
+        // The decision step and the checkout run unconditionally, by design — neither packages anything.
+        if matches!(
+            name,
+            "Decide whether to package an MSIX" | "Checkout repository"
+        ) {
+            continue;
+        }
+        let if_text = step
+            .as_mapping_get("if")
+            .and_then(Yaml::as_str)
+            .unwrap_or("");
+        // Amendment A1 §4's two rehearsal-only steps run only on workflow_dispatch, with no
+        // steps.decide.outputs.skip condition at all — they are deliberately outside this chain, never part
+        // of real packaging on a tag push, so they are not required to carry it.
+        let is_dispatch_only = if_text == "github.event_name == 'workflow_dispatch'";
+        if is_dispatch_only {
+            continue;
+        }
+        if !if_text.contains("steps.decide.outputs.skip") {
+            return Err(format!(
+                "msix step '{name}' has if: {if_text:?} — every step that actually packages must read \
+                 steps.decide.outputs.skip, or a real failure inside it could be masked on a pre-release tag"
+            ));
+        }
+    }
+
+    find_step(find_job("store-check")?, "Decide whether to check")?;
+    find_step(find_job("store")?, "Decide whether to submit")?;
+    Ok(())
+}
+
 fn assert_all_pass(text: &str) {
     check_job_graph(text).unwrap();
     check_publishing_jobs_push_only(text).unwrap();
     check_environments_scoped(text).unwrap();
     check_sign_in_permission_unique(text).unwrap();
     check_actions_pinned(text).unwrap();
+    check_no_dangerous_conditionals(text).unwrap();
+    check_concurrency_group(text).unwrap();
+    check_pre_release_chain(text).unwrap();
 }
 
 #[test]
@@ -292,8 +511,8 @@ fn each_rule_is_proved_by_breaking_a_copy() {
 
     // the crates.io sign-in permission copied onto another job
     let mutated = text.replacen(
-        "    environment: microsoft-store\n    outputs:",
-        "    environment: microsoft-store\n    permissions:\n      id-token: write\n    outputs:",
+        "      cancel-in-progress: false\n    outputs:",
+        "      cancel-in-progress: false\n    permissions:\n      id-token: write\n    outputs:",
         1,
     );
     assert_ne!(mutated, text, "the mutation changed nothing");
@@ -326,6 +545,80 @@ fn each_rule_is_proved_by_breaking_a_copy() {
         "an action pinned to a tag instead of a commit was not caught"
     );
 
+    // Amendment A1 §6/F6: an environment smuggled in via the mapping form, on a job that must have none —
+    // the original check's `.as_str()`-only read would have seen `None` here too and wrongly agreed.
+    let mutated = text.replacen(
+        "  build:\n    name: ${{ matrix.name }}\n    needs: [notes, dependencies, third_party_licenses]\n    runs-on: ${{ matrix.os }}",
+        "  build:\n    name: ${{ matrix.name }}\n    needs: [notes, dependencies, third_party_licenses]\n    runs-on: ${{ matrix.os }}\n    environment:\n      name: crates-io",
+        1,
+    );
+    assert_ne!(mutated, text, "the mutation changed nothing");
+    assert!(
+        check_environments_scoped(&mutated).is_err(),
+        "'build' gaining environment: {{ name: crates-io }} (the mapping form) was not caught"
+    );
+
+    // a workflow-wide permissions: write-all grant would hand every job crates.io's own sign-in permission
+    let mutated = text.replacen(
+        "permissions:\n  contents: read\n\ndefaults:",
+        "permissions: write-all\n\ndefaults:",
+        1,
+    );
+    assert_ne!(mutated, text, "the mutation changed nothing");
+    assert!(
+        check_sign_in_permission_unique(&mutated).is_err(),
+        "a workflow-wide 'permissions: write-all' was not caught"
+    );
+
+    // an action pinned to a tag, written with its dash and 'uses:' on the same line
+    let mutated = text.replacen(
+        "      - name: Checkout repository\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\n        with:\n          fetch-depth: 0",
+        "      - uses: actions/checkout@v7\n        with:\n          fetch-depth: 0",
+        1,
+    );
+    assert_ne!(mutated, text, "the mutation changed nothing");
+    assert!(
+        check_actions_pinned(&mutated).is_err(),
+        "'- uses:' on one line, pinned to a tag, was not caught"
+    );
+
+    // always() finds its way into an 'if:' - exactly what the skip chains are built to avoid
+    let mutated = text.replacen(
+        "        if: steps.decide.outputs.skip != 'true'\n        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8\n        with:\n          name: release-Windows-x64",
+        "        if: always()\n        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8\n        with:\n          name: release-Windows-x64",
+        1,
+    );
+    assert_ne!(mutated, text, "the mutation changed nothing");
+    assert!(
+        check_no_dangerous_conditionals(&mutated).is_err(),
+        "'if: always()' was not caught"
+    );
+
+    // store's own concurrency group stops cancelling a running submission mid-flight
+    let mutated = text.replacen(
+        "    concurrency:\n      group: microsoft-store-submission\n      cancel-in-progress: false\n    steps:\n      - name: Decide whether to submit",
+        "    concurrency:\n      group: microsoft-store-submission\n      cancel-in-progress: true\n    steps:\n      - name: Decide whether to submit",
+        1,
+    );
+    assert_ne!(mutated, text, "the mutation changed nothing");
+    assert!(
+        check_concurrency_group(&mutated).is_err(),
+        "'store' gaining cancel-in-progress: true was not caught"
+    );
+
+    // msix gains its own job-level 'if:', the pre-RFC-088-Amendment-A1 shape that would skip the whole job
+    // (and everything needing it) on a pre-release tag
+    let mutated = text.replacen(
+        "  msix:\n    name: Windows MSIX package\n    needs: build\n    runs-on: windows-latest",
+        "  msix:\n    name: Windows MSIX package\n    needs: build\n    if: github.event_name != 'push' || github.ref_name != 'this-cannot-happen'\n    runs-on: windows-latest",
+        1,
+    );
+    assert_ne!(mutated, text, "the mutation changed nothing");
+    assert!(
+        check_pre_release_chain(&mutated).is_err(),
+        "'msix' gaining its own job-level 'if:' was not caught"
+    );
+
     // the real file still passes every one of these checks, unmutated
     assert_all_pass(&text);
 }
@@ -351,8 +644,10 @@ fn ci_yaml_s_path_filter_already_covers_release_yaml_and_scripts() {
         "scripts/install-msstore.sh",
         "scripts/store-check.sh",
         "scripts/store-release-notes.sh",
+        "scripts/store-upload-prep.sh",
         "scripts/test-store-check.sh",
         "scripts/test-store-release-notes.sh",
+        "scripts/test-store-upload-prep.sh",
         "scripts/msstore-cli.pin",
     ] {
         let docs_regex_matches = path.starts_with("docs/")
@@ -361,6 +656,52 @@ fn ci_yaml_s_path_filter_already_covers_release_yaml_and_scripts() {
         assert!(
             !docs_regex_matches,
             "{path} matches DOCS_REGEX, so it would NOT trigger lint/test/msrv on its own"
+        );
+    }
+}
+
+/// Amendment A1 §7: `release_scripts` runs on its own narrower filter now
+/// (`^scripts/|^\.github/workflows/release\.yaml$|^\.github/workflows/ci\.yaml$`), not the broad `test` one —
+/// every `scripts/*.sh` file and `release.yaml`/`ci.yaml` themselves must match it, and an ordinary code path
+/// elsewhere must not, or the 12-minute mutation run would still pay for changes that cannot touch it.
+#[test]
+fn ci_yaml_s_release_scripts_filter_is_narrower_than_the_broad_one() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/ci.yaml");
+    let ci = fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("could not read {}: {e}", path.display()));
+    let marker =
+        "matches '^scripts/|^\\.github/workflows/release\\.yaml$|^\\.github/workflows/ci\\.yaml$'";
+    assert!(
+        ci.contains(marker),
+        "ci.yaml's release_scripts path filter is not what this test expects — re-check it by hand"
+    );
+    for path in [
+        ".github/workflows/release.yaml",
+        ".github/workflows/ci.yaml",
+        "scripts/install-msstore.sh",
+        "scripts/store-upload-prep.sh",
+        "scripts/test-store-upload-prep.sh",
+    ] {
+        let matches = path.starts_with("scripts/")
+            || path == ".github/workflows/release.yaml"
+            || path == ".github/workflows/ci.yaml";
+        assert!(
+            matches,
+            "{path} should match release_scripts's own filter but this test says it does not"
+        );
+    }
+    for path in [
+        "crates/knotra-app/tests/release_workflow_structure.rs",
+        "crates/knotra-app/src/view/dashboard.rs",
+        "CHANGELOG.md",
+    ] {
+        let matches = path.starts_with("scripts/")
+            || path == ".github/workflows/release.yaml"
+            || path == ".github/workflows/ci.yaml";
+        assert!(
+            !matches,
+            "{path} should NOT match release_scripts's own filter, but this test says it does — an ordinary \
+             code change would then still pay for the 12-minute mutation run"
         );
     }
 }

@@ -38,6 +38,10 @@ only a plain `X.Y.Z` tag does.
 - **Price, screenshots, description, age rating** are never touched by the release - set and keep them
   current in Partner Center directly, as before.
 - **Signing** is the Store's own: no certificate or secret for this ever reaches CI.
+- **Make one manual run of the release workflow (`workflow_dispatch`) before each tag.** It rehearses the
+  Store CLI's download, hash check and start, and the path the real submission depends on, all without
+  touching a secret (Amendment A1 §3/§4) - these steps no longer run on the tag push itself, so this is what
+  catches a broken pin, a changed tool, or a path problem before a real release depends on them.
 
 ### Submitting by hand
 

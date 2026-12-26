@@ -11,7 +11,10 @@ name: Release
 # build failing, or the package failing to build or to pass the Store check, now means no release at all,
 # rather than a partial one (RFC-060 D4, RFC-088 D3). After it, `crates` publishes the three crates to
 # crates.io (RFC-063) and, beside it, `store` submits the package to the Microsoft Store (RFC-088 D4) -
-# neither waits for the other. A dry run (`workflow_dispatch`) never reaches `publish`, `crates` or `store`.
+# neither waits for the other. A dry run (`workflow_dispatch`) never reaches `publish`, `crates` or `store`,
+# but does rehearse what it can without a secret in `msix` (Amendment A1 §3/§4). `store-check` and `store`
+# share one `concurrency:` group (Amendment A1 §5), so two different tags' own runs can never both be
+# mid-submission to the Store at once.
 
 on:
   push:
@@ -421,25 +424,25 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Unconditional, even when the decision above was to skip packaging: scripts/test-store-release-notes.sh
-      # (cases) below needs it, and this job runs on every release run and every dry run alike.
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # Amendment A1 §4: these two, and the rehearsal below, used to run unconditionally - on every tag push
+      # too, not just manual runs. A network blip downloading the Store's tool would then hold back a real
+      # release, with no way out (`STORE_PUBLISH` unset does not skip these). Manual runs only now;
+      # packaging/windows/store-listing.md asks for one before each tag, which is what makes this rehearsal
+      # worth anything despite no longer running on the tag push itself.
+      #
       # RFC-088 §5: the Windows-only paths (cygpath, find, the temp root, curl -K - with -T) run here, in Git
-      # Bash, for real, before a tag ever reaches them - this job runs on every release run and every dry run
-      # alike, unlike store-check and store, which are tag-push only. Cases only, not --mutations: those are
-      # pure logic, already covered on ubuntu-latest by ci.yaml's own release_scripts job; rerunning them here
-      # on every release would only slow the release down without checking anything this job's own runner is
-      # for.
+      # Bash, for real. Cases only, not --mutations: those are pure logic, already covered on ubuntu-latest by
+      # ci.yaml's own release_scripts job.
       - name: scripts/test-store-release-notes.sh (cases)
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: bash scripts/test-store-release-notes.sh
 
-      # RFC-088 §4: a dry run still downloads, hash-checks and starts the pinned Store CLI - none of that
-      # needs a secret - so a change to the pin or to install-msstore.sh is caught here, on every release and
-      # dry run, instead of only the next time a real tag reaches store-check.
       - name: Install the Microsoft Store CLI (pinned, hash-checked)
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: scripts/install-msstore.sh msstore-cli-dry-run
 
@@ -567,6 +570,36 @@ jobs:
           Write-Host "Packed: $msix ($((Get-Item $msix).Length) bytes)"
           "MSIX_PATH=$msix" >> $env:GITHUB_ENV
 
+      # Amendment A1 §3: what `store` does before its secret steps, exercised here for real on a manual run,
+      # against the package this job just packed - the same script `store` itself calls, so there is only one
+      # copy of this logic to drift. Re-sets MSIX_PATH and STORE_UPLOAD_ROOT from the script's own output.
+      - name: Prepare the Store upload paths (rehearsal)
+        if: github.event_name == 'workflow_dispatch' && steps.decide.outputs.skip != 'true'
+        shell: bash
+        run: scripts/store-upload-prep.sh out "${{ runner.temp }}"
+
+      # Amendment A1 §2/§3: proves, on a real Windows runner, that a native Windows program (pwsh itself, not
+      # Git Bash) and the Git Bash script above agree on where $env:TMP/$env:TEMP point - the thing the
+      # removed "$(pwd)/store-upload-root" Git Bash path could not be shown to do (see this amendment's own
+      # report for the live check of the old shape). No secret is read or needed: the package is already on
+      # disk, and this only locates it.
+      - name: Rehearse the Store CLI's own path (no secret)
+        if: github.event_name == 'workflow_dispatch' && steps.decide.outputs.skip != 'true'
+        env:
+          TMP: ${{ env.STORE_UPLOAD_ROOT }}
+          TEMP: ${{ env.STORE_UPLOAD_ROOT }}
+        run: |
+          Write-Host "Native pwsh sees TMP=$env:TMP TEMP=$env:TEMP"
+          if (-not (Test-Path -LiteralPath $env:TMP)) {
+            Write-Host "::error::native pwsh cannot find the upload root at '$env:TMP' - this is the path-agreement check Amendment A1 F2 exists for"
+            exit 1
+          }
+          if (-not (Test-Path -LiteralPath $env:MSIX_PATH)) {
+            Write-Host "::error::native pwsh cannot find the package at '$env:MSIX_PATH'"
+            exit 1
+          }
+          Write-Host "Native pwsh opened the package: $((Get-Item $env:MSIX_PATH).FullName), $((Get-Item $env:MSIX_PATH).Length) bytes"
+
       # RFC-061 R5: an artifact, not a release asset.
       - name: Upload the MSIX artifact
         if: steps.decide.outputs.skip != 'true'
@@ -589,16 +622,20 @@ jobs:
   # `environment: microsoft-store`: the five Store credentials are secrets of this environment, never
   # repository secrets, and the environment now accepts only version tags (D2, set 2026-12-26 with the
   # owner's permission) - a copy of this workflow on any other ref is refused by GitHub before a single step
-  # here runs, with nothing in this file able to change that. `store` below shares the same environment; the
-  # two never run at once within a single release, since `store` needs this job to finish first - two
-  # different tags' runs overlapping is not something either job's own code guards against, and is left to the
-  # operational practice of pushing one release tag at a time (D1).
+  # here runs, with nothing in this file able to change that. `store` below shares the same environment and
+  # the same `concurrency:` group (Amendment A1 §5): the two never run at once within a single release, since
+  # `store` needs this job to finish first, and the shared group is what stops two *different* tags' own runs
+  # from reaching the Store at the same time - `cancel-in-progress: false` so a second tag's job queues behind
+  # the first rather than cancelling a submission mid-flight.
   store-check:
     name: Check the Microsoft Store will accept this release
     needs: [build, msix]
     if: github.event_name == 'push'
     runs-on: windows-latest
     environment: microsoft-store
+    concurrency:
+      group: microsoft-store-submission
+      cancel-in-progress: false
     outputs:
       skip: ${{ steps.decide.outputs.skip }}
     steps:
@@ -618,6 +655,8 @@ jobs:
       - name: Checkout repository
         if: steps.decide.outputs.skip != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install the Microsoft Store CLI (pinned, hash-checked)
         if: steps.decide.outputs.skip != 'true'
@@ -708,14 +747,18 @@ jobs:
   #
   # Needs the package, the check and the GitHub release - it does not wait for `crates`, nor they for it (D4):
   # a Store submission failing here never un-publishes the GitHub release or the crates, and neither does a
-  # crates.io failure stop this job. `environment: microsoft-store`: see `store-check`'s own comment: the same
-  # credentials, the same tag-only rule, and the same reliance on tags being pushed one at a time.
+  # crates.io failure stop this job. `environment: microsoft-store` and `concurrency:`: see `store-check`'s
+  # own comment - the same credentials, the same tag-only rule, and the same group, so two different tags'
+  # own runs can never both be mid-submission at once (Amendment A1 §5).
   store:
     name: Submit to the Microsoft Store
     needs: [build, msix, store-check, publish]
     if: github.event_name == 'push'
     runs-on: windows-latest
     environment: microsoft-store
+    concurrency:
+      group: microsoft-store-submission
+      cancel-in-progress: false
     steps:
       - name: Decide whether to submit
         id: decide
@@ -730,27 +773,8 @@ jobs:
       - name: Checkout repository
         if: steps.decide.outputs.skip != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Read the crate version
-        if: steps.decide.outputs.skip != 'true'
-        run: |
-          TOML_VERSION=""
-          in_section=0
-          while IFS= read -r line; do
-            if [[ "$line" =~ ^\[(.+)\]$ ]]; then
-              if [ "${BASH_REMATCH[1]}" = "workspace.package" ]; then in_section=1; else in_section=0; fi
-              continue
-            fi
-            if [ "$in_section" -eq 1 ] && [[ "$line" =~ ^[[:space:]]*version[[:space:]]*=[[:space:]]*\"([^\"]+)\" ]]; then
-              TOML_VERSION="${BASH_REMATCH[1]}"
-              break
-            fi
-          done < Cargo.toml
-          if [ -z "$TOML_VERSION" ]; then
-            echo "::error::no version found under [workspace.package] in Cargo.toml"
-            exit 1
-          fi
-          echo "CRATE_VERSION=$TOML_VERSION" >> "$GITHUB_ENV"
+        with:
+          persist-credentials: false
 
       - name: Download the MSIX package
         if: steps.decide.outputs.skip != 'true'
@@ -759,15 +783,16 @@ jobs:
           name: release-Windows-msix
           path: msix
 
-      - name: Locate the MSIX package
+      # Amendment A1 §1: the version used to be re-read from Cargo.toml here, in bash, on a Windows
+      # checkout (CRLF line endings) - tested on Linux against such a copy, the read came back empty. `notes`
+      # has already proved, earlier in this same run, that the tag and the crate version are equal (RFC-063
+      # A1) - $GITHUB_REF_NAME is used directly below instead.
+      #
+      # Amendment A1 §3: finds the one .msix and makes the upload-root folder release.yaml's manual-run
+      # rehearsal (in `msix`) also exercises, via the one shared script - never two copies that could drift.
+      - name: Prepare the Store upload paths
         if: steps.decide.outputs.skip != 'true'
-        run: |
-          files=(msix/*.msix)
-          if [ "${#files[@]}" -ne 1 ]; then
-            echo "::error::expected exactly one .msix in msix/, found ${#files[@]}"
-            exit 1
-          fi
-          echo "MSIX_PATH=${files[0]}" >> "$GITHUB_ENV"
+        run: scripts/store-upload-prep.sh msix "${{ runner.temp }}"
 
       - name: Install the Microsoft Store CLI (pinned, hash-checked)
         if: steps.decide.outputs.skip != 'true'
@@ -787,15 +812,6 @@ jobs:
             --clientId "$AZURE_AD_APPLICATION_CLIENT_ID" \
             --clientSecret "$AZURE_AD_APPLICATION_SECRET"
 
-      # An empty folder, given as both TMP and TEMP to the two steps below, so the CLI's own Upload.zip lands
-      # somewhere scripts/store-release-notes.sh can find it predictably (its own doc comment explains why it
-      # never reads plain TMP or TEMP, which Git Bash may rewrite).
-      - name: Make an empty upload root for the Store CLI
-        if: steps.decide.outputs.skip != 'true'
-        run: |
-          mkdir -p store-upload-root
-          echo "STORE_UPLOAD_ROOT=$(pwd)/store-upload-root" >> "$GITHUB_ENV"
-
       - name: Publish the package as a draft (no commit)
         if: steps.decide.outputs.skip != 'true'
         env:
@@ -810,7 +826,7 @@ jobs:
           STORE_UPLOAD_ROOT: ${{ env.STORE_UPLOAD_ROOT }}
           STORE_PRODUCT_ID: ${{ secrets.STORE_PRODUCT_ID }}
           MSSTORE: msstore-cli/msstore.exe
-        run: scripts/store-release-notes.sh "$MSIX_PATH" "$CRATE_VERSION"
+        run: scripts/store-release-notes.sh "$MSIX_PATH" "$GITHUB_REF_NAME"
 
   # RFC-063: the one real crates.io upload this workflow ever performs,
   # gated behind everything else succeeding first.
