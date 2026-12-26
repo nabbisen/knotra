@@ -55,7 +55,11 @@ fn read_release_yaml() -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../")
         .join(REPO_RELATIVE_PATH);
-    fs::read_to_string(&path).unwrap_or_else(|e| panic!("could not read {}: {e}", path.display()))
+    let text = fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("could not read {}: {e}", path.display()));
+    // Every anchor below is written against LF; a checkout with core.autocrlf=true (the default on GitHub's
+    // windows-latest runners) gives CRLF instead, which would make every anchor miss without this.
+    text.replace("\r\n", "\n")
 }
 
 fn parse(text: &str) -> Result<Yaml<'_>, String> {
