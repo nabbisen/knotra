@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted, with Amendment A1 (the first screen asks for the theme) |
+| Status | Accepted, with Amendment A1 (the first screen asks for the theme). Amendment A2 (no light flash at the start) proposed |
 | Decided by | project owner, 2026-12-23 - "Accepted on the others."; Amendment A1, the same day - "Yes. Accepted." |
 | Priority | Medium - people set light, dark or more contrast once, in their system, and knotra ignores it |
 | Effort | Small - one theme choice, one subscription, one text in two languages |
@@ -184,6 +184,42 @@ system. A new person should not have to find Settings to say so.
 - A new installation that never touches it saves nothing for it by itself.
 - The guide's first-start page shows it.
 
+## Amendment A2 - no light flash at the start
+
+**Status: Proposed.**
+
+### What was measured
+
+D6 asked for a measurement first. In 20 of 20 starts with a dark system, knotra drew one light frame, then
+turned dark 22 to 43 ms later. Measured on Linux, inside knotra. A person who chose dark sees a flash.
+
+### The design
+
+- With **Same as system**, knotra asks the system **before the window opens**, and draws the first frame with
+  the answer.
+- **It never waits long.** On Linux the wait ends after 100 ms; the first frame is then light, as today, and
+  the answer applies when it comes. macOS and Windows answer directly.
+- With any other theme, knotra does not ask first, and the start is unchanged.
+- The one subscription (D3) stays the reader for everything after that. Both go through the same library, so
+  they cannot disagree about what the system says.
+- The question is asked in knotra's own start function, after the event loop exists. On macOS the
+  application object must be the event loop's, so it may not be asked earlier.
+- knotra names `mundy` as a direct dependency, at the version snora already brings. The lockfile gains no
+  package.
+
+### Alternatives
+
+- **Accept the flash.** Rejected: it comes at every start, for exactly the people this feature is for.
+- **Keep the last answer in a file.** Rejected: wrong on the first start and after every change, and knotra
+  would save something nobody chose.
+- **Open the window hidden.** Rejected: Wayland has no such thing.
+
+### Requirements
+
+- The same measurement again, 20 starts: no light frame when the system is dark.
+- The time to the first frame, before and after, with an answer and with a service that never answers.
+- A test that no other theme asks, and that no answer means light.
+
 ## Owner inputs
 
-None open.
+Amendment A2.

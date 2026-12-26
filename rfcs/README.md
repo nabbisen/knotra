@@ -44,6 +44,7 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [088](./proposed/088-the-store-is-published-from-the-release-tag.md) | The Microsoft Store is published from the release tag | 0.39.0 | Medium |
 
 ---
 
@@ -56,7 +57,6 @@ path, not the RFC's presence here.
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
 | [087](./accepted/087-knotra-follows-the-system-s-look.md) | knotra follows the system's look | 0.39.0 | Medium |
-| [086](./accepted/086-upgrade-snora-from-0.69-to-0.72.md) | Upgrade snora from 0.69 to 0.72 | 0.39.0 | Medium |
 | [082](./accepted/082-knotra-s-record-stands-on-its-own.md) | knotra's record stands on its own | 0.39.0 | High |
 | [073](./accepted/073-calm-by-default.md) | Calm by default | see its handoffs for what is open | High |
 | [072](./accepted/072-remove-knotra-s-data-safely.md) | Remove knotra's data safely | stage 1 on branch `rfc-072/stage-1`, waiting on the owner's Windows check | High |
@@ -73,6 +73,7 @@ they contain remain authoritative.
 
 | ID   | Title                                           | Shipped    |
 |------|-------------------------------------------------|------------|
+| [086](./done/086-upgrade-snora-from-0.69-to-0.72.md) | Upgrade snora from 0.69 to 0.72 | main (0.39.0) |
 | [085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) | Tests live in their own files, and CI runs every lint (recorded after the fact) | main (0.39.0) |
 | [083](./done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | CI runs what a change needs, and no one waits on it | main (0.39.0) |
 | [081](./done/081-every-problem-says-what-happened-and-what-to-do.md) | Every problem says what happened, and what to do | main (0.39.0) |

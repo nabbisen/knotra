@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Done (`fcd5722`, `f9bbcd6`); 0.39.0 |
 | Decided by | project owner, 2026-12-22 - "Accepted." |
 | Priority | Medium - no defect waits on it, but following the system's look, next in 0.39.0, needs what 0.72 brings |
 | Effort | Small - the version, one set of row ids, one live check |

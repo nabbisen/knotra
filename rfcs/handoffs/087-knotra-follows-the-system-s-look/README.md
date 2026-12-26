@@ -9,6 +9,6 @@ between state folders.
 
 | Handoff | Status |
 |---|---|
-| [`stage-1-same-as-system.md`](stage-1-same-as-system.md) | implemented (`edfa869`, `25260ad`, `1d8a80e`); macOS tests not yet run |
-| [`stage-1-amendment-a1-the-first-moment-is-timed-by-knotra.md`](stage-1-amendment-a1-the-first-moment-is-timed-by-knotra.md) | ready |
-| [`stage-2-the-first-screen-asks.md`](stage-2-the-first-screen-asks.md) | ready |
+| [`stage-1-same-as-system.md`](stage-1-same-as-system.md) | complete (`edfa869`, `25260ad`, `1d8a80e`) |
+| [`stage-1-amendment-a1-the-first-moment-is-timed-by-knotra.md`](stage-1-amendment-a1-the-first-moment-is-timed-by-knotra.md) | complete; its finding is RFC-087 Amendment A2 |
+| [`stage-2-the-first-screen-asks.md`](stage-2-the-first-screen-asks.md) | implemented (`3d9ded8`); its layout is finished in RFC-033's `every-tab-stop-can-be-seen` Amendment A1 |
