@@ -607,12 +607,12 @@ rest on 2026-12-19. Items in order, each with its status.
 | 4 | The 512-pixel icon the Flatpak needs | [RFC-068](rfcs/accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) follow-up | Done; the Flathub submission follows 0.39.0 |
 | 5 | The selection bar says one thing at a time | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md) Amendment A2 | Done |
 | 6 | snora 0.69 to 0.72 | [RFC-086](rfcs/done/086-upgrade-snora-from-0.69-to-0.72.md) | Done |
-| 7 | knotra follows the system's look | [RFC-087](rfcs/accepted/087-knotra-follows-the-system-s-look.md) | All three stages implemented; done when CI has passed on all three systems |
+| 7 | knotra follows the system's look | [RFC-087](rfcs/done/087-knotra-follows-the-system-s-look.md) | Done |
 | 8 | Whole-app review, part 2 | its findings become RFCs | After item 2 |
 | 9 | Remove knotra's data safely, and "Your data" | [RFC-072](rfcs/accepted/072-remove-knotra-s-data-safely.md), [RFC-073](rfcs/accepted/073-calm-by-default.md) D18 | Only if the owner's Windows check returns in time; stage 1 waits on branch `rfc-072/stage-1` |
 | 10 | Get latest opens with focus, and Enter works in it | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect against its rules | Implemented; one measurement open |
 | 11 | Every Tab stop can be seen | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md), a test of its size rule | Test in place; Amendments A1 and A2 of its handoff (text gives way, controls do not) in progress |
 | 12 | An open list can be used by keyboard and mouse | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect in released versions | Implemented (`5b447d3`); Amendment A2 of its handoff (a click stays in the list) ready |
-| 13 | The Microsoft Store is published from the release tag | [RFC-088](rfcs/accepted/088-the-store-is-published-from-the-release-tag.md) | Implemented; Amendment A2 of its handoff (the rehearsal, and one finished manual run) ready |
+| 13 | The Microsoft Store is published from the release tag | [RFC-088](rfcs/accepted/088-the-store-is-published-from-the-release-tag.md) | Implemented; Amendments A2 and A3 of its handoff (the rehearsal, one finished manual run, the script tests) ready |
 
-Not in 0.39.0: rfd 0.18, Japanese line breaking, snora 0.73 to 0.76 (first in 0.40.0).
+Not in 0.39.0: rfd 0.18, Japanese line breaking, snora 0.73 to 0.77 (first in 0.40.0; Tab must keep knotra's own rules, RFC-075).

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted, with Amendment A1 (the first screen asks for the theme), and Amendment A2 (no light flash at the start) |
+| Status | Done (`edfa869`, `25260ad`, `1d8a80e`, `3d9ded8`, `b263fb5`); 0.39.0. With Amendment A1 (the first screen asks for the theme), and Amendment A2 (no light flash at the start) |
 | Decided by | project owner, 2026-12-23 - "Accepted on the others."; Amendment A1, the same day - "Yes. Accepted."; Amendment A2, 2026-12-26 - "RFC 087 amendment and 088 draft are accepted." |
 | Priority | Medium - people set light, dark or more contrast once, in their system, and knotra ignores it |
 | Effort | Small - one theme choice, one subscription, one text in two languages |

@@ -26,4 +26,9 @@ between state folders.
 | [`selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md`](selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md) | complete (2026-12-22, RFC-033 Amendment A2) |
 | [`every-tab-stop-can-be-seen.md`](every-tab-stop-can-be-seen.md) | implemented (`c310caf`) |
 | [`every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md`](every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md) | in progress; lands together with Amendment A2 |
-| [`every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md`](every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md) | ready; the Japanese text of §2 waits for the owner |
+| [`every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md`](every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md) | ready, §2 included |
+
+## Owner decisions
+
+- **2026-12-27, the Japanese welcome text** (`every-tab-stop-can-be-seen` Amendment A2 §2): "Yes. Approved." The text is
+  「最初のプロジェクトフォルダーを追加してください。knotra が確認し、必要な対応を表示します。」
