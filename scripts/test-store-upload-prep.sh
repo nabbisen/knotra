@@ -3,11 +3,22 @@
 # has no omriss equivalent to test against - same style as scripts/test-store-check.sh (cases, then every
 # mutation of the script, each of which must be caught).
 #
+# RFC-088 Amendment A3: GITHUB_ACTIONS and GITHUB_ENV are unset once here, at the top, before any case
+# runs - a real Actions runner always exports GITHUB_ACTIONS=true, which one case below relies on being
+# unset, and which otherwise leaks into every other case's own invocation. Every invocation of the script
+# under test also runs with its current directory under $tmp, never this script's own repo root: the
+# script under test builds a Windows-style path with backslashes and, with no cygpath on the machine
+# running this test (true for both a developer's machine and the "Release scripts" CI job, which runs on
+# a Linux runner), that path is a literal relative directory name to `mkdir -p` - it must land, and be
+# cleaned up, under $tmp, never in the checkout itself.
+#
 #   scripts/test-store-upload-prep.sh               the cases
 #   scripts/test-store-upload-prep.sh --mutations   and then every mutation
 set -uo pipefail
+unset GITHUB_ACTIONS GITHUB_ENV
 cd "$(dirname "$0")/.."
-SUP=scripts/store-upload-prep.sh
+REPO_ROOT=$(pwd)
+SUP=$REPO_ROOT/scripts/store-upload-prep.sh
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fails=0
@@ -15,7 +26,7 @@ ok()   { echo "ok    $1"; }
 fail() { echo "FAIL  $1"; fails=$((fails + 1)); }
 
 echo "-- store-upload-prep.sh: finds the one .msix, makes a Windows-style upload root (Amendment A1 F2)"
-bash -n $SUP && ok "store-upload-prep.sh parses" || fail "store-upload-prep.sh does not parse"
+bash -n "$SUP" && ok "store-upload-prep.sh parses" || fail "store-upload-prep.sh does not parse"
 
 up_bad=0; up_say=1
 # up LABEL want(pass|fail) WORDS MSIX_DIR RUNNER_TEMP [GITHUB_ACTIONS_ENV=1]
@@ -26,7 +37,7 @@ up() {
     : > "$tmp/github_env"
     genv=(GITHUB_ACTIONS=true GITHUB_ENV="$tmp/github_env")
   fi
-  if env "${genv[@]}" timeout 10 bash "${SUP_UNDER:-$SUP}" "$dir" "$temp" > "$tmp/out" 2>&1; then got=pass; else got=fail; fi
+  if (cd "$tmp" && env "${genv[@]}" timeout 10 bash "${SUP_UNDER:-$SUP}" "$dir" "$temp") > "$tmp/out" 2>&1; then got=pass; else got=fail; fi
   local good=1
   [ "$got" = "$want" ] || good=0
   [ -z "$words" ] || grep -qF -- "$words" "$tmp/out" || good=0
@@ -45,7 +56,7 @@ up_cases() {
 
   rm -rf "$tmp/env"; mkdir -p "$tmp/env" && : > "$tmp/env/knotra-0.39.0.msix"
   : > "$tmp/github_env"
-  GITHUB_ACTIONS=true GITHUB_ENV="$tmp/github_env" bash "${SUP_UNDER:-$SUP}" "$tmp/env" 'C:\runner-temp' > "$tmp/out" 2>&1
+  (cd "$tmp" && GITHUB_ACTIONS=true GITHUB_ENV="$tmp/github_env" bash "${SUP_UNDER:-$SUP}" "$tmp/env" 'C:\runner-temp') > "$tmp/out" 2>&1
   local rc=$?
   local good=1
   [ $rc -eq 0 ] || good=0
@@ -54,10 +65,10 @@ up_cases() {
   if [ $good = 1 ]; then [ $up_say = 1 ] && ok "in Actions: both values also land in \$GITHUB_ENV"; else up_bad=$((up_bad + 1)); [ $up_say = 1 ] && fail "in Actions: both values also land in \$GITHUB_ENV"; fi
 
   rm -f "$tmp/github_env"
-  GITHUB_ENV="$tmp/github_env" bash "${SUP_UNDER:-$SUP}" "$tmp/env" 'C:\runner-temp' > /dev/null 2>&1
+  (cd "$tmp" && GITHUB_ENV="$tmp/github_env" bash "${SUP_UNDER:-$SUP}" "$tmp/env" 'C:\runner-temp') > /dev/null 2>&1
   if [ -e "$tmp/github_env" ]; then up_bad=$((up_bad + 1)); [ $up_say = 1 ] && fail "GITHUB_ENV set but not GITHUB_ACTIONS: nothing written to it"; else [ $up_say = 1 ] && ok "GITHUB_ENV set but not GITHUB_ACTIONS: writes nothing but stdout"; fi
 
-  if bash "${SUP_UNDER:-$SUP}" > "$tmp/out" 2>&1; then got=pass; else got=fail; fi
+  if (cd "$tmp" && bash "${SUP_UNDER:-$SUP}") > "$tmp/out" 2>&1; then got=pass; else got=fail; fi
   local good=1
   [ "$got" = fail ] || good=0
   grep -qF "usage: store-upload-prep.sh" "$tmp/out" || good=0

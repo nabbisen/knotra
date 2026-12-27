@@ -578,27 +578,47 @@ jobs:
         shell: bash
         run: scripts/store-upload-prep.sh out "${{ runner.temp }}"
 
-      # RFC-088 Amendment A1 §2/§3: proves, on a real Windows runner, that a native Windows program (pwsh itself, not
-      # Git Bash) and the Git Bash script above agree on where $env:TMP/$env:TEMP point - the thing the
-      # removed "$(pwd)/store-upload-root" Git Bash path could not be shown to do (see this amendment's own
-      # report for the live check of the old shape). No secret is read or needed: the package is already on
-      # disk, and this only locates it.
+      # RFC-088 Amendment A2 §1: `store`'s own "Publish the package as a draft" step runs in Git Bash (the
+      # workflow's own default shell, which this job alone overrides to pwsh) and starts a native Windows
+      # program, msstore.exe, from there - Git Bash is exactly what could rewrite TMP/TEMP before a native
+      # program ever reads them, and the previous rehearsal, running directly under pwsh with no Git Bash in
+      # it at all, never exercised that translation step. This one does: Git Bash starts a native pwsh
+      # child, which asks Windows for its own temp folder itself (not the inherited env var) and compares
+      # it against STORE_UPLOAD_ROOT, trailing "\" aside, rather than only printing both. It then writes a
+      # marker file, and Git Bash finds it the same way scripts/store-release-notes.sh finds the CLI's own
+      # Upload.zip - cygpath -u first, then a real file, not just a path string comparison. No secret is
+      # read or needed: the package is already on disk, and this only locates it.
       - name: Rehearse the Store CLI's own path (no secret)
         if: github.event_name == 'workflow_dispatch' && steps.decide.outputs.skip != 'true'
+        shell: bash
         env:
           TMP: ${{ env.STORE_UPLOAD_ROOT }}
           TEMP: ${{ env.STORE_UPLOAD_ROOT }}
         run: |
-          Write-Host "Native pwsh sees TMP=$env:TMP TEMP=$env:TEMP"
-          if (-not (Test-Path -LiteralPath $env:TMP)) {
-            Write-Host "::error::native pwsh cannot find the upload root at '$env:TMP' - this is the path-agreement check Amendment A1 F2 exists for"
+          pwsh -NoProfile -NonInteractive -Command '
+            $native = [IO.Path]::GetTempPath().TrimEnd("\")
+            $want = $env:STORE_UPLOAD_ROOT.TrimEnd("\")
+            Write-Host "Native pwsh sees its own temp folder as $native, Git Bash set STORE_UPLOAD_ROOT to $want"
+            if ($native -ne $want) {
+              Write-Host "::error::native pwsh sees its own temp folder as $native, not $want - Git Bash rewrote TMP/TEMP before the native program ever saw them"
+              exit 1
+            }
+            if (-not (Test-Path -LiteralPath $env:MSIX_PATH)) {
+              Write-Host "::error::native pwsh cannot find the package at $env:MSIX_PATH"
+              exit 1
+            }
+            Set-Content -LiteralPath (Join-Path $native "rehearsal-marker.txt") -Value "rehearsal" -NoNewline
+            Write-Host "Native pwsh opened the package and wrote the marker file."
+          '
+          root=$STORE_UPLOAD_ROOT
+          if command -v cygpath >/dev/null 2>&1; then root=$(cygpath -u "$root"); fi
+          marker="$root/rehearsal-marker.txt"
+          if [ ! -f "$marker" ]; then
+            echo "::error::Git Bash cannot find the marker native pwsh wrote at $marker - the two do not agree on the real folder"
             exit 1
-          }
-          if (-not (Test-Path -LiteralPath $env:MSIX_PATH)) {
-            Write-Host "::error::native pwsh cannot find the package at '$env:MSIX_PATH'"
-            exit 1
-          }
-          Write-Host "Native pwsh opened the package: $((Get-Item $env:MSIX_PATH).FullName), $((Get-Item $env:MSIX_PATH).Length) bytes"
+          fi
+          rm -f "$marker"
+          echo "Git Bash found the marker native pwsh wrote: the two agree on the real folder."
 
       # RFC-061 R5: an artifact, not a release asset.
       - name: Upload the MSIX artifact
