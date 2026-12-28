@@ -106,6 +106,22 @@ pub fn surface_card_id() -> iced::widget::Id {
     iced::widget::Id::new(CARD_ID)
 }
 
+/// `surface()`'s own body scrollable, by instrument (RFC-033 Amendment A1
+/// §4) — so `tab_stop_guard.rs` can tell which of a dialog's own Tab stops
+/// actually sit inside the scrolling body and which (the header's close
+/// control, any future header/footer stop) do not, instead of assuming
+/// every stop in a "dialog: " scene is equally exempt from the window's
+/// own bottom edge. The header and footer are this scrollable's own
+/// siblings in `surface()`'s `column![header, bounded_body, footer]`,
+/// never inside it, regardless of scene.
+const CARD_BODY_SCROLL_ID: &str = "knotra_ui.surface.card_body_scroll";
+
+/// [`CARD_BODY_SCROLL_ID`], as a real `iced::widget::Id`.
+#[must_use]
+pub fn surface_card_body_scroll_id() -> iced::widget::Id {
+    iced::widget::Id::new(CARD_BODY_SCROLL_ID)
+}
+
 /// The gap `surface()`'s own `column![header, bounded_body, footer]` puts
 /// between each of its three children -- named so
 /// [`max_body_height`] subtracts the exact value the column itself uses,
@@ -278,6 +294,15 @@ pub fn surface<'a, Message: Clone + 'a>(
         text(title.into())
             .size(snora::design::style::text::title_size(tokens))
             .width(Length::Fill)
+            // RFC-033 Amendment A1 §2: `Wrapping::Word` alone has nothing to
+            // break on in a title with no spaces (a 60-letter project name,
+            // say) — it still overflows past the close control on the
+            // right, because a word that does not fit on its own line is
+            // simply not wrapped. `WordOrGlyph` wraps at word boundaries
+            // first, exactly as before for an ordinary title, and only
+            // falls back to breaking inside the word when that single word
+            // alone is wider than the space `Length::Fill` above gives it.
+            .wrapping(iced::advanced::text::Wrapping::WordOrGlyph)
     )]
     .align_y(iced::Alignment::Center)
     .spacing(8);
@@ -335,8 +360,13 @@ pub fn surface<'a, Message: Clone + 'a>(
     // this container's `max_height` actually create a scrolling viewport
     // once the body's natural size exceeds the ceiling, rather than a cap
     // iced can silently ignore.
-    let bounded_body = container(scrollable(body).height(Length::Shrink).width(Length::Fill))
-        .max_height(max_body_height(tokens, size.window_height, has_close));
+    let bounded_body = container(
+        scrollable(body)
+            .height(Length::Shrink)
+            .width(Length::Fill)
+            .id(surface_card_body_scroll_id()),
+    )
+    .max_height(max_body_height(tokens, size.window_height, has_close));
 
     // The column is `Shrink` (iced's own default — no `.height()` call),
     // never `Fill` and never `Fixed`: with the body already capped above,

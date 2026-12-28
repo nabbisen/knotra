@@ -104,47 +104,6 @@ fn natural_stop_sizes(scene: &Scene, locale: knotra_ui::i18n::Locale) -> HashMap
         .collect()
 }
 
-/// RFC-033 "every Tab stop can be seen" handoff §2: "anything else, or a
-/// case that only snora can correct: stop and report" — this is that one
-/// case, named exactly (scene, locale, id, zoom, physical), not a general
-/// softening of the check above it.
-///
-/// `shell.rs`'s own top bar (`workspace_header`, two `nav_control`
-/// labels, `Space::Fill`, then `refresh`/`palette`/`settings`, each
-/// already icon-only in `WidthMode::Compact`) runs out of room at
-/// 533×400 (800×600 @150% zoom) in Japanese, in this one scene only,
-/// because `startup_banner_case_b_scene` builds an `AppState` with no
-/// workspace at all — `workspace_header` falls back to
-/// `dashboard.no_workspace`'s own placeholder text, longer here than any
-/// real workspace name the other scenes in this matrix use. Unlike
-/// `surface()`'s own dialog title (one clear `Shrink` text against one
-/// `Fixed` sibling, wrapping being an ordinary, unsurprising remedy for a
-/// dialog headline), the shell bar has several `Shrink` contributors
-/// (`workspace_header`, both nav labels) and no single one of them is
-/// obviously the one that should give way — RFC-071 D10 already pins
-/// which three controls go icon-only at this width (refresh/palette/
-/// settings) and says nothing about the other two, so picking one to
-/// wrap, truncate, or abbreviate on this implementer's own authority
-/// would be deciding that RFC's own open question, not fixing a plain
-/// layout bug. Reported, not fixed here; this exclusion only silences
-/// the one already-reported point — any other scene, locale, id, zoom,
-/// or physical size still fails this
-/// check exactly as before.
-fn is_the_one_known_reported_shell_bar_finding(
-    scene_name: &str,
-    locale: knotra_ui::i18n::Locale,
-    id: &Id,
-    zoom: f32,
-    physical: Size,
-) -> bool {
-    scene_name == "startup banner, case b, details open"
-        && locale == knotra_ui::i18n::Locale::Ja
-        && *id == crate::view::ids::shell::settings()
-        && zoom == 150.0
-        && physical.width == 800.0
-        && physical.height == 600.0
-}
-
 /// One scene, one locale, across the handoff's own `zoom × physical`
 /// matrix: walks every real Tab stop and checks it against its own
 /// natural size and its own placement rule, appending any failure found
@@ -173,33 +132,68 @@ fn check_scene(
                 scene.name, physical.width, physical.height
             );
 
-            // Whether the body is scrolling at this window is a layout
-            // decision, fixed for this (scene, locale, zoom, physical)
-            // point regardless of which control is focused — read once,
-            // through the project's own read-only simulator harness,
-            // the same way `squeeze_guard`'s own guard already does,
-            // rather than re-deriving it per stop. A "dialog: " scene
+            // The scrolling area's own bounds at this window, if this scene
+            // has one, fixed for this (scene, locale, zoom, physical) point
+            // regardless of which control is focused — read once, through
+            // the project's own read-only simulator harness, the same way
+            // `squeeze_guard`'s own guard already does, rather than
+            // re-deriving it per stop. A "dialog: " scene
             // (`squeeze_guard::scenes`'s own naming — never a second
             // classification of the same scenes) is never the dashboard,
-            // so `ids::body::body_scroll` can never be found for one —
-            // but `knotra-ui/src/widget/overlay.rs::surface`'s own body is
-            // *unconditionally* wrapped in a `scrollable`, with no id of
-            // its own to query. Treated here as always scrolling, so a
-            // stop inside it is never flagged for lying below the
-            // window's own bottom edge; every dialog's own footer action
-            // is independently and already checked for window containment
-            // by `dialog_footer_guard.rs`, and the close control a
-            // dialog's header carries is a fixed-position, fixed-size
-            // control a window-size/zoom change does not move the way
-            // scrollable list content does.
-            let is_dialog_scene = scene.name.starts_with("dialog: ");
-            let scrolling = if is_dialog_scene {
-                true
-            } else {
+            // so `ids::body::body_scroll` can never be found for one, but
+            // `knotra-ui/src/widget/overlay.rs::surface`'s own body
+            // scrollable has its own id now (RFC-033 Amendment A1 §4).
+            //
+            // RFC-033 Amendment A1 §4: a stop's own bottom-edge exemption
+            // is decided by whether *that stop* actually sits inside this
+            // scrollable's own bounds, not by whether the scene is a
+            // dialog at all.
+            //
+            // RFC-033 Amendment A2 §3: **found wrong by instrument, not
+            // just by reading the prose** — a dialog's close control (in
+            // `surface()`'s own `column![header, bounded_body, footer]`,
+            // a sibling of the scrollable, never inside it) is *not*
+            // "checked for real containment like any other page control"
+            // the way A1 §4's own words here used to claim. The
+            // membership test below (`scrolling = scroll_bounds.is_some_
+            // and(...)`) has no upper bound on a stop's own `y` at all —
+            // deliberately, so a genuinely scrolled list row below the
+            // viewport still counts as scrolling (see that check's own
+            // doc, further down). A footer stop's `y` sits below the
+            // scrollable's own top edge too, so it satisfies that same
+            // test and is counted `scrolling = true` — the *loose* check
+            // (no bottom-edge bound), not the strict one a "page control"
+            // gets. This guard therefore never independently re-verifies
+            // a footer action's own bottom containment at all; that is,
+            // and stays, `dialog_footer_guard.rs`'s own job alone (its
+            // test, `every_dialogs_footer_action_stays_inside_the_window_
+            // at_every_zoom_and_size`, already covers it) — this guard's
+            // own contribution for a dialog is the header's own close
+            // control, plus the Tab-walk-driven coverage of everything
+            // else that guard does not reach.
+            let scroll_bounds: Option<Rectangle> = {
                 let mut probe =
                     crate::tests::headless::simulator(crate::view::app_view(&state), logical);
-                probe.find(crate::view::ids::body::body_scroll()).is_ok()
+                if scene.name.starts_with("dialog: ") {
+                    probe
+                        .find(knotra_ui::widget::overlay::surface_card_body_scroll_id())
+                        .ok()
+                        .map(|target| target.bounds())
+                } else {
+                    probe
+                        .find(crate::view::ids::body::body_scroll())
+                        .ok()
+                        .map(|target| target.bounds())
+                }
             };
+            // RFC-033 Amendment A1 §4: a Tab stop's own focus ring sits
+            // this far outside its bare bounds on every side (snora's own
+            // `FocusTokens::ring_offset` — "how far out the ring's outer
+            // edge is from the control's edge", `snora_design::focus`'s
+            // own doc) — a ring cut off at the window's edge is not a
+            // legitimate shape either, even when the bare control inside
+            // it fits.
+            let ring_offset = state.theme.tokens.focus.ring_offset;
 
             let mut rig = Rig::new(logical);
             let stops = walk_tab_stops(&mut rig, &mut state);
@@ -245,15 +239,7 @@ fn check_scene(
                             expected.height, bounds.height
                         ));
                     }
-                    if bounds.width + 0.5 < expected.height
-                        && !is_the_one_known_reported_shell_bar_finding(
-                            &scene.name,
-                            locale,
-                            id,
-                            zoom,
-                            physical,
-                        )
-                    {
+                    if bounds.width + 0.5 < expected.height {
                         failures.push(format!(
                             "{context} id={id:?}: rendered {:.2}x{:.2} is narrower than its own \
                              rendered height — never a legitimate shape in this codebase \
@@ -267,10 +253,47 @@ fn check_scene(
                 // known to compare it with — but it still has its own
                 // placement checked below.
 
-                if !fits_in_window_or_scroll(*bounds, scrolling, logical) {
+                // This stop's own bounds sit inside the scrolling area's
+                // own horizontal span and at or below its own top edge —
+                // real containment, not "this scene has one at all".
+                // Deliberately no upper bound on `bounds`'s own bottom
+                // edge here: a stop scrolled below the viewport reports a
+                // `y` past the scrollable's own reported height in this
+                // harness (it is not really clipped, the way a live
+                // scroll position would be) — that is exactly what
+                // `scrolling=true` exists to allow.
+                //
+                // RFC-033 Amendment A2 §3: that same looseness is also
+                // why a dialog's own footer stop (below the scrollable,
+                // never inside it) satisfies this test too, and so is
+                // counted `scrolling = true` here as well — not "checked
+                // like any other page control" (the stricter, bottom-
+                // bound-included check `fits_in_window_or_scroll` applies
+                // when `scrolling` is false). A footer stop's own bottom
+                // containment is therefore not independently re-verified
+                // by this guard at all; `dialog_footer_guard.rs` already
+                // checks it on its own. This guard's close-control check
+                // above (the dialog header's own stop) is unaffected —
+                // its membership here changes only whether the *bottom*
+                // edge is checked, and a close control, flush with the
+                // window's own top, was never at risk of failing that
+                // bound either way.
+                let scrolling = scroll_bounds.is_some_and(|sb| {
+                    bounds.x >= sb.x - 0.5
+                        && bounds.y >= sb.y - 0.5
+                        && bounds.x + bounds.width <= sb.x + sb.width + 0.5
+                });
+                let ring = Rectangle {
+                    x: bounds.x - ring_offset,
+                    y: bounds.y - ring_offset,
+                    width: bounds.width + ring_offset * 2.0,
+                    height: bounds.height + ring_offset * 2.0,
+                };
+                if !fits_in_window_or_scroll(ring, scrolling, logical) {
                     failures.push(format!(
-                        "{context} id={id:?}: bounds {bounds:?} (scrolling={scrolling}) do not \
-                         lie wholly inside the window or its own scrolling area"
+                        "{context} id={id:?}: bounds {bounds:?} plus its {ring_offset}px focus \
+                         ring (scrolling={scrolling}) do not lie wholly inside the window or its \
+                         own scrolling area"
                     ));
                 }
             }

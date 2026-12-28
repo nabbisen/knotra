@@ -70,6 +70,7 @@
 #![cfg(test)]
 
 mod fixtures;
+mod shell_name_budget;
 mod tests;
 
 /// RFC-033 "every Tab stop can be seen" handoff: `tab_stop_guard.rs`

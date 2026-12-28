@@ -2007,7 +2007,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "このフォルダーはすでにこのワークスペースにあります。",
     );
     m.insert("plain.empty.welcome_title", "knotra へようこそ");
-    m.insert("plain.empty.welcome_body",    "最初のプロジェクトフォルダーを追加してください。knotra が確認し、対応が必要なものをお伝えします。");
+    m.insert(
+        "plain.empty.welcome_body",
+        "最初のプロジェクトフォルダーを追加してください。knotra が確認し、必要な対応を表示します。",
+    );
     m.insert("plain.empty.add_first", "プロジェクトフォルダーを追加");
     m.insert(
         "plain.empty.theme_later",

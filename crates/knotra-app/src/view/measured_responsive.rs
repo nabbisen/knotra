@@ -44,7 +44,9 @@ type ViewFn<'a> = Box<dyn Fn(Size, &[Size]) -> Element<'a, Message> + 'a>;
 /// own real available width and an unbounded height; `view` receives the
 /// available [`Size`] this widget itself was given, and each probe's own
 /// measured natural [`Size`] in the same order, and must return the real
-/// content to lay out and draw.
+/// content to lay out and draw. This widget itself is `Fill x Fill` —
+/// the real content decides its own final size inside whatever space the
+/// parent gives it.
 pub fn measured_responsive<'a>(
     probes: Vec<Probe<'a>>,
     view: impl Fn(Size, &[Size]) -> Element<'a, Message> + 'a,
@@ -53,18 +55,46 @@ pub fn measured_responsive<'a>(
         probes,
         view: Box::new(view),
         content: iced::widget::Space::new().into(),
+        shrink_height: false,
+    })
+}
+
+/// RFC-033 Amendment A2 §1: as [`measured_responsive`], except this widget
+/// is `Fill` width but `Shrink` height — the real available *width* is
+/// measured and handed to probes and `view` exactly the same way, but the
+/// widget's own final height is the real content's own natural height,
+/// never stretched to fill whatever height the parent gives it. Needed
+/// for a measurement inside a row that itself sits inside a taller,
+/// already-centred container (`shell.rs`'s own header bar): stretching to
+/// `Fill` height there would silently undo the row's own natural-height
+/// `align_y(Center)` centring, the exact bug Amendment A1 §4 already
+/// fixed once at the container level.
+pub fn measured_responsive_width<'a>(
+    probes: Vec<Probe<'a>>,
+    view: impl Fn(Size, &[Size]) -> Element<'a, Message> + 'a,
+) -> Element<'a, Message> {
+    Element::new(MeasuredResponsive {
+        probes,
+        view: Box::new(view),
+        content: iced::widget::Space::new().into(),
+        shrink_height: true,
     })
 }
 
 struct MeasuredResponsive<'a> {
     probes: Vec<Probe<'a>>,
+    shrink_height: bool,
     view: ViewFn<'a>,
     content: Element<'a, Message>,
 }
 
 impl<'a> iced::advanced::Widget<Message, Theme, iced::Renderer> for MeasuredResponsive<'a> {
     fn size(&self) -> Size<Length> {
-        Size::new(Length::Fill, Length::Fill)
+        if self.shrink_height {
+            Size::new(Length::Fill, Length::Shrink)
+        } else {
+            Size::new(Length::Fill, Length::Fill)
+        }
     }
 
     fn diff(&self, _tree: &mut Tree) {
@@ -78,11 +108,33 @@ impl<'a> iced::advanced::Widget<Message, Theme, iced::Renderer> for MeasuredResp
         renderer: &iced::Renderer,
         limits: &layout::Limits,
     ) -> layout::Node {
-        let limits = limits.width(Length::Fill).height(Length::Fill);
+        let limits = if self.shrink_height {
+            limits.width(Length::Fill)
+        } else {
+            limits.width(Length::Fill).height(Length::Fill)
+        };
         let available = limits.max();
 
+        // RFC-033 Amendment A2 §1: `measured_responsive_width`'s own
+        // probes measure a sibling's or a candidate's *own* natural
+        // width, unconstrained — never clamped to `available.width`, the
+        // way `measured_responsive`'s height-decision probes deliberately
+        // are. A `Length::Fixed` icon button probed at `available.width`
+        // when the real window is narrower than the sum of every sibling
+        // would itself be clamped down during the *probe*, under-
+        // reporting the siblings' own true total width — letting a name
+        // candidate through that still overflows the real row once laid
+        // out at its own full fixed sizes. `measured_responsive`'s own
+        // probes still use `available.width`, unchanged: a height-decision
+        // probe's whole point is "how tall at the width the real content
+        // will actually get."
+        let probe_max_width = if self.shrink_height {
+            f32::INFINITY
+        } else {
+            available.width
+        };
         let probe_limits =
-            layout::Limits::new(Size::ZERO, Size::new(available.width, f32::INFINITY));
+            layout::Limits::new(Size::ZERO, Size::new(probe_max_width, f32::INFINITY));
         let probe_sizes: Vec<Size> = self
             .probes
             .iter()
@@ -103,7 +155,12 @@ impl<'a> iced::advanced::Widget<Message, Theme, iced::Renderer> for MeasuredResp
             self.content
                 .as_widget_mut()
                 .layout(&mut tree.children[0], renderer, &limits.loose());
-        let size = limits.resolve(Length::Fill, Length::Fill, node.size());
+        let height_request = if self.shrink_height {
+            Length::Shrink
+        } else {
+            Length::Fill
+        };
+        let size = limits.resolve(Length::Fill, height_request, node.size());
 
         layout::Node::with_children(size, vec![node])
     }

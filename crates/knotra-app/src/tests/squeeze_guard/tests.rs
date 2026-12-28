@@ -263,7 +263,22 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                         checked += 1;
                         let b: Rectangle = target.bounds();
 
-                        if (b.width - expected.width).abs() > 0.5
+                        // RFC-033 Amendment A2 §1: the workspace name
+                        // (plain text or the switcher button around it) is
+                        // the one header control allowed, by design, to
+                        // render narrower than its own "natural" (3000px
+                        // window) width — it is the control that "gives
+                        // way" when the header has no room for all of it.
+                        // Every other id this guard checks keeps its own
+                        // fixed or natural size unconditionally; only
+                        // these two ever cut their own content to fit, so
+                        // only these two skip the width half of this
+                        // check. Height never shortens either way, so it
+                        // stays checked for every id, these two included.
+                        let checks_width = *id != crate::view::ids::shell::workspace_name()
+                            && *id != crate::view::ids::shell::workspace_switcher();
+
+                        if (checks_width && (b.width - expected.width).abs() > 0.5)
                             || (b.height - expected.height).abs() > 0.5
                         {
                             failures.push(format!(

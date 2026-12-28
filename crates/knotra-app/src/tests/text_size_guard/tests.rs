@@ -301,7 +301,11 @@ const EXPECTED_BODY_SMALL_SITES: &[(&str, usize)] = &[
     // controls' own tooltip, hand-rolled here now that the switcher's
     // bar is on `snora::design::control` rather than
     // `knotra_ui::widget::icon_button_maybe`.
-    ("view/shell.rs", 1),
+    // RFC-033 Amendment A1 §1: the workspace name's own tooltip (full,
+    // untruncated name, shown on either the button or plain-text
+    // variant) — the same transient-hint role, now 2 sites in this
+    // file. Was 1; now 2.
+    ("view/shell.rs", 2),
     ("widget/field.rs", 1),
 ];
 

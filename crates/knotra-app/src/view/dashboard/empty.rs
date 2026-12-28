@@ -63,6 +63,14 @@ pub(super) fn view_without_workspace(state: &AppState) -> Element<'_, Message> {
     placeholder(&state.theme.tokens, state.t("plain.status.checking"))
 }
 
+/// RFC-033 Amendment A1 §3: at 1280px the label and its list, each
+/// centred independently under `FORM_MAX_WIDTH` (Settings' own, much wider
+/// form-area ceiling), stood almost 500px apart — read as two unrelated
+/// things rather than one line. This is the welcome screen's own, narrower
+/// ceiling for that one row only; `settings::FORM_MAX_WIDTH` and every
+/// other use of `theme_list_row` are unaffected.
+const WELCOME_THEME_ROW_MAX_WIDTH: f32 = 360.0;
+
 pub(super) fn empty_workspace(state: &AppState) -> Element<'_, Message> {
     let tokens = &state.theme.tokens;
     // RFC-073 Amendment A2: `primary` — the sole action on this screen
@@ -106,7 +114,7 @@ pub(super) fn empty_workspace(state: &AppState) -> Element<'_, Message> {
                 state,
                 ids::empty::theme()
             ))
-            .max_width(crate::view::settings::FORM_MAX_WIDTH),
+            .max_width(WELCOME_THEME_ROW_MAX_WIDTH),
             text(state.t("plain.empty.theme_later"))
                 .size(snora::design::style::text::body_size(tokens))
                 .line_height(snora::design::style::text::body_line_height(tokens))
@@ -117,6 +125,13 @@ pub(super) fn empty_workspace(state: &AppState) -> Element<'_, Message> {
         .spacing(14)
         .align_x(Alignment::Center),
     )
+    // RFC-033 Amendment A1 §3: the page's own standard side padding —
+    // `settings.rs`/`history.rs`'s own top-level page containers already
+    // use this exact value; this screen had none at all, so its text and
+    // the Theme row touched the window's own left edge, and the open
+    // list's own focus ring was cut off on the right, at a narrow enough
+    // window.
+    .padding(24)
     .id(ids::empty::block())
     .into()
 }

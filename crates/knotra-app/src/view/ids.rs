@@ -20,6 +20,14 @@ pub mod shell {
     pub fn workspace_switcher() -> Id {
         Id::new("shell.workspace_switcher")
     }
+    /// RFC-033 Amendment A1 §1: the plain-text variant (one workspace) has
+    /// no `.id()` of its own — `iced::widget::text` carries none in iced
+    /// 0.14 — so this names the `container` it is wrapped in instead, the
+    /// only addressable anchor `squeeze_guard.rs`'s own named-id check can
+    /// use to confirm this text never grows the header taller.
+    pub fn workspace_name() -> Id {
+        Id::new("shell.workspace_name")
+    }
     pub fn nav_dashboard() -> Id {
         Id::new("shell.nav.dashboard")
     }

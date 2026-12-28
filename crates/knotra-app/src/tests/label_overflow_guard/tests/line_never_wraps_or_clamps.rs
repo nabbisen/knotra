@@ -360,8 +360,21 @@ fn add_project_search_controls_never_wrap_or_clamp() {
                     // claimed 720, and the add button collapsed to
                     // `height: 0.0`. Setting both together is what the
                     // real application always does.
+                    //
+                    // RFC-033 Amendment A2 §1: `width_mode` moves with
+                    // `window_width`/`window_height` the same way, in the
+                    // real app (`Message::WindowResized`'s own handler) —
+                    // missing here until this amendment's shell header
+                    // started reading it (compact vs. standard/wide icon
+                    // controls) to decide its own available width;
+                    // unset, it stayed at `AppState::new`'s default
+                    // (`Standard`, from `INITIAL_WINDOW_SIZE`), wider than
+                    // this scene's own real simulated window and so wide
+                    // enough, some matrix points, to leave no room for the
+                    // workspace name's header at all.
                     state.window_width = logical.width;
                     state.window_height = logical.height;
+                    state.width_mode = WidthMode::from_width(logical.width);
 
                     let context = format!(
                         "locale={locale:?} zoom={zoom_percent}% width={width} label={label:?}"
@@ -509,6 +522,11 @@ fn activity_strip_controls_never_overflow_the_window_with_a_retry_unavailable_re
         let mut state = unavailable_state(locale);
         state.window_width = logical.width;
         state.window_height = logical.height;
+        // RFC-033 Amendment A2 §1: see the same fix's own comment above
+        // in `add_project_search_controls_never_wrap_or_clamp` —
+        // `width_mode` must move with the window size here too, now that
+        // the shell header reads it.
+        state.width_mode = WidthMode::from_width(logical.width);
         let details_label = state.t("plain.activity.details").to_owned();
 
         let context = format!("locale={locale:?} width={}", logical.width);

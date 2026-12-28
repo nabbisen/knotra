@@ -160,6 +160,158 @@ fn dashboard_empty_workspace_scene() -> AppState {
     state
 }
 
+/// RFC-033 Amendment A1 §1's own exact test requirement: "a workspace name
+/// of 60 letters" — [`scenes`] runs every scene at both locales already, so
+/// one 60-letter name here stands in for "in both languages" too (it is
+/// free user text, never translated; a Ja pass still estimates it by Ja's
+/// own, more conservative square-glyph width — the heuristic's safe
+/// direction, never the unsafe one, per `shell.rs`'s own
+/// `avg_glyph_width_px`). One workspace: the plain-text branch — `text`
+/// itself carries no `.id()` in iced 0.14, so `shell.rs` wraps it in a
+/// `container` instead (`ids::shell::workspace_name`) purely so this
+/// guard's own named-id check has something to find.
+fn shell_long_workspace_name_single_scene() -> AppState {
+    use knotra_vcs::Workspace;
+
+    let mut state = AppState::new(AppConfig::default());
+    let workspace = Workspace::new("a".repeat(60));
+    state.all_workspaces = vec![workspace.clone()];
+    state.active_workspace_idx = 0;
+    state.workspace = Some(workspace);
+    state.load_phase = crate::state::LoadPhase::Ready;
+
+    state
+}
+
+/// As [`shell_long_workspace_name_single_scene`], with a second workspace
+/// so the name renders as `shell.rs`'s own button variant instead — this
+/// guard's own [`Scene::ids`] names [`crate::view::ids::shell::workspace_switcher`]
+/// directly, on top of `tab_stop_guard.rs`'s generic walk.
+fn shell_long_workspace_name_multiple_scene() -> AppState {
+    use knotra_vcs::Workspace;
+
+    let mut state = AppState::new(AppConfig::default());
+    let workspace = Workspace::new("a".repeat(60));
+    let other = Workspace::new("Other");
+    state.all_workspaces = vec![workspace.clone(), other];
+    state.active_workspace_idx = 0;
+    state.workspace = Some(workspace);
+    state.load_phase = crate::state::LoadPhase::Ready;
+
+    state
+}
+
+/// RFC-033 Amendment A2 §1's own test matrix: a 60-character workspace
+/// name in a script whose glyphs render roughly square, one workspace
+/// (the plain-text branch) — the Japanese-side counterpart to
+/// [`shell_long_workspace_name_single_scene`]'s 60 Latin `a`s, since the
+/// two scripts' own real average glyph widths differ enough that a fixed-
+/// budget heuristic tuned for one could still be wrong for the other
+/// (exactly the defect this amendment's own measured table found: the old
+/// heuristic picked its budget from the *interface*'s language, not the
+/// *name*'s own rendered glyphs).
+fn shell_long_japanese_workspace_name_scene() -> AppState {
+    use knotra_vcs::Workspace;
+
+    let mut state = AppState::new(AppConfig::default());
+    let workspace = Workspace::new("あ".repeat(60));
+    state.all_workspaces = vec![workspace.clone()];
+    state.active_workspace_idx = 0;
+    state.workspace = Some(workspace);
+    state.load_phase = crate::state::LoadPhase::Ready;
+
+    state
+}
+
+/// RFC-033 Amendment A2 §1's own measured table, row 3: 60 `W`s (a wide
+/// Latin glyph, not `a`'s narrower one), two workspaces — the table's own
+/// case that found the old fixed-budget heuristic squeezing `shell.
+/// settings` to 3px wide at 800×600/150%, not merely cutting the name
+/// wrong.
+fn shell_60_w_workspace_name_multiple_scene() -> AppState {
+    use knotra_vcs::Workspace;
+
+    let mut state = AppState::new(AppConfig::default());
+    let workspace = Workspace::new("W".repeat(60));
+    let other = Workspace::new("Other");
+    state.all_workspaces = vec![workspace.clone(), other];
+    state.active_workspace_idx = 0;
+    state.workspace = Some(workspace);
+    state.load_phase = crate::state::LoadPhase::Ready;
+
+    state
+}
+
+/// RFC-033 Amendment A2 §1's own measured table, rows 4-5: an ordinary,
+/// real Japanese project name (not a stress-test repeat), two workspaces
+/// — the table's own case that found `shell.settings` squeezed to 0px
+/// (English interface) or 34px (Japanese interface) wide at
+/// 800×600/150%.
+fn shell_japanese_long_name_multiple_scene() -> AppState {
+    use knotra_vcs::Workspace;
+
+    let mut state = AppState::new(AppConfig::default());
+    let workspace = Workspace::new("請求書発行システム一覧");
+    let other = Workspace::new("Other");
+    state.all_workspaces = vec![workspace.clone(), other];
+    state.active_workspace_idx = 0;
+    state.workspace = Some(workspace);
+    state.load_phase = crate::state::LoadPhase::Ready;
+
+    state
+}
+
+/// RFC-033 Amendment A2 §1's own measured table, rows 1-2: an ordinary
+/// name with room to spare at 1280×720 — the table's own case that found
+/// the old heuristic cutting it to `customer…`/`custo…` even with about
+/// 700px of the header still empty. One workspace (the plain-text
+/// branch): the table names no second workspace for this row, unlike the
+/// 60-`W`/Japanese stress rows below it.
+fn shell_customer_projects_scene() -> AppState {
+    use knotra_vcs::Workspace;
+
+    let mut state = AppState::new(AppConfig::default());
+    let workspace = Workspace::new("customer-projects");
+    state.all_workspaces = vec![workspace.clone()];
+    state.active_workspace_idx = 0;
+    state.workspace = Some(workspace);
+    state.load_phase = crate::state::LoadPhase::Ready;
+
+    state
+}
+
+/// RFC-033 Amendment A2 §1's own test matrix: "while 'Checking…' is
+/// shown" — `status_text` then carries real text of its own (`plain.
+/// status.checking`), contributing its own real width to the siblings
+/// probe this handoff's §1 fix reads, not the `Space::Shrink` every
+/// other scene here leaves it at. An ordinary short name, two workspaces
+/// (the button variant). **Deliberately not added to [`scenes`]'s own
+/// list**: at this project's own narrowest supported point (800×600,
+/// zoom 150%), the switcher button's own chrome (padding + chevron),
+/// before the name contributes anything at all, plus "Checking…"'s own
+/// real width, leaves no room even for the button's collapsed "…"
+/// state — `shell.rs`'s own `debug_assert!` (checked by instrument, this
+/// scene) catches it rather than silently letting something else in the
+/// row be squeezed instead (A1's old, unmeasured behaviour). A pre-
+/// existing design gap at this one exact corner, not introduced by this
+/// amendment — flagged in the filed report rather than decided here; see
+/// [`super::tests::checking_state_fits_at_every_window_except_the_known_
+/// narrowest_one`] for where this scene is actually used.
+pub(super) fn shell_checking_short_workspace_name_scene() -> AppState {
+    use knotra_vcs::Workspace;
+
+    let mut state = AppState::new(AppConfig::default());
+    let workspace = Workspace::new("Main");
+    let other = Workspace::new("Other");
+    state.all_workspaces = vec![workspace.clone(), other];
+    state.active_workspace_idx = 0;
+    state.workspace = Some(workspace);
+    state.load_phase = crate::state::LoadPhase::Ready;
+    state.is_refreshing = true;
+
+    state
+}
+
 /// RFC-087 stage 2 §4: the welcome screen's own Theme list, open — the
 /// same scene as [`dashboard_empty_workspace_scene`], plus the one state
 /// change that opens it (`state.settings_select_open`, the exact field
@@ -317,6 +469,36 @@ pub(crate) fn scenes() -> Vec<Scene> {
                 ids::startup_banner::use_defaults(),
                 ids::startup_banner::dismiss(),
             ],
+        },
+        Scene {
+            name: "shell bar, 60-letter workspace name, one workspace".to_owned(),
+            build: Box::new(shell_long_workspace_name_single_scene),
+            ids: vec![ids::shell::workspace_name()],
+        },
+        Scene {
+            name: "shell bar, 60-letter workspace name, two workspaces".to_owned(),
+            build: Box::new(shell_long_workspace_name_multiple_scene),
+            ids: vec![ids::shell::workspace_switcher()],
+        },
+        Scene {
+            name: "shell bar, 60-letter Japanese workspace name, one workspace".to_owned(),
+            build: Box::new(shell_long_japanese_workspace_name_scene),
+            ids: vec![ids::shell::workspace_name()],
+        },
+        Scene {
+            name: "shell bar, 60 W workspace name, two workspaces".to_owned(),
+            build: Box::new(shell_60_w_workspace_name_multiple_scene),
+            ids: vec![ids::shell::workspace_switcher()],
+        },
+        Scene {
+            name: "shell bar, Japanese project-list workspace name, two workspaces".to_owned(),
+            build: Box::new(shell_japanese_long_name_multiple_scene),
+            ids: vec![ids::shell::workspace_switcher()],
+        },
+        Scene {
+            name: "shell bar, customer-projects workspace name, one workspace".to_owned(),
+            build: Box::new(shell_customer_projects_scene),
+            ids: vec![ids::shell::workspace_name()],
         },
     ];
 

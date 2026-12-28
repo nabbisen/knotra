@@ -545,3 +545,97 @@ fn dialog_footer_puts_cancel_and_primary_flush_right_with_a_short_leading_label(
         cancel_bounds.x
     );
 }
+
+/// RFC-033 Amendment A1 §2: a 60-letter, no-space title (the shape a real
+/// project name takes — `view::overlays::conflict`'s own resolve dialog is
+/// the one real window that interpolates a project name into its title,
+/// surveyed directly across every `surface(` call site under
+/// `knotra-app/src/view/`) must still leave the close control at its own
+/// full, unsquezed size, and must wrap rather than overflow past it.
+///
+/// **The instrument.** Neither the title text nor the header row carries
+/// an `iced::widget::Id` of its own (`text` has none in iced 0.14; adding
+/// one to the header row just for this probe would mean a second,
+/// test-only id on a production widget tree, the thing `CARD_ID`'s own
+/// doc already explains this crate avoids). What is addressable, and
+/// enough to prove the point structurally rather than assert it: the
+/// close control's own `close_id` (must stay `BUTTON_HEIGHT` square — a
+/// title that pushed past it, pre-`WordOrGlyph`, squeezed this exact
+/// control, the defect `header`'s own doc comment names), and
+/// [`CARD_ID`]'s own total height, which a `Shrink`-height header
+/// genuinely grows by when its title lays out onto a second line — not a
+/// number this test invents, but a real comparison against the *same*
+/// `surface()` with a short title at the *same* width, so the delta is
+/// the header's own extra line and nothing else (body and footer are
+/// identical, minimal, and empty in both builds).
+#[test]
+fn a_60_letter_no_space_title_wraps_inside_the_word_and_never_squeezes_close() {
+    use iced::widget::{Space, row, text};
+
+    let tokens = crate::theme::KnotraTheme::light().tokens;
+    let close_id = iced::widget::Id::new("probe.close");
+    // Narrow enough that even a real, shorter title would have little
+    // slack beside a `BUTTON_HEIGHT` close control — `OverlayWidth::
+    // Standard` at the application's own minimum window width
+    // (`MIN_WINDOW_WIDTH`, duplicated at the top of this file).
+    let width = OverlayWidth::Standard.resolve(MIN_WINDOW_WIDTH);
+    let window_height = 600.0;
+
+    let build = |title: &str| -> f32 {
+        let footer = row![Space::new().width(Length::Fill)];
+        let element: Element<'_, ()> = surface(
+            &tokens,
+            SurfaceSize {
+                width,
+                window_height,
+            },
+            title.to_owned(),
+            Some(()),
+            close_id.clone(),
+            text(""),
+            footer,
+        );
+        let mut ui = iced_test::Simulator::with_size(
+            iced_test::core::Settings::default(),
+            iced::Size::new(width.0.max(900.0), window_height),
+            element,
+        );
+        let close_bounds = ui
+            .find(close_id.clone())
+            .expect("the close control must still be in the tree")
+            .bounds();
+        assert!(
+            (close_bounds.width - BUTTON_HEIGHT).abs() <= 0.5
+                && (close_bounds.height - BUTTON_HEIGHT).abs() <= 0.5,
+            "title={title:?}: close control must stay {BUTTON_HEIGHT}x{BUTTON_HEIGHT}, found \
+             {close_bounds:?}"
+        );
+        ui.find(surface_card_id())
+            .expect("the card itself must be in the tree")
+            .bounds()
+            .height
+    };
+
+    let short_card_height = build("Resolve conflict");
+    // "W" — one of the widest Latin glyphs — so 60 of them in one run
+    // cannot possibly fit this width even generously; a narrower letter
+    // repeated the same 60 times could still fit on one line at some
+    // widths, which would prove nothing about the fallback path.
+    let long_title = "W".repeat(60);
+    let long_card_height = build(&long_title);
+
+    // One extra title line, at minimum, once a 60-letter word no longer
+    // fits beside the close control at this width — `header_height`'s
+    // own single-line estimate gives the per-line height to compare the
+    // real growth against (never the growth itself: that must come from
+    // the live, `Shrink`-measured card, not a second hand computation of
+    // the same number this test is trying to check).
+    let title = tokens.typography.title;
+    let min_extra_line = title.size * title.line_height * 0.5;
+    assert!(
+        long_card_height > short_card_height + min_extra_line,
+        "a 60-letter, no-space title must wrap onto a second line, growing the card past a \
+         short title's own height by at least half a title line ({min_extra_line}px) — short \
+         title height={short_card_height}, long title height={long_card_height}"
+    );
+}
