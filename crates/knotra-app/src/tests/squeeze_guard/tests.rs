@@ -269,14 +269,25 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                         // render narrower than its own "natural" (3000px
                         // window) width — it is the control that "gives
                         // way" when the header has no room for all of it.
-                        // Every other id this guard checks keeps its own
-                        // fixed or natural size unconditionally; only
-                        // these two ever cut their own content to fit, so
-                        // only these two skip the width half of this
-                        // check. Height never shortens either way, so it
-                        // stays checked for every id, these two included.
+                        //
+                        // RFC-033 Amendment A3 rule 4: refresh/palette/
+                        // settings add a second, legitimate reason a
+                        // rendered width can be narrower than its own
+                        // "natural" (3000px, abundant-room) one — at
+                        // 3000px there is always room for the full
+                        // (icon+label) form, but a real, narrow window may
+                        // fall back to the compact (icon-only) form
+                        // instead; that is a real content change (rule 4
+                        // itself), not a squeeze, so these three skip the
+                        // width half of this check too. Height never
+                        // shortens either way (both forms share
+                        // `BUTTON_HEIGHT`), so it stays checked for every
+                        // id, all five included.
                         let checks_width = *id != crate::view::ids::shell::workspace_name()
-                            && *id != crate::view::ids::shell::workspace_switcher();
+                            && *id != crate::view::ids::shell::workspace_switcher()
+                            && *id != crate::view::ids::shell::refresh()
+                            && *id != crate::view::ids::shell::palette()
+                            && *id != crate::view::ids::shell::settings();
 
                         if (checks_width && (b.width - expected.width).abs() > 0.5)
                             || (b.height - expected.height).abs() > 0.5

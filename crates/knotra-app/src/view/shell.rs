@@ -214,12 +214,31 @@ fn nav_control_el<'a>(
     .into()
 }
 
-fn status_text_el<'a>(
-    tokens: &Tokens,
+/// RFC-033 Amendment A3 rules 2/3, pure: whether "Refreshing…" fits the
+/// room genuinely left over once the name and cluster have taken their
+/// own width, and whether the refresh button's own tooltip should carry
+/// the same text instead when it does not fit. Pulled out of `view`'s own
+/// closure so `shell_name_budget.rs`'s own tests can exercise the
+/// decision directly, with hand-picked numbers, rather than needing to
+/// simulate a real tooltip hover to observe it.
+pub(crate) fn status_shown_and_tooltip(
     is_refreshing: bool,
-    checking_label: &str,
-) -> Element<'a, Message> {
-    if is_refreshing {
+    status_candidate_width: f32,
+    leftover: f32,
+) -> (bool, bool) {
+    let status_shown = is_refreshing && status_candidate_width <= leftover.max(0.0);
+    let show_refresh_tooltip = is_refreshing && !status_shown;
+    (status_shown, show_refresh_tooltip)
+}
+
+/// RFC-033 Amendment A3 rule 1: `shown` is decided by the real room left
+/// *after* the workspace name has already taken its own refresh-
+/// independent width — never by `is_refreshing` directly — so the name's
+/// own budget (computed without this text at all, per rule 1) and
+/// whether this text actually gets to render never disagree with each
+/// other.
+fn status_text_el<'a>(tokens: &Tokens, shown: bool, checking_label: &str) -> Element<'a, Message> {
+    if shown {
         text(checking_label.to_owned())
             .size(snora::design::style::text::body_size(tokens))
             .line_height(snora::design::style::text::body_line_height(tokens))
@@ -232,11 +251,17 @@ fn status_text_el<'a>(
 // RFC-071 D10: Refresh, the command palette and Settings show their own
 // name beside the icon in the standard and wide bands; the compact band
 // keeps the icon-only control with today's tooltip, unchanged.
+//
+// RFC-033 Amendment A3 rule 3: `tooltip_text`, when given, replaces the
+// button's own usual label as its tooltip — compact already always shows
+// one; the standard/wide forms gain one only for this one case, where
+// they otherwise have none at all.
 fn refresh_button_el<'a>(
     tokens: &Tokens,
     compact: bool,
     is_refreshing: bool,
     check_now_label: &str,
+    tooltip_text: Option<&str>,
 ) -> Element<'a, Message> {
     let on_press =
         (!is_refreshing).then_some(Message::Workspace(WorkspaceMessage::RefreshRequested));
@@ -244,17 +269,18 @@ fn refresh_button_el<'a>(
         icon_control_with_tooltip(
             tokens,
             &icon::refresh(),
-            check_now_label.to_owned(),
+            tooltip_text.unwrap_or(check_now_label).to_owned(),
             on_press,
             ids::shell::refresh(),
         )
     } else {
-        header_icon_control(
+        header_icon_control_maybe_tooltip(
             tokens,
             &icon::refresh(),
             check_now_label.to_owned(),
             on_press,
             ids::shell::refresh(),
+            tooltip_text.map(ToOwned::to_owned),
         )
     }
 }
@@ -309,6 +335,30 @@ fn settings_button_el<'a>(
     }
 }
 
+/// RFC-033 Amendment A3 §5: the sibling probes' own fixed positions in
+/// `sizes` — nothing here ever depends on the workspace name's own
+/// length, so this stays a plain, constant-size array regardless of how
+/// long a name this window's `view()` call is asked to show.
+const NAV_DASHBOARD: usize = 0;
+const NAV_HISTORY: usize = 1;
+const REFRESH_COMPACT: usize = 2;
+const REFRESH_FULL: usize = 3;
+const PALETTE_COMPACT: usize = 4;
+const PALETTE_FULL: usize = 5;
+const SETTINGS_COMPACT: usize = 6;
+const SETTINGS_FULL: usize = 7;
+const STATUS_CANDIDATE: usize = 8;
+const SIBLING_COUNT: usize = 9;
+
+// RFC-033 Amendment A2 §1 / A3: the real row has the name's own slot,
+// the two nav tabs, `Space::Fill`, the status slot, and the three
+// right-hand controls — 8 children in all, 7 gaps between them. Still
+// true under A3: the right-hand cluster always renders exactly 3
+// controls (compact or full, never a mix), and the status slot always
+// renders exactly one child (text or an empty `Space`), so the real
+// row's own shape never changes size.
+const GAP_COUNT: usize = 7;
+
 pub fn view(state: &AppState) -> Element<'_, Message> {
     let tokens = &state.theme.tokens;
 
@@ -327,39 +377,31 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
     let history_label = state.t("nav.history").to_owned();
     let is_refreshing = state.is_refreshing;
     let checking_label = state.t("plain.status.checking").to_owned();
-    let compact = matches!(state.width_mode, crate::view::dashboard::WidthMode::Compact);
     let check_now_label = state.t("plain.check_now").to_owned();
     let palette_label = state.t("palette.title").to_owned();
     let settings_label = state.t("nav.settings").to_owned();
 
-    // RFC-033 Amendment A2 §1: the workspace name is shortened only when
-    // the header genuinely has no room for all of it — measured through
-    // the real renderer (`measured_responsive_width`), never estimated.
-    // Probes 1..=6: every sibling's own natural width, probed
-    // individually — not as one combined "siblings row" with the name's
-    // own slot and `Space::Fill` held at `Length::Fixed(0.0)`, which was
-    // tried first and found wrong by instrument: a row with a
-    // `Length::Fixed(0.0)` child measures shorter than the sum of its own
-    // children plus `spacing * (children.len() - 1)`, by exactly one gap
-    // per such child — an iced flex-layout quirk around a zero-width
-    // fixed child, not a bug in this module. Summing six clean,
-    // individually-probed widths and adding the real row's own exactly-
-    // known gap count (`SIBLING_COUNT + 1` children, `SIBLING_COUNT` gaps
-    // — see `header_budget` below) relies on no such row-layout behaviour
-    // at all. Probes 7..=N+6: the header's own candidate width at every
-    // keep-count from 0 to the name's own character count — the simplest
-    // correct way to find the longest cut that measures within budget,
-    // since `measured_responsive`'s probes are all measured in one pass,
-    // with no later, second round able to adapt from an earlier result.
-    // A workspace name is user-typed project-folder text; even this
-    // handoff's own 60-letter stress case is a tiny number of probes to
-    // lay out once per redraw.
+    // RFC-033 Amendment A3 rule 4: both forms of the right-hand cluster's
+    // three controls are probed, unconditionally — `view` below picks
+    // whichever really fits, from the header's own real measured width,
+    // never from `state.width_mode` (whose own band limits are unchanged
+    // and still govern everything else that reads it).
     let d1 = dashboard_label.clone();
     let h1 = history_label.clone();
-    let c1 = checking_label.clone();
     let cn1 = check_now_label.clone();
+    let cn2 = check_now_label.clone();
     let p1 = palette_label.clone();
+    let p2 = palette_label.clone();
     let s1 = settings_label.clone();
+    let s2 = settings_label.clone();
+    let c1 = checking_label.clone();
+    let refresh_on_press =
+        (!is_refreshing).then_some(Message::Workspace(WorkspaceMessage::RefreshRequested));
+    let refresh_on_press_2 = refresh_on_press.clone();
+    let palette_on_press = Some(Message::Palette(crate::message::PaletteMessage::Opened));
+    let palette_on_press_2 = palette_on_press.clone();
+    let settings_on_press = Some(Message::Navigate(Screen::Settings));
+    let settings_on_press_2 = settings_on_press.clone();
     let sibling_probes: Vec<measured_responsive::Probe<'_>> = vec![
         Box::new(move || {
             nav_control_el(
@@ -379,67 +421,146 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                 ids::shell::nav_history(),
             )
         }),
-        Box::new(move || status_text_el(tokens, is_refreshing, &c1)),
-        Box::new(move || refresh_button_el(tokens, compact, is_refreshing, &cn1)),
-        Box::new(move || palette_button_el(tokens, compact, &p1)),
-        Box::new(move || settings_button_el(tokens, compact, &s1)),
+        Box::new(move || {
+            icon_control_with_tooltip(
+                tokens,
+                &icon::refresh(),
+                cn1.clone(),
+                refresh_on_press.clone(),
+                ids::shell::refresh(),
+            )
+        }),
+        Box::new(move || {
+            header_icon_control(
+                tokens,
+                &icon::refresh(),
+                cn2.clone(),
+                refresh_on_press_2.clone(),
+                ids::shell::refresh(),
+            )
+        }),
+        Box::new(move || {
+            icon_control_with_tooltip(
+                tokens,
+                &icon::command_palette(),
+                p1.clone(),
+                palette_on_press.clone(),
+                ids::shell::palette(),
+            )
+        }),
+        Box::new(move || {
+            header_icon_control(
+                tokens,
+                &icon::command_palette(),
+                p2.clone(),
+                palette_on_press_2.clone(),
+                ids::shell::palette(),
+            )
+        }),
+        Box::new(move || {
+            icon_control_with_tooltip(
+                tokens,
+                &icon::settings(),
+                s1.clone(),
+                settings_on_press.clone(),
+                ids::shell::settings(),
+            )
+        }),
+        Box::new(move || {
+            header_icon_control(
+                tokens,
+                &icon::settings(),
+                s2.clone(),
+                settings_on_press_2.clone(),
+                ids::shell::settings(),
+            )
+        }),
+        Box::new(move || status_text_el(tokens, true, &c1)),
     ];
-    // RFC-033 Amendment A2 §1: the real row (below) has the name's own
-    // slot, these 6 siblings, and `Space::Fill` — 8 children in all, 7
-    // gaps between them. `GAP_COUNT` is 7, not `SIBLING_COUNT` (6):
-    // `Space::Fill` is a child in its own right (contributing 0 width
-    // whenever the row has no slack to give it, which is exactly when
-    // this budget matters), so it still occupies two of the real row's 7
-    // gaps even though nothing probes it directly.
-    const SIBLING_COUNT: usize = 6;
-    const GAP_COUNT: usize = 7;
+    debug_assert_eq!(sibling_probes.len(), SIBLING_COUNT);
 
-    let mut probes: Vec<measured_responsive::Probe<'_>> = sibling_probes;
-    for keep in 0..=char_count {
-        let shown = candidate_name(&workspace_name, keep);
-        probes.push(Box::new(move || {
-            header_candidate(tokens, multi_workspace, shown.clone())
-        }));
-    }
+    let measured = measured_responsive::measured_responsive_width(
+        sibling_probes,
+        move |available, sizes, measure| {
+            let nav_width = sizes[NAV_DASHBOARD].width + sizes[NAV_HISTORY].width;
+            let cluster_compact_width = sizes[REFRESH_COMPACT].width
+                + sizes[PALETTE_COMPACT].width
+                + sizes[SETTINGS_COMPACT].width;
+            let cluster_full_width =
+                sizes[REFRESH_FULL].width + sizes[PALETTE_FULL].width + sizes[SETTINGS_FULL].width;
+            let status_candidate_width = sizes[STATUS_CANDIDATE].width;
+            let fixed_gaps = BAR_SPACING * GAP_COUNT as f32;
 
-    let measured =
-        measured_responsive::measured_responsive_width(probes, move |available, sizes| {
-            let siblings_width: f32 = sizes[..SIBLING_COUNT].iter().map(|s| s.width).sum::<f32>()
-                + BAR_SPACING * GAP_COUNT as f32;
-            // RFC-033 Amendment A2 §1: how much room is left for the name's
-            // own slot — the bar's real available width, minus every sibling
-            // control and the gaps around them (`siblings_width`, computed
-            // above), minus the row's own left+right padding.
-            let header_budget = (available.width - siblings_width - BAR_PADDING_X).max(0.0);
-            let header_sizes = &sizes[SIBLING_COUNT..];
+            // RFC-033 Amendment A3 rule 1: the name's own budget never
+            // reads the status text's width at all — only `nav_width`,
+            // whichever cluster form is chosen below, and the row's own
+            // fixed gaps/padding. Its own chosen `keep` is therefore
+            // identical whether or not a refresh is under way.
+            let name_budget_for = |cluster_width: f32| {
+                (available.width - nav_width - cluster_width - fixed_gaps - BAR_PADDING_X).max(0.0)
+            };
 
-            // RFC-033 Amendment A2 §1: the longest candidate (closest to the
-            // full name) that really measures within budget — `header_sizes`
-            // is in the same `keep = 0..=char_count` order `probes` above
-            // built it in, so the last index that fits is the winner.
-            let mut keep = 0usize;
-            let mut found = false;
-            for (candidate_keep, size) in header_sizes.iter().enumerate() {
-                if size.width <= header_budget {
-                    keep = candidate_keep;
-                    found = true;
+            // RFC-033 Amendment A3 rule 4: prefer the full (icon+label)
+            // cluster — the richer form RFC-071 D10 always preferred
+            // where there was room — and fall back to the compact
+            // (icon-only) one only when the full cluster would leave no
+            // room even for the name's own bare "…" candidate. Measured
+            // once, on demand, through `measure`: this is the only
+            // adaptive probe that does not depend on the name's own
+            // length, so it costs exactly one extra `measure` call
+            // regardless of how long the name is.
+            let ellipsis_width = measure(header_candidate(
+                tokens,
+                multi_workspace,
+                candidate_name(&workspace_name, 0),
+            ))
+            .width;
+            let use_full_cluster = name_budget_for(cluster_full_width) >= ellipsis_width;
+            let cluster_width = if use_full_cluster {
+                cluster_full_width
+            } else {
+                cluster_compact_width
+            };
+            let compact = !use_full_cluster;
+
+            let name_budget = name_budget_for(cluster_width);
+
+            // RFC-033 Amendment A3 rule 5: a binary search over `keep`,
+            // not one probe per candidate — `fits(0)` is true by
+            // construction (`name_budget >= ellipsis_width`, the same
+            // bound `use_full_cluster` was chosen to guarantee above), and
+            // a candidate's own measured width never shrinks as `keep`
+            // grows, so "the largest `keep` that still fits" is exactly
+            // the classic last-true-in-a-monotonic-sequence search: at
+            // most `ceil(log2(char_count)) + 1` more `measure` calls,
+            // about a dozen even at this handoff's own 300-letter stress
+            // case, never growing without bound the way probing every
+            // `keep` up front did.
+            let mut fits = |keep: usize| -> bool {
+                measure(header_candidate(
+                    tokens,
+                    multi_workspace,
+                    candidate_name(&workspace_name, keep),
+                ))
+                .width
+                    <= name_budget
+            };
+            let mut lo = 0usize;
+            let mut hi = char_count;
+            while lo < hi {
+                let mid = lo + (hi - lo).div_ceil(2);
+                if fits(mid) {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
                 }
             }
-            // RFC-033 Amendment A2 §1: "if even '…' has no room, stop and
-            // report the window and the language" — a runtime fallback (never
-            // a panic over a layout edge case) to the narrowest candidate this
-            // pass measured, rather than drawing nothing; `shell_name_budget`'s
-            // own test is what actually enforces this never happens in any
-            // window/zoom/locale this project supports.
-            if !found {
-                debug_assert!(
-                    false,
-                    "the workspace name's header has no room even for '…' alone"
-                );
-            }
+            let keep = lo;
 
             let shown = candidate_name(&workspace_name, keep);
             let cut = keep < char_count;
+            let name_width =
+                measure(header_candidate(tokens, multi_workspace, shown.clone())).width;
             let header = header_candidate(tokens, multi_workspace, shown);
             let workspace_header: Element<'_, Message> = if cut {
                 // RFC-071 Amendment A3 D14: a tooltip is a transient hint —
@@ -455,6 +576,23 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
             } else {
                 header
             };
+
+            // RFC-033 Amendment A3 rules 2/3: "Refreshing…" only ever
+            // shows in the slack genuinely left over once the name (at
+            // its own, refresh-independent width) and the chosen cluster
+            // have already taken their own room — never cut, never
+            // squeezing anything else. When it does not fit, the refresh
+            // button's own tooltip carries the same text instead, so the
+            // information is never simply lost.
+            let leftover = available.width
+                - nav_width
+                - cluster_width
+                - name_width
+                - fixed_gaps
+                - BAR_PADDING_X;
+            let (status_shown, show_refresh_tooltip) =
+                status_shown_and_tooltip(is_refreshing, status_candidate_width, leftover);
+            let refresh_tooltip_override = show_refresh_tooltip.then_some(checking_label.as_str());
 
             let bar = row![
                 workspace_header,
@@ -473,8 +611,14 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                     ids::shell::nav_history(),
                 ),
                 Space::new().width(Length::Fill),
-                status_text_el(tokens, is_refreshing, &checking_label),
-                refresh_button_el(tokens, compact, is_refreshing, &check_now_label),
+                status_text_el(tokens, status_shown, &checking_label),
+                refresh_button_el(
+                    tokens,
+                    compact,
+                    is_refreshing,
+                    &check_now_label,
+                    refresh_tooltip_override,
+                ),
                 palette_button_el(tokens, compact, &palette_label),
                 settings_button_el(tokens, compact, &settings_label),
             ]
@@ -494,7 +638,8 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
             // spare at `SHELL_HEIGHT` (52px) against `BUTTON_HEIGHT` (44px),
             // 4px above and below every control's own focus ring.
             bar.height(Length::Fill).into()
-        });
+        },
+    );
 
     container(measured)
         .width(Length::Fill)
@@ -566,6 +711,40 @@ fn header_icon_control<'a>(
     .on_press_maybe(on_press)
     .style(move |_theme, status| widget::style::ghost(&t, status))
     .into()
+}
+
+/// As [`header_icon_control`], except with `tooltip_text` wrapped around
+/// it when given — RFC-033 Amendment A3 rule 3: the standard/wide bands'
+/// icon+label control has no tooltip at all today (its own label already
+/// carries the name); the refresh button gains one only while "Refreshing…"
+/// itself has no room to show as the header's own status text, so the
+/// information is never simply lost.
+fn header_icon_control_maybe_tooltip<'a>(
+    tokens: &Tokens,
+    icon: &snora::Icon,
+    label: impl Into<String>,
+    on_press: Option<Message>,
+    id: iced::widget::Id,
+    tooltip_text: Option<String>,
+) -> Element<'a, Message> {
+    let control = header_icon_control(tokens, icon, label, on_press, id);
+    match tooltip_text {
+        Some(text_value) => tooltip(
+            control,
+            widget::overlay::raised_card(
+                tokens,
+                // RFC-071 Amendment A3 D14: a tooltip is a transient hint —
+                // `body_small`, the same size every other header tooltip
+                // already uses.
+                text(text_value)
+                    .size(snora::design::style::text::body_small_size(tokens))
+                    .line_height(snora::design::style::text::body_small_line_height(tokens)),
+            ),
+            tooltip::Position::Bottom,
+        )
+        .into(),
+        None => control,
+    }
 }
 
 /// The switcher's dropdown content, rendered through `AppLayout::header_menu`

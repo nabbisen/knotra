@@ -772,6 +772,24 @@ impl AppState {
     pub fn new_with_paths(config: AppConfig, paths: AppPaths) -> Self {
         let system_appearance = snora::system::SystemAppearance::default();
         let applied = config_applied(config, system_appearance);
+
+        // RFC-033 Amendment A3: seeded from `INITIAL_WINDOW_SIZE` divided
+        // by the *saved* zoom, not from `INITIAL_WINDOW_SIZE` unmodified —
+        // `iced_winit`'s own `to_logical(scale_factor)` conversion already
+        // divides knotra's zoom out of every real `Message::WindowResized`
+        // (confirmed in `window_height`'s own doc comment below), but the
+        // very first frame renders before that message ever arrives, so
+        // without this a saved zoom other than 100% left `width_mode` and
+        // `window_width`/`window_height` wrong for exactly one frame —
+        // long enough to squeeze a control that reads them on that frame
+        // alone (confirmed live: a saved 150% zoom at the default
+        // 1100x720 window squeezed the shell header's own Settings button
+        // on this first frame). `zoom_percent` is always one of
+        // `ZOOM_STEPS` (never 0) once loaded, so this division is safe.
+        let zoom_scale = applied.config.zoom_percent as f32 / 100.0;
+        let initial_window_width = INITIAL_WINDOW_SIZE.width / zoom_scale;
+        let initial_window_height = INITIAL_WINDOW_SIZE.height / zoom_scale;
+
         AppState {
             screen: Screen::Dashboard,
             catalog: applied.catalog,
@@ -827,9 +845,9 @@ impl AppState {
             settings_select_open: None,
             recent_change: None,
             window_focus_mode: None,
-            width_mode: WidthMode::from_width(INITIAL_WINDOW_SIZE.width),
-            window_width: INITIAL_WINDOW_SIZE.width,
-            window_height: INITIAL_WINDOW_SIZE.height,
+            width_mode: WidthMode::from_width(initial_window_width),
+            window_width: initial_window_width,
+            window_height: initial_window_height,
             paths,
             config: applied.config,
         }

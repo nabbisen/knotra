@@ -303,9 +303,12 @@ const EXPECTED_BODY_SMALL_SITES: &[(&str, usize)] = &[
     // `knotra_ui::widget::icon_button_maybe`.
     // RFC-033 Amendment A1 §1: the workspace name's own tooltip (full,
     // untruncated name, shown on either the button or plain-text
-    // variant) — the same transient-hint role, now 2 sites in this
-    // file. Was 1; now 2.
-    ("view/shell.rs", 2),
+    // variant) — the same transient-hint role. Was 1; then 2.
+    // RFC-033 Amendment A3 rule 3: the refresh button's own standard/wide-
+    // band tooltip, shown only while "Refreshing…" has no room to show as
+    // the header's own status text — the same transient-hint role again,
+    // a third site. Was 2; now 3.
+    ("view/shell.rs", 3),
     ("widget/field.rs", 1),
 ];
 

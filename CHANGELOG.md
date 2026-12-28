@@ -30,6 +30,14 @@ A new installation now starts with "Same as system", where it used to start ligh
 shows the same Theme list as Settings, so you can choose another straight away. If you already use
 knotra, your theme is kept.
 
+### Fixed — checking for updates no longer shrinks the workspace name or Settings
+
+Before, while knotra checked for updates, the workspace name and Settings could shrink far below
+their usual size in a narrow window. The workspace name now always has the same room, checking or
+not, and "Checking…" only ever shows where there is real, left-over space for it — otherwise Check
+now's own tooltip says so instead. Settings, search and Check now also now show their own words
+more often, whenever the window really has room, rather than only in a wider window than before.
+
 ## [0.38.0] — 2026-12-14
 
 **Every result says what happened, and what to do next.**

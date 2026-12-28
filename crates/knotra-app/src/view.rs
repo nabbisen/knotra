@@ -29,7 +29,7 @@ pub(crate) use overlays as bulk_modals;
 pub mod dashboard;
 pub mod history;
 pub mod ids;
-mod measured_responsive;
+pub(crate) mod measured_responsive;
 pub mod settings;
 pub mod startup_banner;
 pub mod time;
@@ -167,7 +167,7 @@ pub fn app_view<'a>(state: &'a AppState) -> Element<'a, Message> {
             probes.push(Box::new(move || piece()));
         }
 
-        measured_responsive(probes, move |available, sizes| {
+        measured_responsive(probes, move |available, sizes, _measure| {
             // RFC-033 Amendment A9 §1: the real column
             // below puts `dashboard::BODY_SPACING` between every child,
             // the same count of children as `probes` (one per piece,

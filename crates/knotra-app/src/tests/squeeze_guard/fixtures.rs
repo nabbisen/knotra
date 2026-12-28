@@ -163,13 +163,13 @@ fn dashboard_empty_workspace_scene() -> AppState {
 /// RFC-033 Amendment A1 §1's own exact test requirement: "a workspace name
 /// of 60 letters" — [`scenes`] runs every scene at both locales already, so
 /// one 60-letter name here stands in for "in both languages" too (it is
-/// free user text, never translated; a Ja pass still estimates it by Ja's
-/// own, more conservative square-glyph width — the heuristic's safe
-/// direction, never the unsafe one, per `shell.rs`'s own
-/// `avg_glyph_width_px`). One workspace: the plain-text branch — `text`
-/// itself carries no `.id()` in iced 0.14, so `shell.rs` wraps it in a
-/// `container` instead (`ids::shell::workspace_name`) purely so this
-/// guard's own named-id check has something to find.
+/// free user text, never translated; `shell.rs`'s own name budget is a
+/// real renderer measurement of the name's own glyphs, not an estimate
+/// that could differ by interface language — RFC-033 Amendment A2 §1).
+/// One workspace: the plain-text branch — `text` itself carries no
+/// `.id()` in iced 0.14, so `shell.rs` wraps it in a `container` instead
+/// (`ids::shell::workspace_name`) purely so this guard's own named-id
+/// check has something to find.
 fn shell_long_workspace_name_single_scene() -> AppState {
     use knotra_vcs::Workspace;
 
@@ -281,22 +281,15 @@ fn shell_customer_projects_scene() -> AppState {
 }
 
 /// RFC-033 Amendment A2 §1's own test matrix: "while 'Checking…' is
-/// shown" — `status_text` then carries real text of its own (`plain.
-/// status.checking`), contributing its own real width to the siblings
-/// probe this handoff's §1 fix reads, not the `Space::Shrink` every
-/// other scene here leaves it at. An ordinary short name, two workspaces
-/// (the button variant). **Deliberately not added to [`scenes`]'s own
-/// list**: at this project's own narrowest supported point (800×600,
-/// zoom 150%), the switcher button's own chrome (padding + chevron),
-/// before the name contributes anything at all, plus "Checking…"'s own
-/// real width, leaves no room even for the button's collapsed "…"
-/// state — `shell.rs`'s own `debug_assert!` (checked by instrument, this
-/// scene) catches it rather than silently letting something else in the
-/// row be squeezed instead (A1's old, unmeasured behaviour). A pre-
-/// existing design gap at this one exact corner, not introduced by this
-/// amendment — flagged in the filed report rather than decided here; see
-/// [`super::tests::checking_state_fits_at_every_window_except_the_known_
-/// narrowest_one`] for where this scene is actually used.
+/// shown" — an ordinary short name, two workspaces (the button variant).
+///
+/// RFC-033 Amendment A3 rule 1: `shell.rs` no longer reads the status
+/// text's own width when budgeting room for the name at all — the two
+/// are decided independently now (rules 1-3), so this scene no longer
+/// has a narrowest-point gap the way it did under A2's own code (which
+/// counted "Checking…" as one more sibling competing with the name for
+/// the same room, and had no fallback when neither fit). Added to
+/// [`scenes`]'s own list under this amendment, where A2 could not add it.
 pub(super) fn shell_checking_short_workspace_name_scene() -> AppState {
     use knotra_vcs::Workspace;
 
@@ -499,6 +492,24 @@ pub(crate) fn scenes() -> Vec<Scene> {
             name: "shell bar, customer-projects workspace name, one workspace".to_owned(),
             build: Box::new(shell_customer_projects_scene),
             ids: vec![ids::shell::workspace_name()],
+        },
+        Scene {
+            // `shell.refresh` is left out: while "Checking…" shows it is
+            // disabled (`on_press == None`), and `ui.find` cannot locate a
+            // *disabled* control by its own `Id` at all (`dialog_footer_
+            // guard.rs`'s own doc comment already names this `iced_test`
+            // constraint) — at any window, including the 3000px "natural"
+            // one this guard's own `natural_sizes` renders, so there is
+            // nothing for this id to be compared against either way.
+            name: "shell bar, refreshing, two workspaces".to_owned(),
+            build: Box::new(shell_checking_short_workspace_name_scene),
+            ids: vec![
+                ids::shell::workspace_switcher(),
+                ids::shell::nav_dashboard(),
+                ids::shell::nav_history(),
+                ids::shell::palette(),
+                ids::shell::settings(),
+            ],
         },
     ];
 

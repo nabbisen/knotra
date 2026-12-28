@@ -32,24 +32,83 @@ use iced::{Element, Event, Length, Rectangle, Size, Theme, Vector};
 
 use crate::message::Message;
 
+// RFC-033 Amendment A3 rule 5: a per-thread count of every element this
+// module has measured (every pre-collected probe, every on-demand
+// `measure` call) since the count was last reset -- a permanent test
+// instrument, not a throwaway trace, for asserting that `shell.rs`'s own
+// binary search over the workspace name genuinely does not measure more
+// candidates as the name grows (`shell_name_budget.rs`'s own
+// `texts_measured_does_not_grow_with_the_name_s_length` is the test that
+// reads this). `thread_local!` rather than a plain `static`: `cargo
+// test`'s own default runner is multi-threaded, and a shared counter
+// would mix unrelated tests' own counts together.
+#[cfg(test)]
+thread_local! {
+    static MEASURE_COUNT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// RFC-033 Amendment A3 rule 5: resets this thread's own count to zero —
+/// call immediately before the one `view()`/layout pass under test.
+#[cfg(test)]
+pub(crate) fn reset_measure_count() {
+    MEASURE_COUNT.with(|c| c.set(0));
+}
+
+/// RFC-033 Amendment A3 rule 5: this thread's own count since the last
+/// [`reset_measure_count`].
+#[cfg(test)]
+pub(crate) fn measure_count() -> usize {
+    MEASURE_COUNT.with(|c| c.get())
+}
+
 /// One probe: a throwaway element builder, measured once at layout time
 /// (see the module doc) and never kept past that.
 pub type Probe<'a> = Box<dyn Fn() -> Element<'a, Message> + 'a>;
 
-/// The real-content builder: the widget's own available size, plus every
-/// probe's measured natural size in the same order they were given.
-type ViewFn<'a> = Box<dyn Fn(Size, &[Size]) -> Element<'a, Message> + 'a>;
+/// RFC-033 Amendment A3 §5: an on-demand measurement callback, threaded
+/// into `view` alongside its probes' own pre-measured sizes — lets a
+/// caller measure *further* candidates one at a time, branching on each
+/// result before building the next, instead of pre-building and
+/// measuring every candidate up front whether or not it is ever needed.
+/// `shell.rs`'s own binary search over the workspace name's candidate
+/// truncations is why this exists: probing every `keep` from 0 to the
+/// name's own character count cost 110ms at 300 letters, unbounded by
+/// name length; a binary search through this callback measures at most
+/// about a dozen candidates for any name. Each call lays the given
+/// element out once, at this widget's own probe limits (exactly as every
+/// pre-collected probe already is), and returns its real, renderer-
+/// measured [`Size`] immediately, so `view` can use the result to decide
+/// what to measure next.
+///
+/// Declared `for<'m>` in [`ViewFn`] below rather than tied to `'a`: the
+/// closure `layout` actually builds only ever borrows that one call's own
+/// `renderer`, which does not live as long as `'a` (the content
+/// `Element`s' own lifetime) — only as long as the `layout` call itself.
+type ViewFn<'a> = Box<
+    dyn for<'m> Fn(
+            Size,
+            &[Size],
+            &mut (dyn FnMut(Element<'a, Message>) -> Size + 'm),
+        ) -> Element<'a, Message>
+        + 'a,
+>;
 
 /// See the module doc. `probes` are measured in order, at the widget's
 /// own real available width and an unbounded height; `view` receives the
-/// available [`Size`] this widget itself was given, and each probe's own
-/// measured natural [`Size`] in the same order, and must return the real
-/// content to lay out and draw. This widget itself is `Fill x Fill` —
-/// the real content decides its own final size inside whatever space the
-/// parent gives it.
+/// available [`Size`] this widget itself was given, each probe's own
+/// measured natural [`Size`] in the same order, and an on-demand
+/// measuring callback for anything `probes` did not already cover, and
+/// must return the real content to lay out and draw. This widget itself
+/// is `Fill x Fill` — the real content decides its own final size inside
+/// whatever space the parent gives it.
 pub fn measured_responsive<'a>(
     probes: Vec<Probe<'a>>,
-    view: impl Fn(Size, &[Size]) -> Element<'a, Message> + 'a,
+    view: impl for<'m> Fn(
+        Size,
+        &[Size],
+        &mut (dyn FnMut(Element<'a, Message>) -> Size + 'm),
+    ) -> Element<'a, Message>
+    + 'a,
 ) -> Element<'a, Message> {
     Element::new(MeasuredResponsive {
         probes,
@@ -71,7 +130,12 @@ pub fn measured_responsive<'a>(
 /// fixed once at the container level.
 pub fn measured_responsive_width<'a>(
     probes: Vec<Probe<'a>>,
-    view: impl Fn(Size, &[Size]) -> Element<'a, Message> + 'a,
+    view: impl for<'m> Fn(
+        Size,
+        &[Size],
+        &mut (dyn FnMut(Element<'a, Message>) -> Size + 'm),
+    ) -> Element<'a, Message>
+    + 'a,
 ) -> Element<'a, Message> {
     Element::new(MeasuredResponsive {
         probes,
@@ -135,20 +199,25 @@ impl<'a> iced::advanced::Widget<Message, Theme, iced::Renderer> for MeasuredResp
         };
         let probe_limits =
             layout::Limits::new(Size::ZERO, Size::new(probe_max_width, f32::INFINITY));
-        let probe_sizes: Vec<Size> = self
-            .probes
-            .iter()
-            .map(|probe| {
-                let mut element = probe();
-                let mut probe_tree = Tree::new(&element);
-                element
-                    .as_widget_mut()
-                    .layout(&mut probe_tree, renderer, &probe_limits)
-                    .size()
-            })
-            .collect();
 
-        self.content = (self.view)(available, &probe_sizes);
+        // RFC-033 Amendment A3 §5: one shared measuring closure for both
+        // the pre-collected probes below and `view`'s own on-demand
+        // `MeasureFn` — the same throwaway-`Tree`, lay-out-once mechanism
+        // either way, so a probe measured up front and one measured
+        // adaptively are indistinguishable to the renderer.
+        let mut measure = |mut element: Element<'a, Message>| -> Size {
+            #[cfg(test)]
+            MEASURE_COUNT.with(|c| c.set(c.get() + 1));
+            let mut probe_tree = Tree::new(&element);
+            element
+                .as_widget_mut()
+                .layout(&mut probe_tree, renderer, &probe_limits)
+                .size()
+        };
+
+        let probe_sizes: Vec<Size> = self.probes.iter().map(|probe| measure(probe())).collect();
+
+        self.content = (self.view)(available, &probe_sizes, &mut measure);
         tree.diff_children(std::slice::from_ref(&self.content));
 
         let node =
