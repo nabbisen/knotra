@@ -17,13 +17,14 @@
 //! places, so it is one of the 9 counted call sites and two of this
 //! table's 10 rows).
 
-use super::{Rig, SIZE, click_item, drive, focused_id, key};
+use super::{Rig, SIZE, click_at, click_item, drive, find_text_bounds, focused_id, key, scroll_at};
 use crate::config::{AppConfig, AppPaths, DashboardGrouping, DashboardSort};
 use crate::message::{DashboardMessage, Message, SettingsMessage};
 use crate::state::{AppState, ArrangeSelect, LoadPhase, Screen, SettingsSelect};
 use crate::view::ids;
 use iced::keyboard::key::Named;
 use iced::widget::Id;
+use iced_test::core::{Point, Rectangle};
 use knotra_ui::ThemeChoice;
 use knotra_ui::i18n::Locale;
 use knotra_vcs::{Project, Workspace};
@@ -738,6 +739,166 @@ fn run_case(case: &ListCase) {
 fn every_list_responds_to_arrows_home_end_enter_escape_and_click() {
     for case in list_cases() {
         run_case(&case);
+    }
+}
+
+/// RFC-075 Amendment A2 §2: `snora`'s own open-list card is as wide as its
+/// widest item, but each item's own clickable row is only as wide as its
+/// own text plus the one fixed padding `skin.control` gives every row
+/// alike — measured directly (`debug_print_item_bounds`, run once while
+/// building this test, since deriving it from a prose description of
+/// `snora_widgets::form::Select`'s own layout risked exactly the kind of
+/// guess that produced two false failures on the Language list before
+/// this margin was widened: that list's own two items measure only 6.4px
+/// apart, well inside one row's own trailing padding, so a probe point
+/// there was never on open ground at all). `GAP_MARGIN` sits above every
+/// measured same-row false gap seen (the widest was 9.26px, "Refresh
+/// automatically"'s own "Every 5 minutes") and below the smallest real
+/// one (17.84px, "Group"'s own "Needs help") — skips a case with no real
+/// gap at all, confirmed per-case by this margin rather than assumed from
+/// the handoff's own named three. `GAP_FRACS` stays close to the far
+/// edge, since the margin itself already proves it real, while the near
+/// end of a gap this test did not itself measure is exactly where the
+/// Language list's own two false failures sat.
+///
+/// Before the fix (checked directly: temporarily restoring
+/// `select_control`'s own pre-wrap return and re-running every case
+/// through `std::panic::catch_unwind`, so one case's own failure did not
+/// stop the rest from being tried): this failed for "Theme (Settings)",
+/// landing on Zoom's own trigger and opening it — the exact shape of
+/// defect the handoff names. Group, Sort and "Refresh automatically" do
+/// have a real measured gap by this same margin, yet passed even
+/// unfixed: a leaked click still reaches whatever real control sits
+/// under it, and in this test's own minimal fixtures nothing happens to
+/// sit there — the technical leak the fix closes is real regardless (it
+/// is the overlay's own `mouse_interaction`, read once for the whole
+/// card, not a per-list difference), but this particular harness can
+/// only *observe* it as a wrong message where something is underneath
+/// to produce one. The live check in the report (§4) is what confirms
+/// Group and Sort too, against the real app rather than this fixture.
+const GAP_MARGIN: f32 = 16.0;
+const GAP_FRACS: [f32; 2] = [0.85, 0.98];
+
+fn run_gap_click_case(case: &ListCase) {
+    let (mut state, _tmp) = (case.build)();
+    let mut rig = Rig::new(SIZE);
+    open_list(&mut rig, &mut state, case);
+
+    let bounds: Vec<Rectangle> = case
+        .items
+        .iter()
+        .map(|label| find_text_bounds(&mut rig, &state, label))
+        .collect();
+    let card_right = bounds
+        .iter()
+        .map(|b| b.x + b.width)
+        .fold(f32::MIN, f32::max);
+
+    for b in &bounds {
+        let item_right = b.x + b.width;
+        if item_right + GAP_MARGIN >= card_right {
+            continue; // no gap wider than ordinary row padding here
+        }
+        for frac in GAP_FRACS {
+            let x = item_right + frac * (card_right - item_right);
+            let point = Point::new(x, b.center().y);
+
+            let before = rig.messages().len();
+            click_at(&mut rig, &state, point);
+            assert_eq!(
+                rig.messages().len(),
+                before,
+                "{}: a click at {point:?} — on the open card, past {:?}'s own \
+                 text, but left of the card's own right edge at {card_right} — \
+                 must change nothing, got {:?}",
+                case.name,
+                item_right,
+                rig.messages().last(),
+            );
+        }
+    }
+}
+
+#[test]
+fn a_click_on_the_open_cards_own_empty_area_changes_nothing() {
+    for case in list_cases() {
+        run_gap_click_case(&case);
+    }
+}
+
+/// RFC-075 Amendment A2 §3: the same gap that must not take a click must
+/// also not take a wheel scroll — `NoLeakOverlay::mouse_interaction`
+/// (`knotra-ui`'s own `select.rs`) is read once per `update()` call and
+/// then used for every event in that batch (confirmed directly in
+/// `iced_runtime::user_interface::UserInterface::update`), so the same
+/// `Idle` answer that stops a click also keeps the page's own cursor
+/// `Unavailable` for a wheel event — this test exists to prove that
+/// holds for a real `WheelScrolled` event too, not just to repeat the
+/// click test under another name.
+#[test]
+fn a_wheel_scroll_over_the_open_cards_own_empty_area_does_not_reach_the_page() {
+    for case in list_cases() {
+        let (mut state, _tmp) = (case.build)();
+        let mut rig = Rig::new(SIZE);
+        open_list(&mut rig, &mut state, &case);
+
+        let bounds: Vec<Rectangle> = case
+            .items
+            .iter()
+            .map(|label| find_text_bounds(&mut rig, &state, label))
+            .collect();
+        let card_right = bounds
+            .iter()
+            .map(|b| b.x + b.width)
+            .fold(f32::MIN, f32::max);
+        let Some(b) = bounds.iter().find(|b| b.x + b.width + 4.0 < card_right) else {
+            continue; // no gap in this list — nothing to probe
+        };
+        let point = Point::new(card_right - 2.0, b.center().y);
+
+        let before = rig.messages().len();
+        scroll_at(&mut rig, &state, point);
+        assert_eq!(
+            rig.messages().len(),
+            before,
+            "{}: a wheel scroll over the open card's own empty area must not \
+             reach the page",
+            case.name
+        );
+    }
+}
+
+/// RFC-075 Amendment A2 §3: a click outside the open card entirely is
+/// unaffected by the fix. Checked directly (not assumed): a click on the
+/// window's own top-left corner, far outside every real list's own card,
+/// publishes no message at all either way — confirmed by temporarily
+/// reverting `select_control`'s own wrap and re-running this exact case,
+/// which published the identical, empty set of new messages. So this
+/// test's own job is only to keep that true, not to assert some specific
+/// "closes it" message this codebase never actually publishes for an
+/// outside click (that was this test's own first, wrong assumption,
+/// caught by [`run_gap_click_case`]'s sibling check below failing on a
+/// real control it had not meant to probe).
+#[test]
+fn a_click_outside_the_open_card_still_publishes_nothing_new() {
+    for case in list_cases() {
+        let (mut state, _tmp) = (case.build)();
+        let mut rig = Rig::new(SIZE);
+        open_list(&mut rig, &mut state, &case);
+
+        let before = rig.messages().len();
+        // The window's own top-left corner: every list's own card sits
+        // well clear of it (confirmed directly: every item's own `x` is
+        // at least 99.664, every `y` at least 233.2) — (1098, 898), the
+        // far corner tried first, landed on a real control for at least
+        // one case instead of on open page background.
+        click_at(&mut rig, &state, Point::new(1.0, 1.0));
+        assert_eq!(
+            rig.messages().len(),
+            before,
+            "{}: a click outside the open card must publish nothing new",
+            case.name
+        );
     }
 }
 

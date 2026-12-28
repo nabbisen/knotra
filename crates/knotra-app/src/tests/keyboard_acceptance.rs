@@ -326,7 +326,14 @@ fn find_text_bounds(rig: &mut Rig, state: &AppState, label: &str) -> Rectangle {
 /// triage).
 fn click_item(rig: &mut Rig, state: &AppState, label: &str) {
     let bounds = find_text_bounds(rig, state, label);
-    rig.cursor = mouse::Cursor::Available(bounds.center());
+    click_at(rig, state, bounds.center());
+}
+
+/// Like [`click_item`], at an arbitrary point rather than a found item's
+/// own centre — RFC-075 Amendment A2 §3: a click over the empty part of an
+/// open list's own card, which is on no item at all.
+pub(crate) fn click_at(rig: &mut Rig, state: &AppState, point: iced::Point) {
+    rig.cursor = mouse::Cursor::Available(point);
 
     let mut ui = rebuild(rig, state);
     let press = [iced::Event::Mouse(mouse::Event::ButtonPressed(
@@ -348,6 +355,28 @@ fn click_item(rig: &mut Rig, state: &AppState, label: &str) {
     ))];
     let _ = ui.update(
         &release,
+        rig.cursor,
+        &mut rig.renderer,
+        &mut clipboard::Null,
+        &mut rig.messages,
+    );
+    redraw(rig, &mut ui);
+    rig.cache = ui.into_cache();
+}
+
+/// A real mouse wheel scroll at `point`, with a redraw after — RFC-075
+/// Amendment A2 §3's own "the wheel over the empty part does not scroll
+/// the page" check, [`click_at`]'s own shape for a `WheelScrolled` event
+/// instead of a press/release pair.
+pub(crate) fn scroll_at(rig: &mut Rig, state: &AppState, point: iced::Point) {
+    rig.cursor = mouse::Cursor::Available(point);
+
+    let mut ui = rebuild(rig, state);
+    let scrolled = [iced::Event::Mouse(mouse::Event::WheelScrolled {
+        delta: mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 },
+    })];
+    let _ = ui.update(
+        &scrolled,
         rig.cursor,
         &mut rig.renderer,
         &mut clipboard::Null,

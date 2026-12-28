@@ -16,6 +16,8 @@ past the first one.
 
 Choosing a Group or Sort now closes its list.
 
+A click on the empty part of an open list no longer presses what is under it.
+
 ### Added — knotra can follow your system's look
 
 Settings → Theme has a new first option, "Same as system". knotra is then light or dark as your
