@@ -364,6 +364,104 @@ pub(crate) fn click_at(rig: &mut Rig, state: &AppState, point: iced::Point) {
     rig.cache = ui.into_cache();
 }
 
+struct CollectCustomBounds(Vec<Rectangle>);
+
+impl Operation for CollectCustomBounds {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+    fn custom(&mut self, id: Option<&Id>, bounds: Rectangle, _state: &mut dyn std::any::Any) {
+        // Every real control (`snora-interaction::control.rs`'s generic
+        // button wrapper, confirmed by reading it directly) also reports
+        // its own bounds through this same hook, but always with
+        // `Some(&self.id)` -- only `Dropdown::operate`'s own `None`-id
+        // calls can be the card this is looking for.
+        if id.is_none() {
+            self.0.push(bounds);
+        }
+    }
+}
+
+/// The real, placed bounds of whichever open dropdown's own card currently
+/// covers every one of `items_union`'s own corners — RFC-075 "an open list
+/// can be used" Amendment A3 §2: `snora_interaction::menu_anchor::
+/// Dropdown::operate` reports its own placed `layout.bounds()` through
+/// `Operation::custom` (confirmed by reading it directly) — the real card
+/// the fix's own `NoLeakOverlay` wraps, not a guess built from item text
+/// bounds. Collected, not taken first: `knotra_ui::widget::keyed::
+/// FollowsId` reports its own, unrelated bounds through the same hook
+/// (`keyed.rs`'s own `operation.custom(None, layout.bounds(), ...)`) on
+/// every dashboard-row-list screen, ahead of the overlay in traversal
+/// order — the *smallest* reported rectangle that still contains every
+/// item's own bounds is always the dropdown's own card; an outer
+/// container like `keyed`'s own row-list area is always larger, so this
+/// is never a coincidence of ordering.
+pub(crate) fn find_open_card_bounds(
+    rig: &mut Rig,
+    state: &AppState,
+    items_union: Rectangle,
+) -> Rectangle {
+    let mut ui = rebuild(rig, state);
+    redraw(rig, &mut ui);
+    let mut found = CollectCustomBounds(Vec::new());
+    ui.operate(&rig.renderer, &mut found);
+    rig.cache = ui.into_cache();
+
+    found
+        .0
+        .iter()
+        .filter(|b| {
+            b.x <= items_union.x + 0.5
+                && b.y <= items_union.y + 0.5
+                && b.x + b.width >= items_union.x + items_union.width - 0.5
+                && b.y + b.height >= items_union.y + items_union.height - 0.5
+        })
+        .min_by(|a, b| (a.width * a.height).total_cmp(&(b.width * b.height)))
+        .copied()
+        .unwrap_or_else(|| {
+            panic!(
+                "no custom-operation rectangle contains every item's own bounds \
+                 ({items_union:?}) -- candidates: {:?}",
+                found.0
+            )
+        })
+}
+
+/// Every `scrollable`'s own current translation, anywhere in the tree —
+/// RFC-075 Amendment A3 §2's own instrument for "did the page move".
+/// `Operation::operate`'s own layout is never adjusted for an ancestor
+/// scrollable's translation (confirmed by reading `iced_widget::
+/// scrollable::operate` directly: it hands children the same untranslated
+/// `content_layout`), so a widget's own reported *position* — [`find_text_
+/// bounds`] included — cannot change when a page scrolls, by design, and
+/// can never be used to detect one. `Operation::scrollable`'s own
+/// `translation` parameter is the one value a scroll genuinely changes.
+pub(crate) fn scroll_translations(rig: &mut Rig, state: &AppState) -> Vec<iced::Vector> {
+    struct CollectTranslations(Vec<iced::Vector>);
+    impl Operation for CollectTranslations {
+        fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+            operate(self);
+        }
+        fn scrollable(
+            &mut self,
+            _id: Option<&Id>,
+            _bounds: Rectangle,
+            _content_bounds: Rectangle,
+            translation: iced::Vector,
+            _state: &mut dyn operation::Scrollable,
+        ) {
+            self.0.push(translation);
+        }
+    }
+
+    let mut ui = rebuild(rig, state);
+    redraw(rig, &mut ui);
+    let mut found = CollectTranslations(Vec::new());
+    ui.operate(&rig.renderer, &mut found);
+    rig.cache = ui.into_cache();
+    found.0
+}
+
 /// A real mouse wheel scroll at `point`, with a redraw after — RFC-075
 /// Amendment A2 §3's own "the wheel over the empty part does not scroll
 /// the page" check, [`click_at`]'s own shape for a `WheelScrolled` event
@@ -372,8 +470,13 @@ pub(crate) fn scroll_at(rig: &mut Rig, state: &AppState, point: iced::Point) {
     rig.cursor = mouse::Cursor::Available(point);
 
     let mut ui = rebuild(rig, state);
+    // `iced_widget::scrollable`'s own update negates this and multiplies by
+    // 60 before adding it to the offset (confirmed by reading it directly):
+    // a positive `y` here subtracts from the offset, which is clamped at 0
+    // -- a no-op from a resting position at the top. `y: -1.0` is what
+    // actually moves the content down from there.
     let scrolled = [iced::Event::Mouse(mouse::Event::WheelScrolled {
-        delta: mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 },
+        delta: mouse::ScrollDelta::Lines { x: 0.0, y: -1.0 },
     })];
     let _ = ui.update(
         &scrolled,
@@ -609,6 +712,8 @@ mod welcome_screen_theme_choice;
 /// Log size, the watch delay, Group, Sort, and Theme on the welcome
 /// screen), each checked for ↓/↑/Home/End, Enter-and-focus-returns,
 /// Escape-changes-nothing, and a click with a redraw between press and
-/// release.
+/// release. Amendment A3: every list's own open card, swept by a dense
+/// grid of clicks and checked against a wheel scroll, against its own
+/// real, measured bounds rather than a guess from item text.
 #[cfg(test)]
 mod open_list_navigation;
