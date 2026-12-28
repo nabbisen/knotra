@@ -568,7 +568,23 @@ fn dialog_footer_puts_cancel_and_primary_flush_right_with_a_short_leading_label(
 /// `surface()` with a short title at the *same* width, so the delta is
 /// the header's own extra line and nothing else (body and footer are
 /// identical, minimal, and empty in both builds).
+///
+/// Found red on macOS CI, confirmed not a regression: `iced_test::
+/// Simulator::with_size(Settings::default(), ...)` here (not this
+/// crate's own `test_support::Harness`) falls back to `Fira Sans`
+/// (`iced_test`'s own default), installed only on the Linux CI runner —
+/// the same gap `checkbox::tests`/`link::tests`' own sibling pixel tests
+/// already name and skip elsewhere in this font-dependent, never on
+/// macOS/Windows where some other substitute face's own real glyph
+/// widths make a 60-`W` title wrap by a different, untested amount.
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "measures a real line-wrap by rendered height — `Fira Sans` (`iced_test`'s own \
+              default font) is installed only on the Linux CI runner, `checkbox::tests`/`link::\
+              tests`'s own precedent; the growth this measures would be some other font's on \
+              macOS/Windows"
+)]
 fn a_60_letter_no_space_title_wraps_inside_the_word_and_never_squeezes_close() {
     use iced::widget::{Space, row, text};
 
