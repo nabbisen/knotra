@@ -611,8 +611,8 @@ rest on 2026-12-19. Items in order, each with its status.
 | 8 | Whole-app review, part 2 | its findings become RFCs | After item 2 |
 | 9 | Remove knotra's data safely, and "Your data" | [RFC-072](rfcs/accepted/072-remove-knotra-s-data-safely.md), [RFC-073](rfcs/accepted/073-calm-by-default.md) D18 | Only if the owner's Windows check returns in time; stage 1 waits on branch `rfc-072/stage-1` |
 | 10 | Get latest opens with focus, and Enter works in it | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect against its rules | Implemented; one measurement open |
-| 11 | Every Tab stop can be seen | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md), a test of its size rule | Test in place; Amendments A1 and A2 of its handoff (text gives way, controls do not) in progress |
-| 12 | An open list can be used by keyboard and mouse | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect in released versions | Implemented (`5b447d3`); Amendment A2 of its handoff (a click stays in the list) ready |
+| 11 | Every Tab stop can be seen | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md), a test of its size rule | Amendments A1 and A2 of its handoff in place; Amendment A3 (the header stands still while knotra refreshes) ready |
+| 12 | An open list can be used by keyboard and mouse | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect in released versions | Implemented (`5b447d3`, `a927ca5`); Amendment A3 of its handoff (its tests) ready |
 | 13 | The Microsoft Store is published from the release tag | [RFC-088](rfcs/done/088-the-store-is-published-from-the-release-tag.md) | Done; the first release tag proves the Store's own answers |
 
 Not in 0.39.0: rfd 0.18, Japanese line breaking, snora 0.73 to 0.78 (0.40.0, once 0.78 is out).

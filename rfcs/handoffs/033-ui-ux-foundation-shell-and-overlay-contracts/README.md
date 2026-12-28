@@ -25,8 +25,9 @@ between state folders.
 | [`selection-bar-and-toolbar-say-one-thing-amendment-a1-focus-only-where-select-is.md`](selection-bar-and-toolbar-say-one-thing-amendment-a1-focus-only-where-select-is.md) | complete (2026-12-22, RFC-033 Amendment A2) |
 | [`selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md`](selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md) | complete (2026-12-22, RFC-033 Amendment A2) |
 | [`every-tab-stop-can-be-seen.md`](every-tab-stop-can-be-seen.md) | implemented (`c310caf`) |
-| [`every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md`](every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md) | in progress; lands together with Amendment A2 |
-| [`every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md`](every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md) | ready, §2 included |
+| [`every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md`](every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md) | complete (`0589e46`, `cbbcde5`) |
+| [`every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md`](every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md) | implemented (`0589e46`); its §1 is finished in Amendment A3 |
+| [`every-tab-stop-can-be-seen-amendment-a3-the-header-stands-still.md`](every-tab-stop-can-be-seen-amendment-a3-the-header-stands-still.md) | ready |
 
 ## Owner decisions
 
