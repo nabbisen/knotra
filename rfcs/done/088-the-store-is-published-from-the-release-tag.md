@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Done (`0439b89`, `67f974f`, `eb14c4d`, `92ba453`, `07fe1ef`, `13d5883`, `bc2b178`); 0.39.0. The Store's own answers are proved by the first release tag |
 | Decided by | project owner, 2026-12-26 - "RFC 087 amendment and 088 draft are accepted." |
 | Priority | Medium - every release now needs a download and an upload by hand |
 | Effort | Medium - two jobs, three scripts, their tests |

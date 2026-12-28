@@ -55,7 +55,6 @@ path, not the RFC's presence here.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
-| [088](./accepted/088-the-store-is-published-from-the-release-tag.md) | The Microsoft Store is published from the release tag | 0.39.0 | Medium |
 | [082](./accepted/082-knotra-s-record-stands-on-its-own.md) | knotra's record stands on its own | 0.39.0 | High |
 | [073](./accepted/073-calm-by-default.md) | Calm by default | see its handoffs for what is open | High |
 | [072](./accepted/072-remove-knotra-s-data-safely.md) | Remove knotra's data safely | stage 1 on branch `rfc-072/stage-1`, waiting on the owner's Windows check | High |
@@ -72,6 +71,7 @@ they contain remain authoritative.
 
 | ID   | Title                                           | Shipped    |
 |------|-------------------------------------------------|------------|
+| [088](./done/088-the-store-is-published-from-the-release-tag.md) | The Microsoft Store is published from the release tag | main (0.39.0) |
 | [087](./done/087-knotra-follows-the-system-s-look.md) | knotra follows the system's look | main (0.39.0) |
 | [086](./done/086-upgrade-snora-from-0.69-to-0.72.md) | Upgrade snora from 0.69 to 0.72 | main (0.39.0) |
 | [085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) | Tests live in their own files, and CI runs every lint (recorded after the fact) | main (0.39.0) |

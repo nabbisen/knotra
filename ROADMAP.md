@@ -613,6 +613,6 @@ rest on 2026-12-19. Items in order, each with its status.
 | 10 | Get latest opens with focus, and Enter works in it | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect against its rules | Implemented; one measurement open |
 | 11 | Every Tab stop can be seen | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md), a test of its size rule | Test in place; Amendments A1 and A2 of its handoff (text gives way, controls do not) in progress |
 | 12 | An open list can be used by keyboard and mouse | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect in released versions | Implemented (`5b447d3`); Amendment A2 of its handoff (a click stays in the list) ready |
-| 13 | The Microsoft Store is published from the release tag | [RFC-088](rfcs/accepted/088-the-store-is-published-from-the-release-tag.md) | Implemented; Amendments A2 and A3 of its handoff (the rehearsal, one finished manual run, the script tests) ready |
+| 13 | The Microsoft Store is published from the release tag | [RFC-088](rfcs/done/088-the-store-is-published-from-the-release-tag.md) | Done; the first release tag proves the Store's own answers |
 
-Not in 0.39.0: rfd 0.18, Japanese line breaking, snora 0.73 to 0.77 (first in 0.40.0; Tab must keep knotra's own rules, RFC-075).
+Not in 0.39.0: rfd 0.18, Japanese line breaking, snora 0.73 to 0.78 (0.40.0, once 0.78 is out).
