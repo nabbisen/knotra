@@ -286,10 +286,9 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                         // the compact icon button's own fixed width), not
                         // "any width at all." Amendment A3's own version
                         // skipped the width check for these three ids
-                        // outright, which is exactly what let a button
-                        // squeezed to half its own width (or less) pass
-                        // silently — the defect this amendment's own
-                        // review found.
+                        // outright, which let a button squeezed to half
+                        // its own width (or less) pass silently as long as
+                        // its height still matched.
                         let is_header_cluster_button = *id == crate::view::ids::shell::refresh()
                             || *id == crate::view::ids::shell::palette()
                             || *id == crate::view::ids::shell::settings();

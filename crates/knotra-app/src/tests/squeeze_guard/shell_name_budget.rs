@@ -7,11 +7,14 @@
 
 #![cfg(test)]
 
+use std::collections::HashMap;
+
 use iced_test::core::Size;
 use knotra_ui::i18n::Locale;
 
 use crate::config::AppConfig;
 use crate::state::AppState;
+use crate::view::dashboard::WidthMode;
 use crate::view::ids;
 use crate::view::shell::status_shown_and_tooltip;
 
@@ -124,22 +127,68 @@ fn amendment_a3_physical_sizes() -> [Size; 3] {
 
 const AMENDMENT_A3_ZOOMS: [f32; 4] = [100.0, 115.0, 130.0, 150.0];
 
-/// A control this test treats as never allowed to squeeze below its own
-/// natural proportions: every real header control but the workspace
-/// name/switcher is, by design, always wider than it is tall (an icon
-/// plus its own padding at minimum) — a width that drops below its own
-/// height is a squeeze, the same proxy `checking_state_fits_at_every_
-/// window_except_the_known_narrowest_one` (the test this one replaces)
-/// already used, generalised here across the full required matrix
-/// instead of one hand-picked scene.
-fn assert_not_squeezed(id: &iced::widget::Id, target_bounds: iced::Rectangle, context: &str) {
+/// Dashboard, History, Refresh, Palette and Settings's own width at
+/// 3000px — always the Wide band, so every one of them (Dashboard/
+/// History unconditionally; Refresh/Palette/Settings only there) renders
+/// its full icon+label form. Built once per language and reused across
+/// every matrix point below: `shell.rs`'s own header does not depend on
+/// the workspace name or count for these five ids' own widths, so
+/// re-measuring per case would cost the same answer every time.
+fn header_natural_widths(locale: Locale) -> HashMap<iced::widget::Id, f32> {
+    let natural = Size::new(3000.0, 3000.0);
+    let mut state = with_locale(two_workspaces("natural-width-probe"), locale);
+    crate::tests::headless::resize(&mut state, natural);
+
+    let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), natural);
+    [
+        ids::shell::nav_dashboard(),
+        ids::shell::nav_history(),
+        ids::shell::refresh(),
+        ids::shell::palette(),
+        ids::shell::settings(),
+    ]
+    .into_iter()
+    .filter_map(|id| {
+        ui.find(id.clone())
+            .ok()
+            .map(|target| (id, target.bounds().width))
+    })
+    .collect()
+}
+
+/// Every header control but the workspace name/switcher has a known,
+/// exact width at any given point: 44px (`BUTTON_HEIGHT`, the compact
+/// icon button's own fixed width) for Refresh/Palette/Settings in the
+/// compact band, else its own width at 3000px (`natural_widths`,
+/// `header_natural_widths`'s own return value) — Dashboard and History
+/// always the latter, since they have no compact form at all. A width
+/// outside that, either way, is a squeeze. Replaces the former "at least
+/// as wide as tall" proxy, which passed a button squeezed to less than
+/// half its own natural width as long as it was not squeezed below a
+/// square. Returns the failure message instead of asserting directly,
+/// so a caller can collect every failing case across its own matrix into
+/// one list, rather than stopping at the first.
+fn assert_not_squeezed(
+    id: &iced::widget::Id,
+    target_bounds: iced::Rectangle,
+    natural_widths: &HashMap<iced::widget::Id, f32>,
+    width_mode: WidthMode,
+    context: &str,
+) -> Option<String> {
     let width = target_bounds.width;
-    let height = target_bounds.height;
-    assert!(
-        width + 0.5 >= height,
-        "{context}: id={id:?} rendered {width:.2}x{height:.2} -- narrower than its own height, a \
-         squeeze"
-    );
+    let is_header_cluster_button = *id == ids::shell::refresh()
+        || *id == ids::shell::palette()
+        || *id == ids::shell::settings();
+    let expected_width = if is_header_cluster_button && width_mode == WidthMode::Compact {
+        knotra_ui::widget::BUTTON_HEIGHT
+    } else {
+        *natural_widths
+            .get(id)
+            .unwrap_or_else(|| panic!("{context}: no natural width cached for id={id:?}"))
+    };
+    ((width - expected_width).abs() > 0.5).then(|| {
+        format!("{context}: id={id:?} rendered width {width:.2}, expected {expected_width:.2} -- squeezed")
+    })
 }
 
 /// RFC-033 Amendment A3 §3, case (a) and (c) together: "every header
@@ -156,12 +205,15 @@ fn assert_not_squeezed(id: &iced::widget::Id, target_bounds: iced::Rectangle, co
               CI runner"
 )]
 fn every_header_control_keeps_natural_size_and_the_name_never_changes_with_refresh() {
-    for name in amendment_a3_names() {
-        for &workspace_count in &[1usize, 2usize] {
-            for &locale in &[Locale::En, Locale::Ja] {
+    let mut failures: Vec<String> = Vec::new();
+    for &locale in &[Locale::En, Locale::Ja] {
+        let natural_widths = header_natural_widths(locale);
+        for name in amendment_a3_names() {
+            for &workspace_count in &[1usize, 2usize] {
                 for &physical in &amendment_a3_physical_sizes() {
                     for &zoom in &AMENDMENT_A3_ZOOMS {
                         let logical = crate::tests::headless::logical_size_at_zoom(physical, zoom);
+                        let width_mode = WidthMode::from_width(logical.width);
                         let name_id = if workspace_count > 1 {
                             ids::shell::workspace_switcher()
                         } else {
@@ -199,7 +251,15 @@ fn every_header_control_keeps_natural_size_and_the_name_never_changes_with_refre
                                 let target = ui.find(id.clone()).unwrap_or_else(|e| {
                                     panic!("{context}: id={id:?} not found: {e}")
                                 });
-                                assert_not_squeezed(&id, target.bounds(), &context);
+                                if let Some(failure) = assert_not_squeezed(
+                                    &id,
+                                    target.bounds(),
+                                    &natural_widths,
+                                    width_mode,
+                                    &context,
+                                ) {
+                                    failures.push(failure);
+                                }
                             }
                             // `shell.refresh` is left out while refreshing: it is
                             // disabled then (`on_press == None`), and `ui.find`
@@ -211,7 +271,15 @@ fn every_header_control_keeps_natural_size_and_the_name_never_changes_with_refre
                                 let target = ui.find(id.clone()).unwrap_or_else(|e| {
                                     panic!("{context}: id={id:?} not found: {e}")
                                 });
-                                assert_not_squeezed(&id, target.bounds(), &context);
+                                if let Some(failure) = assert_not_squeezed(
+                                    &id,
+                                    target.bounds(),
+                                    &natural_widths,
+                                    width_mode,
+                                    &context,
+                                ) {
+                                    failures.push(failure);
+                                }
                             }
 
                             let name_target = ui.find(name_id.clone()).unwrap_or_else(|e| {
@@ -241,6 +309,12 @@ fn every_header_control_keeps_natural_size_and_the_name_never_changes_with_refre
             }
         }
     }
+    assert!(
+        failures.is_empty(),
+        "{} squeeze failure(s):\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 /// RFC-033 Amendment A3 §3, case (b) / Amendment A4 §2 "The first
@@ -278,7 +352,9 @@ fn every_header_control_keeps_natural_size_and_the_name_never_changes_with_refre
 fn first_frame_before_any_resize_is_not_squeezed_at_any_saved_zoom() {
     use knotra_vcs::Workspace;
 
+    let mut failures: Vec<String> = Vec::new();
     for &locale in &[Locale::En, Locale::Ja] {
+        let natural_widths = header_natural_widths(locale);
         for &zoom in &AMENDMENT_A3_ZOOMS {
             let config = AppConfig {
                 zoom_percent: zoom as u16,
@@ -344,10 +420,24 @@ fn first_frame_before_any_resize_is_not_squeezed_at_any_saved_zoom() {
                 if id == ids::shell::workspace_switcher() {
                     continue; // the name's own width is allowed to truncate; see precedent above.
                 }
-                assert_not_squeezed(&id, target.bounds(), &context);
+                if let Some(failure) = assert_not_squeezed(
+                    &id,
+                    target.bounds(),
+                    &natural_widths,
+                    crate::view::dashboard::WidthMode::from_width(expected_logical.width),
+                    &context,
+                ) {
+                    failures.push(failure);
+                }
             }
         }
     }
+    assert!(
+        failures.is_empty(),
+        "{} squeeze failure(s):\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 /// RFC-033 Amendment A3 §3, case (d): where "Refreshing…" has no room to
@@ -479,5 +569,35 @@ fn the_name_shows_in_full_at_the_handoffs_own_table_widths() {
              logical={logical:?}: must show in full now that rule 4 is decided by WidthMode \
              alone, never by the name's own length"
         );
+    }
+}
+
+/// RFC-033 Amendment A5 §2: a window narrower than `knotra` asks for
+/// (800×600 at least — a tiling window manager may ignore that) must
+/// still draw a header, not panic. At 300px even the name's own bare "…"
+/// candidate may not fit its budget; rule 5's binary search still ends
+/// at `keep = 0` rather than looping or asserting (see `view/shell.rs`'s
+/// own comment on the binary search).
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
+              CI runner"
+)]
+fn the_header_is_drawn_at_300px_without_a_panic() {
+    let logical = Size::new(300.0, 600.0);
+    for &locale in &[Locale::En, Locale::Ja] {
+        for &workspace_count in &[1usize, 2usize] {
+            let mut state = with_locale(
+                if workspace_count > 1 {
+                    two_workspaces("customer-projects")
+                } else {
+                    one_workspace("customer-projects")
+                },
+                locale,
+            );
+            crate::tests::headless::resize(&mut state, logical);
+            let _ = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
+        }
     }
 }

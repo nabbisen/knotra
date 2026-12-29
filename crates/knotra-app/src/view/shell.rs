@@ -527,46 +527,21 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
 
             let name_budget = name_budget_for(cluster_width);
 
-            // Rule 5's own binary search below assumes `fits(0)` (the
-            // name's own bare "…" candidate) is true — A3's removed
-            // `debug_assert!` relied on its own ellipsis-aware rule 4 to
-            // guarantee this by construction; this amendment's rule 4 no
-            // longer reads the name's length at all, so the guarantee is
-            // no longer structural. Checked empirically across this
-            // amendment's own required matrix (16 widths 533-1280px,
-            // both languages, three names, refreshing and not) rather
-            // than assumed — see the report. Kept as a cheap debug-only
-            // safety net, not a release-mode measurement cost (rule 5):
-            // the `measure` call inside only runs when `debug_assertions`
-            // is enabled at all, since `debug_assert!`'s own condition
-            // argument is never evaluated otherwise.
-            debug_assert!(
-                {
-                    let ellipsis_width = measure(header_candidate(
-                        tokens,
-                        multi_workspace,
-                        candidate_name(&workspace_name, 0),
-                    ))
-                    .width;
-                    name_budget >= ellipsis_width
-                },
-                "the name's own bare \"…\" candidate does not fit the budget this cluster \
-                 choice left it -- rule 4's own band-driven decision no longer guarantees this \
-                 the way Amendment A3's ellipsis-aware version did; this is the case the \
-                 handoff's own matrix did not cover"
-            );
-
             // RFC-033 Amendment A3 rule 5: a binary search over `keep`,
-            // not one probe per candidate — `fits(0)` is expected to hold
-            // (checked just above, in debug builds, now that Amendment
-            // A4's own rule 4 no longer guarantees it by construction),
-            // and a candidate's own measured width never shrinks as `keep`
-            // grows, so "the largest `keep` that still fits" is exactly
-            // the classic last-true-in-a-monotonic-sequence search: at
-            // most `ceil(log2(char_count)) + 1` more `measure` calls,
-            // about a dozen even at this handoff's own 300-letter stress
-            // case, never growing without bound the way probing every
-            // `keep` up front did.
+            // not one probe per candidate — a candidate's own measured
+            // width never shrinks as `keep` grows, so "the largest `keep`
+            // that still fits" is exactly the classic
+            // last-true-in-a-monotonic-sequence search: at most
+            // `ceil(log2(char_count)) + 1` more `measure` calls, about a
+            // dozen even at this handoff's own 300-letter stress case,
+            // never growing without bound the way probing every `keep` up
+            // front did. `lo` starts at 0 (the name's own bare "…"
+            // candidate) and never moves below it, so when not even "…"
+            // fits the budget this cluster choice left (a window narrower
+            // than `knotra` asks for, or a window manager that ignores
+            // that ask), the search still ends at `keep = 0` rather than
+            // looping or panicking — the bare "…" is drawn even though it
+            // overflows its own allotted space.
             let mut fits = |keep: usize| -> bool {
                 measure(header_candidate(
                     tokens,
