@@ -26,10 +26,10 @@ between state folders.
 | [`selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md`](selection-bar-and-toolbar-say-one-thing-amendment-a2-comments-say-what-happened.md) | complete (2026-12-22, RFC-033 Amendment A2) |
 | [`every-tab-stop-can-be-seen.md`](every-tab-stop-can-be-seen.md) | implemented (`c310caf`) |
 | [`every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md`](every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md) | complete (`0589e46`, `cbbcde5`) |
-| [`every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md`](every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md) | implemented (`0589e46`); its §1 is finished in Amendment A3 |
-| [`every-tab-stop-can-be-seen-amendment-a3-the-header-stands-still.md`](every-tab-stop-can-be-seen-amendment-a3-the-header-stands-still.md) | implemented (`82309c4`); its rule 4 and its tests are finished in Amendment A4 |
-| [`every-tab-stop-can-be-seen-amendment-a4-words-follow-the-width.md`](every-tab-stop-can-be-seen-amendment-a4-words-follow-the-width.md) | implemented (`7ed5d50`); its width check is finished in Amendment A5 |
-| [`every-tab-stop-can-be-seen-amendment-a5-the-width-check-is-exact.md`](every-tab-stop-can-be-seen-amendment-a5-the-width-check-is-exact.md) | ready |
+| [`every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md`](every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md) | complete; its §1 is finished in Amendment A3 |
+| [`every-tab-stop-can-be-seen-amendment-a3-the-header-stands-still.md`](every-tab-stop-can-be-seen-amendment-a3-the-header-stands-still.md) | complete; its rule 4 and its tests are finished in Amendment A4 |
+| [`every-tab-stop-can-be-seen-amendment-a4-words-follow-the-width.md`](every-tab-stop-can-be-seen-amendment-a4-words-follow-the-width.md) | complete; its width check is finished in Amendment A5 |
+| [`every-tab-stop-can-be-seen-amendment-a5-the-width-check-is-exact.md`](every-tab-stop-can-be-seen-amendment-a5-the-width-check-is-exact.md) | complete (`46c4f33`) |
 
 ## Owner decisions
 
