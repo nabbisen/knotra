@@ -376,8 +376,8 @@ pub async fn log_since(
 ///
 /// **Verified against a real `jj 0.44.0` binary and real repositories**
 /// (jj was not installed in this project's environment before this
-/// handoff; see Review Request 074 and its ruling) — not inferred from
-/// documentation alone, per D7's explicit requirement.
+/// handoff, so it was installed for this verification) — not inferred
+/// from documentation alone, per D7's explicit requirement.
 ///
 /// The revset is `..@-`, **not** `..@` — this is a deliberate, stated
 /// difference from `log_since`'s `{since}..@` shape, not an oversight.

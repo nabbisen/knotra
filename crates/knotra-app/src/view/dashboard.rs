@@ -91,8 +91,7 @@ pub(crate) fn visible_row_get_latest_ids(state: &AppState) -> Vec<iced::widget::
 /// One named constant, read by both `view.rs::app_view` (the column it
 /// actually draws) and `squeeze_guard.rs` (the probe column it measures),
 /// so neither can drift from the other the way the hand-summed decision
-/// drifted from the real column's spacing before this amendment (Review
-/// 367 L1).
+/// drifted from the real column's spacing before this amendment.
 pub(crate) const BODY_SPACING: f32 = 4.0;
 
 /// RFC-071 Amendment A3 D14's status message, as a standalone element —

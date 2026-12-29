@@ -85,10 +85,10 @@ fn no_catalog_value_says_unsaved_anywhere() {
     }
 }
 
-/// RFC-073 A8 handoff §1 W9, written for real by Amendment A3 (Review
-/// 372 R1: the original handoff round claimed this done but never
-/// wrote it — `plain.release.fix_one`'s 「保存前に1件修正してください。」
-/// still had no space before 件, undetected). A Japanese count is
+/// RFC-073 A8 handoff §1 W9, written for real by Amendment A3 — the
+/// original handoff round claimed this done but never wrote it:
+/// `plain.release.fix_one`'s 「保存前に1件修正してください。」 still had no
+/// space before 件, undetected. A Japanese count is
 /// "the number, one space, then 件" everywhere — a digit or a `}`
 /// (an unexpanded `{n}` placeholder) sitting directly before 件 means
 /// either a literal count was typed into the catalog instead of being
