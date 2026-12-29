@@ -13,13 +13,14 @@
 //! the private folder out of the repository at all. Everything else in
 //! either file, if either is ever brought into scope, is still checked.
 //!
-//! **Scope, for now:** `crates/`, `.github/`, and `.gitignore` (recursive
-//! or whole-file respectively), plus `.cargo/config.toml`, `about.toml`
-//! and `deny.toml` by name — RFC-082 D5's "code, CI and config" step.
-//! `rfcs/`, `ROADMAP.md` and `CHANGELOG.md` are deliberately not yet
-//! scanned: most of `rfcs/` still records the very history this RFC is
-//! cleaning up release by release (D1), and scanning it now would fail
-//! on work this guard is not here to judge.
+//! **Scope:** every file Git tracks, repository-wide — RFC-082 Order
+//! step 4 (Amendment A4). The file list comes from `git ls-files`
+//! itself, not a fixed set of folders, so a folder added after this
+//! comment is covered the day it exists. The citation check (§1) reads
+//! every tracked file's own text; the label check (§3) still only ever
+//! looks at comment lines in `.rs`, `.toml` and `.yaml`/`.yml` files —
+//! a label in a Markdown document normally belongs to the document
+//! itself, readable by anyone who opens it.
 //!
 //! **Self-matching:** this guard's own source never spells out, as one
 //! contiguous piece of text, any of the things it looks for — not the
@@ -63,6 +64,17 @@
 //! telling a real label apart from a keyboard key of the same shape, now
 //! that the old adjacency rule is gone. §1 also gains a backtick-quoted
 //! three-digit number, always a citation regardless of what follows it.
+//!
+//! **RFC-082 Amendment A4 (2026-12-29)** extends scope to every file
+//! Git tracks (above), and the citation check (§1) to two more shapes:
+//! a keyword that ends one line with its number starting the next (the
+//! guard reads one line at a time, so this needed its own check), and
+//! `Request` plus a number, alongside `Task`, `Review`, `Report` and
+//! `Handoff`. A tracked file the working tree does not have (Git still
+//! tracks it, but it is mid-deletion) is skipped; a file that is not
+//! UTF-8 text fails the check and is named, unless it is a known image
+//! type (`.png` today) — this guard cannot read either one's text, but
+//! only one of those cases is expected.
 //!
 //! `#[cfg(test)]`-only: this module never compiles into the shipped
 //! binary.

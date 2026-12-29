@@ -1,13 +1,16 @@
 use super::*;
 
-/// RFC-082 Amendment A1 §3's guard: a label names its document. A clean
-/// run proves every label this amendment anchored really has an RFC
-/// reachable from it; the planted tests below prove this test would
-/// have caught it if one did not.
+/// RFC-082 Amendment A1 §3's guard: a label names its document. Scoped
+/// to every file Git tracks by Amendment A4, same as the citation check
+/// — but this check still only ever looks at comment lines in `.rs`,
+/// `.toml` and `.yaml`/`.yml` files ([`is_comment_line`]), never a
+/// Markdown document's own label. A clean run proves every label this
+/// amendment anchored really has an RFC reachable from it; the planted
+/// tests below prove this test would have caught it if one did not.
 #[test]
-fn no_code_ci_or_config_file_has_an_unanchored_label() {
+fn no_tracked_file_has_an_unanchored_label() {
     let mut violations = Vec::new();
-    for file in scope_files() {
+    for file in tracked_files() {
         violations.extend(unanchored_label_violations_in_file(&file));
     }
 

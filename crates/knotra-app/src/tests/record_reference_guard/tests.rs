@@ -31,6 +31,25 @@ fn handoff_keyword() -> String {
     format!("{}{}", "Hand", "off")
 }
 
+/// The keyword a private-request citation starts with — RFC-082
+/// Amendment A4's addition, alongside developer-task, internal-review,
+/// internal-report and old-handoff numbers.
+fn request_keyword() -> String {
+    format!("{}{}", "Reque", "st")
+}
+
+/// The five keyword shapes RFC-082 D5 and its amendments name for a
+/// private-document citation with a number attached.
+fn citation_keywords() -> [String; 5] {
+    [
+        task_keyword(),
+        review_keyword(),
+        report_keyword(),
+        handoff_keyword(),
+        request_keyword(),
+    ]
+}
+
 /// The private folder's own name, as it appears in a path.
 fn private_folder_marker() -> String {
     format!(".{}{}", "git", "-exclude")
@@ -240,6 +259,71 @@ fn keyword_number_matches(line: &str, keyword: &str) -> Vec<String> {
     matches
 }
 
+/// `next_line`'s own text once the leading markup a line-wrapped comment
+/// or Markdown block can start with is stripped: spaces, `///`, `//!`,
+/// `//`, `#`, `>`, `*`, a backtick. RFC-082 Amendment A4 §2's own list of
+/// what to ignore at the start of the continuation line, checked longest
+/// marker first so `///`/`//!` are never mistaken for a bare `//`.
+fn strip_continuation_prefix(next_line: &str) -> &str {
+    let mut rest = next_line.trim_start_matches([' ', '\t']);
+    for marker in ["///", "//!", "//", "#", ">", "*", "`"] {
+        if let Some(stripped) = rest.strip_prefix(marker) {
+            rest = stripped;
+            break;
+        }
+    }
+    rest.trim_start_matches([' ', '\t'])
+}
+
+/// Whether `keyword`, matched without regard to case and with an
+/// optional plural `s`, is the very last thing on `line` (after
+/// trimming trailing whitespace) — and if so, `keyword` as `line` itself
+/// spells it, so the report below shows its real casing.
+fn keyword_ends_line<'a>(line: &'a str, keyword: &str) -> Option<&'a str> {
+    let trimmed = line.trim_end();
+    let lower_keyword = keyword.to_lowercase();
+    for keyword_len in [lower_keyword.len() + 1, lower_keyword.len()] {
+        if trimmed.len() < keyword_len || !trimmed.is_char_boundary(trimmed.len() - keyword_len) {
+            continue;
+        }
+        let boundary = trimmed.len() - keyword_len;
+        let tail = &trimmed[boundary..];
+        let tail_lower = tail.to_lowercase();
+        let is_plural = keyword_len == lower_keyword.len() + 1;
+        let matches = if is_plural {
+            tail_lower == format!("{lower_keyword}s")
+        } else {
+            tail_lower == lower_keyword
+        };
+        if !matches {
+            continue;
+        }
+        let before = &trimmed[..boundary];
+        if before
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
+            continue;
+        }
+        return Some(tail);
+    }
+    None
+}
+
+/// A citation split across a line end: `keyword` ends `line` (optionally
+/// pluralized), and its number starts `next_line`, once `next_line`'s own
+/// leading markup is stripped — RFC-082 Amendment A4 §2's own shape,
+/// found on three comments the guard reads one line at a time and so
+/// missed. The numbered shapes only; the private folder's own path is
+/// never split this way.
+fn split_keyword_number_match(line: &str, next_line: &str, keyword: &str) -> Option<String> {
+    let keyword_text = keyword_ends_line(line, keyword)?;
+    let rest = strip_continuation_prefix(next_line);
+    let digit_count = rest.chars().take_while(char::is_ascii_digit).count();
+    (digit_count >= 3).then(|| format!("{keyword_text} {}", &rest[..digit_count]))
+}
+
 /// RFC-082 D5's two exemptions: the `rfcs/README.md` commit-reference
 /// index block (D2), and `.gitignore`'s own line keeping the private
 /// folder out of the repository. Neither is exempted by file name alone
@@ -280,12 +364,35 @@ fn exempt_lines(path: &Path, lines: &[&str]) -> HashSet<usize> {
     exempt
 }
 
+/// Whether `path`'s extension names a known image type this guard
+/// cannot read as text and does not try to — today, only `.png`.
+fn is_known_image_extension(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("png"))
+}
+
 /// Every violation `path`'s own text contains: each 1-indexed line number
 /// paired with the citation or private path found on it, skipping lines
-/// RFC-082 D5 exempts.
+/// RFC-082 D5 exempts. A tracked file the working tree does not have is
+/// skipped -- someone may be deleting it -- and a file that is not UTF-8
+/// text is skipped only when [`is_known_image_extension`] says so;
+/// any other unreadable file is itself a violation, named directly
+/// (RFC-082 Amendment A4 §2).
 fn violations_in_file(path: &Path) -> Vec<String> {
-    let Ok(content) = std::fs::read_to_string(path) else {
-        return Vec::new();
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(_) => return Vec::new(),
+    };
+    let content = match String::from_utf8(bytes) {
+        Ok(content) => content,
+        Err(_) if is_known_image_extension(path) => return Vec::new(),
+        Err(_) => {
+            return vec![format!(
+                "{}: not UTF-8 text, and not a known image type (.png) -- cannot be read",
+                path.display()
+            )];
+        }
     };
     let lines: Vec<&str> = content.lines().collect();
     let exempt = exempt_lines(path, &lines);
@@ -296,14 +403,18 @@ fn violations_in_file(path: &Path) -> Vec<String> {
         if exempt.contains(&line_no) {
             continue;
         }
-        for keyword in [
-            task_keyword(),
-            review_keyword(),
-            report_keyword(),
-            handoff_keyword(),
-        ] {
+        for keyword in citation_keywords() {
             for matched in keyword_number_matches(line, &keyword) {
                 found.push(format!("{}:{line_no}\t{matched}", path.display()));
+            }
+        }
+        if let Some(next_line) = lines.get(zero_based + 1)
+            && !exempt.contains(&(line_no + 1))
+        {
+            for keyword in citation_keywords() {
+                if let Some(matched) = split_keyword_number_match(line, next_line, &keyword) {
+                    found.push(format!("{}:{line_no}\t{matched}", path.display()));
+                }
             }
         }
         for marker in private_path_markers() {
@@ -324,24 +435,46 @@ fn violations_in_file(path: &Path) -> Vec<String> {
     found
 }
 
-/// Every file RFC-082 D5's current scope covers: `crates/` and
-/// `.github/` walked recursively, `.gitignore` by itself, and
-/// `.cargo/config.toml`/`about.toml`/`deny.toml` by name.
-fn scope_files() -> Vec<PathBuf> {
+/// Every file Git tracks, repository-wide — RFC-082 Amendment A4's
+/// scope. Obtained through the project's own process helper
+/// (`knotra_vcs::process::host_command`), never a bare
+/// `std::process::Command` (`clippy.toml` forbids it). Panics -- so a
+/// test calling this fails outright -- if Git fails to start, exits
+/// unsuccessfully, prints non-UTF-8 output, returns an empty list, or
+/// returns a list missing a file under a folder, or by a name, this
+/// repository is known to always have one in: this guard must never
+/// pass because the list it checked was empty or wrong.
+fn tracked_files() -> Vec<PathBuf> {
     let root = repo_root();
-    let mut files = Vec::new();
-    collect_recursive(&root.join("crates"), &mut files);
-    collect_recursive(&root.join(".github"), &mut files);
-    for single in [
-        ".gitignore",
-        ".cargo/config.toml",
-        "about.toml",
-        "deny.toml",
-    ] {
-        let candidate = root.join(single);
-        if candidate.is_file() {
-            files.push(candidate);
-        }
+    let output = knotra_vcs::process::host_command("git", Some(&root))
+        .args(["ls-files", "-z"])
+        .output()
+        .unwrap_or_else(|e| panic!("git ls-files failed to start: {e}"));
+    assert!(
+        output.status.success(),
+        "git ls-files exited with {}: {}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8(output.stdout)
+        .unwrap_or_else(|e| panic!("git ls-files printed non-UTF-8 output: {e}"));
+    let files: Vec<PathBuf> = stdout
+        .split('\0')
+        .filter(|entry| !entry.is_empty())
+        .map(|relative| root.join(relative))
+        .collect();
+    assert!(!files.is_empty(), "git ls-files returned an empty list");
+    for required_dir in ["crates", ".github", "rfcs", "docs"] {
+        assert!(
+            files.iter().any(|f| f.starts_with(root.join(required_dir))),
+            "git ls-files returned no file under {required_dir}/ -- the file list looks wrong"
+        );
+    }
+    for required_file in ["ROADMAP.md", "CHANGELOG.md", "README.md"] {
+        assert!(
+            files.contains(&root.join(required_file)),
+            "git ls-files did not include {required_file} -- the file list looks wrong"
+        );
     }
     files
 }

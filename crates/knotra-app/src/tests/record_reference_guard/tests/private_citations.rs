@@ -1,21 +1,22 @@
 use super::*;
 
-/// RFC-082 D5's guard, scoped to code, CI and config (the step this RFC
-/// is on now — see the module doc comment on scope), extended by
-/// Amendment A1 §2 to also catch an old, pre-`rfcs/handoffs/` numbered
-/// handoff citation. A clean run proves stage 1's sweep actually
-/// finished; the planted-violation tests below prove this test would
-/// have caught it if it had not.
+/// RFC-082 D5's guard, extended by Amendment A4 to every file Git
+/// tracks (the module doc comment's scope note), by Amendment A1 §2 to
+/// also catch an old, pre-`rfcs/handoffs/` numbered handoff citation,
+/// and by Amendment A4 §2 to a citation split across a line end and a
+/// private-request number. A clean run proves the record-cleaning
+/// stages actually finished; the planted-violation tests below prove
+/// this test would have caught it if they had not.
 #[test]
-fn no_code_ci_or_config_file_cites_a_private_document() {
+fn no_tracked_file_cites_a_private_document() {
     let mut violations = Vec::new();
-    for file in scope_files() {
+    for file in tracked_files() {
         violations.extend(violations_in_file(&file));
     }
 
     assert!(
         violations.is_empty(),
-        "{} tracked code/CI/config file(s) cite a private document (RFC-082 D3) — \
+        "{} tracked file(s) cite a private document (RFC-082 D3) — \
          remove the citation if the point stands without it, restate it in plain words, \
          or point at a public RFC/handoff instead:\n{violations:#?}",
         violations.len()
@@ -287,6 +288,191 @@ fn does_not_flag_the_bare_keyword_without_a_number() {
     assert!(
         violations.is_empty(),
         "a keyword with no attached number must not be flagged: {violations:#?}"
+    );
+}
+
+/// **Planted violation, class 1g: a citation split across a line end**,
+/// in a `///` doc comment — RFC-082 Amendment A4 §2's own shape, the
+/// keyword ending one line and its number starting the next.
+#[test]
+fn catches_a_planted_citation_split_across_a_line_end_in_a_doc_comment() {
+    let keyword = review_keyword();
+    let number = format!("{}{}", "21", "9");
+    let content = format!("/// settled by the owner's own {keyword}\n/// {number}'s own ruling.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} {number}")));
+    assert!(violations[0].starts_with(&format!("{}:1", path.display())));
+}
+
+/// **Planted violation, class 1g, a `#` comment** — the same split shape,
+/// the continuation line marked the way a TOML or YAML comment would be.
+#[test]
+fn catches_a_planted_citation_split_across_a_line_end_in_a_hash_comment() {
+    let keyword = report_keyword();
+    let number = format!("{}{}", "33", "0");
+    let content = format!("# the finding is in the owner's own {keyword}\n# {number} draft.\n");
+    let dir = write_temp_file("planted.toml", &content);
+    let path = dir.path().join("planted.toml");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} {number}")));
+}
+
+/// **Planted violation, class 1g, a Markdown paragraph** — no comment
+/// marker at all; the continuation line's own text starts right at its
+/// first column.
+#[test]
+fn catches_a_planted_citation_split_across_a_line_end_in_a_markdown_paragraph() {
+    let keyword = task_keyword();
+    let number = format!("{}{}", "14", "0");
+    let content = format!("See the owner's own private {keyword}\n{number} for the background.\n");
+    let dir = write_temp_file("planted.md", &content);
+    let path = dir.path().join("planted.md");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} {number}")));
+}
+
+/// **Planted violation, class 1g, a Markdown quote** — the continuation
+/// line marked with `>`.
+#[test]
+fn catches_a_planted_citation_split_across_a_line_end_in_a_markdown_quote() {
+    let keyword = handoff_keyword();
+    let number = format!("{}{}", "05", "8");
+    let content = format!("> noted in the old {keyword}\n> {number} record.\n");
+    let dir = write_temp_file("planted.md", &content);
+    let path = dir.path().join("planted.md");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} {number}")));
+}
+
+/// **Planted pass: a keyword at a line's end followed by an ordinary
+/// word** on the next line, not a number — must not be flagged just
+/// because the keyword happens to end a line.
+#[test]
+fn does_not_flag_a_keyword_at_a_line_end_followed_by_an_ordinary_word() {
+    let keyword = review_keyword();
+    let content = format!("// scheduled for next week's {keyword}\n// meeting with the team.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert!(
+        violations.is_empty(),
+        "an ordinary word after a line-ending keyword must not be flagged: {violations:#?}"
+    );
+}
+
+/// **Planted pass: a keyword at a line's end followed by a number of
+/// one or two digits** — too short to be this shape, the same floor
+/// [`keyword_number_matches`] already holds same-line citations to.
+#[test]
+fn does_not_flag_a_keyword_at_a_line_end_followed_by_a_short_number() {
+    let keyword = task_keyword();
+    let content = format!("// there were only two items left for {keyword}\n// 42 to cover.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert!(
+        violations.is_empty(),
+        "a one- or two-digit number after a line-ending keyword must not be flagged: \
+         {violations:#?}"
+    );
+}
+
+/// **Planted violation, class 1h: a private-request citation** — RFC-082
+/// Amendment A4's fifth keyword, alongside developer-task, internal-
+/// review, internal-report and old-handoff numbers.
+#[test]
+fn catches_a_planted_request_number_citation() {
+    let keyword = request_keyword();
+    let content = format!("// filed as {keyword} 219 and still open.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} 219")));
+}
+
+/// RFC-082 Amendment A4 §2: a tracked path the working tree does not
+/// have (someone may be deleting it) is skipped, not a violation.
+#[test]
+fn skips_a_tracked_path_the_working_tree_does_not_have() {
+    let dir = tempfile::tempdir().expect("create temp dir");
+    let path = dir.path().join("gone.rs");
+
+    let violations = violations_in_file(&path);
+    assert!(
+        violations.is_empty(),
+        "a missing file must be skipped, not a violation: {violations:#?}"
+    );
+}
+
+/// RFC-082 Amendment A4 §2: a file that is not UTF-8 text, and is not a
+/// known image type, is itself a violation — named directly, since this
+/// guard cannot read its text either way.
+#[test]
+fn flags_a_non_utf8_file_that_is_not_a_known_image_type() {
+    let dir = tempfile::tempdir().expect("create temp dir");
+    let path = dir.path().join("planted.bin");
+    std::fs::write(&path, [0xff, 0xfe, 0x00, 0xff]).expect("write temp file");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "a non-UTF-8, non-image file must be flagged and named: {violations:#?}"
+    );
+    assert!(violations[0].starts_with(&path.display().to_string()));
+}
+
+/// RFC-082 Amendment A4 §2: a non-UTF-8 `.png` file is skipped, not a
+/// violation — the one exception [`flags_a_non_utf8_file_that_is_not_a_known_image_type`]
+/// carves out.
+#[test]
+fn skips_a_non_utf8_png_file() {
+    let dir = tempfile::tempdir().expect("create temp dir");
+    let path = dir.path().join("planted.png");
+    std::fs::write(
+        &path,
+        [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0xff],
+    )
+    .expect("write temp file");
+
+    let violations = violations_in_file(&path);
+    assert!(
+        violations.is_empty(),
+        "a non-UTF-8 .png file must be skipped: {violations:#?}"
     );
 }
 
