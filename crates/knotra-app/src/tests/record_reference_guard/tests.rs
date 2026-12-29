@@ -217,12 +217,19 @@ fn dangling_identifier_matches(line: &str) -> Vec<String> {
     matches
 }
 
+/// The marks RFC-082 stage 3 Amendment A1 §2 says to ignore, as a run,
+/// between a keyword and the number that follows it: a plain separator
+/// (space, `-` or `_`), or any of the marks a reader's own markup uses
+/// to set the number apart (a backtick, `*`, `#`).
+const KEYWORD_NUMBER_SEPARATOR_CHARS: [char; 6] = [' ', '-', '_', '`', '*', '#'];
+
 /// Every position in `line` where `keyword`, matched without regard to
-/// case, is immediately followed by an optional plural `s`, then exactly
-/// one separator (space, `-` or `_`), then at least three ASCII digits —
-/// the shape RFC-082 D5 names for a developer-task or internal-review/
-/// -report citation. Returns the matched text, taken from `line` itself
-/// (so the report below shows the citation's real casing).
+/// case, is immediately followed by an optional plural `s`, then a run
+/// of [`KEYWORD_NUMBER_SEPARATOR_CHARS`] at least one character long,
+/// then at least three ASCII digits — the shape RFC-082 D5 and stage 3
+/// Amendment A1 §2 name for a developer-task or internal-review/-report
+/// citation. Returns the matched text, taken from `line` itself (so the
+/// report below shows the citation's real casing).
 fn keyword_number_matches(line: &str, keyword: &str) -> Vec<String> {
     let lower_line = line.to_lowercase();
     let lower_keyword = keyword.to_lowercase();
@@ -239,18 +246,18 @@ fn keyword_number_matches(line: &str, keyword: &str) -> Vec<String> {
             .strip_prefix('s')
             .map_or(after_keyword, |_| after_keyword + 1);
         let rest_after_plural = &lower_line[after_plural..];
-        if let Some(rest_after_sep) = rest_after_plural
-            .strip_prefix(' ')
-            .or_else(|| rest_after_plural.strip_prefix('-'))
-            .or_else(|| rest_after_plural.strip_prefix('_'))
-        {
+        let sep_len = rest_after_plural
+            .chars()
+            .take_while(|c| KEYWORD_NUMBER_SEPARATOR_CHARS.contains(c))
+            .count();
+        if sep_len > 0 {
+            let rest_after_sep = &rest_after_plural[sep_len..];
             let digit_count = rest_after_sep
                 .chars()
                 .take_while(char::is_ascii_digit)
                 .count();
             if digit_count >= 3 {
-                let sep_start = after_plural;
-                let match_end = sep_start + 1 + digit_count;
+                let match_end = after_plural + sep_len + digit_count;
                 matches.push(line[keyword_start..match_end.min(line.len())].to_string());
             }
         }
@@ -259,28 +266,40 @@ fn keyword_number_matches(line: &str, keyword: &str) -> Vec<String> {
     matches
 }
 
-/// `next_line`'s own text once the leading markup a line-wrapped comment
-/// or Markdown block can start with is stripped: spaces, `///`, `//!`,
-/// `//`, `#`, `>`, `*`, a backtick. RFC-082 Amendment A4 §2's own list of
-/// what to ignore at the start of the continuation line, checked longest
-/// marker first so `///`/`//!` are never mistaken for a bare `//`.
+/// `next_line`'s own text once every leading comment or quote mark a
+/// line-wrapped comment or Markdown block can start with is stripped,
+/// repeated until none remain: whitespace, `///`, `//!`, `//`, `#`, `>`,
+/// `*`, a backtick. RFC-082 stage 3 Amendment A1 §2: a doubled quote
+/// (`> > `) or a comment marker followed by its own backtick (`` /// ` ``)
+/// needs more than one pass to clear; Amendment A4 §2's single pass
+/// only ever stripped the first.
 fn strip_continuation_prefix(next_line: &str) -> &str {
-    let mut rest = next_line.trim_start_matches([' ', '\t']);
-    for marker in ["///", "//!", "//", "#", ">", "*", "`"] {
-        if let Some(stripped) = rest.strip_prefix(marker) {
-            rest = stripped;
-            break;
+    let mut rest = next_line;
+    loop {
+        let trimmed = rest.trim_start_matches([' ', '\t']);
+        let mut changed = trimmed.len() != rest.len();
+        rest = trimmed;
+        for marker in ["///", "//!", "//", "#", ">", "*", "`"] {
+            if let Some(stripped) = rest.strip_prefix(marker) {
+                rest = stripped;
+                changed = true;
+                break;
+            }
+        }
+        if !changed {
+            return rest;
         }
     }
-    rest.trim_start_matches([' ', '\t'])
 }
 
 /// Whether `keyword`, matched without regard to case and with an
-/// optional plural `s`, is the very last thing on `line` (after
-/// trimming trailing whitespace) — and if so, `keyword` as `line` itself
+/// optional plural `s`, is the last word on `line` — after trimming
+/// trailing whitespace, and then (RFC-082 stage 3 Amendment A1 §2) a
+/// trailing run of backticks and `*`, since those alone do not stop a
+/// keyword from ending its line. If so, `keyword` as `line` itself
 /// spells it, so the report below shows its real casing.
 fn keyword_ends_line<'a>(line: &'a str, keyword: &str) -> Option<&'a str> {
-    let trimmed = line.trim_end();
+    let trimmed = line.trim_end().trim_end_matches(['`', '*']);
     let lower_keyword = keyword.to_lowercase();
     for keyword_len in [lower_keyword.len() + 1, lower_keyword.len()] {
         if trimmed.len() < keyword_len || !trimmed.is_char_boundary(trimmed.len() - keyword_len) {
@@ -375,14 +394,21 @@ fn is_known_image_extension(path: &Path) -> bool {
 /// Every violation `path`'s own text contains: each 1-indexed line number
 /// paired with the citation or private path found on it, skipping lines
 /// RFC-082 D5 exempts. A tracked file the working tree does not have is
-/// skipped -- someone may be deleting it -- and a file that is not UTF-8
-/// text is skipped only when [`is_known_image_extension`] says so;
-/// any other unreadable file is itself a violation, named directly
-/// (RFC-082 Amendment A4 §2).
+/// skipped -- someone may be deleting it -- but RFC-082 stage 3
+/// Amendment A1 §1: every *other* read error (no permission, a
+/// directory where a file was tracked, ...) is itself a violation,
+/// named with the error, same as a file that is not UTF-8 text and not
+/// a known image type ([`is_known_image_extension`]).
 fn violations_in_file(path: &Path) -> Vec<String> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
-        Err(_) => return Vec::new(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
+        Err(e) => {
+            return vec![format!(
+                "{}: cannot be read ({e}) -- cannot be scanned for a private citation",
+                path.display()
+            )];
+        }
     };
     let content = match String::from_utf8(bytes) {
         Ok(content) => content,

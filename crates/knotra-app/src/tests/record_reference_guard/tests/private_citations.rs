@@ -424,6 +424,141 @@ fn catches_a_planted_request_number_citation() {
     assert!(violations[0].contains(&format!("{keyword} 219")));
 }
 
+/// **Planted violation, RFC-082 stage 3 Amendment A1 §2, row 1:** a
+/// backtick, then the number, then a space and a section label, all
+/// inside one more pair of backticks — `` K `NNN L1` `` on one line.
+#[test]
+fn catches_a_planted_citation_with_a_backtick_before_the_number() {
+    let keyword = review_keyword();
+    let number = format!("{}{}", "33", "1");
+    let content = format!("// cited in {keyword} `{number} L1` above.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} `{number}")));
+}
+
+/// **Planted violation, row 2a:** a `#` mark directly before the number,
+/// `K #NNN`, on one line.
+#[test]
+fn catches_a_planted_citation_with_a_hash_mark_before_the_number() {
+    let keyword = report_keyword();
+    let number = format!("{}{}", "44", "2");
+    let content = format!("// see {keyword} #{number} for detail.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} #{number}")));
+}
+
+/// **Planted violation, row 2b:** bold marks around the number,
+/// `K **NNN**`, on one line.
+#[test]
+fn catches_a_planted_citation_with_bold_marks_around_the_number() {
+    let keyword = task_keyword();
+    let number = format!("{}{}", "55", "3");
+    let content = format!("// flagged in {keyword} **{number}** today.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} **{number}")));
+}
+
+/// **Planted violation, RFC-082 stage 3 Amendment A1 §2, row 3:** split
+/// across a line end, the continuation line itself starting with a
+/// comment mark *and* a backtick before its number, a trailing section
+/// mark and closing punctuation after that.
+#[test]
+fn catches_a_planted_citation_split_with_a_backtick_on_the_continuation_line() {
+    let keyword = handoff_keyword();
+    let number = format!("{}{}", "66", "4");
+    let content = format!("/// no record of this one ({keyword}\n/// `{number} L1`).\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} {number}")));
+}
+
+/// **Planted violation, row 4:** split across a line end, both lines
+/// doubly quoted — `` > > … K ``, then `` > > NNN ``.
+#[test]
+fn catches_a_planted_citation_split_across_a_doubly_quoted_line_end() {
+    let keyword = task_keyword();
+    let number = format!("{}{}", "77", "5");
+    let content = format!("> > noted under {keyword}\n> > {number} itself.\n");
+    let dir = write_temp_file("planted.md", &content);
+    let path = dir.path().join("planted.md");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} {number}")));
+}
+
+/// **Planted violation, row 5:** split across a line end, the keyword
+/// itself wrapped in bold marks — `` **K** ``, then a bare `NNN`.
+#[test]
+fn catches_a_planted_citation_split_with_the_keyword_in_bold() {
+    let keyword = review_keyword();
+    let number = format!("{}{}", "88", "6");
+    let content = format!("**{keyword}**\n{number} is the number.\n");
+    let dir = write_temp_file("planted.md", &content);
+    let path = dir.path().join("planted.md");
+
+    let violations = violations_in_file(&path);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].contains(&format!("{keyword} {number}")));
+}
+
+/// **Planted pass, RFC-082 stage 3 Amendment A1 §2:** `` K `word` `` —
+/// the marks around a word that is not a number must still not be
+/// flagged, even once marks between the keyword and a number are
+/// ignored.
+#[test]
+fn does_not_flag_a_keyword_followed_by_a_backtick_quoted_word() {
+    let keyword = report_keyword();
+    let content = format!("// cited the {keyword} `word` style.\n");
+    let dir = write_temp_file("planted.rs", &content);
+    let path = dir.path().join("planted.rs");
+
+    let violations = violations_in_file(&path);
+    assert!(
+        violations.is_empty(),
+        "a backtick-quoted word, not a number, must not be flagged: {violations:#?}"
+    );
+}
+
 /// RFC-082 Amendment A4 §2: a tracked path the working tree does not
 /// have (someone may be deleting it) is skipped, not a violation.
 #[test]
@@ -436,6 +571,26 @@ fn skips_a_tracked_path_the_working_tree_does_not_have() {
         violations.is_empty(),
         "a missing file must be skipped, not a violation: {violations:#?}"
     );
+}
+
+/// RFC-082 stage 3 Amendment A1 §1: any read error other than a missing
+/// file is itself a violation, named with the error — not only a
+/// non-UTF-8 file. A directory needs no special file permissions to
+/// prove this: reading one as a file fails on Linux, macOS and Windows
+/// alike, with an error that is not "not found".
+#[test]
+fn flags_a_path_that_is_a_directory() {
+    let dir = tempfile::tempdir().expect("create temp dir");
+    let sub = dir.path().join("planted_dir");
+    std::fs::create_dir(&sub).expect("create dir");
+
+    let violations = violations_in_file(&sub);
+    assert_eq!(
+        violations.len(),
+        1,
+        "expected exactly one violation: {violations:#?}"
+    );
+    assert!(violations[0].starts_with(&sub.display().to_string()));
 }
 
 /// RFC-082 Amendment A4 §2: a file that is not UTF-8 text, and is not a
