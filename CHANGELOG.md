@@ -38,6 +38,12 @@ not, and "Checking…" only ever shows where there is real, left-over space for 
 now's own tooltip says so instead. Settings, search and Check now also now show their own words
 more often, whenever the window really has room, rather than only in a wider window than before.
 
+### Security — a stray desktop message can no longer cut knotra off
+
+On Linux, another program could send a message that stopped knotra's folder chooser and "Same as
+system" until knotra was started again. This was a fault in a library knotra uses (zbus,
+RUSTSEC-2026-0724).
+
 ## [0.38.0] — 2026-12-14
 
 **Every result says what happened, and what to do next.**
