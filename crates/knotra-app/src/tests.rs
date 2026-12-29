@@ -22,6 +22,7 @@ mod process_command_guard;
 mod reason_or_hidden_guard;
 mod record_reference_guard;
 mod recovery_hint_guard;
+mod screen_catalogue;
 mod selection_raw_read_guard;
 pub(crate) mod source_files;
 mod squeeze_guard;
