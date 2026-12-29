@@ -15,3 +15,4 @@ Stage 1 additionally requires Task 080 to have landed.
 | [`stage-2-platform-matrix.md`](stage-2-platform-matrix.md) | Windows/macOS test jobs, the symlink test port (D3) | complete |
 | [`stage-1-and-2-follow-up.md`](stage-1-and-2-follow-up.md) | Stage 1 F1/F2, Stage 2's `if: always()`, and the Windows re-run | complete |
 | [`stage-3-release-order-and-actions.md`](stage-3-release-order-and-actions.md) | release publishes only after all builds; action majors (D4, D5) | complete |
+| [`a-fixed-advisory-is-taken.md`](a-fixed-advisory-is-taken.md) | `zbus` 5.19.1 for RUSTSEC-2026-0724 (D1, D2) | ready |
