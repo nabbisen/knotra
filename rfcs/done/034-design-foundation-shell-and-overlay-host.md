@@ -7,8 +7,7 @@
 | Effort | Medium |
 | Target | Production Readiness Reset |
 | Related files | `Cargo.toml`, `crates/knotra-ui/Cargo.toml`, `crates/knotra-ui/src/lib.rs`, `crates/knotra-ui/src/theme.rs`, `crates/knotra-ui/src/widget.rs`, `crates/knotra-app/src/view.rs`, `crates/knotra-app/src/view/workspace_manager.rs`, `crates/knotra-app/src/view/workspace_tabs.rs`, `crates/knotra-app/src/view/history.rs`, `crates/knotra-app/src/view/settings.rs`, `crates/knotra-app/src/view/dashboard.rs`, `crates/knotra-app/src/app.rs`, `crates/knotra-app/src/state.rs`, `crates/knotra-ui/src/i18n.rs` |
-| Related RFCs | `rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md` (contracts), `rfcs/done/022-snora-0.25.0-migration.md` (DEC-004, reversed by D1), `rfcs/done/019-snora-layout-adoption.md`, `rfcs/done/021-plain-language-layer.md` (N-7 contrast), `rfcs/done/023-workspace-management-completion.md` (the dialogs migrated here) |
-| Related audit evidence | `.git-exclude/reviewed/062-current-gui-ui-ux-audit.md`, `.git-exclude/reviewed/063-rfc-033-acceptance-and-rfc-034-precondition-review.md` |
+| Related RFCs | `rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md` (contracts), `rfcs/done/022-snora-0.25.0-migration.md` (its decision on `design`, reversed by D1), `rfcs/done/019-snora-layout-adoption.md`, `rfcs/done/021-plain-language-layer.md` (contrast), `rfcs/done/023-workspace-management-completion.md` (the dialogs migrated here) |
 
 ## Summary
 
@@ -43,7 +42,7 @@ host must supply both the scrim and the surface.
 
 RFC-033 is accepted (`Accepted (main: bf07f1c)`). Its decisions D1 through D8
 are settled and are consumed, not relitigated, here. D1 was accepted on measured
-evidence recorded in `.git-exclude/reviewed/063-...md`: adopting snora's design
+evidence: adopting snora's design
 layer grows the dependency graph by exactly two packages, costs roughly 33
 seconds of release compile time, and *improves* knotra's ability to hold its
 WCAG AA guarantee because `snora-design` exposes its own contrast functions.
@@ -52,7 +51,7 @@ WCAG AA guarantee because `snora-design` exposes its own contrast functions.
 
 **Crate graph.** `knotra-ui` depends only on `iced`. `knotra-app` depends on
 both `knotra-ui` and `snora`, and uses snora purely as a layout engine
-(`AppLayout`, `Dialog`, `Sheet`, `render`, `app_tab_bar`) per DEC-004.
+(`AppLayout`, `Dialog`, `Sheet`, `render`, `app_tab_bar`) per RFC-022.
 
 **Overlay rendering is split two ways** (`crates/knotra-app/src/view.rs`):
 
@@ -432,7 +431,7 @@ cargo +1.91 fmt --all --check
 cargo +1.91 clippy --workspace --all-targets -- -D warnings
 cargo +1.91 test -p knotra
 cargo +1.91 test -p knotra-ui
-env TMPDIR="$PWD/.git-exclude/tmp" \
+env TMPDIR="$(mktemp -d)" \
   GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
   GIT_EDITOR=true VISUAL=true EDITOR=true \
   cargo +1.91 test -p knotra-vcs
@@ -509,8 +508,7 @@ non-functional requirement (N-7) and moving one is a decision, not a fix.
    render through it. Do **not** wrap the four ad hoc layers in
    `snora::Dialog` one at a time - that reproduces the split RFC-033 D3 removes.
 2. Migrate **workspace-manager only** - create, rename, delete
-   (`view/workspace_manager.rs`). It has photographic evidence of the collision
-   in `.git-exclude/evidence/ui-ux-review/workspace-create-en-1100x720.png`, so
+   (`view/workspace_manager.rs`). A screenshot shows the collision there, so
    the before/after is the clearest proof the contract works.
 3. Route it through `AppLayout::dialog` in `view.rs` so snora's layer-4 scrim
    applies, and give it the opaque surface from stage 2. **Both are required.**

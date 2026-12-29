@@ -8,7 +8,7 @@
 | Target | Production Readiness Reset - operational hygiene |
 | Related files | `crates/knotra-app/src/dead_code_guard.rs`, `crates/knotra-app/src/view/{command_palette,shortcuts_overlay,detail_panel}.rs` |
 | Related RFCs | `rfcs/done/043-...md` (the guard this repairs), `rfcs/done/048-...md`, `rfcs/done/049-...md` (two of the three files, rewritten without anyone reading line 1) |
-| Found by | reviewing Handoff 070 - an `allow(` sweep run for an unrelated reason |
+| Found by | reviewing another change - an `allow(` sweep run for an unrelated reason |
 
 ## Summary
 
@@ -95,7 +95,7 @@ discipline applied to the attributes it never looked at.
 `dead_code_guard.rs` contains the literal `#[allow(dead_code)]` **six times** in its own
 prose. A broader matcher will match its own documentation.
 
-This project has hit self-matching three times (`067`, `068` twice), and the established
+This project has hit self-matching three times, and the established
 answer is `is_scan_target`-style exclusion for the guard's own file, plus rewording
 elsewhere. **Name the exclusion in the file, do not let it be rediscovered.**
 

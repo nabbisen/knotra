@@ -8,7 +8,7 @@
 | Target | Production Readiness Reset - UI/UX foundation |
 | Related files | `crates/knotra-ui/src/theme.rs`, `crates/knotra-app/src/main.rs` |
 | Related RFCs | `rfcs/accepted/056-...md` (the migration that made this visible), `rfcs/done/052-...md` (the guard-checks-one-spelling shape this repeats) |
-| Found by | the dev team, in the snora 0.39.1 survey (`reviewed/171`) |
+| Found by | the dev team, in the snora 0.39.1 survey |
 
 ## Summary
 

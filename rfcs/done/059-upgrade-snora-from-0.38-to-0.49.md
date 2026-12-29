@@ -129,8 +129,7 @@ lockfile must move exactly as measured above.
 ### D2. The fix is proven in the running app, not assumed
 
 Nothing in the test suite can observe pointer routing between overlay layers. The fix is
-trusted only once seen, on both versions, following
-`.git-exclude/reference/002-keyboard-evidence-runbook.md` — bare absolute-coordinate
+trusted only once seen, on both versions, with bare absolute-coordinate
 `xdotool`, compositor IPC for focus and capture, an isolated config environment.
 
 Three observations, each captured at 0.38 and at 0.49:
@@ -246,7 +245,7 @@ name, so existing citations stay valid.
 The dev team captured E1 and E3 as predicted and reported, per §1's stop condition, that
 **E2 did not reproduce** — scrolling over an open dialog at 0.38.0 moved nothing, in either
 layer, across three attempts, with synthetic scroll proven to reach knotra's `scrollable`
-one capture earlier (`.git-exclude/review-request/088-...md`).
+one capture earlier.
 
 **They were right, and the error is in this RFC.**
 

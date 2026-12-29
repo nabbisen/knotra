@@ -7,7 +7,6 @@
 | Effort | Large |
 | Target | Production Readiness Reset |
 | Related files | `crates/knotra-app/src/view/bulk_modals.rs`, `crates/knotra-app/src/app.rs`, `crates/knotra-app/src/message.rs`, `crates/knotra-app/src/state/conflict_ops.rs`, `crates/knotra-app/src/config.rs`, `crates/knotra-vcs/src/model/conflict.rs`, `crates/knotra-vcs/src/model/operation.rs`, `crates/knotra-vcs/src/vcs/adapter.rs`, `crates/knotra-vcs/src/vcs/git.rs`, `crates/knotra-vcs/src/vcs/jj.rs`, `crates/knotra-ui/src/i18n.rs`, `rfcs/done/013-bulk-action-modals.md`, `rfcs/done/021-plain-language-layer.md` |
-| Related audit evidence | `.git-exclude/reviewed/008-basic-function-rfc-overview-amended.md`, `.git-exclude/reviewed/010-reviewed-artifacts-consolidation.md`, `.git-exclude/reviewed/009-architect-001-prepare-review.md` |
 
 ## Summary
 

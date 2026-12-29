@@ -5,11 +5,11 @@
 | Status | Implemented (main: b0e2a45, bb6eb85, 77f05c4, 4e571a1, 3e55eaa, df98747, 2ec49d3, 94d64be), with handoff Amendments A1–A7 |
 | Priority | High - every user, every screen: the most important text is the smallest, and status has no colour |
 | Effort | Medium to large - four stages, each shippable alone: type, colour roles, layout, zoom |
-| Target | 0.33.0 (`.git-exclude/reviewed/244-release-plan-0.33.0-scope.md` §7) |
+| Target | 0.33.0 |
 | Related files | `crates/knotra-ui/src/{theme,widget/chip,widget/buttons,widget/layout}.rs`, `crates/knotra-app/src/view/{shell,history,settings}.rs`, `crates/knotra-app/src/view/dashboard/{mod,row,section,toolbar}.rs`, `crates/knotra-app/src/{config,app}.rs`, `crates/knotra-ui/src/i18n.rs` |
 | Decided by | project owner, 2026-10-31 - "Accepted", with D12's texts. Row style: the owner asked for one integrated style, chosen against the design philosophy; ruled in D8a. **Architect correction before the handoff (2026-10-31):** D3 drew the tone as coloured text; snora's tone tokens are backgrounds, so D3 now draws a badge. Same meaning: colour plus symbol plus words |
-| Amended | Handoff Amendment A1, "kind to older eyes" (D13: readable unavailable controls, no hover-only meaning, one contrast suite), approved by the owner 2026-10-31. Handoff Amendment A2, "strong is bold; the detail panel's labels stack" (Review 248). Handoff Amendment A4, "no badge on group headings" (Review 250). Handoff Amendment A3, "text you read to act is never small" (D14: 16 px for everything read to act, 14 px only for incidental metadata; D9 revised so text size never gives way to row count), approved by the owner 2026-10-31 |
-| Related | `.git-exclude/reviewed/245-visibility-assessment.md` (the findings L1-L5, T1-T3, C1-C5 cited below); RFC-056 (type roles, 12 px floor); RFC-057 (snora palette); RFC-035 R8 (width bands; D9 revises its wide band); RFC-066 (focus orders; D8 changes two); RFC-070 (high contrast, built on D4) |
+| Amended | Handoff Amendment A1, "kind to older eyes" (D13: readable unavailable controls, no hover-only meaning, one contrast suite), approved by the owner 2026-10-31. Handoff Amendment A2, "strong is bold; the detail panel's labels stack". Handoff Amendment A4, "no badge on group headings". Handoff Amendment A3, "text you read to act is never small" (D14: 16 px for everything read to act, 14 px only for incidental metadata; D9 revised so text size never gives way to row count), approved by the owner 2026-10-31 |
+| Related | A visibility assessment of 0.32.0 (its findings L1-L5, T1-T3 and C1-C5 are given below); RFC-056 (type roles, 12 px floor); RFC-057 (snora palette); RFC-035 R8 (width bands; D9 revises its wide band); RFC-066 (focus orders; D8 changes two); RFC-070 (high contrast, built on D4) |
 
 ## Summary
 
@@ -34,8 +34,7 @@ except the new keys of D12.
 ## Problem
 
 Measured at `da83175` (tag `0.32.1`) and in the committed Store images
-(`packaging/windows/screenshots/en/01`, `02`, `05`, 1920×1080). Review 245 §1 has the full
-list. In short:
+(`packaging/windows/screenshots/en/01`, `02`, `05`, 1920×1080). In short:
 
 1. **Type** (T1-T3).
    - `theme.rs:83` lowers snora's `body_small` from 14 px to **13 px**, and `body_small` is
@@ -197,7 +196,7 @@ list. In short:
 - **The VCS kind** ("Git", "jj") lines up with the project name.
 - **The action track fits its labels.** `ACTION_TRACK_WIDTH` grows to fit the longest
   action label in both languages, at `body_small`, plus the button padding. This is
-  measured, like Task 098's columns, so "Choose resolution" / 「解決方法を選ぶ」 sit on one
+  measured, like the detail panel's columns, so "Choose resolution" / 「解決方法を選ぶ」 sit on one
   line.
 - **One "Check now".** The header's refresh control (D10) becomes the only "Check now".
   - The dashboard's own "Check now" button is removed.

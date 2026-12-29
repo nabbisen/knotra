@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented (main: 8be80ae, 2833b5d, 42ec976, bc33b34, 1489cf4, 0bd5ffc; Task 147: e7162d4, 0190bca, 3898039, a0b1641), with Amendment A1 |
-| Priority | High - a user doing the right thing reaches a dead end, and the one prominent action left throws their work away (Review 347 W1) |
+| Status | Implemented (main: 8be80ae, 2833b5d, 42ec976, bc33b34, 1489cf4, 0bd5ffc, e7162d4, 0190bca, 3898039, a0b1641), with Amendment A1 |
+| Priority | High - a user doing the right thing reaches a dead end, and the one prominent action left throws their work away |
 | Effort | Medium - one status distinction, one end state for the Resolve sheet, one guide page |
 | Target | 0.38.0 |
-| Decided by | project owner, 2026-12-03 - "Agreed. Proceed." to Review 347 §5's decision 1 (knotra shows how to finish, and does not commit); then "Accepted.", with the texts in D2 and D4 |
-| Depends on | Task 146 (Stop runs the right command for each operation, and knotra knows which operation is in progress) |
+| Decided by | project owner, 2026-12-03 - "Agreed. Proceed." to the first of two choices put to them (knotra shows how to finish, and does not commit); then "Accepted.", with the texts in D2 and D4 |
+| Depends on | A fix made first: Stop runs the right command for each operation, and knotra knows which operation is in progress |
 | Related files | `crates/knotra-vcs/src/vcs/git.rs` (`read_conflict_cli`, `list_conflicted_files`), `crates/knotra-app/src/state/conflict_ops.rs`, `crates/knotra-app/src/app/background/conflict.rs`, `crates/knotra-app/src/view/overlays/conflict.rs`, `crates/knotra-app/src/state/dashboard.rs`, `crates/knotra-ui/src/i18n.rs`, a new `docs/src/guide/resolve_conflicts.md` |
-| Related | RFC-026 (the Resolve sheet's contract), RFC-033 item 4 (focus entry), RFC-045 (Jujutsu guidance), RFC-032 (the dashboard's tiers), Review 347 W1 and §5 |
+| Related | RFC-026 (the Resolve sheet's contract), RFC-033 item 4 (focus entry), RFC-045 (Jujutsu guidance), RFC-032 (the dashboard's tiers) |
 
 ## Summary
 
@@ -27,7 +27,7 @@ left. This RFC makes every step of a conflict say what comes next:
 
 ## Problem
 
-Measured at `9142d5f` (Review 347 W1, §5):
+Measured at `9142d5f`:
 
 - **P1. The dashboard and the sheet use two different signals.** The dashboard reads git's marker
   files (`git.rs:297-300`), which stay until the operation ends. The sheet lists
@@ -36,8 +36,7 @@ Measured at `9142d5f` (Review 347 W1, §5):
   "A resolution choice is needed".
 - **P2. The sheet's last state is a dead end.**
   - The instruction "Open each file, choose the final version, then mark it done." stays.
-  - The only actions are Close and the red "Stop this fix attempt", which holds the focus
-    (`task-138/b/14`).
+  - The only actions are Close and the red "Stop this fix attempt", which holds the focus.
   - Nothing says the operation still has to be finished.
 - **P3. Success is computed, then dropped.** `app/background/conflict.rs:36-54` builds
   `plain.resolve.done`, then returns to the list without showing it. `ConflictPhase::Done`
@@ -50,7 +49,7 @@ Measured at `9142d5f` (Review 347 W1, §5):
 
 `knotra-vcs` reports, for a Git project:
 
-- **which operations are in progress** (Task 146's function);
+- **which operations are in progress** (the function that fix added);
 - **how many files are still unmerged**, from the same `git diff --diff-filter=U` the sheet lists.
   `ConflictStatus.conflict_count` already exists for this, and is `None` for Git today.
 
@@ -81,11 +80,11 @@ In the "Ready to finish" state, the sheet shows, in place of the instruction and
   `git commit` does (probed, git 2.56.1).
 - **[Copy]** puts the command on the clipboard, as the changelog's Copy does.
 - **More than one operation in progress:** no command. The sheet says "More than one Git operation
-  is in progress. Finish or stop them in your own Git tool." (Task 146's reason, extended).
+  is in progress. Finish or stop them in your own Git tool." (that fix's reason, extended).
 - **Jujutsu:** unchanged. RFC-045's per-file hint already names `jj resolve`, and Jujutsu has no
   operation to finish.
 
-**Texts** (whole sentences, Task 144's rule):
+**Texts** (whole sentences, never assembled from parts):
 
 | Key | English | Japanese |
 |---|---|---|
@@ -134,7 +133,7 @@ RFC-033 item 4: "focus entry to the first meaningful control".
 
 ## Alternatives
 
-**knotra finishes the operation itself.** Rejected (Review 347 §5):
+**knotra finishes the operation itself.** Rejected:
 
 - **Safe:** it would be knotra's first commit, written on the user's behalf. It would run their
   hooks, and a rebase or a merge message can open an editor.
@@ -155,12 +154,12 @@ If users ask for it later, it can be its own RFC.
 - R4. D4: no `success` flag. Each of Stopped and Failed is shown, in both languages.
 - R5. D5's page; `mdbook build docs` succeeds.
 - R6. Evidence: a live same-script pair, settings A and B, for a rebase fixture under `/tmp`:
-  "Needs a choice", then "Ready to finish" with its command, then Stopped. Task 142 §5's privacy
+  "Needs a choice", then "Ready to finish" with its command, then Stopped. The screenshots' privacy
   rules apply.
 
 ## Stages
 
-One stage, after Task 146 lands. One handoff, at `rfcs/handoffs/077-…/`.
+One stage, after the fix it depends on lands. One handoff, at `rfcs/handoffs/077-…/`.
 
 ## Owner decision
 
@@ -168,7 +167,7 @@ Accepted on 2026-12-03 ("Accepted."), with the texts in D2 and D4.
 
 ## Amendment A1 (accepted 2026-12-05) - a cherry-pick or revert between its steps
 
-Found in Review 349, probed on git 2.56.1.
+Found in the review of that fix, probed on git 2.56.1.
 
 **The case.** `git cherry-pick A..B` (or a revert of several commits) stops on a conflict. The
 user resolves it in their own tool and commits, as git's own message suggests. Then:

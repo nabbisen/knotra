@@ -7,7 +7,7 @@
 | Effort | Small - one job, three manifest lines per crate, no new secret |
 | Target | Production Readiness Reset - distribution |
 | Related files | `.github/workflows/release.yaml`, `crates/*/Cargo.toml` |
-| Related | `.git-exclude/reviewed/218-...md` §7 (the finding), `rfcs/done/060-...md` D4 (the pipeline this extends), `rfcs/done/061-...md` (its last extension) |
+| Related | `rfcs/done/060-...md` D4 (the pipeline this extends), `rfcs/done/061-...md` (its last extension) |
 | Decided by | project owner, 2026-10-18 - "Use CI. Trusted Publishing is available." |
 
 ## Summary

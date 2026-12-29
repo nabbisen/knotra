@@ -7,7 +7,6 @@
 | Effort | Medium |
 | Target | Production Readiness Reset |
 | Related files | `crates/knotra-app/src/view/workspace_tabs.rs`, `crates/knotra-app/src/view.rs`, `crates/knotra-app/src/app.rs`, `crates/knotra-app/src/message.rs`, `crates/knotra-app/src/state/workspace_mgr.rs`, `crates/knotra-app/src/state/palette.rs`, `crates/knotra-app/src/persistence.rs`, `crates/knotra-ui/src/i18n.rs`, `rfcs/done/015-workspace-tabs.md`, `rfcs/done/021-plain-language-layer.md` |
-| Related audit evidence | `.git-exclude/reviewed/008-basic-function-rfc-overview-amended.md`, `.git-exclude/reviewed/010-reviewed-artifacts-consolidation.md`, `.git-exclude/reviewed/009-architect-001-prepare-review.md`, `.git-exclude/reviewed/011-rfc-0023-workspace-management-review.md` |
 
 ## Summary
 

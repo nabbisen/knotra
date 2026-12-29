@@ -119,7 +119,7 @@ than approximating one in terms of the other.
 - `recent_commits` against a fixture repository per VCS: the entry count respects `limit`,
   and a repository with fewer commits than `limit` returns what it has rather than erroring.
 - The three D5 states, driven from the cache/phase rather than asserted on strings in
-  isolation - the coverage-then-content shape established in `062` and applied since.
+  isolation - the coverage-then-content shape used since the July 2026 GUI audit.
 - `record_row` consumption needs no new test; it has its own.
 
 Expect a rise. This is the first RFC in several to add behaviour rather than correct it.

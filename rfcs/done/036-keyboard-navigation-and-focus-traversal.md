@@ -8,7 +8,6 @@
 | Target | Production Readiness Reset |
 | Related files | `crates/knotra-app/src/app.rs`, `crates/knotra-app/src/message.rs`, `crates/knotra-app/src/state.rs`, `crates/knotra-ui/src/widget/focus.rs`, `crates/knotra-ui/src/widget/buttons.rs`, `crates/knotra-ui/src/widget/overlay.rs`, `crates/knotra-app/src/view.rs`, `crates/knotra-app/src/view/dashboard.rs`, `crates/knotra-app/src/view/workspace_manager.rs` |
 | Related RFCs | `rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md` (D3 focus entry/trap/return, D7 `FocusTokens`), `rfcs/done/034-design-foundation-shell-and-overlay-host.md` (overlay host this reconciles with), `rfcs/proposed/035-dashboard-and-selection-migration.md` (R22/R23 depend on this; card arrow-navigation and Enter-to-open are that RFC's own scope, not this one's), `rfcs/done/0016-keyboard-shortcuts.md` (the "complete keyboard scheme" this closes the gap in) |
-| Related audit evidence | `.git-exclude/reviewed/073-tab-navigation-gap-and-light-theme-resolution-review.md`, `.git-exclude/reviewed/074-rfc-036-draft-plan-review.md` |
 
 ## Implementation Record
 
@@ -51,8 +50,7 @@ cross-cutting RFC - the same scope error in the other direction.
 
 ### The finding that produced this RFC
 
-`.git-exclude/reviewed/073-...md` found, during an unrelated keyboard-evidence
-tooling spike, that Tab does nothing in knotra. Confirmed two ways:
+An unrelated keyboard-evidence tooling spike found that Tab does nothing in knotra. Confirmed two ways:
 
 - **Source.** `crates/knotra-app/src/app.rs`'s keyboard subscription maps
   exactly five bindings - `Escape`, `Ctrl/Cmd+R`, `Ctrl/Cmd+K`, `Ctrl/Cmd+T`,
@@ -79,7 +77,7 @@ against what is actually implemented:
 `ROADMAP.md:81` currently states `[x] Full keyboard navigation (tab order,
 focus visibility)`. That line is false. It is corrected as part of this RFC's
 *implementation* landing, not here - editing it now would leave a bare
-retraction with nothing built yet to replace it with, per `073` H4.
+retraction with nothing built yet to replace it with.
 
 ### The decisive fact about iced 0.14, verified from source
 
@@ -283,7 +281,7 @@ moves knotra-focus onto a text-input `FocusTarget` also issues
 no path sets one without the other.
 
 R13. D8 keyboard evidence: focus order, the visible ring in both themes, and
-overlay trap/return are captured per `.git-exclude/reference/002-keyboard-evidence-runbook.md`'s
+overlay trap/return are captured by the
 `xdotool windowfocus --sync` method for the shell, the dashboard toolbar, one
 dashboard row, and one migrated overlay (a workspace-manager dialog).
 
@@ -415,16 +413,15 @@ the underlying `Status`-driven style already produces. `FocusTokens` is
 re-exported from `knotra_ui::widget` (R11), following `Tokens`'s existing
 re-export pattern in `widget/mod.rs`.
 
-> **Correction to review `080` (recorded per review `083` Finding 1).** Review
-> `080` stated that only `primary` controls collided with the focus ring and that
+> **Correction to stage 5's review.** That review
+> stated that only `primary` controls collided with the focus ring and that
 > `danger` "takes a light-blue ring with strong contrast." That was wrong.
 > Measured WCAG ratios are `ring_color` vs `danger` = **1.27:1** (dark) and
 > **1.03:1** (light) — as poor as `primary`'s 1.27:1 and 1.00:1. WCAG contrast is
 > a luminance ratio and ignores hue, so the dark preset's red `danger` and blue
 > `accent`, which look very different, have almost identical luminance. Stage 6's
 > background-driven mechanism therefore corrected `danger` as well as `primary`.
-> `.git-exclude/reviewed/` artifacts are immutable, so `080` is not amended; the
-> correction lives in `083` and here.
+> The correction is recorded here.
 
 ### Overlay trap and return (R5-R7)
 
@@ -480,7 +477,7 @@ presentation and input-routing only.
 
 ### Behavioural / evidence (D8)
 
-Per `.git-exclude/reference/002-keyboard-evidence-runbook.md`'s
+By the
 `xdotool windowfocus --sync` + bare `xdotool key` method:
 
 - **The spike's own regression check**: the `"xy"` test, repeated - typing
@@ -504,7 +501,7 @@ cargo +1.91 fmt --all --check
 cargo +1.91 clippy --workspace --all-targets -- -D warnings
 cargo +1.91 test -p knotra
 cargo +1.91 test -p knotra-ui
-env TMPDIR="$PWD/.git-exclude/tmp" \
+env TMPDIR="$(mktemp -d)" \
   GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
   GIT_EDITOR=true VISUAL=true EDITOR=true \
   cargo +1.91 test -p knotra-vcs
@@ -560,7 +557,7 @@ Add `is_focused` to `knotra-ui`'s style functions, re-export `FocusTokens`,
 and render the ring for the shell. This is the first stage a screenshot can
 evidence.
 
-**Amended after Stage 2 (review `077`):** this stage originally also named the
+**Amended after Stage 2:** this stage originally also named the
 dashboard toolbar. That was an error in this RFC, not an unmet requirement.
 `filter_button`/`choice_button` carry no `.style()` at all, so ringing them
 would mean styling them for the first time - and *which* styling is RFC-035

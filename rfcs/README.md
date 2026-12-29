@@ -30,10 +30,8 @@ lifecycle of their own — status is inherited from the matching RFC — and the
 never override an RFC decision. See
 [RFC 000 § Companion handoffs](./done/000-rfc-lifecycle-policy.md).
 
-**Handoffs numbered 001–077 are not here.** They predate this folder and are
-cited by path in 116 review artifacts that are immutable by convention; relocating
-them would break citations in documents that cannot be edited to follow. Each
-RFC's `handoffs/NNN-slug/README.md` records where its earlier handoffs live.
+**Earlier handoffs are not here.** They predate this folder and were never part of the
+repository. Each RFC records what was decided and what shipped.
 
 ---
 

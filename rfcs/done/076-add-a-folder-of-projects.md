@@ -7,7 +7,7 @@
 | Effort | Medium - one search function with its limits, one list in the existing dialog, one undo |
 | Target | 0.37.0 |
 | Related files | `crates/knotra-vcs/src/vcs/adapter.rs` (`detect_vcs_kind`, `repo_exists`), new `crates/knotra-vcs/src/scan.rs`, `crates/knotra-app/src/app/workspace.rs` (`AddProject*`, `BrowsePath*`), `crates/knotra-app/src/state.rs` (`AddProjectDialog`, `AddProjectStep`), the add-project view, `crates/knotra-ui/src/i18n.rs`, `docs/src/guide/dashboard.md`, `docs/src/quickstart.md`, `README.md` |
-| Related | Issue #4 ("dashboard: scan recursively"); Review 258 (its safety condition); Review 315 §3; Review 327 §3; RFC-074 (one step, for updating); RFC-075 (keyboard); RFC-073 (calm) |
+| Related | Issue #4 ("dashboard: scan recursively"); RFC-074 (one step, for updating); RFC-075 (keyboard); RFC-073 (calm) |
 
 ## Summary
 
@@ -122,7 +122,7 @@ removing a project, so it needs no new kind of control.
 
 ### D8. The guide
 
-Per the rule set after 0.36.0 (Review 327 §2), this RFC's last stage updates the pages it makes
+Per the rule set after 0.36.0, this RFC's last stage updates the pages it makes
 false:
 
 - `docs/src/guide/dashboard.md` (adding projects);
@@ -208,7 +208,7 @@ proposed.
 
 ## Amendment A1 (2026-11-30): a folder is shown only when it tells something
 
-Found in stage 3's captures (Review 334 §2), and decided by the owner's standard ("for users not
+Found in stage 3's captures, and decided by the owner's standard ("for users not
 to be confused").
 
 - **The problem:** D3 shows each project's name and its folder side by side. Usually they are the

@@ -8,7 +8,6 @@
 | Target | Production Readiness Reset |
 | Related files | `crates/knotra-app/src/view/dashboard.rs`, `crates/knotra-app/src/view/selection_bar.rs`, `crates/knotra-app/src/view/activity_strip.rs`, `crates/knotra-app/src/message.rs`, `crates/knotra-ui/src/widget/`, `crates/knotra-ui/src/i18n.rs` |
 | Related RFCs | `rfcs/done/036-...md` (focus model and Tab traversal R22/R23 depend on; **implemented, `main: d20c7be`**), `rfcs/done/040-...md` (`app.rs` decomposition; landed first, so this RFC's handler edits land in `app/misc.rs` rather than `app.rs`), `rfcs/done/033-...md` (D4/D5/D6/D7/D8), `rfcs/done/034-...md` (foundation this consumes), `rfcs/done/032-...md` (display semantics this must preserve), `rfcs/done/031-...md` (activity/lease semantics), `rfcs/done/027-...md` (selection semantics) |
-| Related audit evidence | `.git-exclude/reviewed/062-current-gui-ui-ux-audit.md` findings 3, 4, 5; `.git-exclude/reviewed/060`, `066`, `068` |
 
 ## Implementation Record
 
@@ -25,8 +24,8 @@ Five stages plus three follow-up handoffs, 23 commits. Each hash resolves on
 | Follow-ups | `a2ad58e` `2820d1a` `f605834` | Selection-bar focus coverage; `NoticeTone` guard; card arrow-navigation |
 
 **Outcome.** Every requirement R1-R24 satisfied. R22's four elements were
-verified individually against the tree at closure (`114`), after `112` declared
-completion prematurely and `113` corrected it — arrow-navigation was in R22's own
+verified individually against the tree at closure, after an earlier review declared
+completion prematurely and the next one corrected it — arrow-navigation was in R22's own
 table and no stage had built it.
 
 `crates/knotra-app/src/tests.rs` was **never edited** across this RFC or RFC-040
@@ -34,20 +33,20 @@ before it; all ~35 new tests are co-located module tests.
 
 **Carried limitations**, recorded rather than resolved:
 
-- `pick_list` selects cannot be keyboard-*opened* — iced 0.14 exposes no path
-  (`101` Finding 2). Tab reaches them and the ring renders; opening needs a
+- `pick_list` selects cannot be keyboard-*opened* — iced 0.14 exposes no path.
+  Tab reaches them and the ring renders; opening needs a
   pointer.
 - A focused *disabled* filled control's ring measures ~3:1 — meets WCAG 1.4.11
-  non-text contrast in dark, marginal in light (`083` Finding 2). No colour
+  non-text contrast in dark, marginal in light. No colour
   choice improves it.
 
 **Carried debt:**
 
-- Live captures for Handoffs 031 and 032, deferred while the render environment
-  is unavailable (`111`).
+- Live captures for two of this RFC's handoffs, deferred while the render environment
+  is unavailable.
 - Whether `↑`/`↓` should be gated while a text input holds focus — currently
   gated; the search-then-arrow-to-results convention argues otherwise, and
-  nobody could try it (`114` review focus 2).
+  nobody could try it.
 
 ## Summary
 
@@ -70,7 +69,7 @@ reading the available primitives rather than assuming them:
   satisfied by the primitive, not by a workaround.
 - **Grouping and sorting become select menus**, per D4's explicit assignment,
   which also collapses today's four-row toolbar. This means **no `selected_or`
-  helper is needed**, superseding review `068` H2.
+  helper is needed**.
 
 ## Background
 
@@ -92,18 +91,18 @@ reading the available primitives rather than assuming them:
 
 ### What later reviews added
 
-- `060` finding 2 - the grouping/sort selectors mark the active option with
+- The grouping/sort selectors mark the active option with
   `" *"` and **disable** it, so the selected value renders greyed: the least
   salient element in the selector.
-- `066` observation 1 - the Select button's disabled reason reads
+- The Select button's disabled reason reads
   *"No projects match this view."* while the body reads *"Welcome to knotra -
   Add your first project folder."* Both are individually correct and together
   contradictory: the truth is that no projects are registered, not that a filter
   matched nothing.
-- `066` observations 2-3 - the toolbar's right column (`Select` plus its reason)
+- The toolbar's right column (`Select` plus its reason)
   is marooned ~1030px out, disconnected from the search field; the dashboard
   empty state sits in a large vertical void.
-- `060` finding 4 - the ready-state summary always prints all four counts
+- The ready-state summary always prints all four counts
   including zeros ("... 0 could not be checked" on a fully successful run).
 
 ### What RFC-034 already provides
@@ -241,8 +240,7 @@ disclosures. Section disclosure keyboard activation uses the same message path
 as pointer activation (D3/R20 of RFC-033).
 
 **RFC-036 is implemented (`main: d20c7be`), so this requirement is now partly
-satisfied. Measured against the tree on 2026-07-31
-(`.git-exclude/reviewed/088-rfc-035-staleness-audit.md`):**
+satisfied. Measured against the tree on 2026-07-31:**
 
 | Element | State | This RFC's obligation |
 |---|---|---|
@@ -262,8 +260,8 @@ excluded from its own scope, and remains this RFC's to build.
 
 R23. Evidence per RFC-033 D8 for every surface touched, including keyboard
 focus order. The tooling and the focus model both exist now, so this evidence is
-producible; capture per
-`.git-exclude/reference/002-keyboard-evidence-runbook.md`.
+producible, by the capture
+method RFC-036 describes.
 
 R24. Existing gates pass: `fmt --all --check`,
 `clippy --workspace --all-targets -- -D warnings`, and the three test suites.
@@ -354,7 +352,7 @@ before (today)                        after
 Wrappers, added before any view consumes them (R19):
 
 - `widget::chip::filter(tokens, label, selected, is_focused, on_toggle)` ->
-  `Element`. **Corrected 2026-08-01** (`094` Finding 1): the original signature
+  `Element`. **Corrected 2026-08-01:** the original signature
   omitted `is_focused` and described this as a pass-through to
   `snora::design::chip::filter`. It cannot be one - that function returns an
   `Element`, not a `Style`, and snora's `chip_style_selected` /
@@ -373,7 +371,7 @@ Wrappers, added before any view consumes them (R19):
   `KnotraTheme`'s D7 roles: surface, border, text, accent for the open/selected
   row, and the standard 2px focus ring.
 
-  **Signature corrected 2026-08-02** (`100` §2). The original text pinned
+  **Signature corrected 2026-08-02.** The original text pinned
   nothing beyond the name, and Stage 1 implemented `options: &'a [T]` — which
   cannot express this codebase's normal call pattern, because every select
   pairs a domain value with a `state.t(…)` label built per render, and a local
@@ -406,7 +404,7 @@ replacements land.
 
 ### Responsive strategy
 
-**Superseded 2026-08-03** — see `.git-exclude/reviewed/107-...md`. The decision
+**Superseded 2026-08-03.** The decision
 below chose `iced::widget::responsive`, whose measurement is available only during
 layout. `focus_order` runs inside `update()` in response to a Tab/Enter message,
 where there is no `Size` at all, so once compact mode changes *which* focus
@@ -527,7 +525,6 @@ card-to-card arrow-key navigation with Enter-to-open.
 
 **RFC-036 is implemented (`main: d20c7be`), so this evidence is now
 producible.** The keyboard-evidence tooling spike
-(`.git-exclude/tasks/developer/004-keyboard-evidence-tooling-spike.md`)
 established the capture method, and RFC-036 built the Tab traversal, focus
 trap/return, and visible ring the method had nothing to capture at the time.
 
@@ -547,7 +544,7 @@ cargo +1.91 fmt --all --check
 cargo +1.91 clippy --workspace --all-targets -- -D warnings
 cargo +1.91 test -p knotra
 cargo +1.91 test -p knotra-ui
-env TMPDIR="$PWD/.git-exclude/tmp" \
+env TMPDIR="$(mktemp -d)" \
   GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
   GIT_EDITOR=true VISUAL=true EDITOR=true \
   cargo +1.91 test -p knotra-vcs
@@ -656,7 +653,7 @@ rule as Stage 1.
 3. **Existing tests must pass unedited.** Editing one to make it pass is
    evidence of an unintended behaviour change.
 4. **Do not use `current_or`** for chips or select menus. It is nav-specific;
-   both of these carry selected state natively. This supersedes review `068` H2.
+   both of these carry selected state natively.
 5. **Do not modify `guided_button`/`guided_field` signatures.** Migrate call
    sites; leave the helpers alone.
 6. **Do not migrate outside the dashboard, selection bar, and activity strip.**
@@ -682,8 +679,7 @@ rule as Stage 1.
    reverting - D4 would then need amending, which is an architect decision.
 
 2. ~~**How is the width mode observed?**~~ **Resolved 2026-08-01, then
-   REVERSED 2026-08-03** — see Internal Design / Responsive strategy, and
-   `.git-exclude/reviewed/107-...md`. The 2026-08-01 resolution chose
+   REVERSED 2026-08-03** — see Internal Design / Responsive strategy. The 2026-08-01 resolution chose
    `iced::widget::responsive`; that measurement is unavailable inside `update()`,
    where `focus_order` runs, so compact mode could not build a keyboard order
    matching what it renders. `WidthMode` now lives in `AppState`, fed by

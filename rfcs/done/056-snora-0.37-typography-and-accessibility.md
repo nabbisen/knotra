@@ -8,7 +8,7 @@
 | Target | Production Readiness Reset - UI/UX foundation |
 | Related files | `Cargo.toml`, `crates/knotra-ui/src/theme.rs`, `crates/knotra-ui/src/widget/layout.rs`, `crates/knotra-app/src/view/**` |
 | Related RFCs | `rfcs/done/022-...md` (the 0.25.0 migration this succeeds), `rfcs/done/021-...md` (the plain-language layer this is the typographic half of), `rfcs/done/033-...md` (the umbrella shape this follows) |
-| Source | `.git-exclude/tmp/snora-0.25-to-0.37/` - seven release bundles, 0.25.0 through 0.37.1 |
+| Source | snora's seven release bundles, 0.25.0 through 0.37.1 |
 
 ## Summary
 
@@ -197,7 +197,7 @@ the old snora guidance was wrong.
 ### A1. The floor is 12, not 14, and `Density::Compact` was never the answer (2026-08-19, architect)
 
 **Source: snora's reply to our migration review, 2026-08-19.** Recorded before
-Stage 2 begins; Stage 1 (Handoff 077) is unaffected.
+Stage 2 begins; Stage 1 is unaffected.
 
 Two corrections, both in our favour, both to claims of mine.
 
@@ -271,7 +271,7 @@ mechanism.
 ### A2. Target 0.38, and line-height has helpers now (2026-08-19, architect)
 
 **Source: snora 0.38.0 and its letter, 2026-08-19.** Recorded before Stage 1 is
-issued; Handoff 077 is revised rather than amended, because it had not been
+issued; its handoff is revised rather than amended, because it had not been
 handed over.
 
 **0.38.0 exists because of our report.** We told them we had set no line-height
@@ -378,7 +378,7 @@ widening an RFC's scope on its own authority: *"Handoffs must not override RFC
 decisions. If handoff work uncovers a design conflict, update the RFC first."*
 Both items arrived after acceptance, from work this RFC caused.
 
-**1. `detail_panel.rs`'s label-column widths** (`reviewed/168` §3).
+**1. `detail_panel.rs`'s label-column widths**.
 `IDENTITY_LABEL_WIDTH` (56.0) and `STATUS_LABEL_WIDTH` (72.0) were derived when
 those labels rendered at 11px. Stage 2 moved them to `body_small` (13.0), and the
 comments were rewritten to claim the fit holds *"at the `body_small` role"* -
@@ -387,7 +387,7 @@ which nobody measured. `"Untracked:"` needs roughly 65-72px in a 72.0px column.
 Either re-derive both, or state in the comment that the fit is unverified and
 name 11px as where it was last measured. Stage 4 already opens this file.
 
-**2. `border` has no boundary assertion** (`reviewed/170` §5).
+**2. `border` has no boundary assertion**.
 knotra asserts `border` **only as a text colour** - `< AA_NORMAL`, to justify
 `NoticeTone` excluding `Tone::Neutral`. Nothing checks that it meets **SC
 1.4.11's 3:1 as a boundary**, which is precisely what snora raised it for in
@@ -507,7 +507,7 @@ the conclusion Stage 3 reached independently and implemented. No change needed.
 - Contrast assertions in `theme.rs` are the existing suite and must be re-run
   and re-reported, not assumed.
 - Typography and pointer-target changes are **not** pixel-verifiable here. Say
-  so, as `070` and `073` did, rather than implying otherwise.
+  so, rather than implying otherwise.
 
 ## Security Considerations
 

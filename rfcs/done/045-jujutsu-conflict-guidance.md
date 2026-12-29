@@ -8,7 +8,7 @@
 | Target | Production Readiness Reset - UI/UX foundation |
 | Related files | `crates/knotra-app/src/view/overlays/conflict.rs`, `crates/knotra-vcs/src/model/conflict.rs`, `crates/knotra-vcs/src/vcs/jj.rs`, `crates/knotra-ui/src/i18n.rs` |
 | Related RFCs | `rfcs/done/046-...md` (**D1** - the contract this applies), `rfcs/done/026-...md` (editor-launch hardening), `rfcs/done/0003-...md` (jj CLI exception) |
-| Found by | the dev team, out of scope, in Review Request 059 §3 |
+| Found by | the dev team, out of scope, while implementing something else |
 
 ## Summary
 
@@ -147,8 +147,8 @@ assertion changes, no fixture semantics change. If anything else in that file ne
 touching, that is a signal to stop, not to widen the exception.
 
 Recorded rather than fixed silently because this is the fifth requirement in this stretch
-that held in the sentence I wrote and failed against the tree - after RFC-044 D1, Handoff
-058 SS8, Handoff 061 SS4, and Handoff 063 SS6. It is the first caught before issue rather
+that held in the sentence I wrote and failed against the tree - after RFC-044 D1 and
+three handoffs. It is the first caught before issue rather
 than by the dev team, which is the only thing that distinguishes it.
 
 ## Test Plan

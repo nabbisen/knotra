@@ -88,14 +88,14 @@ knotra is developed in focused phases. Each phase ships as a named archive.
       **select menus cannot be opened by keyboard** — Tab reaches them and the
       ring renders, but iced 0.14's `pick_list` handles no key press at all
       (verified: one `Event::Keyboard` occurrence, `ModifiersChanged`; no
-      `operate`, no `Focusable` — `.git-exclude/reviewed/101-...md` Finding 2).
+      `operate`, no `Focusable`).
       Closing it needs a knotra-owned select widget, which is its own RFC, not a
       follow-up. Until then a keyboard-only user cannot change grouping or
       sorting, so "full" is not yet true.
       Two recorded limitations, neither a navigation gap: a focused *disabled*
       filled control's ring measures ~3.0-3.3:1 — WCAG 1.4.11 non-text contrast
-      (3:1) in dark, marginal in light, and no colour choice improves it
-      (`083` Finding 2); and no screen-reader/ARIA layer exists or is planned,
+      (3:1) in dark, marginal in light, and no colour choice improves it;
+      and no screen-reader/ARIA layer exists or is planned,
       since iced 0.14 exposes no accessibility API (RFC-033 non-goal).
 - [x] WCAG AA contrast verification
 - [x] Unified status vocabulary audit
@@ -278,11 +278,8 @@ loop messages, render debug output, or route to placeholder handlers. The next
 work must first convert these findings into lifecycle-managed RFCs under
 `rfcs/proposed/`, then implement and verify them one by one.
 
-Primary evidence:
-
-- `.git-exclude/reviewed/008-basic-function-rfc-overview-amended.md`
-- `.git-exclude/reviewed/010-reviewed-artifacts-consolidation.md`
-- `.git-exclude/reviewed/062-current-gui-ui-ux-audit.md` (July 2026 GUI audit)
+Primary evidence: two reviews of the basic functions, and the GUI audit of July 2026 (summarised in
+RFC-033, Background).
 
 ### RFC drafting track
 
@@ -301,7 +298,7 @@ Primary evidence:
 
 ### UI/UX foundation track
 
-A second audit (`.git-exclude/reviewed/062-current-gui-ui-ux-audit.md`) found
+A second audit, in July 2026, found
 the GUI is not production-ready as an *interaction and visual system* — a
 distinct problem from the inert-control findings above. RFC-033 decides the
 shared contracts; the rest implement them.
@@ -316,20 +313,19 @@ shared contracts; the rest implement them.
       deleted. `tests.rs` never edited. Two user-visible defects found and fixed
       while doing chrome work — the faded-selected-option bug (same class RFC-035
       fixed for Group/Sort) and the Remove confirmation styled identically to its
-      own cancel. Reviews `131`-`136`.
+      own cancel.
 - [ ] RFC-038 — Settings and History
 
 RFC-036 was inserted ahead of RFC-035 after the July 2026 spike found no Tab
-traversal existed anywhere in the application (`.git-exclude/reviewed/073`);
+traversal existed anywhere in the application;
 RFC-035's R22/R23 depend on it. Numbers are identifiers, not sequence — the
 implementation order is recorded in "Sequencing" below.
 
 ### Operational hygiene track
 
-Added 2026-07-30 on the owner's approval, from
-`.git-exclude/reviewed/081-preparation-review-044-carry-forward-audit.md`. These
+Added 2026-07-30 on the owner's approval. These
 are the release-gate items the reset declared and then routed around: three of
-`044`'s five findings were still unresolved twelve days later, and one had grown
+an earlier review's five findings were still unresolved twelve days later, and one had grown
 34%. Scheduled as their own theme rather than folded into RFC-035, so they are
 not deferred again.
 
@@ -341,7 +337,6 @@ not deferred again.
       cross-handler edge in the finished structure (`misc → workspace`);
       `shared.rs` and `focus_ops.rs` depend on no handler. Non-import ELOC drift
       across the moving stages: **+10**, all rustfmt signature wrapping.
-      Reviews `086`-`093`.
 - [x] **RFC-041 — split `handle_background`. Complete 2026-08-10**
       (`rfcs/done/041-background-module-decomposition.md`, `main: f3e69aa`).
       **`background.rs` 761 ELOC → a `background/` directory of seven files**,
@@ -349,9 +344,9 @@ not deferred again.
       `freeze.rs` 164, `fetch.rs` 109, `context_switch.rs` 66, `status.rs` 65,
       `conflict.rs` 50. That closes RFC-040's one accepted exception, so the
       `app/` tree now has none. Four stages, six commits, `tests.rs` **never
-      edited** — the same 255 tests guarded every stage. Reviews `125`-`128`.
+      edited** — the same 255 tests guarded every stage.
 
-      **Correcting what this entry previously said.** It recorded, from `092`,
+      **Correcting what this entry previously said.** It recorded
       that `SmartPullProjectCompleted` constructs state before the match and runs
       a shared tail after it, and concluded **the unit of extraction is not the
       arm**. The implementation disproved that: `handle_background`'s body *is*
@@ -359,19 +354,19 @@ not deferred again.
       — eighteen arm bodies and three whole helpers — came out byte-identical
       extracted arm-by-arm. That same fact is why the eighteen early `return`s
       were semantically neutral, which is the reasoning the whole split rests on,
-      so the correction matters beyond bookkeeping (`128` §5, RFC-041 §"The fact
+      so the correction matters beyond bookkeeping (RFC-041 §"The fact
       that makes this cheap and safe").
-- [x] Supporting: committed CI gate workflow. **Done** — Handoff
-      `011-ci-gate-workflow.md`, `.github/workflows/ci.yaml`. Runs fmt, clippy,
+- [x] Supporting: committed CI gate workflow. **Done** —
+      `.github/workflows/ci.yaml`. Runs fmt, clippy,
       the three test suites, and `git diff --check` on every push and PR, plus an
-      **MSRV job** (Handoff `036`) that reads `rust-version` from the manifest so
+      **MSRV job** that reads `rust-version` from the manifest so
       the two cannot disagree. `workflow_dispatch` added 2026-08-10 so a push
       touching only path-ignored files can still be verified.
 
       It has already paid for itself twice over. This entry used to note that
       manual discipline "is why trailing whitespace reached a commit during the
       0.24.0 release" — the same thing happened again in the 0.26.0 cycle, and
-      this time CI caught it before the tag (`129` A4). That failure also exposed
+      this time CI caught it before the tag. That failure also exposed
       that the local form of the fifth gate, bare `git diff --check`, inspects the
       working tree against the index and therefore verifies nothing when
       everything is committed. The local gate is now
@@ -379,13 +374,13 @@ not deferred again.
 - [x] Supporting: `docs/` accuracy. **Closed 2026-07-31, smaller than scoped.**
       The `docs/src/guide/` claim was wrong — `b5e1c81` updated those three pages
       in the same commit that removed the views, and they describe the current
-      modal architecture correctly; the error is recorded in
-      `.git-exclude/reviewed/085-...md`. The real defects found and fixed were
+      modal architecture correctly; the error was in this entry.
+      The real defects found and fixed were
       `docs/src/contributing/architecture.md`'s stale `endringer` version
       (`7cbd3fc`) and `docs/src/reference/keyboard.md`, which claimed full
       keyboard accessibility and documented four unbound keys (`37e607f`).
 - [x] Supporting: Git integration test hermeticity — **done 2026-08-01**
-      (`ee840a4`, review `096`). `cargo test -p knotra-vcs` now passes with no
+      (`ee840a4`). `cargo test -p knotra-vcs` now passes with no
       environment supplied, and under a hostile one — verified against a
       `gitconfig` carrying a different identity and a stdin-blocking editor.
       Every git invocation in the suite builds through one `git_command` helper,
@@ -426,27 +421,27 @@ suitable to fold into whichever handoff comes next:
 
 - **`rust-version.workspace = true` in the three member crates.** The declared
   MSRV is inherited by none of them, so it reaches neither Cargo nor crates.io
-  and has been inert for every published version (`130`).
+  and has been inert for every published version.
 - **The save-failure detail gap.** A dangling-symlink refusal names the link and
   the missing directory when saved from Settings, but a Group / Sort / collapse
   failure shows a fixed string and logs the detail — and that is the frequent
-  path (`129` A2).
+  path.
 
-Carried debt, neither blocking: live captures owed for Handoffs 031 and 032 while
-the render environment is unavailable (`111`), and whether `↑`/`↓` should be
-gated during text entry (`114`).
+Carried debt, neither blocking: live captures owed for two of RFC-035's handoffs while
+the render environment is unavailable, and whether `↑`/`↓` should be
+gated during text entry.
 
 ### Implementation and verification track
 
-Ticked items were verified on 2026-07-28 at `9b66e09`; evidence is recorded in
-`.git-exclude/reviewed/`. Unticked items are genuinely open, with the reason
+Ticked items were verified on 2026-07-28 at `9b66e09`; the evidence was
+recorded then. Unticked items are genuinely open, with the reason
 given.
 
 - [ ] Every visible control either works, is disabled with a clear reason, or is hidden
       — functionally addressed by RFC-023..032; the visual/affordance half is
       RFC-035..037 (audit findings 3 and 5)
 - [x] Dashboard uses the intended tier-specific information density in the active render path
-      — RFC-032 R10, verified in `060`
+      — RFC-032 R10, verified in its implementation review
 - [ ] All primary workflows have complete validation, confirmation, progress, result, error, and recovery states
       — implemented across RFC-024..031; not yet systematically re-verified as a whole
 - [ ] User-facing strings are routed through the i18n catalog where production UI renders them
@@ -456,7 +451,7 @@ given.
 - [ ] UI contract tests or smoke tests prove visible controls reach the intended message handler, task, and result state
       — substantial coverage added per RFC; not yet complete across all surfaces
 - [x] Git integration tests are hermetic against global/user Git config
-      — done 2026-08-01 (`ee840a4`, review `096`). Verified passing both with no
+      — done 2026-08-01 (`ee840a4`). Verified passing both with no
       environment supplied and under a hostile one (foreign identity in
       `GIT_CONFIG_GLOBAL`, stdin-blocking editor). The library's own `run_git`
       remains un-isolated, which is harmless while no exercised write path needs

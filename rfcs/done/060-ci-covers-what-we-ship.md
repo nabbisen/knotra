@@ -7,7 +7,7 @@
 | Effort | Medium - one new workflow, two rewritten workflows, one config file, one test ported |
 | Target | Production Readiness Reset - build and release integrity |
 | Related files | `.github/workflows/ci.yaml`, `.github/workflows/release.yaml`, new `.github/workflows/advisories.yaml`, new `deny.toml`, `crates/knotra-app/src/tests.rs` |
-| Related | Task 080 (must land before the advisory gate is enabled); `.git-exclude/reviewed/186-...md` (the miss this prevents) |
+| Related | The `anyhow` and `crossbeam-epoch` updates (must land before the advisory gate is enabled) |
 | Decided by | project owner, 2026-09-15 - CI coverage approved as the second of five decisions |
 
 ## Summary
@@ -35,8 +35,8 @@ Today we learn of one only if someone writes to us. The scanner run on 2026-09-1
 
 | Advisory | Crate | Class | Fixable |
 |---|---|---|---|
-| `RUSTSEC-2026-0204` | `crossbeam-epoch` 0.9.18 | vulnerability | yes — Task 080 |
-| `RUSTSEC-2026-0190` | `anyhow` 1.0.102 | unsound | yes — Task 080 |
+| `RUSTSEC-2026-0204` | `crossbeam-epoch` 0.9.18 | vulnerability | yes — updated separately, first |
+| `RUSTSEC-2026-0190` | `anyhow` 1.0.102 | unsound | yes — updated separately, first |
 | `RUSTSEC-2026-0253` | `lru` 0.16.4 | unsound, run time | no — held by `cryoglyph` |
 | `RUSTSEC-2024-0436` | `paste` 1.0.15 | unmaintained | no successor |
 | `RUSTSEC-2026-0206` | `rustybuzz` 0.20.1 | unmaintained | no successor |
@@ -102,7 +102,7 @@ secure default, kept.
 - **Code signing, notarisation, SBOMs, dependency-update bots.**
 - **Pinning first-party `actions/*` by commit SHA.** Current practice is major tags; this
   RFC introduces **no third-party action**, so the trust surface does not grow.
-- **Fixing the two advisories.** Task 080.
+- **Fixing the two advisories.** Done separately, first.
 - **Adding anything a contributor must install.** `deny.toml` is inert without
   `cargo-deny`; the tool runs only in CI — respecting the owner's standing constraint
   recorded in `ci.yaml`.
@@ -228,7 +228,7 @@ is how the new release flow is verified without creating a public release.
 | R1 | `deny.toml` per D1: all four keys set, the four unfixable advisories accepted by ID, each `reason` naming path and retirement condition |
 | R2 | The presence check fails on an absent or commented-out key — **seen to fail** on both before it is trusted |
 | R3 | `unused-ignored-advisory = "deny"` **seen to fail** on a planted stale entry |
-| R4 | With Task 080 landed, the scan passes with exactly the four accepted; without it, fails on exactly `anyhow` and `crossbeam-epoch` |
+| R4 | With both updates landed, the scan passes with exactly the four accepted; without it, fails on exactly `anyhow` and `crossbeam-epoch` |
 | R5 | `cargo-deny` installed at exactly 0.20.2 with `--locked`; no third-party action or container added |
 | R6 | `advisories.yaml` per D2, including the weekly schedule, `contents: read` |
 | R7 | Test job matrix over Linux, macOS, Windows per D3; symlink test ported, not gated |
@@ -241,7 +241,7 @@ is how the new release flow is verified without creating a public release.
 ## Test Plan
 
 - **Gate probes, each seen to fail before trusted:** a removed key and a commented-out key
-  (R2); a planted stale ignore (R3); the scan against the tree before and after Task 080
+  (R2); a planted stale ignore (R3); the scan against the tree before and after the two updates
   (R4).
 - **Branch run** of `ci.yaml` and `advisories.yaml` via `workflow_dispatch` on
   `ci/rfc-060` — all three platforms (R8).
@@ -261,7 +261,7 @@ Accepted advisories stay visible in `deny.toml` with reasons, and cannot outlive
 
 ## Migration / rollout
 
-Order: **Task 080 lands first**, or the gate lands failing. Independent of RFC-059.
+Order: **the two updates land first**, or the gate lands failing. Independent of RFC-059.
 
 Contributors: no change. Maintainers: a release now appears only after all three platforms
 build; a platform failure means no release until it is fixed, instead of a partial one.

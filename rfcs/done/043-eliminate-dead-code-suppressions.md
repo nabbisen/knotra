@@ -70,7 +70,7 @@ That arm serves three variants, none of which is ever constructed.
 
 **Consequence 2 - RFC-042 localised strings that can never render.**
 `app/background/fetch.rs:110` and `:118` are inside `bulk_fetch_completed`
-(`fetch.rs:104`), reachable only from `BulkFetchCompleted`. Handoff 048 §1b described
+(`fetch.rs:104`), reachable only from `BulkFetchCompleted`. RFC-042's handoff described
 them as *"the most visible strings in this handoff - bulk fetch is knotra's core
 operation and both branches are hardcoded."* **They are never displayed.** That
 assertion was mine and it was wrong; bulk fetch completes through
@@ -93,7 +93,7 @@ button has since been rewritten to build its own text inline.
 2. **176 findings is a survey nobody has run.** Some will be genuine leftovers; some
    may be features wired on the handler side and never triggered - which is a
    different and worse class of defect than unused code.
-3. **The clippy gate is called non-negotiable** (N-9/DEC-007) and passes 176 findings
+3. **The clippy gate is called non-negotiable** and passes 176 findings
    by declaration.
 
 ## Non-goals
@@ -142,7 +142,7 @@ bar from RFC-042 R3 applies: **it must be seen to fail before it is trusted.**
 
 ### D5. The verification command is `--bin knotra`, not `--all-targets`
 
-**Amended 2026-08-10, before implementation, on a finding from Handoff 052.**
+**Amended 2026-08-10, before implementation, on a finding from this RFC's own survey.**
 
 `--all-targets` compiles the `bin` and `test` targets separately and analyses each
 from its own entry point. The test harness never calls the app's `main()`, so from the

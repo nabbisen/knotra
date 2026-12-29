@@ -117,7 +117,7 @@ closed, and it uses the words the rest of knotra already uses for the same thing
 - **Within them, Git's rule:** not starting with `.` or `-`; not ending with `.` or `.lock`; no
   `..`. One pure function in `knotra-vcs`, tested against `git check-ref-format` and `git tag` as
   the oracle over a fixed list. **The promise is one-way: knotra never accepts a name Git
-  refuses.** (Review 382 said "knotra never disagrees with Git". That was too strong, because Git
+  refuses.** (An earlier draft said "knotra never disagrees with Git". That was too strong, because Git
   also accepts `/` and `+`; see Decision 2.) The test also runs the names through
   `jj bookmark create` wherever `jj` is installed, and the report states whether it ran.
 - The field states the first rule the name breaks:
@@ -252,12 +252,12 @@ Each rule closes a way a change in this RFC, or the code it touches, could harm 
 The owner accepted every recommendation below and added D9. The one text D9 adds,
 `work_not_found`, was approved as written the same day ("Yes. Approved.").
 
-**Amended 2026-12-15 (Review 384, the owner: "Yes."):** `work_not_restored`, `work_not_found` and
+**Amended 2026-12-15 (the owner: "Yes."):** `work_not_restored`, `work_not_found` and
 `outcome_partial_hint` reworded so first-level text carries no tool term (stash, pull, rollback),
 as `first_level_wording_has_no_developer_jargon` requires. The tables above hold the amended
 texts.
 
-**Added 2026-12-15 (Review 386, handoff Amendments A3 and A4, the owner: "Yes. Approved."):**
+**Added 2026-12-15 (handoff Amendments A3 and A4, the owner: "Yes. Approved."):**
 `plain.release.name_fix`: "Fix the release name you entered." / 「入力したリリース名を修正してください。」.
 It is the disabled "Run the ready check"'s reason when a name is entered but breaks a D4 rule;
 `name_required` stays for an empty name.

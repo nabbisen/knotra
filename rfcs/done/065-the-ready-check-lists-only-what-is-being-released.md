@@ -7,7 +7,7 @@
 | Effort | Medium - one model reshaped in `knotra-vcs`, its two producers, one view, catalog keys |
 | Target | Production Readiness Reset - UI/UX foundation |
 | Related files | `crates/knotra-vcs/src/model/operation.rs`, `crates/knotra-vcs/src/vcs/{adapter,git,jj}.rs`, `crates/knotra-app/src/view/overlays/freezer.rs`, `crates/knotra-app/src/state/topology.rs`, `crates/knotra-ui/src/i18n.rs`, `crates/knotra-vcs/tests/git_integration.rs` |
-| Related | `rfcs/done/044-...md` (impact warnings in the same panel), `.git-exclude/reviewed/212-...md` (the Store screenshot that shows the defect) |
+| Related | `rfcs/done/044-...md` (impact warnings in the same panel), the Store screenshot that shows the defect |
 | Decided by | project owner, 2026-10-19 - "Agreed. Draft it." |
 
 ## Summary
@@ -158,9 +158,9 @@ The three existing blocker keys keep their text. **Japanese copy accepted by the
   otherwise a unit test at the mapping point, and the report says which.
 - The planted task failure (R6), seen to fail on the old `if let Ok` code first.
 - Gates; test count reported with the delta explained.
-- **Screenshots, English and Japanese, light:** the ready check with the Task 087 demo
+- **Screenshots, English and Japanese, light:** the ready check with the Store screenshots' demo
   environment and the same two-project selection. These replace the Store set's
-  `04-freezer` before the next Store update; Task 087's privacy rules apply in full.
+  `04-freezer` before the next Store update; the privacy rules for published screenshots apply in full.
 
 ## Security Considerations
 

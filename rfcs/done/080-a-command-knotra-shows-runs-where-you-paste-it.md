@@ -111,4 +111,4 @@ handoff is `rfcs/handoffs/080-a-command-knotra-shows-runs-where-you-paste-it/imp
 
 **Implemented** in `0d134a9` (D1, D2) and `f43b5d4` (D3), with fixes to the Windows test in
 `cb2ba3b`..`1ee8aa3`, and handoff Amendment A1 (`94d8d73`, `a5f43e0`: quote what a shell reads as
-syntax). Reviews 378 and 379.
+syntax).

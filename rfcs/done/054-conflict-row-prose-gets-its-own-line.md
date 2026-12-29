@@ -22,7 +22,7 @@ Give prose its own line. Keep buttons inline.
 
 ### It is a content-kind problem, and RFC-051 D4 treated it as a width problem
 
-Handoff 070's arithmetic, at the 800px minimum window where `Large` resolves to 640px:
+The arithmetic of RFC-051 D4, at the 800px minimum window where `Large` resolves to 640px:
 
 | Third slot | Kind | Est. width | Path share |
 |---|---|---|---|
@@ -40,7 +40,7 @@ depend on their precision: the widest case is ~4× the narrowest whatever the co
 
 ### The `None` case is reachable, not hypothetical
 
-Handoff 065 established it: a project in neither `workspace_status` nor
+An earlier fix (`bf7aec9`) established it: a project in neither `workspace_status` nor
 `workspace.projects`, or present with neither a `.git` nor `.jj` marker — which is what
 `missing_projects` tracks.
 
@@ -49,7 +49,7 @@ Handoff 065 established it: a project in neither `workspace_status` nor
 - Changing any wording. The three strings stay exactly as they are.
 - Changing `OverlayWidth` or RFC-051's arithmetic.
 - Two-line rows unconditionally. See D2.
-- Revisiting which VCS gets which third slot - that is Handoff 065's three-way match and
+- Revisiting which VCS gets which third slot - that is the three-way match of `bf7aec9`, and
   it is correct.
 
 ## Decision
@@ -100,7 +100,7 @@ unverifiable.
 | R3 | Git rows are otherwise visually unchanged - same controls, same order, same single line |
 | R4 | The 800px arithmetic is reported for both shapes: the path's share on line one, with and without a button in slot three |
 | R5 | No catalog key is added, removed, or reworded |
-| R6 | The three-way match over `Option<VcsKind>` stays exhaustive and wildcard-free (Handoff 065's R6) |
+| R6 | The three-way match over `Option<VcsKind>` stays exhaustive and wildcard-free (as in `bf7aec9`) |
 | R7 | D4's classification is a value a test can assert, and there is such a test |
 | R8 | `crates/knotra-vcs` and `crates/knotra-app/src/tests.rs` are not modified |
 
@@ -109,7 +109,7 @@ unverifiable.
 - R7's classification test: each of the three `Option<VcsKind>` cases maps to the expected
   kind. This is the only part of the change that is testable without rendering, which is
   exactly why D4 requires the kind to exist as a value.
-- Handoff 065's three existing `conflict_vcs_kind_for_project` tests pass **unmodified** -
+- The three existing `conflict_vcs_kind_for_project` tests pass **unmodified** -
   this RFC does not touch that lookup.
 
 No pixel assertions. The layout itself remains unverifiable here, and the report should

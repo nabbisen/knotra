@@ -7,7 +7,7 @@
 | Effort | Medium - two entry points, one summary line, one row action, and where one bar is drawn |
 | Target | 0.36.0 |
 | Related files | `crates/knotra-app/src/app/sync.rs`, `crates/knotra-app/src/state/palette.rs`, `crates/knotra-app/src/view/dashboard/{toolbar,row}.rs`, `crates/knotra-app/src/view/overlays/smart_pull.rs`, `crates/knotra-app/src/view.rs` |
-| Related | Review 257 F1-F3 (the older-users assessment); Review 258 H2; Review 259 §4 (F1's safety condition); RFC-073 ("calm by default"); RFC-075 (one keyboard model) |
+| Related | An assessment for older users (its findings F1-F3 are below); RFC-073 ("calm by default"); RFC-075 (one keyboard model) |
 
 ## Summary
 
@@ -52,7 +52,7 @@ where its actions belong.
 
 ### D2. The plan says how many, and which, before anything starts
 
-Review 259 §4's condition. Above the plan's rows, one summary line counts each disposition, using
+The safety condition for F1. Above the plan's rows, one summary line counts each disposition, using
 **each disposition's existing name** (`plain.get_latest.action_get`, `.action_check`,
 `.skipped_row`). For example:
 
@@ -161,7 +161,7 @@ project.") is wrong, since projects were chosen. The new reason:
 
 ## Amendment A1 (2026-11-28): a tick stays until the user removes it
 
-Found in stage 1's review (Review 316 §2), and decided by the owner's standard ("finally clean,
+Found in stage 1's review, and decided by the owner's standard ("finally clean,
 safe and secure, robust", "for users not to be confused") on 2026-11-28.
 
 **The problem.** The selection was trimmed to what is visible
@@ -200,7 +200,7 @@ that are both ticked and shown.
 
 ## Amendment A2 (accepted, 2026-11-29): the plan says which projects have updates
 
-Found in 0.36.0's release review (Review 326), and scoped for 0.37.0 (Review 327 §3).
+Found in 0.36.0's release review, and scoped for 0.37.0.
 
 **The problem.** The plan decides "Get latest" from whether a project *can* get the latest
 (`would_pull`: a clean work area, a shared source, nothing needing a choice), not from whether it

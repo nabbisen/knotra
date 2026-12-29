@@ -19,7 +19,7 @@ third exists only because of a menu I wrote badly. **Eight to five.**
 
 ### Two suppress nothing
 
-Verified twice — by the implementer in Handoff 071 §3, and independently at review by
+Verified twice — by the implementer, and independently at review by
 forcing each lint:
 
 | Site | Attribute | Forced result |
@@ -31,7 +31,7 @@ forcing each lint:
 `palette.rs` firing is what makes the two silences evidence rather than absence of
 evidence: the method demonstrably detects a live suppression.
 
-Handoff 071 correctly declined to remove them — lint changes were out of that RFC's
+The handoff that found them correctly declined to remove them — lint changes were out of that RFC's
 scope, and proof that something is inert is not authority to delete it. This RFC is that
 authority.
 
@@ -60,7 +60,7 @@ only constructor is `OverlayWidth::resolve`.
 
 ## Non-goals
 
-- `knotra-vcs`'s `tag_exists`. It stays in the map with Handoff 071's inference-flagged
+- `knotra-vcs`'s `tag_exists`. It stays in the map with its inference-flagged
   comment. Its own question remains open and separate.
 - The three `cfg_attr(test, allow(dead_code))` attributes from RFC-052 A1. They are
   justified and load-bearing for the test target.

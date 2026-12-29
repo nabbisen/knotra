@@ -8,7 +8,7 @@
 | Target | Production Readiness Reset - correctness |
 | Related files | `crates/knotra-vcs/src/vcs/jj.rs` |
 | Related RFCs | `rfcs/done/039-...md` (whose `recent_commits` established the correct revset), `rfcs/done/003-...md` (jj CLI as a tracked exception) |
-| Found by | reviewing Handoff 075 - by running jj, which became possible one handoff earlier |
+| Found by | reviewing RFC-039's implementation - by running jj, which had just become possible |
 
 ## Summary
 
@@ -37,13 +37,13 @@ changelog overlay.
 
 ### Why it survived this long
 
-Every jj invocation in this codebase was written and reviewed without jj installed
-(ruling `164` §3). This defect is not visible by reading the code — `{since}..@` is a
+Every jj invocation in this codebase was written and reviewed without jj installed.
+This defect is not visible by reading the code — `{since}..@` is a
 perfectly reasonable-looking revset, and it is the shape `recent_commits` would have
 shipped too if RFC-039's D7 had not required a real binary.
 
-The install that unblocked RFC-039 is what made this findable. It was predicted in `164`
-§4 as the reason to install; this is that prediction landing.
+The install that unblocked RFC-039 is what made this findable. It was predicted
+as the reason to install; this is that prediction landing.
 
 ### Why it matters more than the list it was found next to
 

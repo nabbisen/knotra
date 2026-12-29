@@ -7,7 +7,6 @@
 | Effort | Medium |
 | Target | Production Readiness Reset |
 | Related files | `crates/knotra-app/src/view/dashboard.rs`, `crates/knotra-app/src/state.rs`, `crates/knotra-app/src/state/dashboard.rs`, `crates/knotra-app/src/state/tier.rs`, `crates/knotra-app/src/message.rs`, `crates/knotra-app/src/app.rs`, `crates/knotra-app/src/config.rs`, `crates/knotra-app/src/tests.rs`, `crates/knotra-ui/src/i18n.rs`, `rfcs/done/010-attention-tiers.md`, `rfcs/done/027-selection-mode-and-bulk-selection-completion.md` |
-| Related audit evidence | `.git-exclude/reviewed/008-basic-function-rfc-overview-amended.md`, `.git-exclude/reviewed/010-reviewed-artifacts-consolidation.md`, `.git-exclude/reviewed/009-architect-001-prepare-review.md` |
 
 ## Summary
 
@@ -747,7 +746,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test -p knotra
 cargo test -p knotra-ui
-env TMPDIR="$PWD/.git-exclude/tmp" \
+env TMPDIR="$(mktemp -d)" \
   GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
   GIT_EDITOR=true VISUAL=true EDITOR=true \
   cargo test -p knotra-vcs

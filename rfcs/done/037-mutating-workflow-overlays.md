@@ -48,9 +48,9 @@ both worth shipping:
   reported `Status::Disabled` and faded it - the chosen option rendered as the least
   legible control in its row. Identical to the defect RFC-035 fixed for Group and
   Sort; it survived because RFC-035's scope was the dashboard. Fixed with
-  `current_or` (`135` §4).
+  `current_or`.
 - The "Remove project" confirmation was styled identically to its own "No". Now
-  `danger_maybe`, the variant reserved for irreversible actions (`136` §4).
+  `danger_maybe`, the variant reserved for irreversible actions.
 
 **Three premises in this RFC were wrong and corrected mid-flight**: D3 named the
 overlay host's Escape as the top risk when Escape never reaches the overlays at all
@@ -59,8 +59,6 @@ asked for conflict resolution to become a sheet when `view.rs:170` had mounted i
 one since v0.16.0; and R9 required deleting `guided_field`, which RFC-034 never built
 a replacement for - `buttons.rs` fully replaces `guided_button`'s styling while
 `field.rs` holds only the legacy helpers. D6 and D7 record the last of these.
-
-Review artifacts: `.git-exclude/reviewed/131` through `136`.
 
 ## Summary
 
@@ -87,7 +85,7 @@ wrong specification.** RFC-033 labels its child sections:
 | H4 | "RFC-037 - settings and history" | RFC-038 |
 
 RFC-036 was taken by keyboard navigation, inserted after the July 2026 spike found
-no Tab traversal existed anywhere (`073`), which shifted every later number by one.
+no Tab traversal existed anywhere, which shifted every later number by one.
 `ROADMAP.md` carries the corrected numbering; RFC-033's headings were never updated.
 
 **H3 is this RFC's specification.** Anyone who follows H4's heading will build
@@ -147,7 +145,7 @@ in two rather than doing both at once.
   this draft.
 - **No behaviour change to what the overlays do.** Presentation only.
 - **`tests.rs` is not edited.** It has survived RFC-040, RFC-035, RFC-041, and
-  Handoffs 033-040.
+  every handoff between them.
 
 ## Decision
 
@@ -274,7 +272,7 @@ which was RFC-034 R9's own validating migration, still calls `guided_field_focus
   "legacy" label applied to it was wrong. Renaming it, or building a richer field
   primitive, is a separate concern and out of scope here.
 - Stage 3 inlined one field composition in `changelog.rs` on a handoff instruction
-  that assumed a target existed. It is reverted at the start of Stage 4 (`134` §4).
+  that assumed a target existed. It is reverted at the start of Stage 4.
 
 `guided_field*` call sites at `9fb823b`, all of which now stay: `add_project_modal.rs`
 2, `workspace_manager.rs` 2, `overlays/freezer.rs` 2, `overlays/context_switch.rs` 1.
@@ -350,7 +348,7 @@ git diff --check <stage-base>..HEAD
 ```
 
 **Bare `git diff --check` is not the gate.** With everything committed it compares
-the working tree to the index and verifies nothing - `129` A4.
+the working tree to the index and verifies nothing.
 
 Baseline at `fe09ff9`: **255 tests**. The count must not change: this RFC adds no
 behaviour, and R4 forbids editing tests. A changed count is a signal to stop.

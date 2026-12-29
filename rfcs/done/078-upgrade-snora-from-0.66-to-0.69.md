@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented (main: 928a3f1, c01aeec). D4: knotra shows one kind of keyboard focus ring, snora's (Review 352 §2) |
+| Status | Implemented (main: 928a3f1, c01aeec). D4: knotra shows one kind of keyboard focus ring, snora's |
 | Decided by | project owner, 2026-12-07 - "Accepted." |
 | Priority | Medium - no defect of knotra's waits on it, but each minor left behind makes the next move larger, and 0.70 breaks compiling for some callers |
 | Effort | Small - the version, one match arm and its guard, a test-harness check, measurements and captures |
 | Target | 0.38.0 |
 | Related files | `Cargo.toml`, `Cargo.lock`, `crates/knotra-ui/src/widget/icon.rs` (`colored_icon_element`), a new `crates/knotra-app/src/icon_variant_guard.rs`, `crates/knotra-ui/src/test_support.rs`, `crates/knotra-ui/src/widget/{buttons,chip}.rs` |
 | Related RFCs | RFC-059 (the last upgrade done as an RFC), RFC-075 (the keyboard model the test harness checks), RFC-070 (the high-contrast presets) |
-| Replaces | Developer Task 141 (snora 0.67), which has not landed |
+| Replaces | An earlier, unlanded plan for snora 0.67 |
 
 ## Summary
 

@@ -7,7 +7,6 @@
 | Effort | Medium |
 | Target | Production Readiness Reset |
 | Related files | `crates/knotra-app/src/view/dashboard.rs`, `crates/knotra-app/src/view/selection_bar.rs`, `crates/knotra-app/src/view.rs`, `crates/knotra-app/src/app.rs`, `crates/knotra-app/src/message.rs`, `crates/knotra-app/src/state.rs`, `crates/knotra-app/src/state/palette.rs`, `crates/knotra-ui/src/i18n.rs`, `rfcs/done/009-selection-model.md`, `rfcs/done/013-bulk-action-modals.md`, `rfcs/done/021-plain-language-layer.md`, `rfcs/done/024-smart-pull-modal-execution-completion.md`, `rfcs/done/025-freezer-release-point-execution-completion.md` |
-| Related audit evidence | `.git-exclude/reviewed/008-basic-function-rfc-overview-amended.md`, `.git-exclude/reviewed/010-reviewed-artifacts-consolidation.md`, `.git-exclude/reviewed/009-architect-001-prepare-review.md` |
 
 ## Summary
 

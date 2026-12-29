@@ -7,7 +7,7 @@
 | Effort | Medium (this RFC decides; child RFCs implement) |
 | Target | Production Readiness Reset |
 | Related files | `crates/knotra-ui/src/theme.rs`, `crates/knotra-ui/src/widget.rs`, `crates/knotra-ui/Cargo.toml`, `crates/knotra-app/src/view.rs`, `crates/knotra-app/src/view/workspace_tabs.rs`, `crates/knotra-app/src/view/dashboard.rs`, `crates/knotra-app/src/view/selection_bar.rs`, `crates/knotra-app/src/view/history.rs`, `crates/knotra-app/src/view/settings.rs`, `crates/knotra-app/src/view/workspace_manager.rs`, `crates/knotra-app/src/main.rs`, `rfcs/done/022-snora-0.25.0-migration.md`, `rfcs/done/032-dashboard-grouping-sorting-and-tier-density.md` |
-| Related audit evidence | `.git-exclude/reviewed/062-current-gui-ui-ux-audit.md`, `.git-exclude/evidence/ui-ux-review/`, `.git-exclude/evidence/rfc-032/` |
+| Related audit evidence | The GUI audit of July 2026, summarised under Background |
 
 ## Summary
 
@@ -21,7 +21,8 @@ accessibly, and what evidence is required before any of it is accepted.
 
 The central decision is **D1**: adopt `snora`'s `design` feature and icon set as
 knotra's foundation instead of growing a parallel one inside `knotra-ui`. That
-reverses DEC-004, which RFC-022 explicitly left open for exactly this situation.
+reverses RFC-022's decision not to enable `design`, which RFC-022 explicitly left open for
+exactly this situation.
 
 Deliberately excluded: per-screen mockups, colour palettes chosen by eye,
 animation, and any change to domain semantics settled by RFC-023 through
@@ -29,7 +30,7 @@ RFC-032.
 
 ## Background
 
-`.git-exclude/reviewed/062-current-gui-ui-ux-audit.md` audited the GUI at
+An audit in July 2026 examined the GUI at
 `52f9f01` plus the RFC-032 working tree and returned **Needs changes**, with
 five High findings:
 
@@ -56,7 +57,7 @@ all-encompassing redesign and not one RFC per screen.
 - `KnotraTheme` wraps `iced::Theme::Light`/`Dark` and adds only status colours
   (`crates/knotra-ui/src/theme.rs:56-83`). It defines no surface or control roles.
 - `knotra-app` consumes `snora` as a **layout engine only** - `AppLayout`,
-  `Dialog`, `Sheet`, `render`, `app_tab_bar` - per DEC-004.
+  `Dialog`, `Sheet`, `render`, `app_tab_bar` - per RFC-022.
 - `knotra-ui` does **not** depend on `snora` today
   (`crates/knotra-ui/Cargo.toml`).
 
@@ -77,7 +78,7 @@ Verified against `snora-0.25.0`:
 The `*_maybe` button variants take `Option<Message>`, which maps directly onto
 knotra's existing disabled-with-reason pattern.
 
-### Why DEC-004 is now due for reversal
+### Why RFC-022's decision is now due for reversal
 
 RFC-022 recorded three conditions for revisiting the deferral
 (`rfcs/done/022-snora-0.25.0-migration.md:78-92`). Two are now met:
@@ -136,10 +137,10 @@ an icon, never carrying meaning alone.
 **Crate graph.** `knotra-ui` takes the `snora` dependency and re-exports the
 semantic helpers. `knotra-app` view code keeps importing from
 `knotra_ui::widget` and must not import `snora::design` directly. This preserves
-the DEC-001 layering intent (the app does not reach around its UI foundation)
+the layering intent (the app does not reach around its UI foundation)
 and gives exactly one place to migrate.
 
-**Supersedes.** DEC-004. RFC-022 remains the historical record of why the
+**Supersedes** RFC-022's decision on `design`. RFC-022 remains the historical record of why the
 deferral was correct at v0.23.0.
 
 **Alternative rejected.** Build primary/secondary/ghost/danger variants, a
@@ -231,10 +232,9 @@ fixed here; child RFCs map their screens onto it.
 **Explicitly corrected.** The RFC-032 grouping and sorting selectors mark the
 active option with a `" *"` suffix and disable it, which renders the selected
 value greyed out - the least salient element in the selector
-(`crates/knotra-app/src/view/dashboard.rs:196-205`, visible in
-`.git-exclude/evidence/rfc-032/dashboard-en-1100x720.png`). Under D4 the
-selected option is filled and remains focusable. This is the resolution of
-finding 2 of `.git-exclude/reviewed/060-...-implementation-review.md`.
+(`crates/knotra-app/src/view/dashboard.rs:196-205`). Under D4 the
+selected option is filled and remains focusable. This resolves a finding of
+RFC-032's implementation review.
 
 ### D5. Three responsive modes
 
@@ -583,7 +583,7 @@ cargo +1.91 fmt --all --check
 cargo +1.91 clippy --workspace --all-targets -- -D warnings
 cargo +1.91 test -p knotra
 cargo +1.91 test -p knotra-ui
-env TMPDIR="$PWD/.git-exclude/tmp" \
+env TMPDIR="$(mktemp -d)" \
   GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
   GIT_EDITOR=true VISUAL=true EDITOR=true \
   cargo +1.91 test -p knotra-vcs
@@ -594,7 +594,7 @@ git diff --check
 
 This RFC is accepted when the decisions are agreed, not when code lands.
 
-- [ ] D1 is accepted or rejected explicitly, and DEC-004's reversal is recorded.
+- [ ] D1 is accepted or rejected explicitly, and the reversal of RFC-022's decision is recorded.
 - [ ] D2's shell composition is agreed, including that workspace CRUD moves into
       the switcher menu.
 - [ ] D3's overlay contract is agreed, including that the four ad hoc stack
@@ -651,9 +651,8 @@ implementable work - RFC-033 lands no code.
 - Build the host so **both** groups render through it. Do not fix the four ad
   hoc layers by wrapping them in `snora::Dialog` one at a time; that reproduces
   the split this decision removes.
-- Migrate **workspace-manager first**. It is the one with photographic evidence
-  of the collision (`.git-exclude/evidence/ui-ux-review/workspace-create-en-1100x720.png`),
-  so it is the clearest before/after proof.
+- Migrate **workspace-manager first**. It is the one where a screenshot
+  shows the collision, so it is the clearest before/after proof.
 - Preserve `on_close_modals` routing into `ShortcutMessage::Close`, and preserve
   `close_topmost_layer`'s ordering semantics
   (`crates/knotra-app/src/app.rs`, `fn close_topmost_layer`). That function
@@ -735,8 +734,7 @@ predicates; `StatusColor` values; anything in `knotra-vcs`.
   on it.
 - Opportunity: `log_to_markdown` (`history.rs:308`) is a free function with no
   `AppState`, which is why copied History Markdown still emits raw reason codes
-  while the visible path localizes them (disclosed in
-  `.git-exclude/reviewed/055-...`). If this RFC threads a locale through, that
+  while the visible path localizes them. If this RFC threads a locale through, that
   long-standing gap closes with it.
 
 ### H5. Cross-cutting rules for every child RFC
@@ -757,16 +755,14 @@ predicates; `StatusColor` values; anything in `knotra-vcs`.
 
 ## Open Questions
 
-1. **D1 is accepted.** See
-   `.git-exclude/reviewed/063-rfc-033-acceptance-and-rfc-034-precondition-review.md`
-   (Decision 1) for the full analysis. The dependency surface grows by exactly
+1. **D1 is accepted.** The dependency surface grows by exactly
    two packages (676 to 678: `snora-design`, `lucide-icons`); both added crates
    compile in about 33 seconds in release, a figure that already includes a
    release `iced` compile the app pays for regardless; and `snora-design`
    publicly exposes `contrast_ratio`, `relative_luminance`, and
    `composite_over`, so knotra's WCAG AA assertion test can consume snora's own
    contrast function rather than reimplementing luminance maths. D1 reverses
-   DEC-004, so the owner retains override. If the owner later overrides this
+   RFC-022's decision, so the owner retains override. If the owner later overrides this
    acceptance, D4, D6, and D7 must be implemented inside `knotra-ui` instead,
    and RFC-034's effort rises from Medium to Large. Everything else is
    unaffected.
@@ -792,8 +788,8 @@ predicates; `StatusColor` values; anything in `knotra-vcs`.
    and use the same value in the `rfcs/README.md` Shipped column. This needs
    deciding before RFC-034 is drafted, because RFC-034's metadata table cites
    this document's path, and because acceptance is also what satisfies
-   precondition 1 of
-   `.git-exclude/tasks/developer/001-rfc-034-foundation-shell-and-overlay-host.md`.
+   the first precondition of
+   RFC-034's implementation.
 
    Note that the owner's acceptance is itself the design review for this RFC:
    it was authored by the reviewer, so an independent architect review of it
@@ -810,7 +806,7 @@ predicates; `StatusColor` values; anything in `knotra-vcs`.
 
 ## Amendment A1 (decided by the owner 2026-12-09): one footer, one Cancel
 
-Found in Review 347 W6 and Review 355 W10: dialogs disagree on footer order, and draw Cancel two
+Found in the whole-app review: dialogs disagree on footer order, and draw Cancel two
 ways.
 
 - **The order is D3 item 3's, unchanged:** `[Cancel] [Primary]`, together on the right of the
@@ -822,7 +818,7 @@ ways.
   "Outlined").
 - The handoff is `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons.md`.
 - **Implemented** (2026-12-11), through handoff Amendments A1 to A11; the last commit reviewed is
-  `b0b9167` (Review 370). The same handoff made the dashboard keep every control at its natural size,
+  `b0b9167`. The same handoff made the dashboard keep every control at its natural size,
   and scroll the page below the shell bar as one when nothing else can give (A6 to A11).
 
 ## Amendment A2 (accepted by the owner 2026-12-21): the selection bar and the toolbar say one thing at a time

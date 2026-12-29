@@ -9,7 +9,7 @@
 | Related files | `crates/knotra-vcs/src/vcs/{git,jj}.rs`, `crates/knotra-vcs/src/lib.rs`, `crates/knotra-app/src/{main,app/misc}.rs`, new `packaging/linux/`, `packaging/windows/store-listing.md`, `.github/workflows/ci.yaml` |
 | Decided by | project owner, 2026-10-21 - "Yes. Approved." Icon: the owner asked the architect to make it (Owner input 1) |
 | Decided by | project owner, 2026-10-21 - "Yes. Approved." Owner input 1: the owner asked the architect to make the icon |
-| Related | `.git-exclude/reviewed/227-flatpak-assessment.md` (the research and its corrections); RFC-064 (version kept in step with the crate, the model for D6's test) |
+| Related | RFC-064 (version kept in step with the crate, the model for D6's test) |
 
 ## Summary
 
@@ -32,7 +32,7 @@ or handle any Flathub submission. Those are the owner's own work (§D7).
 
 ## Problem
 
-Measured at `71eb43a`; Flatpak facts from https://docs.flatpak.org (cited in Review 227).
+Measured at `71eb43a`; Flatpak facts from https://docs.flatpak.org.
 
 1. **No `git` or `jj` inside.** The freedesktop Platform runtime ships neither. knotra
    starts them by name at **14 places**: 7 in `knotra-vcs/src/vcs/git.rs`, 6 in `jj.rs`, and
@@ -188,7 +188,7 @@ messages or replies. So:
 - R7. D6's test, and release prep's checklist names the fifth place.
 - R8. The screenshots move to `packaging/screenshots/`; every reference follows.
 - R9. The startup log line uses the real version (`env!("CARGO_PKG_VERSION")`).
-- R10. No Flatpak manifest anywhere in the repository or `.git-exclude/`.
+- R10. No Flatpak manifest anywhere in the repository or the working folders.
 - R11. CHANGELOG `[Unreleased]`: one entry, for D4 (the icon on Linux desktops) and R9. D1
   and D2 change nothing outside a Flatpak.
 
@@ -197,7 +197,7 @@ messages or replies. So:
 1. **Icon artwork:** an SVG of knotra's logo, or a PNG of at least 256×256. The Windows
    tiles are 150×150 at most, so upscaling them would be blurry. The source of the existing
    logo is yours.
-2. **Before the handoff, your question to Flathub** (Review 227 recommends asking first,
+2. **Before the handoff, your question to Flathub** (asking first is better,
    because a refused exception can be refused permanently). Whether knotra can be granted
    D3's `host` and `org.freedesktop.Flatpak` exceptions, given the AI disclosure. While you
    ask: whether its Japanese UI text, drafted by AI and approved by you, meets the requirement
@@ -226,7 +226,7 @@ The owner asked the architect tier for a sample manifest, which the owner comple
 Flathub's rule on AI-assisted manifests was stated to the owner, and the owner confirmed.
 
 - **D7 and R10 are amended:**
-  - the sample lives in `.git-exclude/owner/flatpak/`, outside the published repository;
+  - the sample lives outside the published repository;
   - the tracked repository still holds no manifest until the owner places their own.
 - The sample takes its permissions from D3. It adds `--share=ipc`, usual beside
   `fallback-x11`, as a choice marked for the owner.

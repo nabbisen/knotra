@@ -9,7 +9,7 @@
 | Target | 0.38.0 |
 | Related files | `crates/knotra-app/src/config.rs` (`load_config`, `save_config`), `crates/knotra-app/src/app.rs:56-70` (the startup warning), `crates/knotra-app/src/app/{workspace,misc}.rs` (`persist_config`), `crates/knotra-app/src/persistence.rs:41-75` (`load_workspaces`), `crates/knotra-app/src/view/dashboard/mod.rs:103` (`status_bar`), `crates/knotra-ui/src/i18n.rs` |
 | Related RFCs | RFC-072 (remove knotra's data safely: knotra never destroys what it did not make without asking), RFC-073 (calm by default), RFC-021 (plain language) |
-| Found by | Review 355 §3, W1 and W2 (Task 142's captures a/26 and b/24, then the code) |
+| Found by | The whole-app review's screenshots, then the code |
 
 ## Problem
 
@@ -193,4 +193,4 @@ words. The handoff is `rfcs/handoffs/079-a-file-knotra-cannot-read-is-kept-and-e
 **Implemented** in 8c7b5db, c0f0525, 354722e and 6024fe7, with handoff Amendment A1 (e6ba4e2:
 Read again refreshes Settings, one sentence per line, every field named, actions inside the
 banner) and Amendment A2 (862e02e: one look for the banner, no control squeezed, the kept copy
-always named). Reviews 357, 358 and 359.
+always named).

@@ -18,8 +18,7 @@
 | `02ed062` | The five hardcoded `app/` strings (R7) |
 | `f49cdec` | `t()`'s `debug_assert!` on a miss (R4) |
 
-Handoff 048. The symmetry-guard widening (2a) landed earlier, in `3f2e83f`, as
-Handoff 047 commit 1.
+The symmetry-guard widening (2a) landed earlier, in `3f2e83f`.
 
 **Outcome.** Nine broken user-facing strings fixed: four keys that rendered as their
 own names - `settings.saved_ok` appeared verbatim in the status bar on every
@@ -51,8 +50,6 @@ term - is absent from the new wording, following `plain.activity.kind_fetch`'s
 existing rendering of that operation as "Check for updates".
 
 D3 option D (typed keys) remains out of scope, as drafted.
-
-Review artifact: `.git-exclude/reviewed/138-handoff-048-review-rfc-042-approved.md`.
 
 ## Summary
 
@@ -93,7 +90,7 @@ Each confirmed absent by exact-string search of `i18n.rs`, and confirmed reachab
 reading the call sites.
 
 `settings.save_error` is doubly unfortunate: it is the path that reports a refused
-save, which is the case `129` A2 already flagged as under-communicated. The message
+save, which a review had already flagged as under-communicated. The message
 explaining why a save failed is itself broken.
 
 ### What is **not** wrong, checked and cleared

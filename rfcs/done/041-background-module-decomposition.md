@@ -8,7 +8,7 @@
 | Target | Production Readiness Reset - operational hygiene track |
 | Related files | `crates/knotra-app/src/app/background.rs`, `crates/knotra-app/src/app.rs`, `crates/knotra-app/src/tests.rs` |
 | Related RFCs | `rfcs/done/040-app-module-decomposition.md` (R2/D2 defers this here by name) |
-| Related audit evidence | `.git-exclude/reviewed/115-release-0.25.0-scope-and-readiness-report.md` §5 (listed as shipping debt) |
+| Related audit evidence | Listed as shipping debt when 0.25.0 was scoped |
 
 ## Implementation Record
 
@@ -37,15 +37,11 @@ never edited, across all four stages.
 prediction mattered less than expected: byte-identity measures directly what a size
 delta only proxies, which is the mistake RFC-040 R10 made in reverse.
 
-Review artifacts: `.git-exclude/reviewed/125` (Stage 1), `126` (Stage 2), `127`
-(Stage 3), `128` (Stage 4 and closure).
-
 **Correction recorded at closure.** This RFC's Motivation claims `background.rs` was
 "the only module over" the threshold. That held for `crates/knotra-app/src/app/` and
 not for the workspace, where seven other files exceed 500 ELOC - `view/bulk_modals.rs`
 at 1337 being nearly twice `background.rs`'s starting size. R1 was scoped to
 `app/background/` and is satisfied; the motivating sentence overstated the case.
-Detail in `128` §6.
 
 ## Summary
 
@@ -161,7 +157,7 @@ The seam is proven; RFC-040 cut along it eleven times.
   to verify by the byte-identity technique R5 relies on, and it buys nothing this
   RFC needs. Revisit separately if ever.
 - **No async or `Task` restructuring.**
-- **No `tests.rs` edits.** It has survived RFC-040, RFC-035, and Handoffs 033-036
+- **No `tests.rs` edits.** It has survived RFC-040, RFC-035, and their handoffs
   untouched. That property is what makes every passing count meaningful.
 - **No merging of the completion halves into their existing domain modules.** See
   Alternatives.

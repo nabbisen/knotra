@@ -7,7 +7,7 @@
 | Effort | Small change at 22 sites, plus one helper, one guard, one chip fix |
 | Target | Production Readiness Reset - UI/UX foundation |
 | Related files | `crates/knotra-ui/src/widget/buttons.rs`, `crates/knotra-ui/src/widget/chip.rs`, the 12 files that build fixed-height buttons |
-| Related | `rfcs/done/056-...md` Stage 4 (which set `BUTTON_HEIGHT` 44 / `SMALL_BUTTON_HEIGHT` 36), `.git-exclude/reviewed/211-...md` §6 (the chip finding), `.git-exclude/reviewed/212-...md` (the screenshots that show the defect) |
+| Related | `rfcs/done/056-...md` Stage 4 (which set `BUTTON_HEIGHT` 44 / `SMALL_BUTTON_HEIGHT` 36) |
 | Reported by | project owner, 2026-10-18: "invalid alignment on labels in buttons - not beautiful" |
 
 ## Summary
@@ -22,7 +22,7 @@ layer: a disabled, unselected chip is indistinguishable from an enabled one.
 
 ### What the screenshots show
 
-In the Task 087 captures, the labels of *Select*, *Start getting latest*, *Save release
+In the Store screenshots, the labels of *Select*, *Start getting latest*, *Save release
 point*, and the selection bar's *Check for updates*, *Get latest safely*, *Save release
 point* and *Change work area* all sit against the top edge of their buttons. The same
 screenshots are now on the README and are about to go to the Microsoft Store.
@@ -112,7 +112,7 @@ enabled one in text colour and border colour, in both themes.
 | R3 | D3's guard exists, is **seen to fail** on a planted hand-built button, and names the file and line |
 | R4 | No button changes size, padding, width, colour, or typography |
 | R5 | D4's chip change, with a test asserting disabled and enabled chips differ in text and border, in light and dark |
-| R6 | **Before and after screenshots** of the same views as Task 087, from the same privacy-safe demo environment, showing every label centred |
+| R6 | **Before and after screenshots** of the same views as the Store screenshots, from the same privacy-safe demo environment, showing every label centred |
 | R7 | An `[Unreleased]` CHANGELOG entry: button labels are centred |
 | R8 | Tests rise only by the guard and the chip test; all existing tests pass unchanged |
 
@@ -121,7 +121,7 @@ enabled one in text colour and border colour, in both themes.
 - The guard, including the planted failure (R3).
 - The chip test, in both themes (R5).
 - Full gate set.
-- Screenshots of the five Task 087 views, before and after, in the demo environment at
+- Screenshots of the five Store views, before and after, in the demo environment at
   `/tmp/knotra-demo/` — never one that shows the owner's paths (R6).
 
 ## Security Considerations
@@ -132,7 +132,7 @@ None. Presentation only; no input handling, process, file, or network change.
 
 User-visible, so it belongs in the next release, **0.30.0**.
 
-**It also affects the Microsoft Store listing.** The screenshots captured in Task 087 show
+**It also affects the Microsoft Store listing.** The screenshots captured for it show
 the misaligned labels. If the first Store submission waits for this fix, its screenshots and
 its package will both show the corrected UI; if it goes first, the screenshots should be
 recaptured and the listing updated after 0.30.0. The README image should be recaptured either

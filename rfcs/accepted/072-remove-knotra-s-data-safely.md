@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Status | Accepted |
-| Priority | High - knotra keeps project paths, workspace names and command history, and they stay on disk after an uninstall with nothing to tell the user (Review 258: the one postponed item that touches privacy) |
+| Priority | High - knotra keeps project paths, workspace names and command history, and they stay on disk after an uninstall with nothing to tell the user (the one postponed item that touches privacy) |
 | Effort | Medium - one removal function with its safety checks, one confirmation, one closing step; the "Your data" part is RFC-073 D18 |
 | Target | Together with RFC-073 D18, once the owner's check of both on Windows is done. Moved from 0.38.0, then from 0.39.0, while that check is outstanding. Stage 1 is implemented on the branch `rfc-072/stage-1` (seven commits, 2026-11-30 to 12-01, tip `23f0ce4`). It is kept off `main` until that check, and must be brought up to date with `main` before it merges. |
-| Decided by | project owner, 2026-11-30 - "RFC 072 is accepted.", with its texts and D2's "Remove and close" (Review 338 §3); Amendments A2 (Review 339 §4) and A3 (Review 340 §6) accepted the same day |
+| Decided by | project owner, 2026-11-30 - "RFC 072 is accepted.", with its texts and D2's "Remove and close"; Amendments A2 and A3 accepted the same day |
 | Related files | `crates/knotra-app/src/config.rs` (`AppPaths`), `crates/knotra-app/src/persistence.rs`, `crates/knotra-app/src/atomic_write.rs`, the Settings view, `crates/knotra-ui/src/i18n.rs`, the new "Your data" page in `docs/src/`, `README.md` |
-| Related | Issue #6 ("config: remove .config app dir to clean it up"); Review 246 §3 (first outline); Reviews 258, 259 §2 and 323 §2 (the split, and why it waits for measured facts); RFC-073 D17 and D18 ("Your data"); RFC-067 (a destructive step asks first) |
+| Related | Issue #6 ("config: remove .config app dir to clean it up"); RFC-073 D17 and D18 ("Your data"); RFC-067 (a destructive step asks first) |
 
 ## Summary
 
@@ -131,7 +131,7 @@ Closing is the only way on: the in-memory state no longer matches the disk.
   - whether D2 names the right folders there;
   - whether the action is needed there at all, or the page should say that uninstalling
     removes everything.
-- **Until A1 is accepted, nothing of D1–D6 ships** (Review 323 §2). Stage 1 can be built and
+- **Until A1 is accepted, nothing of D1–D6 ships**. Stage 1 can be built and
   tested before it.
 
 ## Texts for the owner
@@ -210,7 +210,7 @@ Reused, unchanged: "Wait for the current operation to finish." (`plain.activity.
 ## Owner inputs
 
 1. Acceptance, with the texts.
-2. The Windows checklist (`.git-exclude/owner/windows-data/checklist.md`), for Amendment A1.
+2. The owner's check on Windows, for Amendment A1.
 
 ## Amendment A2 (accepted, 2026-11-30): a project is any repository, registered or not
 
@@ -242,7 +242,7 @@ inside the knotra folders.
 
 Decided by the project owner, 2026-11-30: "Amendment A3 is accepted."
 
-**Found in stage 1's review (Review 340 §2).** D4 refuses when any path "is a link, or lies under
+**Found in stage 1's review.** D4 refuses when any path "is a link, or lies under
 one", and stage 1's handoff checked every parent folder up to the root. Ordinary systems have
 such links:
 

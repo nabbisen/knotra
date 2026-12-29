@@ -8,7 +8,7 @@
 | Target | Production Readiness Reset - UI/UX foundation |
 | Related files | `crates/knotra-app/src/view/shortcuts_overlay.rs`, `crates/knotra-ui/src/i18n.rs` |
 | Related RFCs | `rfcs/done/048-...md` (this is the gap its survey could not see), `rfcs/done/038-...md` (the `label_key` pattern D2 follows and the guard D4 mirrors) |
-| Found by | the dev team, out of scope, in Review Request 067 §4 |
+| Found by | the dev team, out of scope, while implementing something else |
 
 ## Summary
 
@@ -53,7 +53,7 @@ They are not merely orphaned. They are **wrong**:
 | `Ctrl+/  Search` | `/` → *Focus search field* |
 | `Ctrl+T  Freezer` | **no `Ctrl+T` binding exists anywhere in the code** |
 
-A comment added by Handoff 067 (`i18n.rs:893`) refers to them as "the shell's own shortcut
+A comment in `i18n.rs:893` refers to them as "the shell's own shortcut
 hints", which is what they look like and not what they are. They are a stale copy of an
 older keyboard map, kept alive by the fact that nothing reads them.
 

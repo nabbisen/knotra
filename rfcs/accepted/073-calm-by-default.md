@@ -5,10 +5,10 @@
 | Status | Accepted |
 | Priority | High - older users meet about twenty controls, four meanings of "check", and developer settings before they meet their projects |
 | Effort | Medium - five stages: fewer things shown, hands and eyes, calm Settings, one word per action, your data |
-| Target | 0.34.0 (`.git-exclude/reviewed/257-older-users-assessment-and-0.34.0-direction.md` §6, `258`, `259`) |
+| Target | 0.34.0 |
 | Related files | `crates/knotra-app/src/view/{shell,settings,detail_panel,history,command_palette,selection_bar}.rs`, `crates/knotra-app/src/view/dashboard/{mod,toolbar,row,section,empty}.rs`, `crates/knotra-app/src/view/overlays/{freezer,smart_pull}.rs`, `crates/knotra-app/src/{config,state/palette}.rs`, `crates/knotra-ui/src/{i18n,widget/chip,widget/status}.rs`, `docs/src/` |
 | Decided by | project owner, 2026-11-03 - "Accepted", with D16's texts; D5: remove "Needs a choice" (recommended); D6: keep the labelled palette in the header (recommended) |
-| Related | RFC-071 (type, colour, layout, zoom), RFC-070 (high contrast), RFC-072 (its "your data" half moves here, Review 259 §2), RFC-074 (0.35.0, the flow) |
+| Related | RFC-071 (type, colour, layout, zoom), RFC-070 (high contrast), RFC-072 (its "your data" half moves here), RFC-074 (0.35.0, the flow) |
 
 ## Summary
 
@@ -18,7 +18,7 @@ people rarely need moves one step further out of sight.
 
 ## Problem
 
-Measured at `df04f4a`. Reviews 257, 258 and 260 have the full findings.
+Measured at `df04f4a`. The findings below come from an assessment for older users.
 
 1. **Too much at once.**
    - About twenty controls come before the first project.
@@ -40,7 +40,7 @@ Measured at `df04f4a`. Reviews 257, 258 and 260 have the full findings.
 4. **Settings shows developer controls to everyone**, as typed numbers: "Max concurrent
    reads", "Max operation log entries", "Change detection interval", experimental file
    monitoring. "Some changes take effect on next launch" does not say which. A typed value is
-   applied, and saved, on every valid keystroke (Review 259 §1).
+   applied, and saved, on every valid keystroke.
 5. **One word, four actions:** "Check now", "Check for updates", "Check all projects", "Check
    only", "Check readiness"; and "Refresh", "Refresh dashboard", "Fetch".
    - **In Japanese**, "Refresh" is 「更新」, the same word as "Updates available" (「更新あり」).
@@ -48,7 +48,7 @@ Measured at `df04f4a`. Reviews 257, 258 and 260 have the full findings.
    - "Unsaved work" is both 「作業中の変更」 and 「未保存の作業」.
    - The detail panel speaks Git: "Remote", "Ahead", "Dirty", "Untracked", "Fetch".
 6. **knotra keeps the user's project paths and history on disk, and says nowhere what or
-   where** (Review 258 §2).
+   where**.
 7. **A dead entry:** the command palette's "Toggle theme" is always hidden and does nothing
    (`state/palette.rs:142`).
 
@@ -215,7 +215,7 @@ The keys this touches are in D16.
 
 ### Stage 5 - your data
 
-**D17. Measure first** (Review 259 §2). For each way of installing (tar.gz, `cargo install`, the
+**D17. Measure first**. For each way of installing (tar.gz, `cargo install`, the
 Microsoft Store package), record:
 
 - where knotra's settings, workspaces and history actually live on disk;
@@ -250,7 +250,7 @@ checklist.
 
 ## Out of scope
 
-- The flow changes (Review 257 F1–F3): RFC-074, 0.35.0.
+- The flow changes: RFC-074, 0.35.0.
 - Removing knotra's data (RFC-072's other half): 0.35.0.
 - F6.
 - Issue #4.
@@ -268,15 +268,14 @@ checklist.
 
 ## Amendment A8 (accepted 2026-12-03) - one name for each thing
 
-The owner, 2026-12-03, to Review 347 §5's decision 2: "Agreed. Proceed." This amendment writes
+The owner, 2026-12-03, to the second of two choices put to them: "Agreed. Proceed." This amendment writes
 it down. **Accepted by the owner on 2026-12-03 ("Accepted."), with the texts below.**
 
-**Implemented** on `main` at `a6a7a64` (2026-12-12), through the handoff and its Amendments A1 to A5
-(Reviews 371 to 375).
+**Implemented** on `main` at `a6a7a64` (2026-12-12), through the handoff and its Amendments A1 to A5.
 
 ### Why
 
-D14 gave each **action** one name. Review 347 W5 found the same problem in **states, results
+D14 gave each **action** one name. The whole-app review found the same problem in **states, results
 and screens**:
 
 - one failed Get latest is "Needs help", "need help", "failed" and "Partial";
@@ -352,13 +351,13 @@ say "checking".
   are tested.
 - R10. D22's test, shown failing on one changed term.
 - R11. Before/after captures, settings A and B, of each screen D19–D21 changes, under the GUI
-  rules and Task 142 §5's privacy rules.
+  rules and the screenshots' privacy rules.
 
 ### A8 addendum (decided by the owner 2026-12-11): one empty result, and the ready-to-finish blocker
 
 Two choices that the handoff needed, both decided by the owner from two options each.
 
-- **No matches, said once** (Review 355 W6):
+- **No matches, said once**:
   - The list says "No projects match the current filter." / 「現在のフィルターに一致するプロジェクトはありません。」,
     **with no button**.
   - The toolbar keeps its own Clear filters. It appears as soon as a filter is typed and does not
@@ -422,7 +421,7 @@ states it. Every word below is already one of D19's; none is new.
 
 The activity strip and History called the operation "Record release point" / 「リリースポイントを記録」,
 while its button and window say "Save release point" / 「リリースポイントを保存」. D20 gives each thing
-one name. The owner approved making them one (Review 375 §3: "Approved."):
+one name. The owner approved making them one ("Approved."):
 
 | Where | Before | After |
 |---|---|---|

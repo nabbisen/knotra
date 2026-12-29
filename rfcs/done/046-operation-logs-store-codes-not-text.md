@@ -8,7 +8,7 @@
 | Target | Production Readiness Reset - data correctness |
 | Related files | `crates/knotra-app/src/app/sync.rs`, `crates/knotra-vcs/src/model/operation.rs`, `crates/knotra-app/src/view/history.rs`, `crates/knotra-ui/src/i18n.rs` |
 | Related RFCs | `rfcs/done/038-settings-and-history.md` (**A1** - this is the gap A1's guarantee stops at), `rfcs/done/042-catalog-integrity.md` (the guard pattern D5 mirrors) |
-| Found by | the dev team, out of scope, in Review Request 060 §3 |
+| Found by | the dev team, out of scope, while implementing something else |
 
 ## Summary
 

@@ -5,10 +5,10 @@
 | Status | Implemented (main: 6373d73, 1144026, 279c0ee, c913ffa, 8ed8815, fb0282f, e534683, c97883b, 43c6646, 3d73e79, e5c1ce2), with Amendment A1 and handoff amendments across stages 2-4; Amendment A2 implemented in ec6a7c9 |
 | Priority | High - Settings and History cannot be used from the keyboard at all, and a select cannot be opened from it anywhere |
 | Effort | Large - every control knotra draws, every window's focus, five stages |
-| Target | 0.35.0 (after 0.34.0, which ships snora 0.65 through Task 112) |
+| Target | 0.35.0 (after 0.34.0, which ships snora 0.65) |
 | Related files | `crates/knotra-app/src/app/focus_ops.rs`, `crates/knotra-app/src/state/focus.rs`, `crates/knotra-app/src/app.rs` (the key subscription), every `crates/knotra-app/src/view/**` module, `crates/knotra-ui/src/widget/{buttons,chip,select,checkbox,field,focus,ring}.rs` |
 | Decided by | project owner, 2026-11-18 - the direction (adopt snora's model, not extend knotra's own); then accepted, with D4 a-e as recommended, and D4 d to be decided by comparing both behaviours in stage 0 |
-| Related | RFC-033 D3 item 4 (the contract: focus entry, trap, return); RFC-036 (knotra's own focus model); RFC-066 (keyboard use stays inside the open window); RFC-067; Task 095; Task 111; snora 0.55-0.65 (RFC-116, -119, -120, -121, -122, -127, -134) |
+| Related | RFC-033 D3 item 4 (the contract: focus entry, trap, return); RFC-036 (knotra's own focus model); RFC-066 (keyboard use stays inside the open window); RFC-067; snora 0.55-0.65 (RFC-116, -119, -120, -121, -122, -127, -134) |
 
 ## Summary
 
@@ -32,7 +32,7 @@ tests, except where the owner decides otherwise below.
 
 ## Problem
 
-Measured at `605a4a6` (Review 282 §3).
+Measured at `605a4a6`.
 
 1. **Two screens have no keyboard order.**
    - `shell_and_dashboard_focus_order` (`focus_ops.rs:155`) adds the dashboard's order only on
@@ -96,7 +96,7 @@ The owner decided these on 2026-11-18: each as recommended. **d** waits for a co
 | b | **Disabled controls are Tab stops** (RFC-036 R3) | a disabled control is no stop | **snora's.** The common convention. The reason for an unavailable control is printed beside it (RFC-073), so it need not be focused to be read |
 | c | **No ring after a window opens by mouse;** Enter then shows the ring before pressing (RFC-066 D4) | focus set by the application shows its ring, and Enter presses at once | **Set the entry only when the window was opened from the keyboard** (a shortcut, or Enter on a control). Opened by a click, nothing is focused, and the first Tab reaches the window's first control: its header close, which is safe. D4's purpose, no ring the user did not ask for, then holds by construction |
 | d | **↓ / ↑ act as Tab** inside a window (RFC-066 D5) | arrows only inside menus, radio groups, selects and sliders | **Recommended:** keep them in the list-like windows (palette results, workspace menu, "Find work area") by routing them to `traverse`, and only while no text field holds focus; drop them elsewhere, and update the shortcuts sheet. **The owner decides after comparing both behaviours** (stage 0) |
-| e | **One Escape closes,** even from a field (Task 095, Task 111) | "a focused text field in a dialog takes the first Escape; the second closes" | **Keep knotra's,** through Task 111's layer, which sits inside knotra's own content and does not compete with snora's |
+| e | **One Escape closes,** even from a field (RFC-066) | "a focused text field in a dialog takes the first Escape; the second closes" | **Keep knotra's,** through its own Escape layer, which sits inside knotra's own content and does not compete with snora's |
 
 ### D5. Settings and History join by construction
 
@@ -137,7 +137,7 @@ Each stage has its own handoff, evidence and review, under the owner's GUI test 
    - The contrast and target guards hold.
    - Not yet used by the views.
 2. **The header, the dashboard and the selection bar.**
-3. **Every window,** with entries by id (D3), D4 as decided, and Escape (Task 111) unchanged.
+3. **Every window,** with entries by id (D3), D4 as decided, and Escape unchanged.
 4. **Settings and History.**
 5. **Retirement.**
    - knotra's focus model goes.
@@ -150,7 +150,7 @@ Each stage has its own handoff, evidence and review, under the owner's GUI test 
   or Space.
 - Every select opens from the keyboard.
 - Each window's Tab sequence and entry match RFC-066's tables, except as decided in D4.
-- Escape closes each window once (Task 095, Task 111).
+- Escape closes each window once (RFC-066).
 - The shortcuts sheet's test passes.
 - No knotra focus state remains: `git grep` finds no `overlay_focus` or `focus_visible`.
 
@@ -171,7 +171,7 @@ Owner, 2026-11-18:
 
 ## Amendment A1 (2026-11-24): stage 0's answers, and D4 a and D4 d decided
 
-Stage 0 is approved. Its measurements are in `.git-exclude/reviewed/295-rfc-075-stage-0-review.md`.
+Stage 0 is approved.
 
 ### What stage 0 measured
 
@@ -228,14 +228,14 @@ refinements above follow from it:
 - **Stage 3:**
   - windows wrap;
   - list arrows and the palette's typing rule;
-  - a select or menu open inside a window closes on the first Escape, which Task 111's
+  - a select or menu open inside a window closes on the first Escape, which knotra's
     `escape_first` must allow.
 - **The shortcuts sheet:** "↑ / ↓: in lists". The exact English and Japanese text goes to the
   owner with stage 3.
 
 ## Amendment A2 (accepted 2026-12-08): switching the screen keeps focus on the tab
 
-Found in the review of RFC-078 (Review 352).
+Found in the review of RFC-078.
 
 **Today:** the current screen's tab (Dashboard or History) has no press action, so it is not a
 focus stop (D4 b). Press Enter on History, and History becomes the current tab, loses focus, and
@@ -259,7 +259,7 @@ kept: it pins the defect.
 
 **Accepted by the owner on 2026-12-08** ("Accepted. Proceed."). No text changes.
 
-**Correction (Review 354 F1), not a decision change:** under D4 b the current tab was disabled, so
+**Correction, not a decision change:** under D4 b the current tab was disabled, so
 it was **not** a Tab stop. "Stays a Tab stop" above should read "becomes a Tab stop". Tab
 *order*, meaning reading order and wrap, is unchanged; the number of stops grows by one, the
-current tab. **Implemented** in `ec6a7c9` (Review 354).
+current tab. **Implemented** in `ec6a7c9`.

@@ -106,7 +106,7 @@ that persists rather than a silent coercion.
 - **No `app/` or `state/` changes** except where a validated field genuinely needs a
   new message variant - and if it does, say so before building it.
 - **No `tests.rs` edits.** Untouched across RFC-040, RFC-035, RFC-041, RFC-037 and
-  Handoffs 033-046.
+  their handoffs.
 - **Not deleting `guided_field`.** This RFC builds its successor; migrating the eight
   existing call sites is a separate exercise once the successor has proven itself
   here.
@@ -235,7 +235,7 @@ commands, stderr, project ids and timestamps were never localised and are untouc
 
 ## Verification
 
-Per stage, all five gates, gate five in the range form (`129` A4):
+Per stage, all five gates, gate five in the range form (`git diff --check <base>..HEAD`):
 
 ```
 cargo +1.91 fmt --all --check

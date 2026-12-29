@@ -8,7 +8,6 @@
 | Target | Production Readiness Reset - operational hygiene track |
 | Related files | `crates/knotra-app/src/app.rs`, `crates/knotra-app/src/tests.rs`, `crates/knotra-app/src/lib.rs` |
 | Related RFCs | `rfcs/proposed/035-dashboard-and-selection-migration.md` (lands into whatever structure this leaves), `rfcs/done/036-keyboard-navigation-and-focus-traversal.md` (owns the focus block moved here) |
-| Related audit evidence | `.git-exclude/reviewed/044-preparation-review-package.md` (finding 2), `.git-exclude/reviewed/081-preparation-review-044-carry-forward-audit.md` |
 
 ## Implementation Record
 
@@ -37,8 +36,7 @@ is scheduled as RFC-041, immediately following this RFC's closure.
 ## Summary
 
 `crates/knotra-app/src/app.rs` is **3,255 ELOC**, against the project's own
-500-line strong-split threshold in
-`.git-exclude/rules/project-instructions-rust-gui.md`. It is **6.5x** that
+500-line strong-split threshold. It is **6.5x** that
 threshold and it grows by roughly 90 ELOC per RFC.
 
 This RFC splits it along the seam it already has. `app.rs` is not a tangled
@@ -52,9 +50,9 @@ a new one.
 
 ### The measured problem
 
-`044` (2026-07-18) called this "the largest maintainability risk, trending the
-wrong way," at 2,436 ELOC. `081` re-measured on 2026-07-30: **3,255 ELOC, +819
-(+34%) in twelve days.** The recommendation in `044` - make it an explicit track
+A review of 2026-07-18 called this "the largest maintainability risk, trending the
+wrong way," at 2,436 ELOC. A second one re-measured on 2026-07-30: **3,255 ELOC, +819
+(+34%) in twelve days.** The first review's recommendation - make it an explicit track
 item rather than perennial debt - was not acted on for two releases.
 
 The mechanism is structural, not accidental: **every RFC adds message handlers
@@ -110,8 +108,8 @@ no modules.
 
 - The project's own rules call splitting "strongly recommended" above 500 ELOC.
   `app.rs` is 6.5x that and the rule has been silently suspended for it.
-- Every RFC's diff is harder to review inside a 3,255-line file, and reviews
-  `065` and `067` both missed defects that a smaller review surface would have
+- Every RFC's diff is harder to review inside a 3,255-line file, and two reviews
+  both missed defects that a smaller review surface would have
   made obvious.
 - Four RFCs are queued behind this, each of which will add handlers.
 - `#[allow(unused_imports)]` currently sits on the crate-level import block -
@@ -190,8 +188,7 @@ produces warnings, those are real and were being hidden.
 
 ### D6. Unqualified imports during the split, qualified once at the end
 
-Added 2026-07-31 from `.git-exclude/reviewed/086-rfc-040-stage-1-review.md`,
-review focus 1.
+Added 2026-07-31, from stage 1's review.
 
 Each stage brings its module's cross-boundary functions into `app.rs` with
 `use self::<module>::{…}`, leaving existing call sites untouched. That is what
@@ -213,8 +210,7 @@ rewritten as later stages move functions around.
 
 ### D7. Dependency direction, not a blanket ban on handler-to-handler calls
 
-Added 2026-07-31 from
-`.git-exclude/reviewed/089-rfc-040-stage-3-commits-0-6-and-handler-coupling-ruling.md`.
+Added 2026-07-31, from stage 3's review.
 
 This RFC's risk table originally justified "handlers must not import each other"
 with "does not compile." **That premise is false** - Rust modules within a crate
@@ -286,7 +282,7 @@ because it does not know `app.rs`'s internals exist.
   deletions. A stage that adds substantially more than it removes has rewritten
   something.
 - For R8, extract each named function at the stage's parent and at the stage
-  commit and `diff` them - byte-identical, the same check `084` used for
+  commit and `diff` them - byte-identical, the same check used for
   `guided_button`.
 - ELOC per file recorded in the final review request, so R1 is measured rather
   than asserted.
@@ -303,7 +299,7 @@ because it does not know `app.rs`'s internals exist.
 
 ## Alternatives considered
 
-**Do nothing, split later.** Rejected: `081` measured +34% in twelve days, and
+**Do nothing, split later.** Rejected: the July 2026 audit measured +34% in twelve days, and
 four RFCs are queued. "Later" has been the answer since 0.22.0 and the file has
 only grown.
 

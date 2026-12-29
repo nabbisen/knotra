@@ -5,10 +5,10 @@
 | Status | Implemented (v0.32.0, main: 69788ec). Accepted 2026-10-21 |
 | Priority | High - most windows cannot be used from the keyboard, and the shortcuts sheet describes keys that do not exist |
 | Effort | Medium-large - one layer model, ten focus orders, one subscription, the shortcuts sheet |
-| Target | 0.32.0 (`.git-exclude/reviewed/226-release-plan-0.31.1-and-0.32.0.md` §3) |
+| Target | 0.32.0 |
 | Related files | `crates/knotra-app/src/app.rs`, `crates/knotra-app/src/app/focus_ops.rs`, `crates/knotra-app/src/state/focus.rs`, `crates/knotra-app/src/view/{overlays/*,command_palette,add_project_modal,shortcuts_overlay,workspace_manager,shell,dashboard/empty}.rs`, `crates/knotra-ui/src/{i18n,widget/focus}.rs` |
 | Decided by | project owner, 2026-10-21 - accepted, with the Japanese of D7 |
-| Related | RFC-033 D3 item 4 (the contract: focus entry, trap, return); RFC-036 (knotra's own focus model; did the three workspace dialogs); RFC-037 (migrated the workflow windows visually, not for focus); Task 095 (defects fixed first, below) |
+| Related | RFC-033 D3 item 4 (the contract: focus entry, trap, return); RFC-036 (knotra's own focus model; did the three workspace dialogs); RFC-037 (migrated the workflow windows visually, not for focus); the defects fixed first, below |
 
 ## Summary
 
@@ -58,7 +58,7 @@ screens ("安全に最新化" for 「安全に最新を取得」, "リリース�
 **5. The palette cannot be driven from the keyboard.** Its results have no keyboard path; the
 `highlighted` styling hook is never drawn and nothing moves it.
 
-Fixed first, separately, in **Task 095** because they are defects needing no design: global
+Fixed first, separately, because they are defects needing no design: global
 shortcuts acting underneath an open window (`Ctrl+T`/`Ctrl+K` replaced a running "Save
 release point" or "Get latest safely" view; `/` switched the screen behind a dialog);
 Escape skipping cleanup the window's own Close performs; "Back" in Add project closing the
@@ -166,7 +166,7 @@ keys itself.
 | Tab / Shift+Tab | next / previous control, wrapping, never leaving the window |
 | ↓ / ↑ | the same as Tab / Shift+Tab, so the palette, the workspace menu and "Find work area" work as lists |
 | Enter / Space | press the focused control; in a text field, typing as usual (RFC-036 R3a) |
-| Escape | close, by the window's own Close (Task 095) |
+| Escape | close, by the window's own Close |
 
 `j` and `k` do nothing in a window; they are letters a user may be typing. The palette's
 unused `highlighted` field goes: its results draw the focus outline like every other control.
@@ -199,7 +199,7 @@ ones the screens use.
 | Ctrl+K | Main screens / メイン画面 | Change work area / 作業エリアを変更 |
 | Ctrl+T | Main screens / メイン画面 | Save release point / リリースポイントを保存 |
 
-"Main screens" means no window is open, which Task 095 enforces. `Ctrl+R` sends the same
+"Main screens" means no window is open, which the separate fix enforces. `Ctrl+R` sends the same
 message as the "Check now" button, so the row's name is literally true. Unused `shortcut.*`
 keys are removed from both catalogs; the column header "Context" / 「コンテキスト」 becomes
 "Where" / 「場所」.
