@@ -13,4 +13,5 @@ between state folders.
 | [`amendment-a1-a-label-names-its-document.md`](amendment-a1-a-label-names-its-document.md) | complete (`f4da5f8`) |
 | [`amendment-a2-bare-numbers-and-finding-labels.md`](amendment-a2-bare-numbers-and-finding-labels.md) | complete (`6ff0bfa`) |
 | [`amendment-a3-one-rule-for-every-label.md`](amendment-a3-one-rule-for-every-label.md) | complete (`757870f`) |
-| [`stage-3-the-guard-reads-every-tracked-file.md`](stage-3-the-guard-reads-every-tracked-file.md) | issued 2026-12-29 |
+| [`stage-3-the-guard-reads-every-tracked-file.md`](stage-3-the-guard-reads-every-tracked-file.md) | complete (`b2f0463`, `baad887`), with Amendment A1 below |
+| [`stage-3-amendment-a1-what-the-guard-still-lets-through.md`](stage-3-amendment-a1-what-the-guard-still-lets-through.md) | issued 2026-12-29 |
