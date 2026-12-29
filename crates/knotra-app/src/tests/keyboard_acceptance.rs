@@ -501,6 +501,78 @@ fn drive_new_messages(rig: &mut Rig, state: &mut AppState, before: usize) {
     }
 }
 
+/// RFC-033 Amendment A4 §2 "The tooltip": the handoff asks to hover
+/// Refresh at its own named scenario and read the real, drawn tooltip
+/// text. That cannot be built on this file's own `ui.operate()`-based
+/// mechanism (every other helper above and in [`squeeze_guard`] uses it)
+/// — confirmed by reading the library directly: `iced_core::overlay::
+/// Overlay::operate` defaults to an empty body, and `iced_widget::
+/// tooltip`'s own private `Overlay` (what `Tooltip::overlay` returns
+/// while open) never overrides it, only `layout`/`draw`. A real hover,
+/// driven exactly like [`scroll_at`], does flip the tooltip's own
+/// `State` to `Open` (confirmed directly too), but no `Operation` of any
+/// kind — not `FindText`, not a custom one — can ever see inside it: the
+/// traversal that would carry one there simply does not exist. Reading
+/// what is actually drawn would need a pixel snapshot (`iced_test::
+/// Simulator::snapshot`, OCR or a golden image) or a live capture
+/// (`gui-session.sh`); this handoff asked for neither.
+///
+/// What *is* checkable here, and goes beyond the existing, purely
+/// synthetic [`shell_name_budget::refresh_tooltip_carries_the_checking_
+/// label_when_status_text_has_no_room`]: `status_text_el` draws no text
+/// widget at all when its own `shown` is `false` (a bare `Space`
+/// instead) — reachable by the ordinary, non-overlay tree walk every
+/// other test here already uses. Rendering the handoff's own named
+/// scenario and finding no "再読み込み中…" in the ordinary tree confirms
+/// `status_shown == false`; combined with `is_refreshing == true`, the
+/// already-locked contract of `status_shown_and_tooltip` (its own
+/// `(bool, bool)` pairs are always `(true, false)` or `(false, true)`
+/// while refreshing, never `(false, false)`) means `show_refresh_
+/// tooltip` must be `true` -- the override this handoff names is active,
+/// even though the override's own drawn text is unreachable from here.
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
+              CI runner"
+)]
+fn refresh_tooltip_override_is_active_at_the_handoffs_own_scenario() {
+    use knotra_ui::i18n::Locale;
+    use knotra_vcs::Workspace;
+
+    let logical = crate::tests::headless::logical_size_at_zoom(Size::new(800.0, 600.0), 150.0);
+
+    let config = crate::config::AppConfig {
+        zoom_percent: 150,
+        ..crate::config::AppConfig::default()
+    };
+    let mut state = AppState::new(config);
+    state.catalog = knotra_ui::i18n::Catalog::for_locale(Locale::Ja);
+    let workspace = Workspace::new("Main");
+    let other = Workspace::new("Other");
+    state.all_workspaces = vec![workspace.clone(), other];
+    state.active_workspace_idx = 0;
+    state.workspace = Some(workspace);
+    state.load_phase = crate::state::LoadPhase::Ready;
+    state.is_refreshing = true;
+    crate::tests::headless::resize(&mut state, logical);
+
+    assert_eq!(
+        crate::view::dashboard::WidthMode::from_width(logical.width),
+        crate::view::dashboard::WidthMode::Compact,
+        "this scenario (800x600 at 150%) must land in the compact band -- a wider band would \
+         leave real slack for the status text to show in instead of overriding the tooltip"
+    );
+
+    let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
+    assert!(
+        ui.find("再読み込み中…").is_err(),
+        "at 800x600/150%/Japanese/two workspaces while refreshing, the handoff's own scenario \
+         leaves no room for the status text itself -- it must not show in the ordinary tree, \
+         so the refresh button's own tooltip carries it instead"
+    );
+}
+
 const SIZE: Size = Size {
     width: 1100.0,
     height: 900.0,

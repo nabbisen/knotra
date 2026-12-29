@@ -269,32 +269,45 @@ fn no_control_is_drawn_smaller_than_its_natural_size() {
                         // render narrower than its own "natural" (3000px
                         // window) width — it is the control that "gives
                         // way" when the header has no room for all of it.
-                        //
-                        // RFC-033 Amendment A3 rule 4: refresh/palette/
-                        // settings add a second, legitimate reason a
-                        // rendered width can be narrower than its own
-                        // "natural" (3000px, abundant-room) one — at
-                        // 3000px there is always room for the full
-                        // (icon+label) form, but a real, narrow window may
-                        // fall back to the compact (icon-only) form
-                        // instead; that is a real content change (rule 4
-                        // itself), not a squeeze, so these three skip the
-                        // width half of this check too. Height never
-                        // shortens either way (both forms share
-                        // `BUTTON_HEIGHT`), so it stays checked for every
-                        // id, all five included.
                         let checks_width = *id != crate::view::ids::shell::workspace_name()
-                            && *id != crate::view::ids::shell::workspace_switcher()
-                            && *id != crate::view::ids::shell::refresh()
-                            && *id != crate::view::ids::shell::palette()
-                            && *id != crate::view::ids::shell::settings();
+                            && *id != crate::view::ids::shell::workspace_switcher();
 
-                        if (checks_width && (b.width - expected.width).abs() > 0.5)
+                        // RFC-033 Amendment A4 §2 "Natural size": refresh/
+                        // palette/settings have a second, legitimate
+                        // reason a rendered width can differ from the
+                        // "natural" (3000px, abundant-room) one this
+                        // scene's own `natural` map holds — a real, narrow
+                        // window falls back to the compact (icon-only)
+                        // form instead of the full (icon+label) one
+                        // `natural` always measured (3000px is always the
+                        // Wide band). That is a real content change (rule
+                        // 4 itself), not a squeeze — but it has a known,
+                        // exact expected width of its own (`BUTTON_HEIGHT`,
+                        // the compact icon button's own fixed width), not
+                        // "any width at all." Amendment A3's own version
+                        // skipped the width check for these three ids
+                        // outright, which is exactly what let a button
+                        // squeezed to half its own width (or less) pass
+                        // silently — the defect this amendment's own
+                        // review found.
+                        let is_header_cluster_button = *id == crate::view::ids::shell::refresh()
+                            || *id == crate::view::ids::shell::palette()
+                            || *id == crate::view::ids::shell::settings();
+                        let in_compact_band =
+                            crate::view::dashboard::WidthMode::from_width(logical.width)
+                                == crate::view::dashboard::WidthMode::Compact;
+                        let expected_width = if is_header_cluster_button && in_compact_band {
+                            knotra_ui::widget::BUTTON_HEIGHT
+                        } else {
+                            expected.width
+                        };
+
+                        if (checks_width && (b.width - expected_width).abs() > 0.5)
                             || (b.height - expected.height).abs() > 0.5
                         {
                             failures.push(format!(
-                                "{context} id={id:?}: natural {expected:?} vs rendered \
-                                 {:.2}x{:.2} (squeezed)",
+                                "{context} id={id:?}: natural {expected:?} (expected width \
+                                 {expected_width:.2}) vs rendered {:.2}x{:.2} (squeezed)",
                                 b.width, b.height
                             ));
                         }

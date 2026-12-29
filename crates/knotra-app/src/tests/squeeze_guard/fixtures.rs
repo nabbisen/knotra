@@ -287,7 +287,7 @@ fn shell_customer_projects_scene() -> AppState {
 /// text's own width when budgeting room for the name at all — the two
 /// are decided independently now (rules 1-3), so this scene no longer
 /// has a narrowest-point gap the way it did under A2's own code (which
-/// counted "Checking…" as one more sibling competing with the name for
+/// counted "Refreshing…" as one more sibling competing with the name for
 /// the same room, and had no fallback when neither fit). Added to
 /// [`scenes`]'s own list under this amendment, where A2 could not add it.
 pub(super) fn shell_checking_short_workspace_name_scene() -> AppState {
@@ -494,7 +494,7 @@ pub(crate) fn scenes() -> Vec<Scene> {
             ids: vec![ids::shell::workspace_name()],
         },
         Scene {
-            // `shell.refresh` is left out: while "Checking…" shows it is
+            // `shell.refresh` is left out: while "Refreshing…" shows it is
             // disabled (`on_press == None`), and `ui.find` cannot locate a
             // *disabled* control by its own `Id` at all (`dialog_footer_
             // guard.rs`'s own doc comment already names this `iced_test`

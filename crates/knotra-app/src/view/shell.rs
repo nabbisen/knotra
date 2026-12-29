@@ -381,11 +381,13 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
     let palette_label = state.t("palette.title").to_owned();
     let settings_label = state.t("nav.settings").to_owned();
 
-    // RFC-033 Amendment A3 rule 4: both forms of the right-hand cluster's
-    // three controls are probed, unconditionally — `view` below picks
-    // whichever really fits, from the header's own real measured width,
-    // never from `state.width_mode` (whose own band limits are unchanged
-    // and still govern everything else that reads it).
+    // RFC-033 Amendment A4 §1: both forms of the right-hand cluster's
+    // three controls are still probed, unconditionally — `view` below
+    // picks whichever `WidthMode::from_width(available.width)` calls for
+    // (compact: icons only; standard/wide: icons and words), never from
+    // the name's own length and never from `state.width_mode` itself
+    // (fed by resize events, and possibly stale relative to this
+    // closure's own freshly measured `available.width`).
     let d1 = dashboard_label.clone();
     let h1 = history_label.clone();
     let cn1 = check_now_label.clone();
@@ -500,22 +502,22 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                 (available.width - nav_width - cluster_width - fixed_gaps - BAR_PADDING_X).max(0.0)
             };
 
-            // RFC-033 Amendment A3 rule 4: prefer the full (icon+label)
-            // cluster — the richer form RFC-071 D10 always preferred
-            // where there was room — and fall back to the compact
-            // (icon-only) one only when the full cluster would leave no
-            // room even for the name's own bare "…" candidate. Measured
-            // once, on demand, through `measure`: this is the only
-            // adaptive probe that does not depend on the name's own
-            // length, so it costs exactly one extra `measure` call
-            // regardless of how long the name is.
-            let ellipsis_width = measure(header_candidate(
-                tokens,
-                multi_workspace,
-                candidate_name(&workspace_name, 0),
-            ))
-            .width;
-            let use_full_cluster = name_budget_for(cluster_full_width) >= ellipsis_width;
+            // RFC-033 Amendment A4 §1: icons only in the compact band,
+            // icons and words in standard/wide — decided purely by
+            // `WidthMode::from_width(available.width)`, nothing else.
+            // Amendment A3's own version of this decision instead
+            // maximised the cluster (preferred the full, icon+label form
+            // whenever the name still had room for a bare "…"), which in
+            // practice cut the name at ordinary sizes just to spell out
+            // "Command palette" in full — the opposite of RFC-071 D10's
+            // "icons only in the compact band." `available.width`, not
+            // `state.width_mode`: that field is fed by resize events and
+            // may be stale relative to this closure's own freshly
+            // measured width.
+            let use_full_cluster = !matches!(
+                crate::view::dashboard::WidthMode::from_width(available.width),
+                crate::view::dashboard::WidthMode::Compact
+            );
             let cluster_width = if use_full_cluster {
                 cluster_full_width
             } else {
@@ -525,11 +527,40 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
 
             let name_budget = name_budget_for(cluster_width);
 
+            // Rule 5's own binary search below assumes `fits(0)` (the
+            // name's own bare "…" candidate) is true — A3's removed
+            // `debug_assert!` relied on its own ellipsis-aware rule 4 to
+            // guarantee this by construction; this amendment's rule 4 no
+            // longer reads the name's length at all, so the guarantee is
+            // no longer structural. Checked empirically across this
+            // amendment's own required matrix (16 widths 533-1280px,
+            // both languages, three names, refreshing and not) rather
+            // than assumed — see the report. Kept as a cheap debug-only
+            // safety net, not a release-mode measurement cost (rule 5):
+            // the `measure` call inside only runs when `debug_assertions`
+            // is enabled at all, since `debug_assert!`'s own condition
+            // argument is never evaluated otherwise.
+            debug_assert!(
+                {
+                    let ellipsis_width = measure(header_candidate(
+                        tokens,
+                        multi_workspace,
+                        candidate_name(&workspace_name, 0),
+                    ))
+                    .width;
+                    name_budget >= ellipsis_width
+                },
+                "the name's own bare \"…\" candidate does not fit the budget this cluster \
+                 choice left it -- rule 4's own band-driven decision no longer guarantees this \
+                 the way Amendment A3's ellipsis-aware version did; this is the case the \
+                 handoff's own matrix did not cover"
+            );
+
             // RFC-033 Amendment A3 rule 5: a binary search over `keep`,
-            // not one probe per candidate — `fits(0)` is true by
-            // construction (`name_budget >= ellipsis_width`, the same
-            // bound `use_full_cluster` was chosen to guarantee above), and
-            // a candidate's own measured width never shrinks as `keep`
+            // not one probe per candidate — `fits(0)` is expected to hold
+            // (checked just above, in debug builds, now that Amendment
+            // A4's own rule 4 no longer guarantees it by construction),
+            // and a candidate's own measured width never shrinks as `keep`
             // grows, so "the largest `keep` that still fits" is exactly
             // the classic last-true-in-a-monotonic-sequence search: at
             // most `ceil(log2(char_count)) + 1` more `measure` calls,

@@ -243,62 +243,109 @@ fn every_header_control_keeps_natural_size_and_the_name_never_changes_with_refre
     }
 }
 
-/// RFC-033 Amendment A3 §3, case (b): the same "no control is squeezed"
-/// check, starting from a freshly-constructed `AppState` that has never
-/// received a `Message::WindowResized` at all — a non-100% saved zoom
-/// squeezes the very first frame, before `main.rs`'s own `.scale_factor`
-/// hook or any resize message has had a chance to divide the zoom back
-/// out. `AppState::new_with_paths`'s
-/// own fix (seeding `window_width`/`window_height`/`width_mode` from
-/// `INITIAL_WINDOW_SIZE` divided by the saved `zoom_percent`) is what this
-/// test exercises; it fails against the unfixed code (raw
-/// `INITIAL_WINDOW_SIZE`, ignoring zoom) because every control from
-/// `Settings` onward lands in the squeezed tail of too-narrow a row.
+/// RFC-033 Amendment A3 §3, case (b) / Amendment A4 §2 "The first
+/// frame": the same "no control is squeezed" check, starting from a
+/// freshly-constructed `AppState` that has never received a
+/// `Message::WindowResized` at all — a non-100% saved zoom squeezes the
+/// very first frame, before `main.rs`'s own `.scale_factor` hook or any
+/// resize message has had a chance to divide the zoom back out.
+///
+/// **Amendment A4's own correction:** the predecessor of this test drew
+/// the page at `state.window_width`/`window_height` — the very value
+/// `AppState::new_with_paths`'s own fix is meant to seed correctly. On
+/// unfixed code that value is simply the raw, un-zoom-divided
+/// `INITIAL_WINDOW_SIZE` default (1100×720 regardless of zoom) — wide,
+/// with ample room, so the predecessor test could never fail whether or
+/// not the fix was present: an incorrectly-seeded value that is too
+/// *generous* can never produce a squeeze. Fixed by computing the
+/// expected logical size independently
+/// ([`crate::tests::headless::logical_size_at_zoom`], the same formula
+/// `AppState::new_with_paths`'s own fix and the real `main.rs`
+/// scale-factor hook both use) for every zoom step, and checking two
+/// things: (1) that `AppState::new`'s own seeded
+/// `window_width`/`window_height`/`width_mode` really do equal that
+/// independently-computed value — a direct, non-tautological check of
+/// the fix itself, which fails immediately against unfixed code at
+/// every zoom but 100% — and (2) that the header, drawn at that
+/// independently-computed size (never at `state.window_width`), is not
+/// squeezed.
 #[test]
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
               CI runner"
 )]
-fn first_frame_before_any_resize_is_not_squeezed_at_a_saved_150_percent_zoom() {
+fn first_frame_before_any_resize_is_not_squeezed_at_any_saved_zoom() {
     use knotra_vcs::Workspace;
 
     for &locale in &[Locale::En, Locale::Ja] {
-        let config = AppConfig {
-            zoom_percent: 150,
-            ..AppConfig::default()
-        };
-        let mut state = AppState::new(config);
-        state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
-        let workspace = Workspace::new("customer-projects");
-        let other = Workspace::new("Other");
-        state.all_workspaces = vec![workspace.clone(), other];
-        state.active_workspace_idx = 0;
-        state.workspace = Some(workspace);
-        state.load_phase = crate::state::LoadPhase::Ready;
-        // Deliberately no `headless::resize` call: this state's own
-        // `window_width`/`window_height`/`width_mode` are exactly what
-        // `AppState::new` seeded them to, nothing more.
+        for &zoom in &AMENDMENT_A3_ZOOMS {
+            let config = AppConfig {
+                zoom_percent: zoom as u16,
+                ..AppConfig::default()
+            };
+            let mut state = AppState::new(config);
+            state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+            let workspace = Workspace::new("customer-projects");
+            let other = Workspace::new("Other");
+            state.all_workspaces = vec![workspace.clone(), other];
+            state.active_workspace_idx = 0;
+            state.workspace = Some(workspace);
+            state.load_phase = crate::state::LoadPhase::Ready;
+            // Deliberately no `headless::resize` call: this state's own
+            // `window_width`/`window_height`/`width_mode` are exactly
+            // what `AppState::new` seeded them to, nothing more.
 
-        let logical = Size::new(state.window_width, state.window_height);
-        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
-        let context = format!("locale={locale:?} first frame at 150% zoom, no resize yet");
+            let expected_logical = crate::tests::headless::logical_size_at_zoom(
+                crate::state::INITIAL_WINDOW_SIZE,
+                zoom,
+            );
+            let context = format!("locale={locale:?} zoom={zoom}% first frame, no resize yet");
 
-        for id in [
-            ids::shell::workspace_switcher(),
-            ids::shell::nav_dashboard(),
-            ids::shell::nav_history(),
-            ids::shell::refresh(),
-            ids::shell::palette(),
-            ids::shell::settings(),
-        ] {
-            let target = ui
-                .find(id.clone())
-                .unwrap_or_else(|e| panic!("{context}: id={id:?} not found: {e}"));
-            if id == ids::shell::workspace_switcher() {
-                continue; // the name's own width is allowed to truncate; see precedent above.
+            // The direct check: does `AppState::new`'s own seeding really
+            // compute the zoom-divided size, rather than something this
+            // test merely assumes? Fails against unfixed code (raw,
+            // un-zoom-divided `INITIAL_WINDOW_SIZE`) at every zoom but
+            // 100%.
+            assert!(
+                (state.window_width - expected_logical.width).abs() < 0.01
+                    && (state.window_height - expected_logical.height).abs() < 0.01,
+                "{context}: AppState::new seeded window_width/window_height as \
+                 {:?}x{:?}, expected {expected_logical:?} (INITIAL_WINDOW_SIZE divided by the \
+                 saved zoom, computed independently here, never read off `state` itself)",
+                state.window_width,
+                state.window_height
+            );
+            assert_eq!(
+                state.width_mode,
+                crate::view::dashboard::WidthMode::from_width(expected_logical.width),
+                "{context}: width_mode must be seeded from the same, independently-computed \
+                 logical width"
+            );
+
+            // The rendering check: draw the header at the independently-
+            // computed size — never at `state.window_width`, which is
+            // the very value checked above and not a trustworthy render
+            // target in its own right.
+            let mut ui =
+                crate::tests::headless::simulator(crate::view::app_view(&state), expected_logical);
+
+            for id in [
+                ids::shell::workspace_switcher(),
+                ids::shell::nav_dashboard(),
+                ids::shell::nav_history(),
+                ids::shell::refresh(),
+                ids::shell::palette(),
+                ids::shell::settings(),
+            ] {
+                let target = ui
+                    .find(id.clone())
+                    .unwrap_or_else(|e| panic!("{context}: id={id:?} not found: {e}"));
+                if id == ids::shell::workspace_switcher() {
+                    continue; // the name's own width is allowed to truncate; see precedent above.
+                }
+                assert_not_squeezed(&id, target.bounds(), &context);
             }
-            assert_not_squeezed(&id, target.bounds(), &context);
         }
     }
 }
@@ -392,4 +439,45 @@ fn texts_measured_does_not_grow_with_the_name_s_length() {
          binary search), never one call per candidate letter the way probing every `keep` up \
          front did"
     );
+}
+
+/// RFC-033 Amendment A4 §2 "The name": the handoff's own named
+/// regression pins (§1's own table) — before this amendment, each of
+/// these cut the name just to spell out a full (icon+label) cluster it
+/// should never have gotten in the compact band; now passing once rule
+/// 4 is decided by `WidthMode` alone.
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the pinned faces (Noto Sans, Noto Sans CJK JP) are installed only on the Linux \
+              CI runner"
+)]
+fn the_name_shows_in_full_at_the_handoffs_own_table_widths() {
+    // (physical, zoom, name, workspace_count) -- the handoff's own
+    // table: 1100x720@150% -> 733px header, "Main"/2 workspaces; 800x600
+    // @115% -> 696px, "customer-projects"/1; 800x600@100% -> 800px,
+    // "customer-projects"/2.
+    let cases: [(Size, f32, &str, usize); 3] = [
+        (Size::new(1100.0, 720.0), 150.0, "Main", 2),
+        (Size::new(800.0, 600.0), 115.0, "customer-projects", 1),
+        (Size::new(800.0, 600.0), 100.0, "customer-projects", 2),
+    ];
+
+    for &(physical, zoom, name, workspace_count) in &cases {
+        let logical = crate::tests::headless::logical_size_at_zoom(physical, zoom);
+        let mut state = if workspace_count > 1 {
+            two_workspaces(name)
+        } else {
+            one_workspace(name)
+        };
+        crate::tests::headless::resize(&mut state, logical);
+
+        let mut ui = crate::tests::headless::simulator(crate::view::app_view(&state), logical);
+        assert!(
+            ui.find(name).is_ok(),
+            "name={name:?} workspaces={workspace_count} physical={physical:?} zoom={zoom}% \
+             logical={logical:?}: must show in full now that rule 4 is decided by WidthMode \
+             alone, never by the name's own length"
+        );
+    }
 }
