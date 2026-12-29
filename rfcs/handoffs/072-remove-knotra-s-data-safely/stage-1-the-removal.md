@@ -1,7 +1,6 @@
 # RFC-072 handoff — Stage 1: the removal, with no interface
 
-RFC: `rfcs/accepted/072-remove-knotra-s-data-safely.md` (D3, D4, D5; R1–R4). Read it first, and
-Review 339.
+RFC: `rfcs/accepted/072-remove-knotra-s-data-safely.md` (D3, D4, D5; R1–R4). Read it first.
 
 **Start now.** Baseline: `origin/main` (`7ddf869` or later). No version change, no CHANGELOG, no
 catalog text: stage 2 adds those, with the interface.
@@ -14,19 +13,19 @@ knotra is a binary crate. Until stage 2 calls it, stage 1's code is unused by th
 clippy's `-D warnings` and the dead-code probe would fail on `main`. A suppression to hide that
 would be exactly the clutter the owner rules out.
 
-- **Work in a scratch worktree** (`.git-exclude/tmp/rfc-072-stage-1`), on a local branch
+- **Work in a scratch worktree**, on a local branch
   `rfc-072/stage-1` from `origin/main`, with its own `CARGO_TARGET_DIR`. **Do not push it.**
 - Stage 2 continues on the same branch. Both land on `main` together, rebased, when Amendment A1
   (the Windows facts) is accepted.
 - **Never use `git stash`, `git reset`, file moves, or a tool that runs `git checkout` itself, in
   the shared checkout.**
-- Tasks 137 and 138 run at the same time. Take nothing from them.
+- Two other handoffs run at the same time. Take nothing from them.
 
 **Commits on the branch:**
 
 1. §1–§2;
 2. §3–§5;
-3. §6, **only after the owner accepts Amendment A2.** Review 339 records the word. Until then,
+3. §6, **only after the owner accepts Amendment A2.** I record the word. Until then,
    stop after commit 2 and file the review request.
 
 ## 1. Commit 1 — knotra knows where its data is, and whether it guessed

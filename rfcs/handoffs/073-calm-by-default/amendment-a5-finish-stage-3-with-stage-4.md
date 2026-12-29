@@ -1,6 +1,6 @@
 # RFC-073 handoff — Amendment A5: stage 3's loose ends, with stage 4
 
-Issued 2026-11-12. Reason: `.git-exclude/reviewed/274-rfc-073-stage-3-review.md` §2.
+Issued 2026-11-12. Reason: stage 3's review.
 
 **Stage 3 is approved. These items are done in stage 4, as their own commit before stage 4's
 own.** §5's text is approved (2026-11-18).
@@ -8,10 +8,10 @@ own.** §5's text is approved (2026-11-18).
 **Evidence follows the owner's updated GUI rules and Amendment A4 §1:**
 
 - fixtures in the project, with the git guards;
-- Task 108's session script for every real window;
+- the shared session script for every real window;
 - each property checked at the cheapest level that can prove it.
 
-## 1. Off stays Off, and an interval never becomes Off (Review 274 §2.1)
+## 1. Off stays Off, and an interval never becomes Off
 
 `load_config`'s snap for `refresh_interval_secs`:
 
@@ -34,7 +34,7 @@ own.** §5's text is approved (2026-11-18).
 Correct the `config.rs` comment: values typed in 0.33 and earlier are moved too, not only a
 hand-edited file.
 
-## 2. Operation log size takes effect at once (Review 274 §2.2)
+## 2. Operation log size takes effect at once
 
 - **Lowering:** truncate `operation_logs` at once, in the `MaxLogEntriesChanged` handler.
   - Drop the ids that fall off from `history_expanded`.
@@ -55,7 +55,7 @@ hand-edited file.
 - raise → the merged list holds older entries from disk **and** an entry added during the read,
   with no duplicate (drive the completion message directly).
 
-## 3. Selects stand as tall as the buttons (Review 274 §2.3)
+## 3. Selects stand as tall as the buttons
 
 - One helper in `knotra-ui`, `styled_pick_list`, which sets size, line height, padding and
   style together, as `styled_text_input` does.
@@ -64,17 +64,16 @@ hand-edited file.
 - Every `pick_list(` in `view/` and `widget/` goes through it. There are nine today: name each.
 - **Extend `text_input_height_guard`** (or add a sibling) to `pick_list(`, seen to fail first.
 
-## 4. Section headings in Bold (Review 274 §2.4)
+## 4. Section headings in Bold
 
 - `settings.rs` `section_header` uses `strong()` (Bold).
 - The same goes for the detail panel's section headings: `detail.section_identity`,
   `detail.section_status`, `detail.section_recent_operations`, and any other `detail.section_*`.
-- **Name the typeface of the Japanese headings** in the report (Review 248: Bold, not Semibold).
+- **Name the typeface of the Japanese headings** in the report (Bold, not Semibold).
 
-## 5. File-system monitoring as a checkbox (Review 274 §2.5)
+## 5. File-system monitoring as a checkbox
 
-**The owner approved the text on 2026-11-18**, exactly as Review 274 §4 gives it (gathered again in
-Review 283 §3, rows 1–3).
+**The owner approved the text on 2026-11-18**. The approved text is in the catalogs.
 
 - The "Disabled" / "Enabled ✓" button becomes a checkbox, through `widget/checkbox.rs`, labelled
   `settings.fs_watch_enable_label`.
@@ -85,10 +84,10 @@ Review 283 §3, rows 1–3).
     (when on) the interval.
 - **Remove** `settings.fs_watch_enabled`, `settings.fs_watch_disabled` and
   `plain.activity.fs_watch_disabled`, with the status message it set.
-- **Text:** Review 274 §4's table, exactly as the owner approves it, including
+- **Text:** exactly as the owner approved it, including
   `settings.section.refresh`.
 
-## 6. Layout points (Review 274 §2.6)
+## 6. Layout points
 
 - **The Workspaces row:**
   - the reason for an unavailable Remove ("Keep at least one workspace.") goes on its own line
@@ -108,7 +107,7 @@ Review 283 §3, rows 1–3).
 | §1: Off stays Off; intervals never become Off | 1 | the table test |
 | §2: the log size applies at once, both ways, losing nothing | 1 | the two tests |
 | §3: every select goes through the helper | 1 | the guard, seen to fail first |
-| §3: a select is 44 px, its list rows at least 36 px | 2 | Task 108's harness, if it reads bounds; otherwise level 1 from the helper's arithmetic, as A3 §2 did |
+| §3: a select is 44 px, its list rows at least 36 px | 2 | the headless harness, if it reads bounds; otherwise level 1 from the helper's arithmetic, as A3 §2 did |
 | §4: headings are Bold, in the right typeface | 3 | in the captures below: name the Japanese typeface |
 | §5 and §6: Settings, Workspaces, Resolve and the detail panel read cleanly | 3 | the captures below |
 

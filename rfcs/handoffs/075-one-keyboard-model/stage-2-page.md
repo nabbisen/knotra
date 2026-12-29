@@ -1,20 +1,18 @@
 # RFC-075 handoff — Stage 2: the header, the dashboard and the selection bar
 
-RFC: `rfcs/accepted/075-one-keyboard-model.md`, with Amendment A1. Read stage 0's inventory first
-(`.git-exclude/evidence/rfc-075/stage-0/inventory.md` §1-§3), then stage 1's review,
-`.git-exclude/reviewed/298-rfc-075-stage-1-review.md`. Its findings F1, F2 and F4 are carried out
-here.
+RFC: `rfcs/accepted/075-one-keyboard-model.md`, with Amendment A1. Read stage 0's inventory first. The findings of
+stage 1's review are carried out here.
 
 **Start now.** Baseline: `origin/main`. One stage, one review request.
 
 **Windows are not touched in this stage.** While a window is open, Tab, Enter and the arrows
 behave exactly as today, through knotra's model. Stage 3 moves the windows.
 
-**No release ships until stage 3 is done** (Review 298 §3). There is no CHANGELOG entry here.
+**No release ships until stage 3 is done**. There is no CHANGELOG entry here.
 
 **This handoff is immutable.**
 
-## 0. First: correct stage 1's select test (Review 298 F1)
+## 0. First: correct stage 1's select test
 
 `select_control`'s keyboard test built the select with nothing above it, so nothing answered ↓.
 
@@ -28,7 +26,7 @@ behave exactly as today, through knotra's model. Stage 3 moves the windows.
 - If the harness needs a helper for this, add it to `test_support`, so stages 3 and 4 use the
   same one.
 
-## 1. Control text follows knotra's one size (Review 298 F2)
+## 1. Control text follows knotra's one size
 
 - In `knotra-ui/src/theme.rs`, for every preset, set `typography.label` to the same size and line
   height as `typography.body`. Derive it from `body`, so the two cannot drift apart.
@@ -88,7 +86,7 @@ A row's ids are built from its project's id.
 - **The name link (RFC-071 D4)** keeps its look at rest and on hover.
   - On keyboard focus, snora's ring marks it. That meets RFC-071's "never only on hover".
   - If the underline on focus cannot also be kept, say so. Do not work around it.
-- **The row checkbox draws no label** (Review 298 F4). The project's name beside it already says
+- **The row checkbox draws no label**. The project's name beside it already says
   which row it is. Keep today's tooltip text.
 - **Each Arrange select's open state lives in `AppState`:**
   - at most one is open;
@@ -128,9 +126,9 @@ A row's ids are built from its project's id.
 | The look at rest is unchanged (except §1) | 2 | stage 1's pixel comparison, extended to the name link and the row action |
 | The guards cover the new primitives | 1 | each one **seen failing first** |
 
-**Captures** follow the owner's GUI rules (`.git-exclude/rules/project-instructions-gui-common.md`):
+**Captures** follow the owner's GUI rules:
 
-- use Task 108's session (`--scene demo`), the same script for each before and after;
+- use the shared session (`--scene demo`), the same script for each before and after;
 - the before is built from `origin/main`;
 - isolate every XDG folder;
 - read every path, name and time on screen, and audit the PNG chunks.
@@ -139,7 +137,7 @@ Each capture answers one question:
 
 | # | Question | Worst case | Baseline |
 |---|---|---|---|
-| C1 | **Does the new select sit well beside its neighbours?** (Review 298 F3: the owner decides from this) | Arrange panel open, Japanese, zoom 150 %, Light, Sort by focused by Tab | the same panel from `origin/main` |
+| C1 | **Does the new select sit well beside its neighbours?** (the owner decides from this) | Arrange panel open, Japanese, zoom 150 %, Light, Sort by focused by Tab | the same panel from `origin/main` |
 | C2 | Is snora's ring clear on the page? | Dark, English, 100 %, a filter chip focused by Tab | the same presses from `origin/main` |
 | C3 | Does the row checkbox read well without a label? | selection mode, one row checked, Japanese, 150 %, Light | the same from `origin/main` |
 | C4 | Does §1's text change read well where it shows most? | the place §1's list names | the same from `origin/main` |

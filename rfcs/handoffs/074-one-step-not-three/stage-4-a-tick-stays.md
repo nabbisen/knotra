@@ -54,7 +54,7 @@ Notes:
 - Compose it with new keys, in the catalog's usual way for a number. **The rendered text must match
   these exactly,** in both languages, for any count.
 - The bar's own count keeps counting only shown ticks, as today.
-- It never wraps inside a word. Add it to the label guard, and to Task 122's description guard if
+- It never wraps inside a word. Add it to the label guard, and to the description guard if
   it can wrap.
 
 ## 4. Tests and captures
@@ -73,7 +73,7 @@ Through the real message path:
 | Escape on the dashboard, and "Exit selection" | every tick is cleared, hidden ones too |
 
 **Captures,** by the owner's GUI rules, with `--scene demo` (a different scene only with a reason
-in the report): Task 108's session with a settle delay, the same script before and after, every
+in the report): the shared session with a settle delay, the same script before and after, every
 XDG folder isolated, every path, name and time read, and the PNG chunks audited.
 
 | # | Question | Worst case | Baseline |

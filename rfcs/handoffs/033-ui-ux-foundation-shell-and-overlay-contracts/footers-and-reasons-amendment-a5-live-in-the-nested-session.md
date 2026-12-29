@@ -1,8 +1,7 @@
 # Amendment A5 to the footers-and-reasons handoff: live evidence runs in the nested session
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons-amendment-a4-reasons-checked-and-said-once.md`
-§4. Answers request 229. Read Review 363 (`.git-exclude/reviewed/363-rfc-033-a4-live-evidence-note-review.md`)
-first. **Immutable.**
+§4. Answers the dev team's question about live evidence. **Immutable.**
 
 **Continue now** from the current state:
 - J1 to J3 are committed in `3ee758c`;
@@ -15,11 +14,10 @@ The checkout rules hold:
 ## 1. The rule
 
 - **knotra is never launched, resized, driven or captured on the host display.** Every live
-  session goes through `.git-exclude/tools/gui-session.sh` (`.git-exclude/tools/README.md`).
+  session uses the shared session script (`gui-session.sh`).
   That means its own nested niri, its size set at launch, the fixtures, and isolated XDG
   folders.
-- This is the owner's rule (`.git-exclude/rules/project-instructions-gui-common.md`, lines 10
-  and 22).
+- This is the owner's rule.
 
 ## 2. The J4 captures, live
 
@@ -36,7 +34,7 @@ A4 §4 stands. Only how the captures are made changes:
 - **The two states:**
   - **The switcher with one workspace:** the fixture scene's own workspace list, with any extra
     workspace removed through the UI.
-  - **No eligible targets:** one of request 228's three reproductions (path moved, `.git`
+  - **No eligible targets:** one of three reproductions (path moved, `.git`
     deleted, or removed from the workspace), applied to the **session's own copy** of the
     fixtures under `$SESSION_DIR/fixtures/`, never the originals.
 - **Size:** check each capture's size with a script and paste the output. 1280 × 720 is expected.
@@ -53,4 +51,4 @@ As A4 §4: boxes come from the guard's bounds by id, drawn on the capture, and l
 As A4 §5, plus:
 - every `gui-session.sh` command run, with its backend;
 - the `stop` output for each session (knotra's status and reflog);
-- **`.git-exclude/evidence/rfc-033-a4/bin/` deleted** once the captures are done.
+- **The `bin/` folder of A4's evidence deleted** once the captures are done.

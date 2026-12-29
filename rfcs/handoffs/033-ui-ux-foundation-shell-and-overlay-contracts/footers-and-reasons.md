@@ -1,16 +1,13 @@
 # RFC-033 handoff: one footer, and every reason in its place
 
 **Where this file lives, decided in writing:** it is ordinary work, defects against accepted rules
-and their tests, so it lives under `rfcs/handoffs/`, not `.git-exclude/tasks/`. Its home is RFC-033,
+and their tests, so it lives under `rfcs/handoffs/`. Its home is RFC-033,
 whose footer contract it enforces (Amendment A1). The reason rules come from RFC-026 and RFC-027
 ("disabled with a plain-language reason, or hidden"), which RFC-075 D4 b relies on.
 
 Read, in this order:
 1. RFC-033 D3 item 3 and Amendment A1 (`rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md`);
-2. Review 347 W6;
-3. Review 355 §3 (W3, W4, W5, W7, W10);
-4. Review 356 F1 and F2;
-5. Review 354 F2.
+2. the findings below, from the whole-app review and three implementation reviews.
 
 **Start now.** Baseline: `origin/main` (`13b732c` or later). **Four commits** (§1–§4), one review
 request. No version change. No CHANGELOG entry: I word it at release preparation.
@@ -67,20 +64,19 @@ Three rules:
     is disabled. Paste the command and its output.
   - For each one, give: the control, whether it shows a reason today, and what it does after.
   - Known now:
-    - "Select" with nothing to select (`task-142/a/02`);
+    - "Select" with nothing to select;
     - "Review retry" in `RetryPreparationFailed` (`smart_pull.rs:135`).
   - **Hide** a control that cannot apply to this view at all. **Give a reason** when the user can
     do something about it.
   - **A guard** in the shape of `danger_control_ids_guard`: a scan of every disabled-capable call
     site. A site with no reason and no entry in a reasoned allow-list fails.
 - **R2. One reason, said once.** The empty-name error appears under the field and again under the
-  disabled Create (`task-142/a/19`). Keep the one under the field. A control whose reason is
+  disabled Create. Keep the one under the field. A control whose reason is
   already shown beside the field that causes it shows no second copy.
 - **R3. A reason never moves or hides a neighbour.**
-  - Today a reason under a footer button lowers Cancel by 20–30 px (`task-142/a/06`–`a/09`,
-    `task-145/b/02`).
-  - A wide reason pushed Close out of the footer (`rfc-077/b/06`).
-  - The activity strip's reason pushed 詳細 past the window's edge (`task-142/b/19`).
+  - Today a reason under a footer button lowers Cancel by 20–30 px.
+  - A wide reason pushed Close out of the footer.
+  - The activity strip's reason pushed 詳細 past the window's edge.
   - Fix this once per place:
     - in a footer, the reason goes on its own line **under the whole footer row**, not under the
       button;
@@ -98,13 +94,13 @@ it.
 
 ## 3. Commit 3: the tests that measure the wrong thing
 
-- **Review 356 F2:**
+- **The short-body test:**
   - `a_short_body_does_not_stretch_the_dialog_to_the_window` measures the footer's position.
     Measure the card's own bounds instead (an id on the `sized` container, for example), at 400
     and 1200.
   - **Show it failing** with `.height(Length::Fixed(size.window_height - OUTER_MARGIN))` put back
     on the column and the body left as it is. Today that mutation passes.
-- **Review 354 F2:** in both `enter_on_the_*_tab_leaves_focus_on_it` tests, after the second
+- **The tab tests:** in both `enter_on_the_*_tab_leaves_focus_on_it` tests, after the second
   Enter:
   - assert that `republished` is exactly `[Message::Navigate(<current>)]`, using `matches!` on the
     slice (`Message` has no `PartialEq`);
@@ -126,19 +122,19 @@ it.
 ## 5. Evidence
 
 A same-script before/after pair (`gui-session.sh`), settings A (English, 100 %, Light) and B
-(Japanese, 150 %, Dark), at **1280 × 720**, in `.git-exclude/evidence/rfc-033-a1/`, with an index.
+(Japanese, 150 %, Dark), at **1280 × 720**, in the evidence folder, with an index.
 Before is the baseline. Each build is in a scratch worktree with its own target folder.
 
 - **Footers:** Remove a workspace; Create workspace (empty, then with a name); Get latest safely's
   plan; Save a release point.
 - **Reasons:** a disabled action with its reason in a footer; the activity strip with a
   retry-unavailable reason.
-- **The missing Task 142 set, after only:**
+- **The set missing from the whole-app review, after only:**
   - B's Undo strip: shown, after Undo, and kept;
   - B's `no_matches`.
 - **Every state live.** Headless only after three clean live attempts, each described.
 
-**Measurement (Review 356 F1):**
+**Measurement:**
 - Every number you write comes from a box you drew: a 1 px outline on a copy of the image, saved
   beside it as `<name>-measured.png`, and looked at before the number is written down.
 - Measure the dialog's own surface colour, not "not the backdrop".
@@ -146,8 +142,8 @@ Before is the baseline. Each build is in a scratch worktree with its own target 
 **Privacy:** the strict chunk check, by a script, pasted. Then, **per image**, every path, name
 and time on screen, including the detail panel if it is open. A summary is not enough.
 
-**Review 356 F4:** first, explain "Release teamRelease team" and "Billing teamBilling team" from
-Task 145's session logs. If the script typed twice, say so. If you cannot tell, test it in this
+**The doubled names:** first, explain "Release teamRelease team" and "Billing teamBilling team" from
+the earlier session's logs. If the script typed twice, say so. If you cannot tell, test it in this
 task's session:
 - type a name once;
 - capture the field;

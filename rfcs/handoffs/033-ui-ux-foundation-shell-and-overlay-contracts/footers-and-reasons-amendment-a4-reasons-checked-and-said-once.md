@@ -1,8 +1,7 @@
 # Amendment A4 to the footers-and-reasons handoff: reasons checked, and said once
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons.md`
-(after Amendments A1 to A3). Read Review 362 (`.git-exclude/reviewed/362-rfc-033-a2-a3-review.md`)
-first. **Immutable.**
+(after Amendments A1 to A3). **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`a38f065` or later). **One commit**, then the evidence, then
 one review request. The checkout rules hold:
@@ -31,7 +30,7 @@ This restates A2 §3's rule, with every clause:
   entry that matches no site fails.
 
 **Show each failing**, output pasted:
-- freezer Share's reason set to `None` (Review 360's mutation);
+- freezer Share's reason set to `None` (the review's mutation);
 - one `reasoned-via-dialog-footer` site's footer reason set to `None`;
 - a `reasoned_control_maybe(` call with an argument list the scan cannot parse.
 
@@ -61,7 +60,7 @@ This restates A2 §3's rule, with every clause:
 
 ## 4. Evidence
 
-In `.git-exclude/evidence/rfc-033-a4/`, with an `INDEX.md`.
+In the evidence folder, with an `INDEX.md`.
 
 - **The window is 1280 × 720.** Check each capture's size with a script, and paste the output.
 - **The switcher with one workspace** (Delete unavailable, with its reason), and **the

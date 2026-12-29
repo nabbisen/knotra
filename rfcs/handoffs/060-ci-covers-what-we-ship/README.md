@@ -7,7 +7,7 @@ per [RFC 000 § Companion handoffs](../../done/000-rfc-lifecycle-policy.md).
 Status is **inherited from RFC-060** — now Implemented (main: d51aac7).
 
 **Three stages, in order.** Each is independently verifiable and separately reviewed.
-Stage 1 additionally requires Task 080 to have landed.
+Stage 1 additionally requires the `anyhow` and `crossbeam-epoch` updates to have landed.
 
 | Handoff | Covers | Status |
 |---|---|---|

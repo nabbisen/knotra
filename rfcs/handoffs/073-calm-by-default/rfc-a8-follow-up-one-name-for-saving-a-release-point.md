@@ -1,6 +1,6 @@
 # RFC-073 A8 follow-up: one name for saving a release point
 
-Follows Review 375 §3 and the owner's approval (2026-12-12). The decision is the last addendum of
+Follows the owner's approval (2026-12-12). The decision is the last addendum of
 `rfcs/accepted/073-calm-by-default.md`. Issued 2026-12-12. **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`83da374` or later). **One commit, no captures, one short

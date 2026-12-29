@@ -1,7 +1,7 @@
 # RFC-066 Handoff — Amendment A1: R10's comparison is between two builds
 
 Amends `implementation-handoff.md`, Stage 3, "R10, screenshots", under the owner's updated
-`.git-exclude/rules/project-instructions-gui-common.md` ("GUI Evidence and Automation
+GUI rules ("GUI Evidence and Automation
 Rules"). Everything else stands.
 
 ## R10, replaced
@@ -19,6 +19,6 @@ outline appear? The outline is the same in any language, so English answers it.
 **Steps 3–4 are unchanged.** The Remove project dialog over History and the shortcuts sheet,
 English and Japanese, are new screens whose pictures are what I review. Capture each once.
 
-**Isolation:** as in Task 096 Amendment A1. knotra's folders come from `XDG_CONFIG_HOME` and
+**Isolation:** knotra's folders come from `XDG_CONFIG_HOME` and
 `XDG_DATA_HOME` with a hard-coded `knotra` folder; isolate those two plus `XDG_STATE_HOME` and
 `XDG_CACHE_HOME`.

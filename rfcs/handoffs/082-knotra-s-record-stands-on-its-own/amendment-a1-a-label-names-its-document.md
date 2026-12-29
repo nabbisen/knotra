@@ -44,7 +44,7 @@ soon as it is pushed, with the run id.
   - a numbered handoff, as one more pattern;
   - the anchoring rule of §3, checked per comment block and file module doc.
 - **Plant one of each** and show it failing: an unanchored `Amendment A2` in a file with no RFC in
-  its module doc, and a `Handoff 035`. Also show an anchored label passing.
+  its module doc, and a numbered handoff. Also show an anchored label passing.
 - **Keep the guard's own source free** of what it looks for, as now.
 
 ## 5. Proof and report

@@ -42,9 +42,9 @@ No user-visible change except the workspace dialogs' Tab order (reading order).
   fills them.
 - `close_topmost_layer` and the workspace menu's own Escape branch in `app.rs`: one
   exhaustive `match top_layer(state)` that sends that window's close message in its current
-  phase (Task 095's table), keeping the running-phase guards. The selection-clearing fallback
+  phase (the table of the earlier Escape fix), keeping the running-phase guards. The selection-clearing fallback
   stays for `None`.
-- Task 095's "a window is open" predicate becomes `top_layer(state).is_some()`.
+- That fix's "a window is open" predicate becomes `top_layer(state).is_some()`.
 
 **`LayerFocus { order, entry }`** in `state/focus.rs`. The three workspace dialogs provide
 `layer_focus` in reading order: header close first. Their entries are unchanged: the name
@@ -62,7 +62,7 @@ field; Cancel for delete.
 
 **Remove every focus call at open and close sites:** `open_overlay_focus`,
 `enter_overlay_focus` and `close_overlay_focus` in `app/{workspace,misc,freezer}.rs` and
-`app.rs`. Task 095's `AddProjectBack` call goes too. List each removal in the report.
+`app.rs`. The fix's `AddProjectBack` call goes too. List each removal in the report.
 `focus_search` stays: it is not a window.
 
 **Tests (Stage 1):**
@@ -172,7 +172,7 @@ the top layer on the History screen.
   `ShortcutMessage` variant appears in some row. The variants handled only inside a window
   (Escape, Tab, ↓, ↑) appear in the window rows.
 - Catalog: the RFC's English and Japanese **exactly**. Remove every `shortcut.*` key no
-  longer read, in both catalogs, and confirm with your Task 092 enumeration script that it
+  longer read, in both catalogs, and confirm with your enumeration script that it
   prints 0 unused keys.
 
 **CHANGELOG `[Unreleased]`, exactly:**
@@ -189,13 +189,13 @@ shows exactly the keys that work.
 
 **R10, screenshots.**
 
-1. In Task 087's demo environment, recapture `03-smart-pull` and `04-freezer`, English and
+1. In the Store screenshots' demo environment, recapture `03-smart-pull` and `04-freezer`, English and
    Japanese, opening each window **with the mouse**.
 2. Compare each against `packaging/windows/screenshots/` pixel by pixel and report the
    differing region, if any. Expected: none.
 3. Also capture the new Remove project dialog over History, English and Japanese, and the
    shortcuts sheet, English and Japanese.
-4. Save everything under `.git-exclude/evidence/rfc-066/{en,ja}/`. Task 087's privacy rules
+4. Save everything under the evidence folder. The Store screenshots' privacy rules
    apply in full. Do not commit the images.
 
 ## Out of scope

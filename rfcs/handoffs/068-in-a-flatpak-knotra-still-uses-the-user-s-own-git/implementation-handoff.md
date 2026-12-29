@@ -10,7 +10,7 @@ the commit and its test count.
 
 ## 0. Two rules before anything else
 
-1. **Write no Flatpak manifest**, in the repository, in `.git-exclude/`, or anywhere else, and
+1. **Write no Flatpak manifest**, in the repository or anywhere else, and
    no Flathub submission text. RFC D7 explains why: Flathub's policy, and the owner's own
    submission depends on it. If you find you cannot verify something without a manifest,
    **stop and report**. The owner verifies in a real sandbox with their own build (§3).
@@ -107,7 +107,7 @@ stage, **stop and report**.
 
 **R8, the screenshots move.** `git mv packaging/windows/screenshots packaging/screenshots`.
 Update every reference: `store-listing.md`, any review-free doc, and the privacy rule's text.
-`git grep -n 'windows/screenshots'` must print nothing outside `.git-exclude/`.
+`git grep -n 'windows/screenshots'` must print nothing.
 
 **D5.** In `packaging/linux/`:
 

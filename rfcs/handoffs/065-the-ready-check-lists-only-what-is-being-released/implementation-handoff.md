@@ -137,14 +137,14 @@ time, so do not add a test that only restates it.
 
 ## 4. Screenshots (RFC test plan)
 
-The ready check, light theme, **English and Japanese**, in Task 087's demo environment under
+The ready check, light theme, **English and Japanese**, in the Store screenshots' demo environment under
 `/tmp/knotra-demo/`, with the Store set's selection (`mobile-app`, `shared-ui`). Then a second
 pair with one blocked project selected as well (e.g. add `billing-service`), so a blocked row
-with its reason is visible. **Task 087's privacy rules apply in full**: no username, real
+with its reason is visible. **The Store screenshots' privacy rules apply in full**: no username, real
 path, hostname, notification or other window. Do not turn on "Show details" in any capture.
 A real path would show there.
 
-Save to `.git-exclude/evidence/rfc-065/{en,ja}/`, named `04-freezer.png` (the Store
+Save to the evidence folder, named `04-freezer.png` (the Store
 replacement) and `04b-freezer-blocked.png`. 1920×1080, measured.
 
 ## 5. Out of scope

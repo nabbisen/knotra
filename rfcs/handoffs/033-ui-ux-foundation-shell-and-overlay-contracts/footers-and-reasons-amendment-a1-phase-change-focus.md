@@ -18,7 +18,7 @@ Stage-3 Amendment A1 adds: only in keyboard mode; in mouse mode nothing is focus
 `settle_layer_focus` (`app/focus_ops.rs:194-207`) adds a condition the rule does not have. It
 moves focus to the new entry **only if nothing is focused**. iced's diffing matches widgets by
 position, so after a phase change "something is focused" can mean "a different control now sits
-where the focused one was". `FollowsId`'s Review 305 F1 check then hands that focus to a neighbour,
+where the focused one was". `FollowsId`'s check for a control that went away then hands that focus to a neighbour,
 and the entry is skipped. Footer reordering did not create the defect; it moved Cancel to an index
 where the defect shows. The defect is in the condition, so it holds for any window whose phases put
 different controls at the same position.
@@ -34,7 +34,7 @@ different controls at the same position.
   - an unchanged entry id (typing in a field, toggling a disposition) does nothing, so a later,
     unrelated message never refocuses anything. That protection comes from the id comparison,
     not from the removed query;
-  - **`keyed.rs` is not touched.** Its Review 305 F1 check and its neighbour rule remain right for
+  - **`keyed.rs` is not touched.** Its check for a control that went away and its neighbour rule remain right for
     a pressed control that goes away (RFC-075 A1). The explicit focus here runs after it and
     settles the window case.
 - Update `settle_layer_focus`'s doc comment to say why the query is gone. Cite this amendment.

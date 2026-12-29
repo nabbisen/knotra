@@ -1,27 +1,27 @@
 # RFC-077 handoff — a conflict always shows its way forward
 
 RFC: `rfcs/accepted/077-a-conflict-always-shows-its-way-forward.md`, D1-D5 and Amendment A1. Read
-it first, then Review 349.
+it first.
 
 **Start now.** Baseline: `origin/main` (`4cc00e0` or later). **Six commits,** one review request.
 No version change. No CHANGELOG entry: I word it at release preparation.
 
 **This handoff is immutable.**
 
-## Rules for this checkout (Review 349 F3, F4)
+## Rules for this checkout
 
 - **Never use `git stash`, `git reset`, `commit --amend`, file moves, or a tool that runs
-  `git checkout` itself, in the shared checkout.** Tasks 141, 142 and 145 share it.
+  `git checkout` itself, in the shared checkout.** Other work shares it.
 - **A pushed commit is never rewritten.** Never try a force-push. A defect in a pushed commit is
   fixed by a new commit.
 - **Every commit passes all the gates in §8 before it is pushed.** Each commit builds, lints and
   tests clean on its own.
 - **A CI fix is pushed only once its cause is confirmed**, from the run's own log or by
   reproducing it.
-- Task 145 changes `overlay.rs` and the freezer. If it lands first, rebase your local, unpushed
+- Another change, dialogs that fit their content, touches `overlay.rs` and the freezer. If it lands first, rebase your local, unpushed
   work on it. Never hand-merge `Cargo.lock`.
 
-## 1. Commit 1 — A1: the sequencer case (Review 349 F1)
+## 1. Commit 1 — A1: the sequencer case
 
 - **Read `sequencer_get_last_command`** and its call in `wt_status_get_state`, git 2.56.1. Cite the
   lines. Say which file it reads and how it tells a cherry-pick from a revert.
@@ -44,7 +44,7 @@ No version change. No CHANGELOG entry: I word it at release preparation.
 - **The dashboard:** "A resolution choice is needed" when `n > 0`; "Ready to finish" / 「完了待ち」
   when `n == 0` (`dashboard.cause.ready_to_finish`). Both stay in Needs help, and both rows open
   the sheet. `row.rs:494` is where the cause becomes text.
-- **The row updates itself (Review 349 F2):** after Mark done and after Stop, the project's status
+- **The row updates itself:** after Mark done and after Stop, the project's status
   is read again, exactly as Refresh reads it for that one project. No full refresh.
 - **Get latest safely** still skips both states (`state/sync.rs:219`, unchanged). Keep a test that
   says so for "Ready to finish".
@@ -58,7 +58,7 @@ No version change. No CHANGELOG entry: I word it at release preparation.
   `app.rs:306`). After copying: "Copied." / 「コピーしました。」
 - **The command is chosen by one function** over `GitOperation`, with no wildcard arm. The
   instruction "Open each file…" and the empty-list line are not shown in this state.
-- **More than one operation:** no command. The reason reads as Task 146's text does.
+- **More than one operation:** no command. The reason reads as today's text for Stop does.
 - **Between steps (A1):** the command is shown, and Stop is disabled with
   `plain.resolve.stop_steps_committed`.
 - **Tests:** the command for each of the five operations, as a whole string; the A1 state's
@@ -94,7 +94,7 @@ No version change. No CHANGELOG entry: I word it at release preparation.
 
 ## 7. Evidence (R6)
 
-A same-script pair (`gui-session.sh`, or Task 146's single-fixture starter), settings A (English,
+A same-script pair (`gui-session.sh`, or the single-fixture starter), settings A (English,
 100 %, Light) and B (Japanese, 150 %, Dark). Fixtures under `/tmp` only, neutral names:
 
 - **a rebase:** "Needs a choice"; after Mark done, "Ready to finish" on the row with no Refresh;
@@ -104,7 +104,7 @@ A same-script pair (`gui-session.sh`, or Task 146's single-fixture starter), set
 - **the Resolve sheet opening:** where the focus is.
 
 The baseline is `4cc00e0`, built in a scratch worktree with its own target folder. Put the images in
-`.git-exclude/evidence/rfc-077/`, with an index. The privacy rules of Task 142 §5 apply: the
+the evidence folder, with an index. The screenshots' privacy rules apply: the
 strict chunk check, and every path, name and time on screen, listed per image.
 
 ## 8. Gates, on Rust 1.95, before every push

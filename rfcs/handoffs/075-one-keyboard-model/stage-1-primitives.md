@@ -1,7 +1,6 @@
 # RFC-075 handoff — Stage 1: the primitives, and a keyboard test harness
 
-RFC: `rfcs/accepted/075-one-keyboard-model.md`, with Amendment A1 (2026-11-24). Read both first,
-and stage 0's review, `.git-exclude/reviewed/295-rfc-075-stage-0-review.md`.
+RFC: `rfcs/accepted/075-one-keyboard-model.md`, with Amendment A1 (2026-11-24). Read both first.
 
 **Start now.** Baseline: `origin/main`. One stage, one review request.
 
@@ -50,14 +49,14 @@ new cannot be confused. Report them.
 - **The focus ring may differ.** snora draws its own ring from `Tokens::focus`, at least 3:1 by
   snora's guarantee. Report the difference.
 - Every new primitive takes an id, for stage 3's entries (RFC-075 D3).
-- A label never wraps inside its control: `Wrapping::None`, as Task 117 A7 set.
+- A label never wraps inside its control: `Wrapping::None`, as RFC-073's handoff set.
 
 **Their guards:**
 
 - the label guard;
 - the button and field height guards;
 - the `pick_list` guard, extended to the new select;
-- the every-state contrast suite (Task 112).
+- the every-state contrast suite.
 
 Each covers the new primitives as well as the old ones.
 

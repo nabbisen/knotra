@@ -1,7 +1,7 @@
 # Amendment A3 to the footers-and-reasons handoff: flush right, not "the right half"
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons-amendment-a2-right-side-and-exact-guards.md`
-§1. Answers the dev team's stop, review request 227. **Immutable.**
+§1. Answers the dev team's stop. **Immutable.**
 
 ## 1. The ruling
 

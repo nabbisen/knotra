@@ -81,7 +81,7 @@ clearly visible?
 
 - isolate all four XDG folders, and run one instance;
 - use fictional repositories under `/tmp`;
-- save to `.git-exclude/evidence/rfc-070/`, and do not commit them;
+- save to the evidence folder, and do not commit them;
 - inspect every image for privacy.
 
 ## Out of scope

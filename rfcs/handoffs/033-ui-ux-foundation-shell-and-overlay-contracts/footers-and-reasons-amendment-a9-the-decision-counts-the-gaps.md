@@ -1,8 +1,7 @@
 # Amendment A9 to the footers-and-reasons handoff: the decision counts the gaps
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons.md`
-(after Amendments A1 to A8). Read Review 367 (`.git-exclude/reviewed/367-rfc-033-a6-a7-a8-review.md`)
-first. **Immutable.**
+(after Amendments A1 to A8). **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`1114527` or later). **One commit**, titled by what it
 changes, with a message that says what the code does. Then the evidence, then one review
@@ -73,7 +72,7 @@ review answers.
   committed code**:
   - its output and the command that produced it;
   - the commit id it ran on.
-- **The pinned points and the transition, re-pasted from that run.** Request 233's numbers were
+- **The pinned points and the transition, re-pasted from that run.** The last report's numbers were
   not this code's.
 - **§3:** the callers changed, and any test that changed its result.
 - **§4:** the two captures, the key sequence, and the three answers.

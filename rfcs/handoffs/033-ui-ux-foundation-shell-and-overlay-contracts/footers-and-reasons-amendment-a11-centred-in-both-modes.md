@@ -1,8 +1,7 @@
 # Amendment A11 to the footers-and-reasons handoff: centred in both modes
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons.md`
-(after Amendments A1 to A10). Read Review 369 (`.git-exclude/reviewed/369-rfc-033-a10-review.md`)
-first. **Immutable.**
+(after Amendments A1 to A10). **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`09b053f` or later). **One commit**, titled by what it
 changes. Then one review request. The checkout rules hold:

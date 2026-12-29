@@ -1,10 +1,8 @@
 # RFC-075 stage 2 — Amendment A2: the ids come from the tree
 
-Review: `.git-exclude/reviewed/300-rfc-075-stage-2-amendment-a1-review.md`. Read its F1-F3 first.
-
 **Start now.** Baseline: `origin/main` (`c913ffa` or later). One amendment, one review request.
 
-No CHANGELOG entry, and no release until stage 3 (Review 298 §3).
+No CHANGELOG entry, and no release until stage 3.
 
 **This amendment is immutable.**
 

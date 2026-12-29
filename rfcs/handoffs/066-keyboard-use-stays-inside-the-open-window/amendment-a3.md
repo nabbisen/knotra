@@ -1,6 +1,6 @@
 # RFC-066 Handoff — Amendment A3: the R2 guard covers every layer and phase
 
-Adds two items to `implementation-handoff.md`, **Stage 3**. From Review 234. Everything else
+Adds two items to `implementation-handoff.md`, **Stage 3**. From a review. Everything else
 stands.
 
 ## 1. R2 enumerates, not samples

@@ -35,7 +35,7 @@ and the plan can never disagree. Say where it lives.
 
 - it opens the plan **for that one project**, never a direct pull;
 - use a message that sets the plan's project list **and** its selection map to exactly that
-  project (stage 2's lesson, Review 317);
+  project (stage 2's lesson);
 - the plan's row must read "Get latest", and its summary "Get latest: 1".
 
 **How it looks:**
@@ -69,7 +69,7 @@ and the plan can never disagree. Say where it lives.
 | §0's word | 1 | the summary reads "Skip: n" in English |
 
 **Captures,** by the owner's GUI rules, **with `--scene demo`** (the handoff's scene; if another is
-needed, say why in the report): Task 108's session with a settle delay, the same script before and
+needed, say why in the report): the shared session with a settle delay, the same script before and
 after, every XDG folder isolated, every path, name and time read, and the PNG chunks audited.
 
 | # | Question | Worst case | Baseline |

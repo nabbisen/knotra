@@ -1,7 +1,7 @@
 # RFC-071 handoff — Amendment A7: every setting is saved when it changes
 
-**Adds to stage 4** (zoom). Approved by the owner on Review 258 §5, with the refinements of
-Review 259 §1. Everything else in stage 4 stands.
+**Adds to stage 4** (zoom). Approved by the owner, with refinements.
+Everything else in stage 4 stands.
 
 ## Why
 

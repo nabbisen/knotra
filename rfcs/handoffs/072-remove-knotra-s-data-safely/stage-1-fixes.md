@@ -1,9 +1,9 @@
-# RFC-072 handoff — Stage 1, fixes from Review 340
+# RFC-072 handoff — Stage 1, fixes from its review
 
-RFC: `rfcs/accepted/072-remove-knotra-s-data-safely.md` (D3, D4, A2, A3). Read Review 340 first.
+RFC: `rfcs/accepted/072-remove-knotra-s-data-safely.md` (D3, D4, A2, A3).
 
-**Start now.** On the same branch, `rfc-072/stage-1`, in the same worktree
-(`.git-exclude/tmp/rfc-072-stage-1`), with its own `CARGO_TARGET_DIR`. New commits on top. No
+**Start now.** On the same branch, `rfc-072/stage-1`, in the same worktree,
+with its own `CARGO_TARGET_DIR`. New commits on top. No
 rewriting of the three already reviewed. One review request.
 
 **This handoff is immutable.**
@@ -12,7 +12,7 @@ rewriting of the three already reviewed. One review request.
 
 - **Never use `git stash`, `git reset`, file moves, or a tool that runs `git checkout` itself, in
   the shared checkout.**
-- **New: you may push `rfc-072/stage-1` to `origin`, for CI only** (Review 340 §4).
+- **New: you may push `rfc-072/stage-1` to `origin`, for CI only**.
   - Run `gh workflow run ci.yaml --ref rfc-072/stage-1` after the last commit, and report the
     run once it has finished, with its id and each platform's result.
   - No pull request. No merge into `main`.
@@ -21,7 +21,7 @@ rewriting of the three already reviewed. One review request.
 
 1. §1 (F2–F5);
 2. §2 (F6–F9);
-3. §3 (A3), **only after the owner accepts Amendment A3.** Review 340's addendum records the word.
+3. §3 (A3), **only after the owner accepts Amendment A3.** I record the word.
    Until then, file the review request after commit 2, without CI. Commit 3 then follows, with
    CI.
 

@@ -1,10 +1,8 @@
 # RFC-075 stage 2 — Amendment A1: focus follows its id
 
-Review: `.git-exclude/reviewed/299-rfc-075-stage-2-review.md`. Read its F1-F4 first.
-
 **Start now.** Baseline: `origin/main` (`279c0ee` or later). One amendment, one review request.
 
-**No release ships until stage 3 is done** (Review 298 §3). There is no CHANGELOG entry.
+**No release ships until stage 3 is done**. There is no CHANGELOG entry.
 
 **This amendment is immutable.**
 
@@ -71,7 +69,7 @@ wherever that control now is.
 
 | Question | Level | How |
 |---|---|---|
-| Focus stays on its project when rows move | 1 | through `keyboard_acceptance`'s real path. **Seen failing first on `279c0ee`.** Review 299's case is one: two projects in "Needs help", ↓ to Alpha, a refresh moves Alpha to another group, focus is still on Alpha's name. Add Alpha's row action, a filter, a search, a sort, and selection mode, each with the focused control's row moving |
+| Focus stays on its project when rows move | 1 | through `keyboard_acceptance`'s real path. **Seen failing first on `279c0ee`.** The review's case is one: two projects in "Needs help", ↓ to Alpha, a refresh moves Alpha to another group, focus is still on Alpha's name. Add Alpha's row action, a filter, a search, a sort, and selection mode, each with the focused control's row moving |
 | Focus goes to the neighbour when its control goes | 1 | the focused project removed: focus is on the next project's same control, else the previous project's |
 | The reader's and the app's own moves are never undone | 1 | Tab, ↓ and `/` in a frame where rows also change: focus is where the key put it |
 | Check now during a refresh | 1 | §1's measurement as a test |

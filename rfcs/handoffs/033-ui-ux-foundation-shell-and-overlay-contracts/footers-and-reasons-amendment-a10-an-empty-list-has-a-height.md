@@ -1,8 +1,7 @@
 # Amendment A10 to the footers-and-reasons handoff: an empty list has a height
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons.md`
-(after Amendments A1 to A9). Read Review 368 (`.git-exclude/reviewed/368-rfc-033-a9-review.md`)
-first. **Immutable.**
+(after Amendments A1 to A9). **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`0fbec93` or later). **One commit**, titled by what it
 changes. Then the evidence, then one review request. The checkout rules hold:

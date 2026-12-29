@@ -1,7 +1,7 @@
 # Amendment A4 to the RFC-073 A8 handoff: a result says what happened
 
 To: `rfcs/handoffs/073-calm-by-default/rfc-a8-one-name-for-each-thing.md` and its Amendments A1 to
-A3. Follows Review 373 of your report 241. Issued 2026-12-12. **Immutable.**
+A3. Follows the review of your last report. Issued 2026-12-12. **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`a47acf5` or later). Your pushed commits stand. This adds two
 commits, seven captures, and one short report. The decision behind §2 is the last addendum of
@@ -134,7 +134,7 @@ The last two may be headless; say so. In 16, use a path under `/tmp/knotra-demo/
   not `docs-site`.
 - `setting-a-after/02`: your line says `ahead-behind` is "Done" and the conflicts are "Needs help".
   The image shows `ahead-behind` as "Needs help". **Reading this row correctly would have found §1.**
-- "Honest gaps": image 14 shows `reason_conflict`, not `dirty_hint`/`reason_dirty`. Review 372 §3
+- "Honest gaps": image 14 shows `reason_conflict`, not `dirty_hint`/`reason_dirty`. The last review
   already said so.
 - The build: twelve files are older than `45e7bec`. Give each kept file the commit it was really
   captured on.

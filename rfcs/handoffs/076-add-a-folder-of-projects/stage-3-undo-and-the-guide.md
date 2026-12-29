@@ -1,6 +1,6 @@
 # RFC-076 handoff — Stage 3: stage 2's evidence, Undo, and the guide
 
-RFC: `rfcs/accepted/076-add-a-folder-of-projects.md` (D6, D8). Read it first, and Review 333.
+RFC: `rfcs/accepted/076-add-a-folder-of-projects.md` (D6, D8). Read it first.
 
 **Start now.** Baseline: `origin/main` (`ca64e0d` or later). **Three commits** (§0, §1-§2,
 §3-§4), one review request. No version change, no release preparation.
@@ -9,7 +9,7 @@ RFC: `rfcs/accepted/076-add-a-folder-of-projects.md` (D6, D8). Read it first, an
 
 ## 0. Commit 1 — what stage 2 left: its keyboard tests and its captures
 
-Stage 2's handoff required both. Review 333 §2 explains why neither can be skipped.
+Stage 2's handoff required both. Neither can be skipped.
 
 **Tests, through `keyboard_acceptance.rs`'s real key path** (a disk fixture under an absolute
 temporary root, `assert_safe_root`):
@@ -32,11 +32,11 @@ temporary root, `assert_safe_root`):
 
 **Method:**
 
-- **The live session first** (Task 108's `gui-session.sh`): settle delay, every XDG folder
+- **The live session first** (`gui-session.sh`): settle delay, every XDG folder
   isolated, one instance. Load was high on 2026-11-29. Check `uptime` and report it, and try when
   the 1-minute load is under 2.
 - **If the live session still fails** after three clean attempts, use **the headless level**
-  (Task 108 A1, `headless.rs`): render the real view through `Simulator` and write the PNG
+  (`headless.rs`): render the real view through `Simulator` and write the PNG
   (`snapshot(..).matches_image(..)`, as `headless_probe.rs` does). Use the same fonts as CI, at the
   same logical size and zoom. **Say which level each image is.** A headless image is real
   rendering of the real view. It cannot show the window manager or the system's own folder
@@ -72,7 +72,7 @@ Today, `state.recent_removal` holds one removed project, and the activity strip 
 
 ## 2. Same commit — an undo never crosses workspaces
 
-**Found in this review (Review 333 §3):** `recent_removal` is cleared only by a new single add or
+**Found in this review:** `recent_removal` is cleared only by a new single add or
 by Dismiss. Remove a project in workspace A, switch to workspace B, press Undo, and the project
 from A is added to **B**.
 

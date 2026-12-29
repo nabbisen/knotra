@@ -1,7 +1,6 @@
 # RFC-066 Handoff — Amendment A2: a key press that is not a shortcut sends nothing
 
-Adds one item to `implementation-handoff.md`, **Stage 2**. Found while reviewing Stage 1
-(Review 233 §3). Everything else stands.
+Adds one item to `implementation-handoff.md`, **Stage 2**. Found while reviewing Stage 1. Everything else stands.
 
 ## The defect
 

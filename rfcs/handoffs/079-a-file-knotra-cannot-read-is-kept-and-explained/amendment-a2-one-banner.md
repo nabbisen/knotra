@@ -1,7 +1,7 @@
 # RFC-079 handoff, Amendment A2: one banner
 
 To: `rfcs/handoffs/079-a-file-knotra-cannot-read-is-kept-and-explained/implementation-handoff.md`
-(after Amendment A1). Read Review 358 (`.git-exclude/reviewed/358-rfc-079-a1-review.md`) first.
+(after Amendment A1).
 **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`e6ba4e2` or later). **One commit**, then the evidence, then
@@ -56,7 +56,7 @@ A notice looks the same with one sentence or many, with actions or without:
 
 ## 4. Evidence
 
-In `.git-exclude/evidence/rfc-079/a2/`, with its own index. Settings A (English, 100 %, Light)
+In the evidence folder, with its own index. Settings A (English, 100 %, Light)
 and B (Japanese, 150 %, Dark), at 1280 × 720. **Case b exists only at the defaults**, so case b
 states are taken once, labelled so.
 

@@ -1,6 +1,6 @@
 # RFC-073 handoff — Amendment A1: Settings' workspace buttons, and a cue on "Arrange"
 
-Adds **one commit to stage 1**, on top of `8366458`. Ruling of Review 266. Stage 1 is approved
+Adds **one commit to stage 1**, on top of `8366458`. Ruling of stage 1's review. Stage 1 is approved
 once this lands. Everything else stands. No new text.
 
 ## Why
@@ -39,7 +39,7 @@ something until it is pressed. The workspace menu, a similar control, shows a ch
 - the dashboard with Arrange closed, and with it open;
 - English, after only. The before images are stage 1's.
 
-Save to `.git-exclude/evidence/rfc-073/stage-1-a1/`.
+Save to the evidence folder.
 
 ## Report
 
@@ -50,4 +50,4 @@ Save to `.git-exclude/evidence/rfc-073/stage-1-a1/`.
 
 **Note on the gate:** `cargo deny check advisories` passes again from `c2fc042`. `deny.toml`
 now checks only the three targets knotra ships. RUSTSEC-2026-0441 (`pin-utils`) reached the
-graph only through a wasm32-only dependency of iced (Review 266 §3). Rebase on it.
+graph only through a wasm32-only dependency of iced. Rebase on it.

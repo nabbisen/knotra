@@ -1,7 +1,5 @@
 # RFC-075 stage 4 — Amendment A1: focus that a slot hands across is not the reader's
 
-Review: `.git-exclude/reviewed/305-rfc-075-stage-4-review.md`. Read its F1 and F2 first.
-
 **Start now.** Baseline: `origin/main` (`43c6646` or later). One amendment, one review request.
 
 No CHANGELOG change, and no version change.
@@ -35,7 +33,7 @@ Through the real key path. Each is **seen failing first on `43c6646`** where it 
 
 | Case | Expect |
 |---|---|
-| Review 305's probe: Beta and Gamma, focus on Gamma, Alpha added and sorted first | focus on Gamma's name |
+| The review's probe: Beta and Gamma, focus on Gamma, Alpha added and sorted first | focus on Gamma's name |
 | A project inserted into a section above the focused row by a refresh | focus stays on its project |
 | The project above the focused one removed | focus stays on its project |
 | **A real reorder:** first assert that the order did change, then that focus stays | focus stays on its project. Rewrite `a_same_count_reorder_by_sort_still_follows_the_id` this way, or replace it |

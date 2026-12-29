@@ -1,6 +1,6 @@
 # RFC-073 handoff — Amendment A2: every button is styled, and the label guard has no gap
 
-**Adds to stage 2** (hands and eyes: D8–D10). Ruling of Review 270. Everything else in stage 2
+**Adds to stage 2** (hands and eyes: D8–D10). Ruling of a review of Amendment A1. Everything else in stage 2
 stands. No new text.
 
 ## Why

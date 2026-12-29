@@ -18,7 +18,7 @@ the vertical placement is wrong.
 
 **The owner has decided the first Microsoft Store submission waits for this fix.** So your
 "after" screenshots (§5) are not just evidence: they become the Store set and the new README
-image. They are published. Task 087's privacy rules apply in full.
+image. They are published. The Store screenshots' privacy rules apply in full.
 
 ## 1. The cause, so the fix addresses it rather than a symptom
 
@@ -107,17 +107,17 @@ does.
 
 ## 6. Screenshots — before, after, and what they become (R6)
 
-**Before**: the Task 087 sets already exist at `.git-exclude/evidence/store-screenshots/en/`
-and `/ja/`. Leave them untouched.
+**Before**: the Store screenshot sets already exist, in English and
+Japanese. Leave them untouched.
 
 **After**: recapture the same five views, in English and in Japanese, from the demo
-environment at `/tmp/knotra-demo/` (it still exists; if it is gone, rebuild it exactly as
-Task 087 §1 describes). Same window size, same themes, same selections as the "before" set,
+environment at `/tmp/knotra-demo/` (it still exists; if it is gone, rebuild it exactly
+as before). Same window size, same themes, same selections as the "before" set,
 so the two compare one to one.
 
-Save to `.git-exclude/evidence/store-screenshots-0.30/en/` and `/ja/`. **Not committed.**
+Save to the evidence folder, one folder for each language. **Not committed.**
 
-**Task 087 §0's privacy rule governs every image**: nothing private — no username, no real
+**The Store screenshots' privacy rule governs every image**: nothing private — no username, no real
 path, no hostname, no real repository name, no other window. Inspect each one.
 
 **Prove R4 from the images**: for at least the *Select* button and the selection bar's four

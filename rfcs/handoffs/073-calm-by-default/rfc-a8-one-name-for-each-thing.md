@@ -11,14 +11,12 @@ lives in RFC-073's handoff folder, beside its stage handoffs.
 Read, in this order:
 1. RFC-073 Amendment A8 (D19–D22, R8–R11) and its addendum of 2026-12-11
    (`rfcs/accepted/073-calm-by-default.md`);
-2. Review 355 W6, W8 and W9 (`.git-exclude/reviewed/355-task-142-review.md` §3);
-3. Review 350 §2 "Two more" and Review 351 §1 (the two texts that call a project ready to finish a
-   conflict);
-4. RFC-079's decision line (`rfcs/done/079-…`): the owner chose 「デフォルト」 over 「既定」.
+2. RFC-077, for the two texts that call a project ready to finish a conflict;
+3. RFC-079's decision line (`rfcs/done/079-…`): the owner chose 「デフォルト」 over 「既定」.
 
 **Start now.** Baseline: `origin/main` (`b188c6c` or later).
 - **Four commits**, one per section below, each titled by what it changes. The message must
-  describe what the code does. The last two commits did not (Reviews 367 L4 and 370).
+  describe what the code does. The last two commits did not.
 - Then the evidence, then one review request.
 - **No version change. No CHANGELOG entry:** I word it at release preparation.
 
@@ -195,7 +193,7 @@ Run the squeeze guard's matrix. The toolbar is shorter now, so the pinned number
 
 ## 5. Evidence (R11)
 
-In `.git-exclude/evidence/rfc-073-a8/`, with an `INDEX.md`.
+In the evidence folder, with an `INDEX.md`.
 
 **Live, through `gui-session.sh` only.** Headless only through `app::update` from a reachable
 start, with `headless::resize`.

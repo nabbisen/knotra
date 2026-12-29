@@ -117,7 +117,7 @@ count you start from. Paste every `test result` line, and add them up.
 ## 5. Evidence
 
 Headless renders are enough; no live session. Two images, written by the tests' own snapshot
-helper into `.git-exclude/evidence/rfc-080/`:
+helper into the evidence folder:
 
 1. the release window after an undo that failed, English, 1280 × 720, 100 %;
 2. the same, Japanese, 800 × 600 at 150 %, with the long folder path.
@@ -127,7 +127,7 @@ say which. The strict chunk check (IHDR, IDAT, IEND only, nothing after IEND), b
 
 ## 6. Report
 
-Number it one above the highest number already in `.git-exclude/review-request/` (so 377, if nothing else arrives first).
+Number it one above the highest number already in the report folder.
 
 - Each commit, with its tests failing on the baseline where a behaviour changes, then passing.
 - The Windows CI line for the round-trip test.

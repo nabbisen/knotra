@@ -1,7 +1,7 @@
-# RFC-079 handoff, Amendment A1: loose ends from Review 357
+# RFC-079 handoff, Amendment A1: loose ends from its review
 
 To: `rfcs/handoffs/079-a-file-knotra-cannot-read-is-kept-and-explained/implementation-handoff.md`.
-Read Review 357 (`.git-exclude/reviewed/357-rfc-079-review.md`) first. **Immutable.**
+**Immutable.**
 
 **Start now.** Baseline: `origin/main` (`6024fe7` or later). **One commit**, then the evidence, then
 one review request. The checkout rules hold:
@@ -66,7 +66,7 @@ changes included.
 
 ## 6. Evidence (F5)
 
-In `.git-exclude/evidence/rfc-079/a1/`, with its own index. Settings **A (English, 100 %, Light)**
+In the evidence folder, with its own index. Settings **A (English, 100 %, Light)**
 and **B (Japanese, 150 %, Dark)**, at 1280 × 720. This build only: these are new screens.
 
 **Live** (start-up states, so no clicks are needed). In both settings:

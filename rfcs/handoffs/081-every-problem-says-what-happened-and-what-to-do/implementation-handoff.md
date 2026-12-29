@@ -159,7 +159,7 @@ count you start from. Paste every `test result` line, and add them up.
 ## 6. Evidence
 
 Headless renders, written by the tests' own snapshot helper into
-`.git-exclude/evidence/rfc-081/`, each answering a question in an index (question, file, what it
+the evidence folder, each answering a question in an index (question, file, what it
 shows):
 
 1. Get latest's result after a stopped restore: the Failed row with `work_not_restored` and no
@@ -177,7 +177,7 @@ pasted.
 
 ## 7. Report
 
-Number it one above the highest number already in `.git-exclude/review-request/`.
+Number it one above the highest number already in the report folder.
 
 - Per commit: the tests that fail on the baseline, then pass.
 - §1's probe transcripts, the reachable "nothing saved" case, the stash guard's allowed list, and

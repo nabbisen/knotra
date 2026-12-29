@@ -2,12 +2,11 @@
 
 RFC: `rfcs/accepted/075-one-keyboard-model.md` (D5, and Amendment A1). Read first:
 
-- stage 0's inventory, `.git-exclude/evidence/rfc-075/stage-0/inventory.md` §4-§5;
-- Reviews 298-304.
+- stage 0's inventory.
 
 **Start now.** Baseline: `origin/main` (`c97883b` or later). One stage, one review request.
 
-No version change, and no release preparation (Review 302 F1).
+No version change, and no release preparation.
 
 **This handoff is immutable.**
 
@@ -28,8 +27,8 @@ Use stage 1's primitives, inside the page's `focus_by_id_page` wrap, with ids in
 **The rules:**
 
 - **The same look at rest,** compared by pixels, with two exceptions:
-  - the selects (Review 298 F3: the shorter snora outline, 16 px text);
-  - the checkbox (Review 298 F4: snora's box).
+  - the selects (the shorter snora outline, 16 px text);
+  - the checkbox (snora's box).
 - **Ids:**
   - a per-workspace id is built from the workspace's id;
   - a per-entry id is built from the History entry's own stable key.
@@ -87,16 +86,16 @@ The other bullets stay as they are.
 | The look at rest | 2 | pixels, all four themes, except the two named exceptions |
 | The guards cover the new controls | 1 | each **seen failing first** |
 
-**Captures**, by the owner's GUI rules (`.git-exclude/rules/project-instructions-gui-common.md`):
+**Captures**, by the owner's GUI rules:
 
-- Task 108's session (`--scene demo`), with a settle delay after launch (Request 175 §5);
+- the shared session (`--scene demo`), with a settle delay after launch;
 - the same script before and after, the before built from `origin/main`;
 - every XDG folder isolated;
 - every path, name and time on screen read, and the PNG chunks audited.
 
 | # | Question | Worst case | Baseline |
 |---|---|---|---|
-| C1 | **Do Settings' selects sit well beside the text fields?** (the owner's open decision, Review 299 §3) | Japanese, 150 %, Light: Settings scrolled so that selects and the Editor field show together, Theme focused by Tab | the same view on `origin/main`, with no focus |
+| C1 | **Do Settings' selects sit well beside the text fields?** (the owner's open decision) | Japanese, 150 %, Light: Settings scrolled so that selects and the Editor field show together, Theme focused by Tab | the same view on `origin/main`, with no focus |
 | C2 | Does the checkbox read well with its label drawn? | English, 100 %, Dark: Advanced open, the checkbox ticked and focused, the interval select below it | the same view on `origin/main` |
 | C3 | Is History's focus clear? | English, 100 %, Light: one entry's details shown by Enter, Copy log focused | the same view on `origin/main` |
 

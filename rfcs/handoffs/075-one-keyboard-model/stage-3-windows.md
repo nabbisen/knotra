@@ -2,20 +2,19 @@
 
 RFC: `rfcs/accepted/075-one-keyboard-model.md`, with Amendment A1. Read first:
 
-- stage 0's inventory, `.git-exclude/evidence/rfc-075/stage-0/inventory.md` §6-§7: every window,
+- stage 0's inventory: every window,
   phase and entry;
-- RFC-066 D3 (`rfcs/done/066-keyboard-use-stays-inside-the-open-window.md`);
-- Reviews 299-301.
+- RFC-066 D3 (`rfcs/done/066-keyboard-use-stays-inside-the-open-window.md`).
 
-**Start now,** once the owner has approved §6's text (Review 301 §4). Baseline: `origin/main`.
+**Start now,** once the owner has approved §6's text. Baseline: `origin/main`.
 One stage, one review request.
 
-**This stage ends the "no release" period** (Review 298 §3). Its CHANGELOG entry covers stages 2
+**This stage ends the "no release" period**. Its CHANGELOG entry covers stages 2
 and 3.
 
 **This handoff is immutable.**
 
-## 1. The page's last two regions (Review 301 §3)
+## 1. The page's last two regions
 
 The detail panel and the activity strip become snora controls, with ids in `view/ids.rs`, inside
 stage 2's wrap.
@@ -57,7 +56,7 @@ The windows are listed in inventory §6-§7:
 - **Each window is wrapped in stage 2's `focus_by_id`,** so a moving row inside it (Get latest
   safely's plan, the work-area list) keeps focus on its own control. Each window's controls that
   disable themselves when pressed join its `reserved`. List them.
-- **Escape is unchanged** (Task 095, Task 111). No window holds a select or a menu today
+- **Escape is unchanged** (RFC-066). No window holds a select or a menu today
   (`git grep` finds none), so the rule "a select inside a window closes on the first Escape" has no
   case yet. Say so in the report.
 
@@ -126,7 +125,7 @@ as RFC-066 D3 does today. It now returns `operation::focus(id)`.
   and replaces RFC-066's tests.
 - The suppression map stays at 7.
 
-## 6. The shortcuts sheet (text approved by the owner, Review 301 §4)
+## 6. The shortcuts sheet (text approved by the owner)
 
 The arrow row changes, exactly:
 
@@ -156,9 +155,9 @@ The arrow row changes, exactly:
 | Focus follows its id inside a window | 1 | Get latest safely's plan, with a row moving under focus |
 | The guards cover the new controls | 1 | each **seen failing first** |
 
-**Captures**, by the owner's GUI rules (`.git-exclude/rules/project-instructions-gui-common.md`):
+**Captures**, by the owner's GUI rules:
 
-- Task 108's session (`--scene demo`);
+- the shared session (`--scene demo`);
 - the same script before and after, the before built from `origin/main`;
 - every XDG folder isolated;
 - every path, name and time on screen read, and the PNG chunks audited.

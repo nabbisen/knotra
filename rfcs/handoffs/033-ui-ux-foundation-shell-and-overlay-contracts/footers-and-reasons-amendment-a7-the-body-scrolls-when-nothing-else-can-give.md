@@ -1,8 +1,7 @@
 # Amendment A7 to the footers-and-reasons handoff: when nothing else can give, the body scrolls
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons-amendment-a6-nothing-squeezed.md`
-§2. Answers the dev team's stop, request 231. Read Review 365
-(`.git-exclude/reviewed/365-rfc-033-a6-floor-stop-review.md`) first. **Immutable.**
+§2. Answers the dev team's stop. **Immutable.**
 
 ## 1. The ruling
 

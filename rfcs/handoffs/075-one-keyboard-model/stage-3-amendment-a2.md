@@ -1,7 +1,5 @@
 # RFC-075 stage 3 — Amendment A2: a neighbour is a control that is there
 
-Review: `.git-exclude/reviewed/303-rfc-075-stage-3-amendment-a1-review.md`. Read its F1-F3 first.
-
 **Start now.** Baseline: `origin/main` (`e534683` or later). One amendment, one review request.
 
 No CHANGELOG change, and no version change.

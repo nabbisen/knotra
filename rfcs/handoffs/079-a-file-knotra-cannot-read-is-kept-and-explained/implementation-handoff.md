@@ -71,8 +71,8 @@ shared checkout; a pushed commit is never rewritten.
   is a row in the layout and pushes the list down. It never draws over anything.
 - **The startup warnings leave `status_bar`.** Today they are joined into it as text (`app.rs:63`).
   They become state the banner reads. `status_bar` keeps its other uses.
-- **Texts:** RFC-079 D3's table, exactly, in both languages, as whole catalog templates
-  (Task 144's rule).
+- **Texts:** RFC-079 D3's table, exactly, in both languages, as whole catalog
+  templates.
   - `{names}` is the settings' own Settings labels, joined with `plain.list_separator` through
     `placeholders::join_list`.
   - A key with no Settings label is `startup.internal_value`. Give the table of key → label you
@@ -127,7 +127,7 @@ baseline count you start from. Paste every `test result` line, and add them up.
 ## 6. Evidence
 
 Live, with `gui-session.sh`, at 1280 × 720, settings A (English, 100 %, Light) and B (Japanese,
-150 %, Dark), in `.git-exclude/evidence/rfc-079/`, with an index. These are new screens, so
+150 %, Dark), in the evidence folder, with an index. These are new screens, so
 "after" only, plus one "before" of the broken-syntax start, from the baseline in a scratch
 worktree with its own target folder.
 
@@ -145,7 +145,7 @@ worktree with its own target folder.
   4. 2 after the file is fixed and Read again is pressed;
   5. 2 after Use default settings, showing the kept path;
   6. one unreadable workspace file: the banner.
-- **Measurement (Review 356 F1):** each number comes from a 1 px outline drawn on a copy saved as
+- **Measurement:** each number comes from a 1 px outline drawn on a copy saved as
   `<name>-measured.png`, and looked at before the number is written down.
 - **Privacy:**
   - the strict chunk check, by a script, pasted;

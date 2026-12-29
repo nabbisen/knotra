@@ -57,15 +57,14 @@ removes the question.
 
 ## 3. Evidence
 
-Retake `.git-exclude/evidence/rfc-080/en-1280x720-100-tiny-skia.png`: its command is the fixture
+Retake the image `en-1280x720-100-tiny-skia.png`: its command is the fixture
 `git tag -d v1.0.0`, which knotra no longer builds. Use a command built by `git_command_line`, with
 the same fictional folder as the Japanese image. The strict chunk check, pasted.
 
 ## 4. Gates and report
 
 The gates of the handoff's §4, run as written. The total is 826 at `1ee8aa3` (639 + 72 + 115).
-Number the report one above the highest number in `.git-exclude/review-request/` (so 378, if
-nothing else arrives first). Report:
+Number the report one above the highest number in the report folder. Report:
 
 - the failing-then-passing runs above;
 - gates, pasted, with each crate's counts and their sum;

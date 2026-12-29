@@ -1,7 +1,7 @@
 # RFC-071 handoff — Amendment A6: stage 3's chips, two size classifications, and its evidence
 
-Adds **one commit and one capture set to stage 3**, on top of `df98747`. Ruling of Review
-253. Stage 3 is approved once these land. Everything else in stage 3 stays.
+Adds **one commit and one capture set to stage 3**, on top of `df98747`. Ruling of stage 3's review.
+Stage 3 is approved once these land. Everything else in stage 3 stays.
 
 ## 1. The chips never break their labels
 
@@ -21,7 +21,7 @@ name, counts inside metadata, keyboard hints.
 - **"Keyboard hints"** means a key shown beside a control, such as "Esc" on a close button.
   The **keyboard shortcuts sheet** is something a user opens to read: every column of it is
   read to understand. **The whole sheet moves to `body`.**
-  - Re-measure its three column widths (Task 098) at 16 px, in both languages, the same way
+  - Re-measure its three column widths at 16 px, in both languages, the same way
     as before.
   - Report the widths.
 - **The detail panel's values** (the path, the branch, the counts) are the content the panel
@@ -48,7 +48,7 @@ This is stage 3's **second** capture set. A third needs my word first.
   - the ready check at 1920, in English and in Japanese;
   - the keyboard shortcuts sheet at 1920, in English and in Japanese;
   - the detail panel at 1920, in English.
-- Save to `.git-exclude/evidence/rfc-071/stage-3-a6/{before,after}/`.
+- Save to the evidence folder.
 
 ## 4. The report, corrected
 
@@ -63,7 +63,7 @@ Correct two statements in the A6 report, and confirm the two corrections below.
 - **Test count.** 289 + 1 + 35 + 20 + 36 = **381**, not 396.
 
 **Before describing any image in a report, open it and describe what is there.** This is the
-second such error (Review 249 §2: "Uncommitted:" for "Dirty:"). From now on, every image
+second such error (the first: "Uncommitted:" for "Dirty:"). From now on, every image
 claim in a report names the file it was checked against.
 
 ## Report

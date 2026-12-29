@@ -1,7 +1,7 @@
 # RFC-072 handoff — Stage 1: A2 inside the knotra folders again
 
 RFC: `rfcs/accepted/072-remove-knotra-s-data-safely.md`, Amendment A2: "checked on every parent
-folder up to the root, **and inside the knotra folders**". Read Review 341 §2.
+folder up to the root, **and inside the knotra folders**".
 
 **Start now.** Same branch, `rfc-072/stage-1`, same worktree, with its own `CARGO_TARGET_DIR`.
 **One commit** on top. One review request.

@@ -1,9 +1,8 @@
 # Developer Handoff — RFC-060 Stages 1 & 2: follow-up, then the re-run
 
-RFC: `rfcs/accepted/060-ci-covers-what-we-ship.md`. Carries the findings from
-`.git-exclude/reviewed/191-rfc-060-stage-1-advisory-gate-review.md` (F1, F2) and
-`.git-exclude/reviewed/192-rfc-060-stage-2-windows-defect-ruling.md` (§5), and the re-run
-that finally measures Tasks 081–083 on Windows.
+RFC: `rfcs/accepted/060-ci-covers-what-we-ship.md`. Carries the findings of
+stage 1's review (F1, F2) and of the ruling on a Windows defect found in stage 2, and the re-run
+that finally measures the blocked-directory fixes (0.29.0) on Windows.
 
 One document because the three steps are ordered: both workflows must be correct before the
 run that judges them is worth anything.
@@ -58,16 +57,16 @@ that remains forbidden. Nothing else in the job changes.
 | macOS | **309** — no test is gated on a Unix platform |
 | Windows | **302** — knotra **222**, `knotra-ui` 31, `knotra-vcs` 49 |
 
-Windows's 222 is 229 − **7** `#[cfg(unix)]` tests: the same seven you named in request `091`
+Windows's 222 is 229 − **7** `#[cfg(unix)]` tests: the same seven you named
 (six in `atomic_write.rs`, one in `persistence.rs`). I re-counted them at this baseline; the
-six tests added by Tasks 081–083 are ungated, so the gated set has not changed. **If the
+six tests added by those fixes are ungated, so the gated set has not changed. **If the
 gated count differs from seven, stop and report** — that means something new was gated
 without being noticed.
 
 Three results matter beyond the totals, and each must be named individually in your report:
 
 - **`delete_workspace_failure_keeps_state_and_dialog` now passes on Windows.** It is the test
-  that found the defect; its passing there is what closes Task 081.
+  that found the defect; its passing there is what closes that fix.
 - **`delete_workspace_file_blocked_by_a_plain_file_is_an_error`**,
   **`load_workspaces_blocked_by_a_plain_file_reports_an_error`**,
   **`load_recent_logs_reports_a_directory_blocked_by_a_plain_file`** and

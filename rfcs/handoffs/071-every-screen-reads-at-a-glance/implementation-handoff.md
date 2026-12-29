@@ -2,9 +2,9 @@
 
 RFC: `rfcs/accepted/071-every-screen-reads-at-a-glance.md`, **accepted 2026-10-31 (project
 owner), with D12's texts.** Read it in full first, including D8a (lines, never panels) and
-the corrected D3 (a tone badge, not coloured text). Background: Review 245.
+the corrected D3 (a tone badge, not coloured text).
 
-**Start after Task 102 is approved.** Baseline: `origin/main` at that point. Report the
+**Start after the folder-picker change (0.33.0) is approved.** Baseline: `origin/main` at that point. Report the
 commit and its test count.
 
 **This handoff is immutable.** Corrections after issue go in a new document.
@@ -164,7 +164,7 @@ only on things that act?
    - **Group headers:** a larger gap above them than between rows, from `tokens.spacing`.
    - **The VCS label** lines up with the name.
    - **`ACTION_TRACK_WIDTH`** (`row.rs:35`): the longest action label in both languages,
-     at its role, plus the button padding. Show how you measured it, as in Task 098.
+     at its role, plus the button padding. Show how you measured it, as for the detail panel's columns.
    - **Remove the dashboard's own "Check now" button.** RFC-066's dashboard order test
      loses exactly that entry. Report the diff of that test, and confirm no other focus test
      changed.
@@ -270,7 +270,7 @@ Requirements:
 - before and after come from two builds and one script;
 - isolate all four XDG folders, and run one instance;
 - use fictional repositories under `/tmp`;
-- save to `.git-exclude/evidence/rfc-071/stage-N/{before,after}/`, and do not commit them;
+- save to the evidence folder, and do not commit them;
 - inspect every image for privacy.
 
 ## What to report back, per stage

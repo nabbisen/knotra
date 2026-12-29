@@ -1,39 +1,36 @@
 # RFC-073 handoff — Amendment A7: stage 4's loose ends, with stage 5
 
-Issued 2026-11-21. Reasons:
+Issued 2026-11-21. Reasons: findings of stage 4's review and of a review of its screenshots.
 
-- `.git-exclude/reviewed/287-rfc-073-a5-a6-stage-4-review.md` §4;
-- `.git-exclude/reviewed/288-task-114-review.md` §2.
-
-**Done in stage 5, as their own commit before stage 5's own.** The evidence rules are A4's, Task
-108's session and Task 114's: fixtures shown under `/tmp/knotra-demo`, and every path, name and
+**Done in stage 5, as their own commit before stage 5's own.** The evidence rules are A4's, with
+the shared session: fixtures shown under `/tmp/knotra-demo`, and every path, name and
 time on screen read.
 
-## 1. The detail panel's actions never cut a label (Review 288 §2)
+## 1. The detail panel's actions never cut a label
 
 Stage 4 renamed "Fetch" to "Check for updates".
 
 - In the detail panel, "Refresh" and "Check for updates" share one row of fixed-height
   (`BUTTON_HEIGHT`) buttons (`detail_panel.rs`, `--- Actions ---`).
 - At 1280 × 900, English, zoom 100 %, the label wraps onto two lines inside its button, and
-  "updates" is cut off at the bottom. See `.git-exclude/evidence/task-114/detail-panel-ahead-behind-en-after.png`.
+  "updates" is cut off at the bottom.
 
 **The fix:**
 
-- **The actions row wraps** (`row![…].wrap()`, as the chip row does since Task 110). A button that
+- **The actions row wraps** (`row![…].wrap()`, as the chip row does). A button that
   does not fit goes to the next line.
 - **A button's label never wraps inside the button:** `Wrapping::None` on the label text, so the
   button takes the label's width.
   - Apply it in `centered_button_label`, so every button gets it, if the label guard shows no
     other control breaking. Otherwise apply it in the detail panel only, and **report** each
     control that broke.
-- **The label guard (Task 110) also checks the detail panel's three buttons:**
+- **The label guard also checks the detail panel's three buttons:**
   - Refresh, Check for updates, Remove from workspace;
   - both languages, zoom 100 % and 150 %;
   - each window width at which the panel is drawn.
   - **Seen to fail first,** on today's code.
 
-## 2. Four texts that still say "check" (Review 287 §4)
+## 2. Four texts that still say "check"
 
 **The owner approved all four on 2026-11-21, exactly as below. Apply them.**
 

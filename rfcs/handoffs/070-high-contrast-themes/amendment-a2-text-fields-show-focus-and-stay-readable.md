@@ -1,6 +1,6 @@
 # RFC-070 handoff — Amendment A2: a text field shows its focus, and stays readable when unavailable
 
-Adds **one commit** to RFC-070, on top of `b5177ec`. Ruling of Review 255. RFC-070 is
+Adds **one commit** to RFC-070, on top of `b5177ec`. Ruling of a review. RFC-070 is
 approved once this lands. Everything else stands.
 
 ## Why
@@ -68,7 +68,7 @@ compare by machine. Every pair must be 0.
 - The palette opens with its search field focused, so `03-palette` will differ by exactly
   the field's ring. Report its pixel count and crop it, rather than calling it 0.
 
-Save to `.git-exclude/evidence/rfc-070-a2/`.
+Save to the evidence folder.
 
 ## CHANGELOG
 
@@ -85,6 +85,6 @@ approve. Do not add it unasked.
 - R6's pixel counts, with the palette crop;
 - gates, with `git diff --check b5177ec..HEAD`.
 
-**Image descriptions.** Describe what is in the image. In Review Request 137 §9, the HC
+**Image descriptions.** Describe what is in the image. In the last report, the HC
 palette's unavailable commands are called "outline-only". `hc-dark/03-palette-empty.png`
 shows them with no outline, as A5 requires: grey text with the reason beneath.

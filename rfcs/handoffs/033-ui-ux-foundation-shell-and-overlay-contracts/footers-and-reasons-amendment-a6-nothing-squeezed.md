@@ -1,8 +1,7 @@
 # Amendment A6 to the footers-and-reasons handoff: nothing squeezed, nothing unreachable
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons.md`
-(after Amendments A1 to A5). Read Review 364 (`.git-exclude/reviewed/364-rfc-033-a4-a5-review.md`)
-first. **Immutable.**
+(after Amendments A1 to A5). **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`f3d1d10` or later). **One commit**, titled by what it
 changes. Then the evidence, then one review request. The checkout rules hold:
@@ -24,7 +23,7 @@ changes. Then the evidence, then one review request. The checkout rules hold:
   Look first for an existing test of the one-workspace header. Name it if there is one; extend it
   rather than duplicate it.
 - No screenshot is needed: nothing a user can see changes. Delete
-  `.git-exclude/evidence/rfc-033-a4/captures/switcher-*.png`. They show a state the app cannot
+  `switcher-*.png` in A4's evidence. They show a state the app cannot
   reach.
 - **Rule for every future probe:** a headless state is built only through `app::update` from a
   reachable start. A state set field by field is not evidence.
@@ -57,10 +56,10 @@ scrollable area gives way: the project list, a dialog's body. Controls never shr
 
 ## 3. Evidence
 
-In `.git-exclude/evidence/rfc-033-a6/`, with an `INDEX.md`. **Live, through
+In the evidence folder, with an `INDEX.md`. **Live, through
 `gui-session.sh` only.**
 
-- **The scene:** the dashboard scene of §2, reproduced as in request 230 (remote broken and `.git`
+- **The scene:** the dashboard scene of §2, reproduced as before (remote broken and `.git`
   renamed, both in the session's fixture copy).
 - **Builds:** before = `f3d1d10`, after = this commit.
 - **Settings:** A (English, 100 %, Light) and B (Japanese, 150 %, Dark), at 1280 × 720, checked

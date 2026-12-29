@@ -58,7 +58,7 @@ selection (`state/palette.rs`, `selection_has_upstream_unless_busy`).
 | Entry and return by keyboard, including to a neighbour | 1 | the real key path |
 | The label never cut, in both bands | 2 | the label guard, **seen failing first** on a deliberately narrow track |
 
-**Captures,** by the owner's GUI rules: Task 108's session (`--scene demo`, with a settle delay),
+**Captures,** by the owner's GUI rules: the shared session (`--scene demo`, with a settle delay),
 the same script before and after, every XDG folder isolated, every path, name and time read, and
 the PNG chunks audited.
 

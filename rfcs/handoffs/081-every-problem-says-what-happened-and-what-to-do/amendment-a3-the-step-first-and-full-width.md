@@ -1,6 +1,6 @@
 # RFC-081 handoff Amendment A3: the step first, and full width
 
-Answers report 384 (Review 386). **Start now**, on `main` at `f1001e5` or later. **Three
+Answers the last report. **Start now**, on `main` at `f1001e5` or later. **Three
 commits** (§1–§3), one report. **This amendment is immutable.** The checkout and test-isolation
 rules of the handoff hold: every git command in tests and fixtures runs with
 `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`. Never read the owner's own configuration
@@ -57,13 +57,13 @@ Retake, live through `gui-session.sh`, with the same privacy and chunk checks:
 - **Image 6:** both languages, `v1..2`, showing the button's reason `name_fix`.
 
 **Then remove the fixtures:**
-- delete `.git-exclude/tmp/rfc081-evidence/` and the `/tmp/knotra-rfc081-evidence` symlink;
+- delete the evidence fixtures and the `/tmp/knotra-rfc081-evidence` symlink;
 - restore any mode you changed first (`chmod -R u+w`).
 - Paste `ls` of both afterwards.
 
 ## 5. Report
 
-Number it one above the highest in `.git-exclude/review-request/`.
+Number it one above the highest in the report folder.
 
 - Per commit: the test failing at `f1001e5`, then passing.
 - The images, with the index and the privacy check.

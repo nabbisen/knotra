@@ -1,6 +1,6 @@
 # RFC-071 handoff — Amendment A5: an unavailable control keeps its own shape
 
-Adds **one commit to stage 2**, on top of `4e571a1`. Ruling of Review 251. It corrects A1
+Adds **one commit to stage 2**, on top of `4e571a1`. Ruling of a review. It corrects A1
 D13 item 1, which is my error. Stage 2 is approved once this lands. Everything else stands.
 
 ## Why
@@ -64,7 +64,7 @@ available one?
 
 - The command palette with nothing selected: light and dark, English.
 - Before (`4e571a1`) and after, same script.
-- Save to `.git-exclude/evidence/rfc-071/stage-2-a5/`.
+- Save to the evidence folder.
 
 ## Report
 

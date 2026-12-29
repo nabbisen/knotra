@@ -6,7 +6,7 @@ texts.**
 - D5: the "Needs a choice" chip goes.
 - D6: the labelled command palette stays in the header, with a neutral icon.
 
-Read the RFC in full first, and Reviews 257–260 behind it.
+Read the RFC in full first.
 
 **Start after 0.33.0 is tagged.** 0.34.0's work must not mix into 0.33.0's release. Baseline:
 `origin/main` at that point. Report the commit and its test count.
@@ -75,7 +75,7 @@ those projects are all under "Needs help", each with its reason.
 **Evidence.** The question: is there less to read before the first project, and does
 everything still work?
 
-- Dashboard: empty, and with the Task 099 A1 demo; with one workspace and with two.
+- Dashboard: empty, and with the demo workspace; with one workspace and with two.
 - Settings → Workspaces.
 - The Arrange menu open.
 - English; one Japanese dashboard.
@@ -232,4 +232,4 @@ Requirements:
 - isolate all four XDG folders, and run one instance;
 - use fictional repositories under `/tmp`;
 - every image claim names its file;
-- save to `.git-exclude/evidence/rfc-073/stage-N/`, and do not commit them.
+- save to the evidence folder, and do not commit them.

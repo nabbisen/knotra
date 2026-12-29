@@ -1,6 +1,5 @@
 # Developer Handoff — RFC-059: upgrade snora from 0.38 to 0.49
 
-Issued per `.git-exclude/roles/high-capability-model-operating-instructions.md` §5.
 RFC: `rfcs/accepted/059-upgrade-snora-from-0.38-to-0.49.md`,
 **accepted 2026-09-15 (project owner)**.
 
@@ -46,7 +45,7 @@ without a close handler on the dim, and knotra has one. Do not report it as such
 
 ## 2. Evidence (RFC-059 D2 / R4)
 
-Follow `.git-exclude/reference/002-keyboard-evidence-runbook.md`. The sections you need, by
+Follow the project's keyboard-evidence runbook. The sections you need, by
 name:
 
 - **"Authorisation (owner, 2026-08-02)"** — the standing allowance, and the isolated
@@ -76,7 +75,7 @@ usual wheel event, but nobody has verified it reaches knotra in this environment
 does not, **report the tooling gap** and capture E1 and E3 anyway. Do not substitute a
 different observation and call it E2.
 
-Store captures under `.git-exclude/evidence/rfc-059/`, alongside the existing per-RFC
+Store captures in the evidence folder, alongside the existing per-RFC
 evidence folders. They are not committed.
 
 ## 3. The bump (D1 / R1)
@@ -113,7 +112,7 @@ The six removals are graphics packages from iced's `canvas` path, which snora st
 enabling in 0.42.0. knotra never used `canvas`.
 
 **If cargo moves any package not listed, stop and report before committing.** Read the
-result back from `Cargo.lock`, not from cargo's output — Task 079 showed the lockfile can
+result back from `Cargo.lock`, not from cargo's output — an earlier update showed the lockfile can
 change in ways the output does not print. A dropped dependency edge inside a listed
 package is a consequence of the version change, not a surprise; a package added, removed,
 or re-versioned outside the list is.

@@ -1,7 +1,7 @@
 # Amendment A3 to the RFC-073 A8 handoff: the texts still missing
 
 To: `rfcs/handoffs/073-calm-by-default/rfc-a8-one-name-for-each-thing.md` and its Amendments A1 and
-A2. Follows Review 372 of your report 240. Issued 2026-12-12. **Immutable.**
+A2. Follows the review of your report. Issued 2026-12-12. **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`5fb8bf2` or later). Your pushed commits stand. This adds two
 commits, a smaller set of evidence, and one report.
@@ -74,8 +74,8 @@ texts. Settings A and B, both, on the final commit:
    window passes it too fast, use a headless capture through `app::update`, before any status
    arrives.
 2. **Get latest's summary and the strip, with done, failed and skipped.** This is reachable live. The
-   `default` scene's toolbar **Get latest safely** gave "6 succeeded, 1 failed, 13 skipped" in Tasks
-   138 and 144 (`evidence/task-138/index.md` line 131, `evidence/task-144/index.md` line 39).
+   `default` scene's toolbar **Get latest safely** gave "6 succeeded, 1 failed, 13 skipped"
+   twice before.
 3. **History,** with that run ("Some failed") and a run that is all done ("Done").
 4. **Change work area, for a project with uncommitted changes.** `14-change-work-area-blocked.png`
    shows the resolving text, not this one.
@@ -91,6 +91,6 @@ Open each image and read it before writing its line.
 
 ## 5. Report
 
-One report that replaces 240. Write each statement from the committed code or the image, not from
-an earlier report. Review 372 §3 lists the statements in 240 that are not true. Include §0's table,
+One report that replaces the last one. Write each statement from the committed code or the image, not from
+an earlier report. The review lists the statements that were not true. Include §0's table,
 each new test failing and then passing, every gate, and CI's result.

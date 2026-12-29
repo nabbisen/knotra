@@ -5,7 +5,6 @@ supplement **replaces §2's E2 only**. E1 and E3 are unchanged and already captu
 recapture them at 0.38.
 
 Authority: `rfcs/accepted/059-upgrade-snora-from-0.38-to-0.49.md` § Amendments, A2.
-Ruling on your report: `.git-exclude/reviewed/189-review-088-e2-prediction-was-wrong.md`.
 
 **This supplement is immutable.** Corrections after issue go in a new document.
 

@@ -112,7 +112,7 @@ lines expected. The suppression map stays at **five**.
 
 `detail_panel.rs`'s `IDENTITY_LABEL_WIDTH` (56.0) and `STATUS_LABEL_WIDTH` (72.0)
 carry comments claiming they fit their labels *"at the `body_small` role"*, but
-their values were derived at 11px — reviewed/168 §3. **Leave them.** Stage 4 owns
+their values were derived at 11px. **Leave them.** Stage 4 owns
 it. Mentioned so you do not fix it in passing and split the finding across two
 reviews.
 

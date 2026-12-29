@@ -1,7 +1,7 @@
 # RFC-076 handoff — Stage 2: the dialog
 
-RFC: `rfcs/accepted/076-add-a-folder-of-projects.md` (D1, D3, D4, D5, D7). Read it first, and
-Review 332. Stage 1 (`af8c433`) gave `knotra_vcs::scan`: `project_kind_at`, `scan_for_projects`,
+RFC: `rfcs/accepted/076-add-a-folder-of-projects.md` (D1, D3, D4, D5, D7). Read it first.
+Stage 1 (`af8c433`) gave `knotra_vcs::scan`: `project_kind_at`, `scan_for_projects`,
 `same_folder`.
 
 **Start now.** Baseline: `origin/main`. **Two commits** (§0, then the rest), one review request.
@@ -12,7 +12,7 @@ writes both, with Undo. 0.37.0 is not prepared between stages 2 and 3.
 
 ## 0. Commit 1 — stage 1's Windows test, and a guard that sees every platform
 
-Review 332 §1: `scan.rs`'s Windows-only junction test calls `std::process::Command::new`, which
+From stage 1's review: `scan.rs`'s Windows-only junction test calls `std::process::Command::new`, which
 `clippy.toml` forbids outside `knotra_vcs::process::host_command`. Clippy runs only on Linux, so
 code under `#[cfg(windows)]` is never linted, and the call went unseen.
 
@@ -74,7 +74,7 @@ As the RFC says:
 - **a long list scrolls inside the dialog.** The title, the reassurance line and the buttons stay
   in view.
 
-**Two notes from Review 332, decided:**
+**Two notes from that review, decided:**
 
 - On the project-limit line: the RFC gives one line for "stopped by D2's limit". Use it for both
   limits. It names the folder count, and "Choose a smaller folder" is the right advice for either.
@@ -136,10 +136,10 @@ Rules:
   noun follows the number. Add a singular key for it; Japanese has one form. The others put the
   number after a colon or in brackets, so they need none.
 - **Numbers are composed**, never part of a key. Test the rendered text exactly, for 1, 2 and 12,
-  in both languages, as Task 130 did. The limit's "100,000" comes from `ScanLimits::default()`,
+  in both languages. The limit's "100,000" comes from `ScanLimits::default()`,
   formatted with a thousands separator in both languages, never typed into the catalog.
 - **Guards:** add "Stop", "All" and "Add projects (n)" to the label guard. Add the reassurance line
-  and the two stop lines to Task 122's description guard, if they can wrap.
+  and the two stop lines to the description guard, if they can wrap.
 
 ## 8. Tests
 
@@ -162,7 +162,7 @@ Through the real message path, with fixture folders under an absolute temporary 
 
 ## 9. Captures
 
-By the owner's GUI rules: Task 108's session with a settle delay; the same script before
+By the owner's GUI rules: the shared session with a settle delay; the same script before
 (`origin/main`) and after; every XDG folder isolated; every path, name and time read; PNG chunks
 audited.
 

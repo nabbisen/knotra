@@ -4,7 +4,7 @@ RFC: `rfcs/accepted/075-one-keyboard-model.md` (accepted 2026-11-18). **No produ
 this stage.** Nothing merges into `main` except, at most, a test helper (§4). Each stage after
 this one gets its own handoff.
 
-**Start after 0.34.0 is released.** It needs snora 0.65 (Task 112) on `main`. Baseline:
+**Start after 0.34.0 is released.** It needs snora 0.65 on `main`. Baseline:
 `origin/main` at that point.
 
 **Read first:**
@@ -14,7 +14,7 @@ this one gets its own handoff.
   handoff's per-window tables;
 - snora's guides "Keyboard map" and "Overlays" (`nabbisen.github.io/snora/guides/keyboard.html`,
   `overlays.html`);
-- the owner's GUI rules (`.git-exclude/rules/project-instructions-gui-common.md`).
+- the owner's GUI rules.
 
 ## 1. The inventory
 
@@ -34,11 +34,11 @@ For **every screen and window**:
 **Derive it from the code, and check it with tests where the harness can.** Mark every row
 whose reading position and declared position differ.
 
-Save to `.git-exclude/evidence/rfc-075/stage-0/inventory.md`.
+Save it as `inventory.md` in the evidence folder.
 
 ## 2. The spike: snora's model in a branch that is never merged
 
-- Make a worktree under `.git-exclude/tmp/rfc-075-spike/`, on a local branch
+- Make a scratch worktree, on a local branch
   `spike/rfc-075-stage-0`.
   - **Do not push it.**
   - Show knotra's `git status --short` and `reflog -3` before and after, and `git worktree list`.
@@ -61,7 +61,7 @@ Save to `.git-exclude/evidence/rfc-075/stage-0/inventory.md`.
 | d | With the palette's search field focused, do ↓ and ↑ reach knotra's subscription, or does the field keep them? | D4 d |
 | e | The Settings select: does Enter open it, do ↓ ↑ move, does Enter choose, does Escape close it and give focus back, all inside `snora::render`? | D1 |
 | f | Can the headless level run `traverse`'s tasks? `iced_test`'s `Emulator` runs a program's tasks, and `Simulator` does not. If yes, show one Tab sequence asserted at level 2 | the acceptance tests |
-| g | Escape with Task 111's layer in place: one press still closes, from the field too. **And** with a snora select or menu open inside a window, the first Escape closes only it, and the window waits for the next. Task 111's layer takes Escape before the window's content, so today it would close the window | D4 e |
+| g | Escape with knotra's own Escape layer in place: one press still closes, from the field too. **And** with a snora select or menu open inside a window, the first Escape closes only it, and the window waits for the next. That layer takes Escape before the window's content, so today it would close the window | D4 e |
 
 ## 3. D4 d: two builds for the owner to try
 
@@ -75,9 +75,9 @@ binaries that differ only in that:**
 
 **For the owner:**
 
-- A launcher, `.git-exclude/evidence/rfc-075/stage-0/compare-d/try.sh with|without`. It runs
-  that binary under its real name, with **all four XDG folders isolated** under
-  `.git-exclude/tmp/`, and a copy of Task 108's fixtures as the workspace. The owner's own
+- A launcher, `compare-d/try.sh with|without`. It runs
+  that binary under its real name, with **all four XDG folders isolated**,
+  and a copy of the fixtures as the workspace. The owner's own
   settings and projects are never read or written.
 - A five-line `compare-d/README.md` saying what to try, in both builds:
   1. open the command palette;

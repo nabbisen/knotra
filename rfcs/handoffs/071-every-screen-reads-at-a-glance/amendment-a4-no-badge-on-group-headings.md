@@ -1,6 +1,6 @@
 # RFC-071 handoff — Amendment A4: no badge on group headings
 
-Ruling of Review 250 on Review Request 132 (stop and report: the "In progress" heading's
+Ruling on a report (stop and report: the "In progress" heading's
 tone). **Replaces one item of stage 2 step 2** and the stage 2 CHANGELOG's first entry.
 Everything else in the handoff, A1, A2 and A3 stands. The ruling is mine, within the RFC's
 meaning ("colour plus symbol plus words, never colour alone"); it adds no text and no

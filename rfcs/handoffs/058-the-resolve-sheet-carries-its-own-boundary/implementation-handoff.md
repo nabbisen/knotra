@@ -1,6 +1,5 @@
 # Developer Handoff — RFC-058: the resolve `Sheet` carries its own boundary
 
-Issued per `.git-exclude/roles/high-capability-model-operating-instructions.md` §5.
 RFC: `rfcs/accepted/058-the-resolve-sheet-carries-its-own-boundary.md`,
 **accepted 2026-08-22 (project owner)**, with amendments **A1** and **A2** applied before
 issue — read both, A1 changes what "done" looks like.

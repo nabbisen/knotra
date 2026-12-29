@@ -1,7 +1,5 @@
 # RFC-075 stage 3 — Amendment A1: no release yet, and how a window was opened
 
-Review: `.git-exclude/reviewed/302-rfc-075-stage-3-review.md`. Read its F1-F4 first.
-
 **Start now.** Baseline: `origin/main` (`fb0282f` or later). One amendment, one review request.
 
 **This amendment is immutable.**
@@ -18,8 +16,8 @@ Review: `.git-exclude/reviewed/302-rfc-075-stage-3-review.md`. Read its F1-F4 fi
   - point the screenshot URLs back at `0.34.0`.
 - **The CHANGELOG:**
   - remove `## [0.35.0] — 2026-11-25` and its bold headline;
-  - put the "Changed — The keyboard reaches everything…" entry, exactly as written, and Task
-    118's "Fixed" entry, under `## [Unreleased]`.
+  - put the "Changed — The keyboard reaches everything…" entry, exactly as written, and the
+    "Fixed" entry about Get latest safely's notes, under `## [Unreleased]`.
 - Show `git diff 74b3a21 -- Cargo.toml Cargo.lock packaging/ CHANGELOG.md` afterwards. It must
   contain only the CHANGELOG entry.
 
@@ -73,9 +71,9 @@ real key path:**
 | Save release point by Ctrl+T; Check readiness → ready | the ready phase's entry (§6b) |
 | Every window, opened by keyboard | its entry, by the real key path, not by calling `entry_id` |
 
-## 5. The late key, and housekeeping (F4, Review 302 §3)
+## 5. The late key, and housekeeping (F4)
 
-**F4.** In Task 108's session:
+**F4.** In the shared session:
 
 - build both `origin/main` before stage 3 (`74b3a21`) and this amendment;
 - send the same burst to each: ten Tabs with no delay between them, from the same start;
@@ -89,7 +87,7 @@ Report both final positions, against the position ten Tabs should reach.
 
 **Housekeeping:**
 
-- keep only the six final captures in `.git-exclude/evidence/rfc-075/stage-3/`;
+- keep only the six final captures;
 - remove the `stage3-baseline` worktree (`git worktree remove`) and its target folder;
 - **no `git stash` in the shared checkout.** Use a worktree.
 

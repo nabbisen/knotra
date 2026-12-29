@@ -1,7 +1,7 @@
 # Amendment A5 to the RFC-073 A8 handoff: Rolled back is not red
 
 To: `rfcs/handoffs/073-calm-by-default/rfc-a8-one-name-for-each-thing.md` and its Amendments A1 to
-A4. Follows Review 374 of your report 242. Issued 2026-12-12. **Immutable.**
+A4. Follows the review of your last report. Issued 2026-12-12. **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`62e0618` or later). Your pushed commits stand. This is **one
 commit, three captures, and one short report.**
@@ -63,8 +63,8 @@ All three may be headless. Open each one before writing its line.
 | `setting-a-after/17-history-rolled-back.png` | new: the rolled-back run in History, opened |
 
 **`INDEX.md`:**
-- The note on `setting-b-after/09` says no version of it ever showed 選択が必要. The one filed with
-  report 241 did. Remove that sentence.
+- The note on `setting-b-after/09` says no version of it ever showed 選択が必要. The one filed
+  before did. Remove that sentence.
 - The twelve old files were the nine you list, `a2-no-matches/after-…png`, and the former
   `setting-a-after/09` and `13`. Give the `a2-no-matches` file its build too.
 

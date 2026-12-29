@@ -1,20 +1,16 @@
 # RFC-073 handoff — Amendment A6: the narrow layout hides nothing, and "no commits yet"
 
-Issued 2026-11-18. Reasons:
-
-- `.git-exclude/reviewed/280-task-108-a1-and-task-107-review.md` §3;
-- `.git-exclude/reviewed/281-task-110-review.md` §3;
-- `.git-exclude/reviewed/283-stage-4-additions-and-open-text-decisions.md`.
+Issued 2026-11-18. Reasons: findings of three reviews, given below.
 
 **Done in stage 4, with A5, as their own commits before stage 4's own.** **The owner approved
 both on 2026-11-18:** §1's layout change and §2's text, `dashboard.no_commits_yet` = "No commits
 yet" / 「まだコミットがありません」.
 
-Evidence follows the owner's GUI rules, Amendment A4 §1 and Task 108's session script.
+Evidence follows the owner's GUI rules, Amendment A4 §1 and the shared session script.
 
-## 1. The Compact toolbar shows every filter, and names Arrange (Review 283 §1)
+## 1. The Compact toolbar shows every filter, and names Arrange
 
-Since Task 110 the Compact filter row wraps. So the reason for hiding two filters behind "⋯"
+The Compact filter row now wraps. So the reason for hiding two filters behind "⋯"
 has gone, and so has the reason for a bare "▾" in place of "Arrange".
 
 - **Compact shows all five filters,** in the same wrapping row Standard uses.
@@ -28,10 +24,10 @@ has gone, and so has the reason for a bare "▾" in place of "Arrange".
   Report each removal.
 - **Compact's Arrange is Standard's:** the same builder, with its label (`dashboard.arrange`)
   and its chevron. The bare "▾" goes.
-- **The label guard (Task 110)** checks all five chips and Arrange in Compact. It is seen to fail
+- **The label guard** checks all five chips and Arrange in Compact. It is seen to fail
   first, on the "▾" (it has no label) or on the missing chips.
 
-## 2. A project with no commits yet (Review 283 §2)
+## 2. A project with no commits yet
 
 A repository with no commits (a fresh `git init`) has a branch and no commit.
 

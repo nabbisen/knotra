@@ -10,9 +10,9 @@ commit and its test count.
 
 | Handoff item | Done by | Verify and report |
 |---|---|---|
-| D4, the window's app ID | Task 106 | `main.rs` sets `application_id` to `io.github.nabbisen.knotra` on Linux |
+| D4, the window's app ID | 0.34.0 | `main.rs` sets `application_id` to `io.github.nabbisen.knotra` on Linux |
 | R9, the startup log's version | earlier work | `main.rs` logs `env!("CARGO_PKG_VERSION")` |
-| Stage 2: D5, D6, R6, R7 (desktop entry, metainfo, icon, CI validation, the version test) | Task 106 | `packaging/linux/` holds all three; `ci.yaml` runs `desktop-file-validate` and `appstreamcli validate`; `metainfo_version.rs` exists |
+| Stage 2: D5, D6, R6, R7 (desktop entry, metainfo, icon, CI validation, the version test) | 0.34.0 | `packaging/linux/` holds all three; `ci.yaml` runs `desktop-file-validate` and `appstreamcli validate`; `metainfo_version.rs` exists |
 
 **R8 is withdrawn.** The screenshots stay in `packaging/windows/screenshots/`. The metainfo
 already links them at each release tag, and moving them gains nothing.
@@ -46,8 +46,7 @@ no manifest content.
 
 ## 3. Rule 0.1 still stands: no manifest
 
-**Write no Flatpak manifest, anywhere.** The owner is deciding how a `.flatpak` will be built
-(Review 293). Until a later amendment says otherwise, D7 holds in full.
+**Write no Flatpak manifest, anywhere.** The owner is deciding how a `.flatpak` will be built. Until a later amendment says otherwise, D7 holds in full.
 
 ## 4. CHANGELOG
 

@@ -1,6 +1,6 @@
 # RFC-075 handoff — Amendment A2: focus stays on the tab
 
-RFC: `rfcs/done/075-one-keyboard-model.md`, Amendment A2. Read it first, then Review 352 §2 F3.
+RFC: `rfcs/done/075-one-keyboard-model.md`, Amendment A2. Read it first.
 
 **Start now.** Baseline: `origin/main` (`a00a4a4` or later). **One commit,** one review request. No
 version change. No CHANGELOG entry: I word it at release preparation.
@@ -64,11 +64,11 @@ line, and add them up.
 One same-script pair (`gui-session.sh`), settings A (English, 100 %, Light) and B (Japanese,
 150 %, Dark): Tab to History, Enter, capture. The question: **where is the focus ring after the
 switch?** Before is `c01aeec`, each build in a scratch worktree with its own target folder. Put the
-images in `.git-exclude/evidence/rfc-075-a2/`, with an index. The privacy rules of Task 142 §5
+images in the evidence folder, with an index. The screenshots' privacy rules
 apply.
 
 **A pixel claim needs a measurement:** a difference count from decoding both images, not a reading
-by eye (Review 352 F1).
+by eye.
 
 ## 6. Report
 

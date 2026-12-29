@@ -3,8 +3,8 @@
 RFC: `rfcs/accepted/067-stopping-a-fix-attempt-asks-first.md`, **accepted 2026-10-21 (project
 owner), with the Japanese of D3.** Read it in full first.
 
-**Start after Task 095 is approved.** Baseline: `origin/main` at that point; report the commit
-and its test count. Task 095 routes Escape and the scrim to each window's own close control
+**Start after the Escape fix (RFC-066, "Fixed first") is approved.** Baseline: `origin/main` at that point; report the commit
+and its test count. That fix routes Escape and the scrim to each window's own close control
 per phase. This handoff relies on that.
 
 **This handoff is immutable.** Corrections after issue go in a new document.
@@ -52,7 +52,7 @@ A `StopRequested` or `StopCancelled` arriving in any other phase does nothing.
   discard edits" (`style::danger`, `AbortMergeRequested(project_id)`);
 - the header close sends `StopCancelled`, **not** `PanelClosed`. `close_msg` becomes
   phase-dependent: `None` while `Operating`, `StopCancelled` in `ConfirmStop`, `PanelClosed`
-  otherwise. Through Task 095, Escape and the scrim follow it.
+  otherwise. Through that fix, Escape and the scrim follow it.
 
 Under RFC-066 (later), "Keep fixing" is this phase's entry. Nothing to do for that here.
 
@@ -90,13 +90,13 @@ that your edits will be lost, and cannot be pressed while another operation is r
 
 ## 3. Screenshots — review evidence only, not the Store set
 
-In Task 087's demo environment under `/tmp/knotra-demo/` (`docs-site` is the conflicted
+In the Store screenshots' demo environment under `/tmp/knotra-demo/` (`docs-site` is the conflicted
 project), light theme, English and Japanese:
 
 - `05-resolve.png`: the Resolve panel on its file list, showing the danger-styled button;
 - `05b-resolve-confirm.png`: the confirmation.
 
-Save to `.git-exclude/evidence/rfc-067/{en,ja}/`, 1920×1080. **Task 087's privacy rules
+Save to the evidence folder, 1920×1080. **The Store screenshots' privacy rules
 apply in full**: no username, real path, hostname, notification or other window. The panel
 lists file paths, so **confirm every path shown is inside the demo project and relative**. If
 an absolute path appears anywhere, stop and report before saving. **Never press "Stop and

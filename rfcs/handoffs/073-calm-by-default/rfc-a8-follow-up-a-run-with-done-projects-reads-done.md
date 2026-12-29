@@ -1,7 +1,7 @@
 # RFC-073 A8 follow-up: a run with done projects reads Done
 
 **Where this file lives, decided in writing:** it fixes a defect against RFC-073 D19, so it lives
-in RFC-073's handoff folder. It also finishes Task 150's images 04 and 05, which show the defect.
+in RFC-073's handoff folder. It also finishes images 04 and 05 of the 0.38.0 release, which show the defect.
 
 **Start now.** Baseline: `origin/main` (`2a26d56` or later). **One commit**, then four images, one
 review request. No version change, no CHANGELOG change, no catalog change.
@@ -20,7 +20,7 @@ skipped. So the most common Get latest run, where some projects are done and one
 project that needs a choice), reads **Skipped** in History, with the info sign. The activity strip
 shows the same sign through `aggregate_badge`, beside "Get latest: 5 done, 1 skipped".
 
-Task 150's `en/04-freezer.png` (the strip) and `en/05-history.png` (the entry) both show it, and
+The release's `en/04-freezer.png` (the strip) and `en/05-history.png` (the entry) both show it, and
 the 0.38.0 CHANGELOG states D19's list.
 
 ## 2. The fix
@@ -47,9 +47,9 @@ and `export_text` call `summarise_status`); **confirm that by grep and say so.**
 3. **The strip, both languages:** the same run gives `aggregate_badge` the success tone and the
    all-set symbol.
 
-## 4. Task 150's images 04 and 05, retaken in both languages
+## 4. Images 04 and 05, retaken in both languages
 
-Task 150 §3's rules hold (live through `gui-session.sh` only, 1920 × 1080 measured, XDG isolated,
+The release's screenshot rules hold (live through `gui-session.sh` only, 1920 × 1080 measured, XDG isolated,
 privacy read on screen, chunk check by script). Three changes from that round:
 
 - **One sequence, both languages.** The English and Japanese 04 and 05 showed different states and
@@ -60,7 +60,7 @@ privacy read on screen, chunk check by script). Three changes from that round:
      04** at the ready check;
   3. save the release point, close the result; Check for updates on the same two projects;
   4. open History: **capture 05**, every entry closed.
-- **Click each language's own layout.** In request 379 the Japanese session's footer clicks
+- **Click each language's own layout.** In the last round the Japanese session's footer clicks
   "closed the dialog with no action". The Japanese footer is laid out differently, so a position
   taken from the English layout lands elsewhere: on Cancel, which does exactly that. Find each
   button's position in its own session's screen. No knotra defect has been shown here; if it still
@@ -69,7 +69,7 @@ privacy read on screen, chunk check by script). Three changes from that round:
   opening with no key pressed, say so.
 
 05 must show the Get latest entry as **Done** / 「完了」. Save to
-`.git-exclude/evidence/release-0.38.0/{en,ja}/`, replacing `04-freezer.png` and `05-history.png`.
+the evidence folder, replacing `04-freezer.png` and `05-history.png`.
 The other six images and `readme-dashboard.png` stay.
 
 ## 5. Gates and report
@@ -86,10 +86,10 @@ cargo +1.95 deny --manifest-path Cargo.toml check
 mdbook build docs
 ```
 
-**Run each line as written**, not a substitute: request 379 ran a `RUSTFLAGS` build for the
+**Run each line as written**, not a substitute: the last round ran a `RUSTFLAGS` build for the
 dead-code line and `git status` for the diff check. The total is 826 at `2a26d56` (639 + 72 + 115).
 
-Number the report one above the highest number in `.git-exclude/review-request/`. Report:
+Number the report one above the highest number in the report folder. Report:
 
 - the commit, with each test failing on `2a26d56`, then passing;
 - the grep of §2;

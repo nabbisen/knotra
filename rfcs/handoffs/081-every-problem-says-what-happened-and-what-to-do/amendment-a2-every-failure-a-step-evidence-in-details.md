@@ -1,6 +1,6 @@
 # RFC-081 handoff Amendment A2: every failure a step, the evidence in the details
 
-Answers report 383 (Review 385). **Start now**, on `main` at `e7aa98e` or later. **Three commits**
+Answers the implementation report. **Start now**, on `main` at `e7aa98e` or later. **Three commits**
 (§1–§3), then the evidence (§4), one report. **No new catalog text.** If one turns out to be
 needed, stop and file a request. **This amendment is immutable.** The checkout rules and the test
 isolation rules of the handoff hold.
@@ -88,7 +88,7 @@ Same index, privacy note per image, and chunk check, as §6 states.
 
 ## 6. Report
 
-Number it one above the highest in `.git-exclude/review-request/`.
+Number it one above the highest in the report folder.
 
 - Per commit: the failing-then-passing tests.
 - The unit table's output (§1).

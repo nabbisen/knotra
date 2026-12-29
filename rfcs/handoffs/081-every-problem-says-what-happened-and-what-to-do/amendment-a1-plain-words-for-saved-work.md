@@ -1,6 +1,6 @@
 # RFC-081 handoff Amendment A1: plain words for saved work
 
-Answers request 382 (Review 384). The owner approved the three texts below on 2026-12-15 ("Yes.").
+The owner approved the three texts below on 2026-12-15 ("Yes.").
 RFC-081's tables now hold them (`rfcs/accepted/081-…md`, "Amended 2026-12-15").
 
 **Start now**, on the fixup you hold uncommitted on `b15f17d`. **This amendment is immutable.**

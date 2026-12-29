@@ -1,6 +1,6 @@
 # RFC-073 handoff — Amendment A3: three loose ends of stage 2, done with stage 3; a guard for setup scripts
 
-**Adds to stage 3.** Ruling of Review 271. Stage 2 is approved. These are its loose ends,
+**Adds to stage 3.** Ruling of stage 2's review. Stage 2 is approved. These are its loose ends,
 folded into stage 3 to save a round. Do them as their own commit, ahead of stage 3's.
 Everything else stands. No new text.
 
@@ -53,7 +53,7 @@ The stage 2 capture run had a demo-setup script whose working directory was this
 for one loop. It overwrote `README.md`, created `notes.txt`, and ran `git branch -M main` five
 times on this repository (the reflog shows "renamed refs/heads/main to refs/heads/main" ×5 at
 21:49). It was restored before anything was committed, and I verified the repository
-afterwards (Review 271 §4).
+afterwards.
 
 **From now on, every evidence or fixture script:**
 

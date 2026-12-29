@@ -39,7 +39,7 @@ between the subtitle and the first row.
 - if `plain.disabled.choose_one` is then unused here, leave it: other places use it. Say which.
 
 **The line never wraps inside a name,** and it must not leave a stranded last line in Japanese.
-Add it to Task 122's description guard (all its cases), and to the label guard.
+Add it to the description guard (all its cases), and to the label guard.
 
 ## 2. D4: the selection bar belongs to the dashboard
 
@@ -69,13 +69,13 @@ Add it to Task 122's description guard (all its cases), and to the label guard.
 | Escape on History keeps the selection | 1 | the real key path; and on the dashboard it still clears |
 | Focus across the screen change | 1 | the real key path, with focus on the bar's "Exit selection" when leaving |
 
-**Captures,** by the owner's GUI rules: Task 108's session (`--scene demo`, with a settle delay),
+**Captures,** by the owner's GUI rules: the shared session (`--scene demo`, with a settle delay),
 the same script before and after, every XDG folder isolated, every path, name and time read, and
 the PNG chunks audited.
 
 | # | Question | Worst case | Baseline |
 |---|---|---|---|
-| C1 | Is the count clear before Start? | Japanese, 150 %, Light: the plan for the four usual projects (Task 105 §4), billing-service at 「更新の確認のみ」 | the same on `origin/main` |
+| C1 | Is the count clear before Start? | Japanese, 150 %, Light: the plan for the four usual projects, billing-service at 「更新の確認のみ」 | the same on `origin/main` |
 | C2 | Is History free of the bar? | English, 100 %, Light: selection on with two ticked, then History | the same on `origin/main` |
 
 ## 4. CHANGELOG

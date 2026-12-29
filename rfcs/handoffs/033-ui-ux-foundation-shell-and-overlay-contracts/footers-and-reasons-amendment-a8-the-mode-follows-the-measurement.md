@@ -1,8 +1,7 @@
 # Amendment A8 to the footers-and-reasons handoff: the mode follows the measurement
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons-amendment-a7-the-body-scrolls-when-nothing-else-can-give.md`
-§3. Answers the dev team's stop, request 232. Read Review 366
-(`.git-exclude/reviewed/366-rfc-033-a7-853-stop-review.md`) first. **Immutable.**
+§3. Answers the dev team's stop. **Immutable.**
 
 ## 1. The ruling
 

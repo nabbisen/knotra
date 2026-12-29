@@ -1,6 +1,6 @@
 # RFC-070 handoff — Amendment A1: the language choice too; a current choice is never shown as unavailable
 
-Ruling of Review 251, from RFC-071 stage 2's report. **Adds to step 3 (Settings).**
+Ruling of a review, from RFC-071 stage 2's report. **Adds to step 3 (Settings).**
 Everything else in the handoff stands. No new text.
 
 ## Why

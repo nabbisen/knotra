@@ -35,7 +35,7 @@ it must never be cancelled by a later push.
 
 ## 4. One more comment
 
-The workflow's opening comment cites "(N-9 / DEC-007)". Those are identifiers of a document this
+The workflow's opening comment cites two old decision identifiers, of a document this
 repository does not hold (RFC-082 D3). Restate the point in words, and drop the identifiers.
 
 ## 5. Proof

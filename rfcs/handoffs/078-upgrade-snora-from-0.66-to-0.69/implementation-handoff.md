@@ -1,9 +1,9 @@
 # RFC-078 handoff — knotra takes snora 0.69.0
 
-RFC: `rfcs/accepted/078-upgrade-snora-from-0.66-to-0.69.md`. Read it first, then Review 351 §2.
+RFC: `rfcs/accepted/078-upgrade-snora-from-0.66-to-0.69.md`. Read it first.
 
-**This handoff replaces Developer Task 141** (snora 0.67), which has not landed. Do not start
-Task 141. Everything it asked for is in §2 below.
+**This handoff replaces the plan for snora 0.67**, which has not landed. Do not start it.
+Everything it asked for is in §2 below.
 
 **Start now.** Baseline: `origin/main` (`a0b1641` or later). **Two commits,** one review request.
 No version change. No CHANGELOG or README change: I word both at release preparation.
@@ -12,7 +12,7 @@ No version change. No CHANGELOG or README change: I word both at release prepara
 that runs `git checkout` itself, in the shared checkout; a pushed commit is never rewritten; every
 commit passes all the gates in §6 before it is pushed.
 
-- **Task 145** also changes `Cargo.lock` (`pin-project-lite`). Whichever lands second re-runs its
+- **Another change in progress** also changes `Cargo.lock` (`pin-project-lite`). Whichever lands second re-runs its
   own `cargo +1.95 update -p …` on top. Never hand-merge the lockfile.
 
 **This handoff is immutable.**
@@ -21,7 +21,7 @@ commit passes all the gates in §6 before it is pushed.
 
 snora's guides, in order: 0.66 → 0.67, 0.67 → 0.68, 0.68 → 0.69
 (`https://nabbisen.github.io/snora/guides/migrations.html`). My reading of what touches knotra is
-in RFC-078's Problem section and Review 351 §2. Report anything in the guides that touches
+in RFC-078's Problem section. Report anything in the guides that touches
 knotra and that §3 does not name.
 
 ## 2. Commit 1 — the version, and the spike's two changes
@@ -59,8 +59,8 @@ not the story.
 | A `#[cfg(any())]` `let _ = snora::Icon::Bogus;` in a `knotra-app` file | Fails, naming the file and `Icon::Bogus` |
 | A `#[cfg(any())]` function in `icon.rs`, outside `colored_icon_element`, that returns `snora::Icon::Svg(…)` | **Fails**, naming `Icon::Svg`. Show the spike's guard passing it: that is the defect c fixes |
 
-**e. The spike, cleared** once this commit is on `main`: `git worktree remove
-.git-exclude/tmp/spike-snora-0.67`, then `git branch -D spike/snora-0.67`. Report its SHA first.
+**e. The spike, cleared** once this commit is on `main`: remove its worktree
+(`git worktree remove`), then `git branch -D spike/snora-0.67`. Report its SHA first.
 Touch no other branch: `rfc-072/stage-1` stays.
 
 ## 3. Commit 2 — what 0.68 and 0.69 change for knotra
@@ -101,8 +101,8 @@ and say why. Anything larger, report it.
 
 Same-script before/after pairs (`gui-session.sh`): before is `a0b1641`, after is this task's tip,
 each built in a scratch worktree with its own target folder. The three settings above, as named.
-Put the images in `.git-exclude/evidence/task-148/`, with an index that names, for each image, the
-question it answers. The privacy rules of Task 142 §5 apply: the strict chunk check, and every
+Put the images in the evidence folder, with an index that names, for each image, the
+question it answers. The screenshots' privacy rules apply: the strict chunk check, and every
 path, name and time on screen, listed per image.
 
 ## 5. What to report back

@@ -1,6 +1,6 @@
 # RFC-071 handoff — Amendment A2: "strong" is bold; the detail panel's labels stack
 
-Adds **two commits to stage 1**, on top of `b0e2a45`. Ruling of Review 248. Stage 1 is
+Adds **two commits to stage 1**, on top of `b0e2a45`. Ruling of a review. Stage 1 is
 approved only once these land; stage 2 starts after that. Everything else in the handoff
 and in A1 stands.
 
@@ -58,7 +58,7 @@ This is stage 1's **second** capture set. A third needs my word first.
   head (after):
   - Dashboard and History, English and Japanese;
   - the detail panel of the conflicted project, English and Japanese.
-- Save to `.git-exclude/evidence/rfc-071/stage-1-a2/{before,after}/`.
+- Save to the evidence folder.
 - **Dispatch the release workflow on A2's head** and report the run ID. The owner's Windows
   check uses that run's package, not `41182688012`.
 

@@ -9,9 +9,9 @@ Baseline: `854414d`. Source is identical to `feac8cf`, where I last ran the full
 
 **This handoff is immutable.** Corrections after issue go in a new document.
 
-## 0. Order: Task 080 first
+## 0. Order: two dependency updates first
 
-Task 080 (`.git-exclude/tasks/developer/080-lift-anyhow-and-crossbeam-epoch.md`) must be
+The updates of `anyhow` and `crossbeam-epoch` must be
 **landed and reviewed** before this stage lands, or the gate arrives failing.
 
 Before you start, confirm in `Cargo.lock`: `anyhow` **1.0.104**, `crossbeam-epoch`
@@ -90,7 +90,7 @@ the repo** so the committed `deny.toml` is never the thing you broke:
 |---|---|
 | remove `unsound` | presence check fails; and with `lru` unaccepted the scan would pass silently — show both |
 | comment out `unsound` | presence check fails |
-| add a stale entry, e.g. `RUSTSEC-2026-0194` (`quick-xml`, fixed in Task 079) | scan fails `advisory-not-detected`, naming the line |
+| add a stale entry, e.g. `RUSTSEC-2026-0194` (`quick-xml`, fixed earlier) | scan fails `advisory-not-detected`, naming the line |
 
 Then the real config on the real tree: **`advisories ok`, exit 0** (R4). Quote each result.
 

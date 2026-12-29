@@ -1,7 +1,6 @@
 # RFC-075 handoff — Stage 5: the retirement
 
-RFC: `rfcs/accepted/075-one-keyboard-model.md` (Stages §5, and Acceptance). Read Reviews 302-306
-first.
+RFC: `rfcs/accepted/075-one-keyboard-model.md` (Stages §5, and Acceptance).
 
 **Start now.** Baseline: `origin/main` (`3d73e79` or later). One stage, one review request.
 

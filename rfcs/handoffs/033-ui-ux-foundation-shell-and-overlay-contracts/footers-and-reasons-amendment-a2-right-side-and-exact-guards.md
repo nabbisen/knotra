@@ -1,8 +1,7 @@
 # Amendment A2 to the footers-and-reasons handoff: the right side, and guards that check
 
 To: `rfcs/handoffs/033-ui-ux-foundation-shell-and-overlay-contracts/footers-and-reasons.md`
-(after Amendment A1). Read Review 360 (`.git-exclude/reviewed/360-rfc-033-a1-footers-and-reasons-review.md`)
-first. **Immutable.**
+(after Amendment A1). **Immutable.**
 
 **Start now.** Baseline: `origin/main` (`1bcf41b` or later). **One commit**, then the evidence, then
 one review request. The checkout rules hold:
@@ -13,7 +12,7 @@ one review request. The checkout rules hold:
 ## 1. `[Cancel] [Primary]` on the right, in every real dialog (H1)
 
 - **Find the cause first** and say what it is, with the instrument that showed it. Every real
-  dialog puts Cancel at the footer's left edge (Review 360's table), while the synthetic surface
+  dialog puts Cancel at the footer's left edge (measured in every one), while the synthetic surface
   in `knotra-ui` puts it on the right.
 - **Fix it in `dialog_footer` or `surface`, once.** Not per dialog.
 - **Guard, in `knotra-app`, over the real dialogs**:
@@ -41,7 +40,7 @@ one review request. The checkout rules hold:
 - The macro takes **one** expression per entry and derives its text with `stringify!`. Normalise
   the whitespace on both sides if needed.
 - **Show both failing:**
-  - a new `danger_control` whose `Id` is built in a local (Review 360's mutation);
+  - a new `danger_control` whose `Id` is built in a local (the review's mutation);
   - a real site's id expression changed, so it no longer matches its entry.
 
 ## 3. The reason guard checks each site (H3)
@@ -63,7 +62,7 @@ A site that is neither fails, naming the file and line. An allow-list entry that
 also fails.
 
 **Show it failing** on:
-- freezer Share's reason argument set to `None` (Review 360's mutation);
+- freezer Share's reason argument set to `None` (the review's mutation);
 - a new bare `secondary_control_maybe` with no entry;
 - an entry whose site was deleted.
 
@@ -82,12 +81,12 @@ also fails.
 
 ## 5. Evidence
 
-In `.git-exclude/evidence/rfc-033-a2/`, **with an `INDEX.md`**:
+In the evidence folder, **with an `INDEX.md`**:
 
 - **Builds:**
   - **before** = `1bcf41b`, after = this commit;
   - each built in its own scratch worktree with its own target folder;
-  - no binaries kept under `.git-exclude/evidence/`.
+  - no binaries kept under the evidence folder.
 - **One script for both builds.** Settings A (English, 100 %, Light) and B (Japanese, 150 %,
   Dark), at 1280 × 720.
 - **Footers, at A and B, before and after:**
@@ -106,7 +105,7 @@ In `.git-exclude/evidence/rfc-033-a2/`, **with an `INDEX.md`**:
 - **Privacy:**
   - the strict chunk check, by a script, pasted;
   - per image, every path, name and time on screen.
-- Delete `.git-exclude/evidence/rfc-033-a1/knotra-before` and `knotra-after`.
+- Delete the two binaries `knotra-before` and `knotra-after`.
 
 ## 6. Report
 

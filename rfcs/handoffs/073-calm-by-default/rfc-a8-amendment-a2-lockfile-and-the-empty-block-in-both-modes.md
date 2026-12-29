@@ -1,7 +1,7 @@
 # Amendment A2 to the RFC-073 A8 handoff: the lockfile, and the empty block in both modes
 
 To: `rfcs/handoffs/073-calm-by-default/rfc-a8-one-name-for-each-thing.md` and its Amendment A1.
-Answers your stop reports 238 and 239. Issued 2026-12-12. **Immutable.**
+Answers your two stop reports. Issued 2026-12-12. **Immutable.**
 
 **Start now.** Three commits, in this order. Everything not named here stands.
 
