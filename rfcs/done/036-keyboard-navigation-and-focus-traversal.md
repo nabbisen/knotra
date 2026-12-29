@@ -114,7 +114,7 @@ to coexist with it correctly, not quietly conflict with it.
 
 ## Motivation
 
-- **N-8** (keyboard-complete navigation) is a stated non-functional
+- **Keyboard-complete navigation** is a stated non-functional
   requirement of the Production Readiness Reset and is unmet across the whole
   application, not one screen.
 - **RFC-033 D3** requires focus entry, trap, and return for every overlay.
@@ -182,7 +182,7 @@ outside this project's control, with no committed timeline, for a widget
 
 **Alternative rejected: use `focus_next()`/`focus_previous()` as-is and accept
 that Tab only cycles text inputs.** Rejected because it satisfies none of
-N-8, RFC-033 D3, or RFC-035 R22 - a user could Tab between the two or three
+that requirement, RFC-033 D3, or RFC-035 R22 - a user could Tab between the two or three
 text fields in a dialog and reach no button, chip, checkbox, or row action by
 keyboard at all. This is not a partial win; it is close to the status quo.
 

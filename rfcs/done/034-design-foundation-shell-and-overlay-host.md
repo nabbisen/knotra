@@ -115,7 +115,7 @@ concrete incoherent state.
 tokens, controls, overlay host, and shell decided here. Writing any of them
 first means inventing patterns and migrating twice.
 
-**Contrast becomes testable rather than asserted.** N-7 has been held since
+**Contrast becomes testable rather than asserted.** The contrast requirement has been held since
 RFC-021 Phase 6 by design-time calculation and code review, with no runtime
 test. Adopting `snora-design` gives knotra `contrast_ratio` for free, so the
 guarantee becomes an assertion that fails a build rather than a claim in a
@@ -500,7 +500,7 @@ and before a migrated view bakes in a wrong assumption.
 
 If the contrast test fails on a `StatusColor`, **stop and report the computed
 ratio** rather than adjusting the value. Those values are an accepted
-non-functional requirement (N-7) and moving one is a decision, not a fix.
+non-functional requirement and moving one is a decision, not a fix.
 
 ### Stage 3 - overlay host and the validating migration
 

@@ -168,3 +168,16 @@ number takes once its keyword is gone. Like A1 and A2, this applies D3 as writte
 - **A backtick-quoted number of exactly three digits in a comment is a citation.**
 - The enumerated single-letter shapes of A1 and A2 are replaced by this rule. The multi-word shapes
   (`Amendment A<n>`, `Stage <n>`, `§<n>`, `Handoff §<n>`, `Finding <n>`) stay.
+
+## Amendment A4 (2026-12-29): the guard reads every tracked file, and across line ends
+
+`rfcs/`, `ROADMAP.md` and the rest are clean, so Order step 4 is due. Like A1–A3, this applies D3
+and D5 as written.
+
+- **Scope:** every file Git tracks. The list comes from Git itself, not from a list of folders, so
+  a new folder is covered the day it is added. The exemptions stay D5's two.
+- **A citation split over two lines is a citation.** Three comments in code still cite a private
+  review this way, and the guard reads one line at a time.
+- **"Request NNN"** joins the keywords. One comment in code cites a private request.
+- **A1–A3's label rule stays for comments in code and configuration.** In a Markdown document a
+  label such as `D2` normally belongs to the document itself, and a reader can see which one it is.

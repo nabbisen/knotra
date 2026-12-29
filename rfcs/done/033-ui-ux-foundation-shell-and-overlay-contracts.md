@@ -131,7 +131,7 @@ roles through snora's tokens and primitives. Delete the ad hoc equivalents in
 **Retained locally.** `StatusColor` stays in `knotra-ui` and keeps its
 RFC-021-verified WCAG AA values. Repository status is knotra *domain* semantics,
 not a generic control role, and its contrast values are an accepted
-non-functional requirement (N-7). Status colour continues to accompany text or
+non-functional requirement. Status colour continues to accompany text or
 an icon, never carrying meaning alone.
 
 **Crate graph.** `knotra-ui` takes the `snora` dependency and re-exports the
@@ -326,7 +326,7 @@ R2. `knotra-app` view code imports control and token helpers only from
 `knotra_ui`, never from `snora::design` directly (D1).
 
 R3. `StatusColor` remains in `knotra-ui` with its RFC-021-verified WCAG AA
-values and continues to appear alongside text or an icon (D1, N-7).
+values and continues to appear alongside text or an icon (D1).
 
 R4. One application shell provides workspace switching, top-level destinations,
 global commands, and operation status; screens own only a page title and
@@ -635,7 +635,7 @@ implementable work - RFC-033 lands no code.
   project's split guideline and will grow.
 - Add a `Tokens` handle to `KnotraTheme` (`theme.rs:56-83`) and expose colour
   roles. Do **not** touch `StatusColor`'s values in this step - they are
-  RFC-021-verified and changing them silently would regress N-7.
+  RFC-021-verified and changing them silently would break an accepted requirement.
 - Write the contrast assertion test **first**, covering both themes and every
   `StatusColor` on its intended surface. If snora's palette changes any
   effective background, this test is what tells you before the screenshots do.

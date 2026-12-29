@@ -597,7 +597,7 @@ rest on 2026-12-19. Items in order, each with its status.
 | # | Item | Record | Status |
 |---|---|---|---|
 | 1 | Every problem says what happened, and what to do | [RFC-081](rfcs/done/081-every-problem-says-what-happened-and-what-to-do.md) | Done |
-| 2 | knotra's record stands on its own | [RFC-082](rfcs/accepted/082-knotra-s-record-stands-on-its-own.md) | In progress: code, CI and config done; the index, this roadmap and the records done ([RFC-084](rfcs/done/084-headless-ui-tests-rendered-in-software.md), [RFC-085](rfcs/done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md)); private references in `rfcs/` and this roadmap, and the guard over them, open |
+| 2 | knotra's record stands on its own | [RFC-082](rfcs/accepted/082-knotra-s-record-stands-on-its-own.md) | In progress: code, CI and config done; the index, this roadmap and the records done ([RFC-084](rfcs/done/084-headless-ui-tests-rendered-in-software.md), [RFC-085](rfcs/done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md)); private references in `rfcs/` and this roadmap removed; the guard over every tracked file open ([stage 3](rfcs/handoffs/082-knotra-s-record-stands-on-its-own/stage-3-the-guard-reads-every-tracked-file.md)) |
 | 3 | CI runs what a change needs, and no one waits on it | [RFC-083](rfcs/done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | Done |
 | 4 | The 512-pixel icon the Flatpak needs | [RFC-068](rfcs/accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) follow-up | Done; the Flathub submission follows 0.39.0 |
 | 5 | The selection bar says one thing at a time | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md) Amendment A2 | Done |
