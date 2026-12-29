@@ -28,7 +28,8 @@ between state folders.
 | [`every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md`](every-tab-stop-can-be-seen-amendment-a1-text-gives-way.md) | complete (`0589e46`, `cbbcde5`) |
 | [`every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md`](every-tab-stop-can-be-seen-amendment-a2-the-name-takes-the-room-left.md) | implemented (`0589e46`); its §1 is finished in Amendment A3 |
 | [`every-tab-stop-can-be-seen-amendment-a3-the-header-stands-still.md`](every-tab-stop-can-be-seen-amendment-a3-the-header-stands-still.md) | implemented (`82309c4`); its rule 4 and its tests are finished in Amendment A4 |
-| [`every-tab-stop-can-be-seen-amendment-a4-words-follow-the-width.md`](every-tab-stop-can-be-seen-amendment-a4-words-follow-the-width.md) | ready |
+| [`every-tab-stop-can-be-seen-amendment-a4-words-follow-the-width.md`](every-tab-stop-can-be-seen-amendment-a4-words-follow-the-width.md) | implemented (`7ed5d50`); its width check is finished in Amendment A5 |
+| [`every-tab-stop-can-be-seen-amendment-a5-the-width-check-is-exact.md`](every-tab-stop-can-be-seen-amendment-a5-the-width-check-is-exact.md) | ready |
 
 ## Owner decisions
 
