@@ -1,6 +1,6 @@
 # RFC-056 Stage 2: typography roles and the 12px floor
 
-RFC: `rfcs/accepted/056-snora-0.37-typography-and-accessibility.md`, **accepted
+RFC: `rfcs/done/056-snora-0.37-typography-and-accessibility.md`, **accepted
 2026-08-19, amended A1/A2/A3**. This is **Stage 2 of four** — D3 and D4 only.
 
 **Read A3 first.** It corrects two measurements in the RFC's own Problem section

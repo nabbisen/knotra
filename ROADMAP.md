@@ -597,13 +597,13 @@ rest on 2026-12-19. Items in order, each with its status.
 | # | Item | Record | Status |
 |---|---|---|---|
 | 1 | Every problem says what happened, and what to do | [RFC-081](rfcs/done/081-every-problem-says-what-happened-and-what-to-do.md) | Done |
-| 2 | knotra's record stands on its own | [RFC-082](rfcs/accepted/082-knotra-s-record-stands-on-its-own.md) | In progress: code, CI and config done; the index, this roadmap and the records done ([RFC-084](rfcs/done/084-headless-ui-tests-rendered-in-software.md), [RFC-085](rfcs/done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md)); private references in `rfcs/` and this roadmap removed; the guard reads every tracked file; two small holes in it open ([stage 3, Amendment A1](rfcs/handoffs/082-knotra-s-record-stands-on-its-own/stage-3-amendment-a1-what-the-guard-still-lets-through.md)) |
+| 2 | knotra's record stands on its own | [RFC-082](rfcs/done/082-knotra-s-record-stands-on-its-own.md) | Done |
 | 3 | CI runs what a change needs, and no one waits on it | [RFC-083](rfcs/done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | Done |
 | 4 | The 512-pixel icon the Flatpak needs | [RFC-068](rfcs/accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) follow-up | Done; the Flathub submission follows 0.39.0 |
 | 5 | The selection bar says one thing at a time | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md) Amendment A2 | Done |
 | 6 | snora 0.69 to 0.72 | [RFC-086](rfcs/done/086-upgrade-snora-from-0.69-to-0.72.md) | Done |
 | 7 | knotra follows the system's look | [RFC-087](rfcs/done/087-knotra-follows-the-system-s-look.md) | Done |
-| 8 | Whole-app review, part 2 | its findings become RFCs | After item 2 |
+| 8 | Whole-app review, part 2 | its findings become RFCs | Next |
 | 9 | Remove knotra's data safely, and "Your data" | [RFC-072](rfcs/accepted/072-remove-knotra-s-data-safely.md), [RFC-073](rfcs/accepted/073-calm-by-default.md) D18 | Only if the owner's Windows check returns in time; stage 1 waits on branch `rfc-072/stage-1` |
 | 10 | Get latest opens with focus, and Enter works in it | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect against its rules | Done |
 | 11 | Every Tab stop can be seen | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md), a test of its size rule | Done |

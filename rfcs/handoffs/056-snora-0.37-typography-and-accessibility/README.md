@@ -1,7 +1,7 @@
 # RFC-056 — implementation handoffs
 
 Companion execution documents for
-[`rfcs/accepted/056-snora-0.37-typography-and-accessibility.md`](../../accepted/056-snora-0.37-typography-and-accessibility.md),
+[`rfcs/done/056-snora-0.37-typography-and-accessibility.md`](../../done/056-snora-0.37-typography-and-accessibility.md),
 per [RFC 000 § Companion handoffs](../../done/000-rfc-lifecycle-policy.md).
 
 Status is **inherited from RFC-056** — now Implemented (main: 925d9fb). These documents have no lifecycle of their

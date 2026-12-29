@@ -1,7 +1,7 @@
 # RFC-057 — implementation handoff
 
 Companion execution document for
-[`rfcs/accepted/057-adopt-snora-design-theme-as-the-base-theme.md`](../../accepted/057-adopt-snora-design-theme-as-the-base-theme.md).
+[`rfcs/done/057-adopt-snora-design-theme-as-the-base-theme.md`](../../done/057-adopt-snora-design-theme-as-the-base-theme.md).
 Status inherited from RFC-057.
 
 Baseline: `925d9fb` (RFC-056 Stage 4), **302** tests, all gates green — re-run by me.

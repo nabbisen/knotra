@@ -53,7 +53,6 @@ path, not the RFC's presence here.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
-| [082](./accepted/082-knotra-s-record-stands-on-its-own.md) | knotra's record stands on its own | 0.39.0 | High |
 | [073](./accepted/073-calm-by-default.md) | Calm by default | see its handoffs for what is open | High |
 | [072](./accepted/072-remove-knotra-s-data-safely.md) | Remove knotra's data safely | stage 1 on branch `rfc-072/stage-1`, waiting on the owner's Windows check | High |
 | [068](./accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) | In a Flatpak, knotra still uses the user's own Git and Jujutsu | app side shipped in 0.35.0; Flathub submission after 0.39.0 | Medium |
@@ -74,6 +73,7 @@ they contain remain authoritative.
 | [086](./done/086-upgrade-snora-from-0.69-to-0.72.md) | Upgrade snora from 0.69 to 0.72 | main (0.39.0) |
 | [085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) | Tests live in their own files, and CI runs every lint (recorded after the fact) | main (0.39.0) |
 | [083](./done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) | CI runs what a change needs, and no one waits on it | main (0.39.0) |
+| [082](./done/082-knotra-s-record-stands-on-its-own.md) | knotra's record stands on its own | main (0.39.0) |
 | [081](./done/081-every-problem-says-what-happened-and-what-to-do.md) | Every problem says what happened, and what to do | main (0.39.0) |
 | [084](./done/084-headless-ui-tests-rendered-in-software.md) | Headless UI tests, rendered in software (recorded after the fact) | v0.34.0; completed v0.35.0 |
 | [080](./done/080-a-command-knotra-shows-runs-where-you-paste-it.md) | A command knotra shows runs where you paste it | v0.38.0 |
@@ -282,10 +282,12 @@ and handoffs instead.
 | 134 | 0.37.0 | snora 0.66, and three guide fixes | `CHANGELOG.md`, 0.37.0 |
 | 139 | 0.38.0 | Dependencies checked, and their licences shipped | `CHANGELOG.md`, 0.38.0 |
 | 140 | 0.38.0 | Three small fixes to the dependency checks | `CHANGELOG.md`, 0.38.0 |
+| 142 | 0.38.0 | Images of every screen, for the whole-app review | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md), [RFC-077](./done/077-a-conflict-always-shows-its-way-forward.md) |
 | 143 | 0.38.0 | Every dialog shows its way forward | `CHANGELOG.md`, 0.38.0 |
 | 144 | 0.38.0 | Every catalog sentence is one whole template | `CHANGELOG.md`, 0.38.0 |
 | 145 | 0.38.0 | Dialogs fit their content; lists join in each language | `CHANGELOG.md`, 0.38.0 |
 | 146 | 0.38.0–0.39.0 (unreleased) | Stop runs the command for the operation actually in progress | [RFC-077](./done/077-a-conflict-always-shows-its-way-forward.md) |
+| 147 | 0.38.0 | The guide says what a conflict really shows | [RFC-077](./done/077-a-conflict-always-shows-its-way-forward.md) |
 | 150 | 0.38.0 | Release preparation | `CHANGELOG.md`, 0.38.0 |
 | 152 | 0.39.0 (unreleased) | Local runs follow the machine's resource rules; CI runs more checks | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
 | 153 | 0.39.0 (unreleased) | Tests in their own files | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
@@ -344,6 +346,7 @@ and handoffs instead.
 | 356 | 0.38.0 | Task 145 | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md); `CHANGELOG.md`, 0.38.0 |
 | 357 | 0.38.0 | RFC-079 | [RFC-079](./done/079-a-file-knotra-cannot-read-is-kept-and-explained.md) |
 | 358 | 0.38.0 | RFC-079 Amendment A1 | [RFC-079](./done/079-a-file-knotra-cannot-read-is-kept-and-explained.md) |
+| 359 | 0.38.0 | RFC-079 Amendment A2 | [RFC-079](./done/079-a-file-knotra-cannot-read-is-kept-and-explained.md) |
 | 360 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
 | 361 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
 | 362 | 0.38.0 | RFC-033 handoff amendments (dialog footers and widths) | [RFC-033](./done/033-ui-ux-foundation-shell-and-overlay-contracts.md) |
@@ -358,10 +361,12 @@ and handoffs instead.
 | 374 | 0.38.0 | RFC-073 Amendment A8 | [RFC-073](./accepted/073-calm-by-default.md) |
 | 375 | 0.38.0 | RFC-073 Amendment A8 | [RFC-073](./accepted/073-calm-by-default.md) |
 | 378 | 0.38.0 | RFC-080 | [RFC-080](./done/080-a-command-knotra-shows-runs-where-you-paste-it.md) |
+| 379 | 0.38.0 | RFC-080, its handoff amendment | [RFC-080](./done/080-a-command-knotra-shows-runs-where-you-paste-it.md) |
 | 380 | 0.38.0 | Release preparation for 0.38.0 | `CHANGELOG.md`, 0.38.0 |
 | 384 | 0.39.0 (unreleased) | RFC-081, a text and the plain-language guard | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
 | 385 | 0.39.0 (unreleased) | RFC-081 | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
 | 386 | 0.39.0 (unreleased) | RFC-081 Amendment A2 | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
+| 387 | 0.39.0 (unreleased) | RFC-081 Amendment A3 | [RFC-081](./done/081-every-problem-says-what-happened-and-what-to-do.md) |
 | 389 | 0.39.0 (unreleased) | Tasks 152 and 153 | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
 | 390 | 0.39.0 (unreleased) | Task 154 | [RFC-085](./done/085-tests-live-in-their-own-files-and-ci-runs-every-lint.md) |
 | 397 | 0.39.0 (unreleased) | RFC-083 stage 2 | [RFC-083](./done/083-ci-runs-what-a-change-needs-and-no-one-waits-on-it.md) |

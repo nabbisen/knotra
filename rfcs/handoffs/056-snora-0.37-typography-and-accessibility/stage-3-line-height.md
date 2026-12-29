@@ -1,7 +1,7 @@
 # RFC-056 Stage 3 — line-height
 
 Companion execution document for
-[`rfcs/accepted/056-snora-0.37-typography-and-accessibility.md`](../../accepted/056-snora-0.37-typography-and-accessibility.md).
+[`rfcs/done/056-snora-0.37-typography-and-accessibility.md`](../../done/056-snora-0.37-typography-and-accessibility.md).
 Status inherited from RFC-056. **Stage 3 of four** — D5 only.
 
 Baseline: `025bb3f` (Stage 2), **300** tests, all gates green — re-run by me.

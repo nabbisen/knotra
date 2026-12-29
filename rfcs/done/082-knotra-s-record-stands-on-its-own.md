@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Implemented (main: `702bbfe`, `085d195`, `87ac2f3`, `2dfb295` for the record; `f176041`, `f4da5f8`, `6ff0bfa`, `757870f`, `baad887`, `e72b0da` for the code and the guard) |
 | Decided by | The project owner, 2026-12-19: "Yes. Accepted." Scheduled ahead of the rest of 0.39.0 |
 | Priority | High - the project's history, code comments and RFCs cite documents the project does not contain |
 | Effort | Large - about 30 records, an index, the RFC index, two ROADMAP sections, the references in about 250 files, one guard |

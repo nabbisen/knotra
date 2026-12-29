@@ -1,7 +1,7 @@
 # RFC-056 Stage 4 — pointer targets, label widths, and the border boundary
 
 Companion execution document for
-[`rfcs/accepted/056-snora-0.37-typography-and-accessibility.md`](../../accepted/056-snora-0.37-typography-and-accessibility.md).
+[`rfcs/done/056-snora-0.37-typography-and-accessibility.md`](../../done/056-snora-0.37-typography-and-accessibility.md).
 Status inherited from RFC-056. **Stage 4 of four — the last.**
 
 **Read A4 first.** Two of the three items here were added by amendment after the
