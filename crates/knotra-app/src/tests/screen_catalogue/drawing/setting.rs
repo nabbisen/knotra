@@ -1,4 +1,4 @@
-//! The two settings §4 asks for, and the physical window size both share.
+//! The two settings RFC-084 §4 asks for, and the physical window size both share.
 
 use knotra_ui::KnotraTheme;
 use knotra_ui::i18n::Locale;

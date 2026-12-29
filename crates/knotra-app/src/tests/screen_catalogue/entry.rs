@@ -1,5 +1,5 @@
-//! The catalogue's own value type, and the one function that assembles
-//! every source of entries into one list.
+//! RFC-084's catalogue: the value type, and the one function that
+//! assembles every source of entries into one list.
 
 use crate::state::AppState;
 

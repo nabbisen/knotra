@@ -1,4 +1,4 @@
-//! §4: an `#[ignore]`d test per setting that draws every catalogue entry
+//! RFC-084 §4: an `#[ignore]`d test per setting that draws every catalogue entry
 //! to a PNG through the shared headless harness (`crate::tests::
 //! headless`) — no disk, no Git, no environment read into a picture; only
 //! the app's own `AppState` and view code, at a window size and locale/

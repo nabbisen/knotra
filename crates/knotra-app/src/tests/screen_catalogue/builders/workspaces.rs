@@ -1,4 +1,4 @@
-//! §3's Workspaces rows not already given by
+//! RFC-084 §3's Workspaces rows not already given by
 //! `dialog_footer_guard::cases_for_squeeze_check()` (which gives the
 //! create and delete dialogs with no error).
 

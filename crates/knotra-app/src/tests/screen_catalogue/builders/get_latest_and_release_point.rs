@@ -1,4 +1,4 @@
-//! §3's "Get latest" (Sync Center) and "Save a release point" (Freezer)
+//! RFC-084 §3's "Get latest" (Sync Center) and "Save a release point" (Freezer)
 //! rows not already given by `dialog_footer_guard::cases_for_squeeze_check()`.
 
 use crate::state::sync::{ProjectOutcome, SyncPhase, SyncResult};

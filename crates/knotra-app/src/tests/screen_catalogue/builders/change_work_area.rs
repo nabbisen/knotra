@@ -1,4 +1,4 @@
-//! §3's "Change work area" rows not already given by
+//! RFC-084 §3's "Change work area" rows not already given by
 //! `dialog_footer_guard::cases_for_squeeze_check()` (which gives the
 //! confirmation with uncommitted changes, "nothing found", and the done
 //! result).

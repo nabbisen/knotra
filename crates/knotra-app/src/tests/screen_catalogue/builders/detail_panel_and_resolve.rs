@@ -1,4 +1,4 @@
-//! §3's detail-panel and Resolve rows.
+//! RFC-084 §3's detail-panel and Resolve rows.
 
 use crate::state::conflict_ops::ConflictPhase;
 use crate::state::detail_panel::RecentCommitsPhase;

@@ -1,4 +1,4 @@
-//! §2: one exhaustive `match` per listed type (no `_` arm), mapping every
+//! RFC-084 §2: one exhaustive `match` per listed type (no `_` arm), mapping every
 //! variant to the catalogue entry (or entries) that shows it, or to a
 //! written reason no user can ever see it. Adding a variant to any type
 //! `app_types`/`vcs_types` names is a compile error here until this module

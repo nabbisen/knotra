@@ -1,8 +1,8 @@
 //! Builds `index.md`'s content: each entry's number, name, and which
 //! type/variant(s) [`coverage`](crate::tests::screen_catalogue::coverage)
 //! says it shows — inverted from this catalogue's own coverage data
-//! rather than re-derived by hand, so it can never drift from what §2's
-//! matches (and §2's two hand-kept tables) actually say.
+//! rather than re-derived by hand, so it can never drift from what RFC-084
+//! §2's matches (and §2's two hand-kept tables) actually say.
 
 use std::collections::BTreeMap;
 

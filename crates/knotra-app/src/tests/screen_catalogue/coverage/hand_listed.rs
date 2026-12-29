@@ -1,4 +1,4 @@
-//! §2: `RecoverySituation` and `GitOperation` are `#[non_exhaustive]`
+//! RFC-084 §2: `RecoverySituation` and `GitOperation` are `#[non_exhaustive]`
 //! outside `knotra-vcs`, so a `match` with no `_` arm is not available to
 //! this module the way it is for every other type `coverage` names. These
 //! two tables are kept by a person; **the compiler does not check them**

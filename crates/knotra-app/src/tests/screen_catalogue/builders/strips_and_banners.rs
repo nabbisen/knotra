@@ -1,4 +1,4 @@
-//! §3's "Strips and banners" row, and the startup banner's `PartlyFellBack`
+//! RFC-084 §3's "Strips and banners" row, and the startup banner's `PartlyFellBack`
 //! case (`squeeze_guard::scenes()` already gives the `Unreadable` case,
 //! "case b", details open).
 

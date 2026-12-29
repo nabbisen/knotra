@@ -1,4 +1,4 @@
-//! §4's own two `#[ignore]`d tests — one per setting, so they can run
+//! RFC-084 §4's own two `#[ignore]`d tests — one per setting, so they can run
 //! independently, "side by side" (the handoff's own phrase). See
 //! [`super`]'s module doc comment for the exact copyable command.
 

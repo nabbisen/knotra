@@ -1,4 +1,4 @@
-//! §3's first-screen and dashboard rows not already given by
+//! RFC-084 §3's first-screen and dashboard rows not already given by
 //! `squeeze_guard::scenes()`.
 
 use crate::state::{AppState, LoadPhase, SettingsSelect};

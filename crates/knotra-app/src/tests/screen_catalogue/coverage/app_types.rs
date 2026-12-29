@@ -1,4 +1,4 @@
-//! §2's exhaustive matches, one per `knotra-app` type the handoff lists.
+//! RFC-084 §2's exhaustive matches, one per `knotra-app` type the handoff lists.
 
 use super::Coverage;
 use crate::state::add_project_search::{SearchPhase, SearchStopReason};

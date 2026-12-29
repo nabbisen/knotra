@@ -1,4 +1,4 @@
-//! §3's Settings, Palette and Shortcuts rows.
+//! RFC-084 §3's Settings, Palette and Shortcuts rows.
 
 use crate::state::{AppState, Screen, SettingsSelect};
 use crate::tests::screen_catalogue::entry::Entry;

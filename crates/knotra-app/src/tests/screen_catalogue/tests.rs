@@ -1,4 +1,4 @@
-//! §2/§6's "ordinary test": every name a coverage match gives is a real
+//! RFC-084 §2/§6's "ordinary test": every name a coverage match gives is a real
 //! catalogue entry, every entry builds, and no two entries share a name.
 //! Fast — it calls each coverage function over one hand-built sample per
 //! variant (not the catalogue's own `AppState`s), and renders nothing.

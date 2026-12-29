@@ -1,4 +1,4 @@
-//! §2's exhaustive matches, one per `knotra-vcs` type the handoff lists.
+//! RFC-084 §2's exhaustive matches, one per `knotra-vcs` type the handoff lists.
 
 use super::Coverage;
 use knotra_vcs::model::operation::{

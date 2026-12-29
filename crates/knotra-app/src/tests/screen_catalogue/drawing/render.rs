@@ -1,4 +1,4 @@
-//! Renders one catalogue entry to an exact `NN-<name>.png` file.
+//! RFC-084: renders one catalogue entry to an exact `NN-<name>.png` file.
 
 use std::path::{Path, PathBuf};
 

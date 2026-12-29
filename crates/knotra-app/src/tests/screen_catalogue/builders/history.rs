@@ -1,4 +1,4 @@
-//! §3's History rows.
+//! RFC-084 §3's History rows.
 
 use crate::state::{AppState, LoadPhase, Screen};
 use crate::tests::screen_catalogue::entry::{Entry, fixed_time};
@@ -69,9 +69,9 @@ fn history_the_list() -> AppState {
 /// 632, `text(format!("    $ {cmd}"))`) bakes a literal `$ ` into the drawn
 /// *and copied* text — the same defect RFC-080 D3 already fixed for a
 /// recovery hint's own `suggested_commands` a few lines above it, just not
-/// here. Review 418's worklist already names this; this entry only makes
-/// it visible in a picture, it does not fix it (§0 of the handoff: "fix
-/// nothing you see").
+/// here. The architect's own whole-app review already names this; this entry
+/// only makes it visible in a picture, it does not fix it (this handoff's
+/// own "fix nothing you see" rule).
 fn history_entry_open_with_failure() -> AppState {
     let mut state = base_state();
     let project_id = knotra_vcs::ProjectId::new();
