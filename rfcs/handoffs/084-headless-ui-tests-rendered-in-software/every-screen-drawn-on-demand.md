@@ -45,7 +45,13 @@ that show it, or to a written reason why no user can see it:
   `ConflictPhase`, `ConflictOutcome`, `LoadPhase`, `TopologyPhase`;
 - `WorkspaceNameError`, `RetryUnavailableReason`;
 - in `knotra-vcs`: `ProjectOperationOutcome`, `RetryExclusionReason`, `SmartPullSkipReason`,
-  `FreezeBlocker`, `FreezeOutcome`, `RecoverySituation`.
+  `FreezeBlocker`, `FreezeOutcome`.
+
+**Two types cannot be matched this way:** `RecoverySituation` and `GitOperation` are
+`#[non_exhaustive]`, so a match outside `knotra-vcs` needs a `_` arm. Do not change them for this.
+List their variants in the catalogue by hand, each with the picture that shows it, and say in a
+comment that the compiler does not check these two lists. Every next-step sentence is in at least
+one picture, in the window where a user meets it.
 
 One picture may serve several variants: one Get latest plan can show every skip reason.
 
