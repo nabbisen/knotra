@@ -397,9 +397,7 @@ async fn switch_context_remote_branch_uses_explicit_remote_target() {
 
 #[tokio::test]
 async fn jj_repo_uses_jujutsu_vcs_kind() {
-    // Skip if `jj` is not installed.
-    if Command::new("jj").arg("--version").status().is_err() {
-        eprintln!("jj not found — skipping jj integration test");
+    if !require_jj_or_skip() {
         return;
     }
 
@@ -408,13 +406,12 @@ async fn jj_repo_uses_jujutsu_vcs_kind() {
         .args(["git", "init"])
         .current_dir(dir.path())
         .status();
-
-    match status {
-        Ok(s) if s.success() => {}
-        _ => {
-            eprintln!("jj git init failed — skipping");
-            return;
-        }
+    let init_ok = matches!(status, Ok(s) if s.success());
+    // RFC-090 §1/D2: an `init` that fails is a real failure under
+    // `KNOTRA_REQUIRE_JJ`, not a second, independent silent skip — the same
+    // `require_or_skip` every other Jujutsu test's availability check uses.
+    if !require_or_skip(init_ok, "jj git init failed") {
+        return;
     }
 
     let project = Project::new("jj-repo", dir.path().to_str().unwrap());

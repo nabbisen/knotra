@@ -148,12 +148,42 @@ fn init_repo_with_corrupt_index(dir: &Path) {
         .expect("overwrite .git/index with garbage");
 }
 
-/// True if a real `jj` binary is on `PATH`. Several tests in this suite
-/// (`jj_repo_uses_jujutsu_vcs_kind`'s own precedent) skip rather than fail
-/// when it is absent, since jj is optional for a git-only contributor —
-/// this suite must not require it to pass overall.
+/// True if a real `jj` binary is on `PATH` **and** `jj --version` actually
+/// succeeds — not merely that the process started (RFC-090 D1/§1: the
+/// previous `.status().is_ok()` was true even when `jj` started and then
+/// returned a non-zero exit, which is not "available" by any definition a
+/// caller of this function cares about).
 fn jj_available() -> bool {
-    Command::new("jj").arg("--version").status().is_ok()
+    Command::new("jj")
+        .arg("--version")
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+/// RFC-090 §1/D2: the one place every Jujutsu test's "can it run?" decision
+/// is made. `jj` is optional for a git-only contributor, so `ok == false`
+/// is a silent skip there — but CI's own Linux Test job sets
+/// `KNOTRA_REQUIRE_JJ`, and with it set the same `ok == false` is a hard
+/// failure instead: a missing or broken `jj` must never again be silently
+/// counted as "ok" (the defect this RFC exists to close). Shared by
+/// [`require_jj_or_skip`] and `jj_repo_uses_jujutsu_vcs_kind`'s own second
+/// check (a `jj git init` that fails is independent of `jj` being on `PATH`
+/// at all, but must fail the same way under the same variable).
+fn require_or_skip(ok: bool, reason: &str) -> bool {
+    if ok {
+        return true;
+    }
+    if std::env::var_os("KNOTRA_REQUIRE_JJ").is_some() {
+        panic!("{reason} — KNOTRA_REQUIRE_JJ is set, so this is a failure, not a skip");
+    }
+    eprintln!("{reason} — skipping jj integration test");
+    false
+}
+
+/// [`require_or_skip`] for the common case: is a real `jj` binary usable at
+/// all. Every test in this suite that needs `jj` calls this first.
+fn require_jj_or_skip() -> bool {
+    require_or_skip(jj_available(), "jj not found")
 }
 
 /// Mirrors `git_command`'s environment isolation for `jj`: `JJ_CONFIG`
@@ -221,10 +251,27 @@ fn two_commit_repo_with_a_conflicting_branch(dir: &Path) {
     git(&["commit", "-m", "main-change"], dir);
 }
 
+/// RFC-090 §2/D3: runs one shown command-line string (e.g. a
+/// `RecoveryHint.suggested_commands` entry) through a real shell, from
+/// `cwd` — which must not be the project's own folder — proving the
+/// string is pasteable as shown, not only that in-memory code built the
+/// right `Vec<String>`. POSIX only: the Jujutsu tests this is used from
+/// are gated behind `KNOTRA_REQUIRE_JJ`, which CI only sets on Linux.
+fn process_from_elsewhere(command: &str, cwd: &Path) -> std::process::Output {
+    Command::new("sh")
+        .arg("-c")
+        .arg(command)
+        .current_dir(cwd)
+        .output()
+        .unwrap_or_else(|e| panic!("sh -c {command:?} (from {cwd:?}) failed to spawn: {e}"))
+}
+
 #[path = "git_integration/contexts_and_changelog.rs"]
 mod contexts_and_changelog;
 #[path = "git_integration/freeze_and_release_points.rs"]
 mod freeze_and_release_points;
+#[path = "git_integration/jj_contexts_fetch_and_conflicts.rs"]
+mod jj_contexts_fetch_and_conflicts;
 #[path = "git_integration/jj_history_and_freeze.rs"]
 mod jj_history_and_freeze;
 #[path = "git_integration/operations_in_progress.rs"]

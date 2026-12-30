@@ -256,11 +256,7 @@ async fn release_point_name_problem_oracle_against_git() {
 async fn release_point_name_problem_oracle_against_jj_bookmark_create() {
     use knotra_vcs::release_point_name_problem;
 
-    if !jj_available() {
-        println!(
-            "release_point_name_problem_oracle_against_jj_bookmark_create: skipped, `jj` is \
-             not on PATH"
-        );
+    if !require_jj_or_skip() {
         return;
     }
 

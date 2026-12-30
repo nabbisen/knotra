@@ -51,8 +51,7 @@ async fn git_recent_commits_returns_what_it_has_under_the_limit() {
 
 #[tokio::test]
 async fn jj_recent_commits_respects_limit_and_excludes_the_working_copy() {
-    if !jj_available() {
-        eprintln!("jj not found — skipping jj integration test");
+    if !require_jj_or_skip() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
@@ -81,8 +80,7 @@ async fn jj_recent_commits_respects_limit_and_excludes_the_working_copy() {
 
 #[tokio::test]
 async fn jj_recent_commits_returns_what_it_has_under_the_limit() {
-    if !jj_available() {
-        eprintln!("jj not found — skipping jj integration test");
+    if !require_jj_or_skip() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
@@ -115,8 +113,7 @@ async fn jj_recent_commits_returns_what_it_has_under_the_limit() {
 /// D5 calls "no commits yet".
 #[tokio::test]
 async fn jj_recent_commits_on_a_fresh_repo_returns_empty_not_the_working_copy() {
-    if !jj_available() {
-        eprintln!("jj not found — skipping jj integration test");
+    if !require_jj_or_skip() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
@@ -155,8 +152,7 @@ fn jj_describe_uncommitted(dir: &Path, filename: &str, contents: &str, message: 
 
 #[tokio::test]
 async fn jj_log_since_excludes_the_phantom_working_copy_entry() {
-    if !jj_available() {
-        eprintln!("jj not found — skipping jj integration test");
+    if !require_jj_or_skip() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
@@ -195,8 +191,7 @@ async fn jj_log_since_excludes_the_phantom_working_copy_entry() {
 /// not by asserting its absence in the abstract.
 #[tokio::test]
 async fn jj_log_since_excludes_a_described_but_uncommitted_change() {
-    if !jj_available() {
-        eprintln!("jj not found — skipping jj integration test");
+    if !require_jj_or_skip() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
@@ -243,8 +238,7 @@ async fn jj_log_since_excludes_a_described_but_uncommitted_change() {
 /// must find it taken.
 #[tokio::test]
 async fn jj_bookmark_name_match_is_exact_not_prefix() {
-    if !jj_available() {
-        eprintln!("jj not found — skipping jj integration test");
+    if !require_jj_or_skip() {
         return;
     }
     use std::collections::HashSet;

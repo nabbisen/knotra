@@ -286,6 +286,17 @@ jobs:
     # just under 9 minutes, and one Linux run (a cold cache) took just over
     # 15; this is roughly 3x that highest figure (RFC-083 D3).
     timeout-minutes: 46
+    env:
+      # RFC-090 D1/D2: Linux only — `jj`'s commands are the same on every
+      # system, and PowerShell's own quoting has its own tests
+      # (`knotra-vcs`'s `command_line` module), so only this one platform
+      # needs a real `jj` binary to prove its Jujutsu tests actually ran.
+      # With this set, a Jujutsu test that cannot run `jj` fails instead of
+      # skipping — a missing `jj` must never again be silently counted as
+      # "ok".
+      JJ_VERSION: "0.48.0"
+      JJ_SHA256: "8b9f6a597d9c06a6e12cc4462438ce0b19c8bf493344423f8d66a099601ffd2e"
+      KNOTRA_REQUIRE_JJ: ${{ runner.os == 'Linux' && '1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -301,6 +312,38 @@ jobs:
             libgl1-mesa-dev \
             fonts-noto-core \
             fonts-noto-cjk
+
+      # RFC-090 D1: caches the downloaded archive, not the unpacked binary —
+      # so the hash is checked every run, cache hit or not (an install that
+      # only checked the hash on a cold cache would stop proving anything
+      # the moment the cache warmed up).
+      - name: Cache jj archive
+        if: runner.os == 'Linux'
+        id: cache-jj
+        uses: actions/cache@v6
+        with:
+          path: /tmp/jj.tar.gz
+          key: ${{ runner.os }}-jj-${{ env.JJ_VERSION }}-${{ env.JJ_SHA256 }}
+
+      - name: Download jj (pinned)
+        if: runner.os == 'Linux' && steps.cache-jj.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/jj.tar.gz \
+            "https://github.com/jj-vcs/jj/releases/download/v${JJ_VERSION}/jj-v${JJ_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+
+      - name: Install jj (hash checked every run)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          echo "${JJ_SHA256}  /tmp/jj.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xz -C "$HOME/.local/bin" -f /tmp/jj.tar.gz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: jj --version
+        if: runner.os == 'Linux'
+        run: "$HOME/.local/bin/jj --version"
 
       - name: Install Rust toolchain
         run: rustup toolchain install "$TOOLCHAIN" --profile minimal
