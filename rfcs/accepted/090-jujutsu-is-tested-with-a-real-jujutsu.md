@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
-| Decided by | - |
+| Status | Accepted |
+| Decided by | project owner, 2026-12-30 - D1 to D5 accepted as proposed |
 | Priority | High - knotra offers Jujutsu, and no test run checks it |
 | Effort | Small for CI; what the tests then find is not known yet |
 | Target | 0.39.0 |

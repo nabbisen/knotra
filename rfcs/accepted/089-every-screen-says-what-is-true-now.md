@@ -169,9 +169,9 @@ chooses this on purpose: black over a nearly black page cannot be seen.
 
 Each part can be reverted alone. Nothing saved on disk changes: History files keep their form.
 
-## Amendment A1 (proposed 2026-12-30): one Japanese word for undoing, and a skip that says what happens
+## Amendment A1 (accepted 2026-12-30): one Japanese word for undoing, and a skip that says what happens
 
-**Status:** proposed. It needs the owner's acceptance.
+**Status:** accepted by the project owner, 2026-12-30.
 
 - **P1.** D5 chose 「取り消し」 for "undo", but the release window's own heading still says
   「元に戻しました」. The same window shows two words for one thing.

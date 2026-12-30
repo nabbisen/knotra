@@ -610,6 +610,6 @@ rest on 2026-12-19. Items in order, each with its status.
 | 12 | An open list can be used by keyboard and mouse | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect in released versions | Done |
 | 13 | The Microsoft Store is published from the release tag | [RFC-088](rfcs/done/088-the-store-is-published-from-the-release-tag.md) | Done; the first release tag proves the Store's own answers |
 | 14 | A fixed advisory is taken: zbus 5.19.1 | [RFC-060](rfcs/done/060-ci-covers-what-we-ship.md), its weekly check | Done |
-| 15 | Jujutsu is tested with a real Jujutsu | [RFC-090](rfcs/proposed/090-jujutsu-is-tested-with-a-real-jujutsu.md) | Proposed, waits for the owner |
+| 15 | Jujutsu is tested with a real Jujutsu | [RFC-090](rfcs/accepted/090-jujutsu-is-tested-with-a-real-jujutsu.md) | Accepted; [handoff](rfcs/handoffs/090-jujutsu-is-tested-with-a-real-jujutsu/implementation-handoff.md) issued |
 
 Not in 0.39.0: rfd 0.18, Japanese line breaking, snora 0.73 to 0.78 (0.40.0, once 0.78 is out).
