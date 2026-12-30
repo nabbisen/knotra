@@ -1,3 +1,6 @@
+//! Tests on the parent module's §1 (signs) and §2 (indents) checks —
+//! RFC-089 D6/D7.
+
 use std::path::{Path, PathBuf};
 
 fn repo_root() -> PathBuf {
