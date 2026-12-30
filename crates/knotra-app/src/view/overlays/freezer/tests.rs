@@ -381,8 +381,8 @@ fn release_rows_never_call_a_rolled_back_project_done_in_both_languages() {
 
     for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
         let (done_word, failed_word, rolled_back_word, rollback_failed_word) = match locale {
-            knotra_ui::i18n::Locale::En => ("Done", "Failed", "Rolled back", "Rollback failed"),
-            knotra_ui::i18n::Locale::Ja => ("完了", "失敗", "ロールバック済み", "ロールバック失敗"),
+            knotra_ui::i18n::Locale::En => ("Done", "Failed", "Undone", "Undo failed"),
+            knotra_ui::i18n::Locale::Ja => ("完了", "失敗", "取り消し済み", "取り消し失敗"),
         };
 
         let rb = rolled_back_state(locale);

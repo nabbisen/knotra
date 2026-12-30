@@ -16,7 +16,7 @@ who work across multiple Git and Jujutsu (jj) repositories simultaneously.
 It solves the problem of keeping your multi-repo workspace coherent: knowing
 which repos are behind, which have uncommitted changes, and performing bulk
 operations — checking for updates, changing work area, saving release points —
-safely and atomically.
+safely, with release points saved to every repo or none.
 
 ---
 
@@ -26,7 +26,7 @@ safely and atomically.
 |---|---|---|
 | "Are all my repos up to date?" | `cd` into each, run `git status` | Dashboard shows it instantly, row by row |
 | "Update everything safely" | Manual loop, forget dirty repos | Get latest safely, with a dirty-state guard |
-| "Tag v1.2.3 across 8 repos" | Run tag command 8 times, pray | Save release point validates, tags atomically, rolls back on failure |
+| "Tag v1.2.3 across 8 repos" | Run tag command 8 times, pray | Save release point validates, tags every repo or none, undoes on failure |
 | "What went wrong during the last release?" | Search terminal history | History screen with per-project logs |
 
 ---
@@ -71,7 +71,7 @@ licences, and sources.
 - **Dashboard**: every registered project as a row — auto-grouped by how much attention they need (Needs help / In progress / All set).
 - **Get latest safely**: one click, from the Dashboard's toolbar or the Command palette, opens a plan for every project — no selection needed. The plan shows what will happen, with a dirty-repo guard, before anything changes. Select a few projects instead to limit it to those.
 - **Change work area**: switch branch / change-set across projects from a single modal (`Ctrl+K` or the selection bar).
-- **Save release point**: transactional cross-repo tag/bookmark creation with automatic rollback — opens as a modal from the selection bar (`Ctrl+T`).
+- **Save release point**: cross-repo tag/bookmark creation that reaches every repo or none, undoing automatically on failure — opens as a modal from the selection bar (`Ctrl+T`).
 - **History**: searchable operation log, times shown in your own time zone, with copy-paste-friendly command output.
 - **Accessible by Default**: every control is reachable by keyboard, sufficient contrast, labels on all status indicators.
 - **Transparent**: every operation logs the VCS commands it executed and their output.

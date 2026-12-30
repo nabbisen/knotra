@@ -254,3 +254,169 @@ fn a_sentinel_error_message_is_hidden_until_details_are_open_in_both_languages()
         );
     }
 }
+
+// ---------------------------------------------------------------------
+// RFC-089 D3: the confirmation says what will happen; the failure
+// screen's sign stands beside the sentence that already says both what
+// happened and what to do, with no title repeating that nothing more.
+// ---------------------------------------------------------------------
+
+fn confirm_switch_state(
+    locale: knotra_ui::i18n::Locale,
+    is_dirty: bool,
+    disabled_reason_key: Option<&'static str>,
+) -> AppState {
+    let mut state = AppState::new(AppConfig::default());
+    state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+    state.context_ops.phase = ContextPhase::ConfirmSwitch {
+        project_id: ProjectId::new(),
+        project_name: "svc".to_owned(),
+        target: ContextTarget::GitLocalBranch {
+            name: "release/v2".to_owned(),
+        },
+        target_label: "release/v2".to_owned(),
+        is_dirty,
+        disabled_reason_key,
+    };
+    state
+}
+
+#[test]
+fn switch_confirm_states_what_will_change_in_both_languages() {
+    for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        let state = confirm_switch_state(locale, false, None);
+        let sentence = crate::placeholders::fill(
+            state.t("plain.switch.confirm_will_change"),
+            &[("target", "release/v2")],
+        );
+        let size = Size::new(900.0, 700.0);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&state), size);
+
+        assert!(
+            ui.find(sentence.as_str()).is_ok(),
+            "({locale:?}) the confirmation must say what will change"
+        );
+        assert!(
+            ui.find(state.t("plain.no_next_step")).is_err(),
+            "({locale:?}) \"No next step needed.\" named no next step, not what pressing \
+             the button does -- it must be gone from this screen"
+        );
+    }
+}
+
+#[test]
+fn switch_confirm_with_uncommitted_changes_follows_with_the_dirty_caution() {
+    for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        let state = confirm_switch_state(locale, true, None);
+        let sentence = crate::placeholders::fill(
+            state.t("plain.switch.confirm_will_change"),
+            &[("target", "release/v2")],
+        );
+        let dirty_hint = state.t("plain.switch.dirty_hint").to_owned();
+        let size = Size::new(900.0, 700.0);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&state), size);
+
+        assert!(
+            ui.find(sentence.as_str()).is_ok(),
+            "({locale:?}) the confirmation sentence must still show with uncommitted changes"
+        );
+        assert!(
+            ui.find(dirty_hint.as_str()).is_ok(),
+            "({locale:?}) the uncommitted-changes caution must follow it"
+        );
+    }
+}
+
+/// When the change is not possible at all, the body shows neither the
+/// new sentence nor the retired "No next step needed." — only the
+/// reason, under the footer (unchanged, already covered by
+/// `change_work_area_shows_its_disabled_reason_exactly_once`).
+#[test]
+fn switch_confirm_disabled_shows_neither_sentence_in_the_body() {
+    for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        let state = confirm_switch_state(locale, false, Some("plain.switch.reason_conflict"));
+        let sentence = crate::placeholders::fill(
+            state.t("plain.switch.confirm_will_change"),
+            &[("target", "release/v2")],
+        );
+        let size = Size::new(900.0, 700.0);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&state), size);
+
+        assert!(
+            ui.find(sentence.as_str()).is_err(),
+            "({locale:?}) a disabled switch must not also claim what it would change"
+        );
+        assert!(
+            ui.find(state.t("plain.no_next_step")).is_err(),
+            "({locale:?}) the retired line must not appear either"
+        );
+    }
+}
+
+/// A real recovery sentence already says both what happened and what to
+/// do: the sign stands beside it, with no title and no bare target line
+/// repeating a smaller part of the same thing.
+#[test]
+fn switch_failed_with_a_recovery_sentence_drops_the_title_and_target_line_in_both_languages() {
+    for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        let state = switch_failed_state(locale);
+        let size = Size::new(900.0, 700.0);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&state), size);
+
+        assert!(
+            ui.find(state.t("plain.switch.failed_title")).is_err(),
+            "({locale:?}) the generic title must not repeat what the sentence already says"
+        );
+    }
+}
+
+/// A `Failed` result with no `situation_kind` (an older History entry,
+/// from before a recovery sentence was recorded) has no step of its
+/// own: the title and the bare target line stay, with `failed_hint`'s
+/// own generic text as the body.
+#[test]
+fn switch_failed_without_a_recovery_sentence_keeps_the_title_and_target_line() {
+    use knotra_vcs::model::operation::{
+        ContextSwitchResult, ProjectOperationOutcome, ProjectOperationResult,
+    };
+
+    for locale in [knotra_ui::i18n::Locale::En, knotra_ui::i18n::Locale::Ja] {
+        let mut state = AppState::new(AppConfig::default());
+        state.catalog = knotra_ui::i18n::Catalog::for_locale(locale);
+        let project_id = ProjectId::new();
+        state.context_ops.phase = ContextPhase::Done(ContextSwitchResult {
+            project_id: project_id.clone(),
+            project_name: "svc".to_owned(),
+            target: "feature/foo".to_owned(),
+            operation_result: ProjectOperationResult {
+                project_id,
+                project_name: Some("svc".to_owned()),
+                outcome: ProjectOperationOutcome::Failed,
+                success: false,
+                skip_reason: None,
+                commands_executed: vec![],
+                stdout: String::new(),
+                stderr: String::new(),
+                exit_code: None,
+                error_message: None,
+            },
+            recovery_hint: None,
+        });
+
+        let size = Size::new(900.0, 700.0);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&state), size);
+
+        assert!(
+            ui.find(state.t("plain.switch.failed_title")).is_ok(),
+            "({locale:?}) with no step of its own, the title must stay"
+        );
+        assert!(
+            ui.find("feature/foo").is_ok(),
+            "({locale:?}) the bare target line must stay too"
+        );
+        assert!(
+            ui.find(state.t("plain.switch.failed_hint")).is_ok(),
+            "({locale:?}) the generic fallback hint must be the body"
+        );
+    }
+}

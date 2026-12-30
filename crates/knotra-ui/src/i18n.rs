@@ -188,9 +188,13 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.activity.retry_context_again",
         "Open Change work area again.",
     );
+    // RFC-089 D5: "Validate" named the save-a-release-point step only;
+    // this key is shared with undoing one too (`state.rs`'s
+    // `Freeze | FreezeRollback`), and "the ready check" is the name
+    // already used for that step everywhere else.
     m.insert(
         "plain.activity.retry_freeze_again",
-        "Validate the release point again.",
+        "Run the ready check again.",
     );
     m.insert(
         "plain.activity.retry_refresh_again",
@@ -482,9 +486,11 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.release.impact_title", "Dependency impact");
     m.insert("plain.release.impact_depended_on_by", "Depended on by");
     m.insert("plain.release.saving", "Saving release point…");
+    // RFC-089 D5: "atomically" is an engineering term; this says the same
+    // thing in plain words.
     m.insert(
         "plain.release.saving_hint",
-        "This saves atomically — either all succeed or none do.",
+        "Every project gets the release point, or none does.",
     );
     m.insert("plain.release.outcome_success", "Release point saved.");
     m.insert(
@@ -569,13 +575,17 @@ fn en_strings() -> HashMap<Key, &'static str> {
     // Change work area (Context Switch)
     m.insert("plain.switch.search_label", "Find work area");
     m.insert("plain.switch.search_hint", "Type to filter");
-    m.insert(
-        "plain.switch.loading_hint",
-        "Choose where this project should go.",
-    );
     m.insert("plain.switch.no_project", "Choose one project first.");
     m.insert("plain.switch.no_targets", "No work areas found.");
-    m.insert("plain.switch.reason_current", "Already current.");
+    // RFC-089 D2: names what is current ("Already current." named
+    // neither a workspace nor a work area). The workspace menu no longer
+    // shares this key -- see `workspace.switcher.reason_current` below --
+    // so this text is read only in Change work area's own candidate
+    // list, about a work area.
+    m.insert(
+        "plain.switch.reason_current",
+        "This is the current work area.",
+    );
     m.insert(
         "plain.switch.reason_unavailable",
         "This project cannot be checked right now.",
@@ -587,6 +597,12 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "plain.switch.reason_dirty",
         "Commit or clear uncommitted changes first.",
+    );
+    // RFC-089 D3: the confirmation's own sentence; "{target}" is the
+    // name shown on the line above it.
+    m.insert(
+        "plain.switch.confirm_will_change",
+        "The files in this project's folder will change to match \"{target}\".",
     );
     m.insert("plain.switch.kind_local", "Local work area");
     m.insert("plain.switch.kind_shared", "From shared source");
@@ -729,7 +745,13 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.resolve.working_hint",
         "This usually takes a few seconds.",
     );
-    m.insert("plain.resolve.failed", "We could not finish that action.");
+    // RFC-089 D4: said only that the action did not finish, not what to
+    // do about it.
+    m.insert(
+        "plain.resolve.failed",
+        "We could not finish that action. The reason is in the details. \
+         Close this window and open Resolve again to see what is left.",
+    );
     m.insert("plain.resolve.no_files", "No files need your choice now.");
     m.insert(
         "plain.resolve.unsupported",
@@ -886,6 +908,17 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.add_project.search.nothing_found",
         "No projects found in this folder.",
     );
+    // RFC-089 D1: a search that stopped before finishing, with nothing
+    // found yet, says so -- instead of the generic "nothing_found" above,
+    // which a finished search still keeps unchanged.
+    m.insert(
+        "plain.add_project.search.nothing_found_stopped_user",
+        "Stopped before the search finished. No projects found so far.",
+    );
+    m.insert(
+        "plain.add_project.search.nothing_found_stopped_limit",
+        "No projects found in the first {n} folders. Choose a smaller folder to search all of it.",
+    );
     m.insert(
         "plain.add_project.search.all_added",
         "Every project here is already in this workspace. Choose Back to pick another folder.",
@@ -965,6 +998,13 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "workspace.error.delete_failed",
         "We could not remove this workspace.",
     );
+    // RFC-089 D2: the workspace switcher's own key, naming a workspace --
+    // not shared with Change work area's `plain.switch.reason_current`,
+    // which names a work area, a different thing in knotra.
+    m.insert(
+        "workspace.switcher.reason_current",
+        "This is the current workspace.",
+    );
     // Confirm remove dialog
     m.insert("plain.remove.title", "Remove this project?");
     m.insert(
@@ -1036,15 +1076,20 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("history.copy_log", "Copy log");
     m.insert("history.removed_project", "Removed project");
     m.insert("history.commands_header", "Commands");
-    m.insert("history.rollback_note", "Rolled back");
+    // RFC-089 D5: "Rollback" is the VCS term; History tells the user what
+    // they did in plain words instead.
+    m.insert("history.rollback_note", "Undone");
     // Whole per-outcome sentences for `view_log_detail`'s own
     // body line, in place of `rollback_note` joined with the bare
     // `plain.activity.succeeded`/`failed` words — the join read as two
     // mashed-together predicates ("Rolled back  succeeded"), not a
     // sentence. `rollback_note` above stays: `summarise_status`'s status
-    // chip still reuses its short "Rolled back" label, unchanged.
-    m.insert("history.rollback_succeeded", "Rollback succeeded.");
-    m.insert("history.rollback_failed", "Rollback failed.");
+    // chip still reuses its short label, unchanged.
+    m.insert("history.rollback_succeeded", "Every change was undone.");
+    m.insert(
+        "history.rollback_failed",
+        "Some changes could not be undone.",
+    );
     // RFC-038 Stage 4 §1b: "{n} project(s)" was hardcoded, and "(s)" reads
     // awkwardly in English and is meaningless in Japanese (no plural forms).
     // A "label: count" phrasing sidesteps pluralisation entirely rather
@@ -1053,7 +1098,7 @@ fn en_strings() -> HashMap<Key, &'static str> {
     m.insert("history.project_count_label", "Projects:");
     // History row status labels (RFC-038 Stage 1) — glyph-free; the glyph
     // is composed in view/history.rs, not stored here (see StatusSummary).
-    m.insert("history.status_rollback_failed", "Rollback failed");
+    m.insert("history.status_rollback_failed", "Undo failed");
     m.insert("history.status_success", "Done");
     m.insert("history.status_partial", "Some failed");
     m.insert("history.status_skipped", "Skipped");
@@ -1355,7 +1400,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.activity.retry_freeze_again",
-        "リリースポイントをもう一度検証してください。",
+        "もう一度準備確認を実行してください。",
     );
     m.insert(
         "plain.activity.retry_refresh_again",
@@ -1679,10 +1724,6 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.switch.search_label", "作業エリアを検索");
     m.insert("plain.switch.search_hint", "入力して絞り込み");
     m.insert(
-        "plain.switch.loading_hint",
-        "このプロジェクトの切り替え先を選んでください。",
-    );
-    m.insert(
         "plain.switch.no_project",
         "先にプロジェクトを1つ選んでください。",
     );
@@ -1699,6 +1740,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "plain.switch.reason_dirty",
         "先に未コミットの変更をコミットするか、片付けてください。",
+    );
+    m.insert(
+        "plain.switch.confirm_will_change",
+        "このプロジェクトのフォルダーにあるファイルが、「{target}」の内容に変わります。",
     );
     m.insert("plain.switch.kind_local", "ローカル作業エリア");
     m.insert("plain.switch.kind_shared", "共有元から");
@@ -1835,7 +1880,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("plain.resolve.marking", "ファイルを完了としてマーク中…");
     m.insert("plain.resolve.stopping", "中断中…");
     m.insert("plain.resolve.working_hint", "通常は数秒かかります。");
-    m.insert("plain.resolve.failed", "この操作を完了できませんでした。");
+    m.insert(
+        "plain.resolve.failed",
+        "この操作を完了できませんでした。理由は詳細に表示されます。この画面を閉じて、もう一度「解決」を開くと、残りを確認できます。",
+    );
     m.insert(
         "plain.resolve.no_files",
         "対応が必要なファイルはありません。",
@@ -1997,6 +2045,15 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "このフォルダーにプロジェクトは見つかりませんでした。",
     );
     m.insert(
+        "plain.add_project.search.nothing_found_stopped_user",
+        "検索の途中で中止しました。それまでにプロジェクトは見つかりませんでした。",
+    );
+    m.insert(
+        "plain.add_project.search.nothing_found_stopped_limit",
+        "最初の {n} フォルダーでは、プロジェクトが見つかりませんでした。すべてを探すには、より\
+         小さいフォルダーを選んでください。",
+    );
+    m.insert(
         "plain.add_project.search.all_added",
         "ここにあるプロジェクトはすべて、このワークスペースに追加済みです。別のフォルダーを選ぶ\
          には「戻る」を押してください。",
@@ -2068,6 +2125,10 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "workspace.error.delete_failed",
         "このワークスペースを削除できませんでした。",
+    );
+    m.insert(
+        "workspace.switcher.reason_current",
+        "現在のワークスペースです。",
     );
     m.insert("plain.remove.title", "このプロジェクトを削除しますか？");
     m.insert(
@@ -2144,11 +2205,17 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert("history.copy_log", "ログをコピー");
     m.insert("history.removed_project", "削除済みのプロジェクト");
     m.insert("history.commands_header", "コマンド");
-    m.insert("history.rollback_note", "ロールバック済み");
-    m.insert("history.rollback_succeeded", "ロールバックは成功しました。");
-    m.insert("history.rollback_failed", "ロールバックは失敗しました。");
+    m.insert("history.rollback_note", "取り消し済み");
+    m.insert(
+        "history.rollback_succeeded",
+        "すべての変更を取り消しました。",
+    );
+    m.insert(
+        "history.rollback_failed",
+        "一部の変更を取り消せませんでした。",
+    );
     m.insert("history.project_count_label", "プロジェクト:");
-    m.insert("history.status_rollback_failed", "ロールバック失敗");
+    m.insert("history.status_rollback_failed", "取り消し失敗");
     m.insert("history.status_success", "完了");
     m.insert("history.status_partial", "一部失敗");
     m.insert("history.status_skipped", "スキップ");

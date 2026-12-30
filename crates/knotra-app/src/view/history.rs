@@ -762,6 +762,12 @@ fn export_text(
 /// as the English catalog entry named beside it, but nothing enforces that
 /// mechanically — if you retext a `history.status_*`/`history.rollback_note`
 /// English value, update the matching `label_en` here too.
+///
+/// RFC-089 D5 is the one deliberate exception: Copy log is "English for
+/// other tools and other people" (the RFC's own words), not the on-screen
+/// wording, so `"Rolled back"`/`"Rollback failed"` below stay exactly as
+/// they were while `history.rollback_note`/`history.status_rollback_failed`
+/// themselves become "Undone"/"Undo failed" on screen.
 struct StatusSummary {
     glyph: &'static str,
     label_key: &'static str,

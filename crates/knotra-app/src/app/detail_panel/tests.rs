@@ -75,3 +75,50 @@ fn closed_resets_open_project_and_phase() {
         RecentCommitsPhase::Idle
     ));
 }
+
+// ---------------------------------------------------------------------
+// RFC-089 D9: the command palette's project entry is the only caller not
+// already on the dashboard — before, this left `state.screen` wherever
+// it was, so the panel it opened was invisible from History or Settings.
+// ---------------------------------------------------------------------
+
+#[test]
+fn opened_from_history_switches_to_the_dashboard() {
+    let (mut state, id) = state_with_project("alpha");
+    state.screen = crate::state::Screen::History;
+
+    let _ = handle_detail_panel(&mut state, DetailPanelMessage::Opened(id.clone()));
+
+    assert_eq!(state.screen, crate::state::Screen::Dashboard);
+    assert_eq!(state.detail_panel.open_project_id, Some(id));
+}
+
+#[test]
+fn opened_from_settings_switches_to_the_dashboard_and_closes_settings_own_open_list() {
+    let (mut state, id) = state_with_project("alpha");
+    state.screen = crate::state::Screen::Settings;
+    state.settings_select_open = Some(crate::state::SettingsSelect::Theme);
+
+    let _ = handle_detail_panel(&mut state, DetailPanelMessage::Opened(id.clone()));
+
+    assert_eq!(state.screen, crate::state::Screen::Dashboard);
+    assert_eq!(state.settings_select_open, None);
+    assert_eq!(state.detail_panel.open_project_id, Some(id));
+}
+
+/// Already on the dashboard (a card's own name control, not the palette):
+/// unchanged — opening a second project's details while the panel is
+/// already open simply replaces which project it names.
+#[test]
+fn opened_while_already_on_the_dashboard_does_not_disturb_the_screen() {
+    let (mut state, first) = state_with_project("alpha");
+    let second = Project::new("beta", "/tmp");
+    let second_id = second.id.clone();
+    state.workspace.as_mut().unwrap().projects.push(second);
+    let _ = handle_detail_panel(&mut state, DetailPanelMessage::Opened(first));
+
+    let _ = handle_detail_panel(&mut state, DetailPanelMessage::Opened(second_id.clone()));
+
+    assert_eq!(state.screen, crate::state::Screen::Dashboard);
+    assert_eq!(state.detail_panel.open_project_id, Some(second_id));
+}

@@ -83,12 +83,11 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                 // corrected reuse the amendment names (`context_switch.rs`'s
                 // own list-loading line borrowed `plain.status.checking`,
                 // which Stage 4 repoints at "Refreshing…").
+                //
+                // RFC-089 D4: "Loading…" alone -- the list this used to
+                // also tell the user to choose from isn't on screen yet,
+                // so an instruction naming it could not be followed.
                 text(state.t("detail.loading"))
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens)),
-                // RFC-071 Amendment A3 D14: instructional guidance, read to
-                // understand what to do next — `body`.
-                text(state.t("plain.switch.loading_hint"))
                     .size(snora::design::style::text::body_size(tokens))
                     .line_height(snora::design::style::text::body_line_height(tokens)),
             ]
@@ -217,16 +216,20 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             // RFC-033 Amendment A2 D6: while the switch is unavailable
             // for a reason (`disabled_reason_key` is set), that reason is
             // shown once, under the footer (`switch_reason`, below) — the
-            // window's own text does not draw a second copy. Available,
-            // the text is unchanged: the uncommitted-work caution, or the
-            // no-next-step line.
-            let caution = if disabled_reason_key.is_some() {
-                None
-            } else if *is_dirty {
-                Some(state.t("plain.switch.dirty_hint"))
-            } else {
-                Some(state.t("plain.no_next_step"))
-            };
+            // window's own text does not draw a second copy; nothing
+            // else is shown in the body either, unchanged.
+            //
+            // RFC-089 D3: available, the confirmation now says what will
+            // happen instead of "No next step needed." (which named no
+            // next step, not what pressing the button actually does).
+            // With uncommitted changes, today's caution still follows
+            // that sentence.
+            let will_change = disabled_reason_key.is_none().then(|| {
+                crate::placeholders::fill(
+                    state.t("plain.switch.confirm_will_change"),
+                    &[("target", target_label)],
+                )
+            });
             let switch_reason = if state.operation_interlock.is_busy() {
                 Some(state.t("plain.activity.busy"))
             } else {
@@ -271,14 +274,21 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     .line_height(snora::design::style::text::body_small_line_height(tokens)),
             ]
             .spacing(12);
-            if let Some(caution) = caution {
+            if let Some(will_change) = &will_change {
                 // A caution/reason the user must read before confirming
                 // — `body`.
                 body = body.push(
-                    text(caution)
+                    text(will_change.clone())
                         .size(snora::design::style::text::body_size(tokens))
                         .line_height(snora::design::style::text::body_line_height(tokens)),
                 );
+                if *is_dirty {
+                    body = body.push(
+                        text(state.t("plain.switch.dirty_hint"))
+                            .size(snora::design::style::text::body_size(tokens))
+                            .line_height(snora::design::style::text::body_line_height(tokens)),
+                    );
+                }
             }
 
             (body.into(), footer)
@@ -309,6 +319,18 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             // were title-text-only); success/check and failure/alert, the
             // same two outcomes `badge_for_operation_outcome` gives, named
             // directly here (a single switch has no "skipped" outcome).
+            // RFC-089 D3: a real recovery sentence already says both
+            // what happened and what to do -- when there is one, it
+            // stands alone beside the sign, and the generic title plus
+            // the target's own line (which the sentence already names)
+            // are not drawn a second time.
+            let has_recovery_sentence = !result.operation_result.success
+                && result
+                    .recovery_hint
+                    .as_ref()
+                    .and_then(|hint| hint.situation_kind)
+                    .is_some();
+
             let (title, body, badge) = if result.operation_result.success {
                 (
                     state.t("plain.switch.done_title"),
@@ -341,24 +363,39 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                 )
             };
 
-            let mut detail_col = column![
-                row![
-                    status_badge(tokens, badge.0, &badge.1, body_badge_diameter(tokens)),
-                    text(title).size(snora::design::style::text::title_size(tokens)),
+            let mut detail_col = if has_recovery_sentence {
+                column![
+                    row![
+                        status_badge(tokens, badge.0, &badge.1, body_badge_diameter(tokens)),
+                        text(body.clone())
+                            .size(snora::design::style::text::body_size(tokens))
+                            .line_height(snora::design::style::text::body_line_height(tokens)),
+                    ]
+                    .spacing(6)
+                    .align_y(Alignment::Center),
                 ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-                // RFC-071 Amendment A3 D14: moved to `body` — same reasoning
-                // as the `Switching` phase above: the target name is this
-                // line's own content, not a detail beside another name.
-                text(result.target.as_str())
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens)),
-                text(body)
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens)),
-            ]
-            .spacing(8);
+                .spacing(8)
+            } else {
+                column![
+                    row![
+                        status_badge(tokens, badge.0, &badge.1, body_badge_diameter(tokens)),
+                        text(title).size(snora::design::style::text::title_size(tokens)),
+                    ]
+                    .spacing(6)
+                    .align_y(Alignment::Center),
+                    // RFC-071 Amendment A3 D14: moved to `body` — same
+                    // reasoning as the `Switching` phase above: the
+                    // target name is this line's own content, not a
+                    // detail beside another name.
+                    text(result.target.as_str())
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                    text(body)
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                ]
+                .spacing(8)
+            };
 
             // RFC-081 D5: the step's own suggested commands are shown
             // always, never gated behind "Show details" — the step's

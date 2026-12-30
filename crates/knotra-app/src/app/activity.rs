@@ -83,7 +83,7 @@ pub(super) fn handle_activity(state: &mut AppState, msg: ActivityMessage) -> Tas
         }
         ActivityMessage::DetailsRequested { operation_id } => {
             state.history_expanded.insert(operation_id);
-            state.screen = Screen::History;
+            shared::go_to_screen(state, Screen::History);
         }
     }
     Task::none()

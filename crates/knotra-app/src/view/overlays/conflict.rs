@@ -601,8 +601,20 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     // done." describes a step "Ready to finish" is not in — there is no
     // file left to choose among. RFC-077: nor is it a step
     // a successful Stop is still in — there is nothing left to open.
+    //
+    // RFC-089 D4: named for the one state the instruction actually fits,
+    // rather than for every state it had been checked to not fit — those
+    // two checks alone still let it through while loading, while an
+    // operation runs, and after a failed one, where there was no file
+    // list on screen yet (or ever again) for it to describe.
+    let has_open_files_to_show = matches!(
+        &ops.phase,
+        crate::state::conflict_ops::ConflictPhase::Browsing { project_id: id, .. }
+            if id == project_id
+    ) && detail_for_project(ops, project_id)
+        .is_some_and(|d| !d.conflicted_files.is_empty());
     let mut body = column![].spacing(14);
-    if !ready_to_finish && !stopped_done {
+    if has_open_files_to_show {
         body = body.push(
             text(state.t("plain.resolve.instruction"))
                 .size(snora::design::style::text::body_size(tokens))

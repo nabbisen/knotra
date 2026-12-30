@@ -242,3 +242,89 @@ fn a_hint_on_an_already_failed_result_stays_failed() {
     );
     assert_eq!(result.outcome, ProjectOperationOutcome::Failed);
 }
+
+// ---------------------------------------------------------------------
+// RFC-089 D9: every place `state.screen` is set, in one function.
+// ---------------------------------------------------------------------
+
+fn state_on_dashboard_with_everything_open() -> AppState {
+    let mut state = AppState::new(AppConfig::default());
+    state.detail_panel.open_project_id = Some(knotra_vcs::ProjectId::new());
+    state.detail_panel.commits_phase =
+        crate::state::detail_panel::RecentCommitsPhase::Loading(knotra_vcs::ProjectId::new());
+    state.arrange_select_open = Some(crate::state::ArrangeSelect::Sort);
+    state.settings_select_open = Some(crate::state::SettingsSelect::Theme);
+    state
+}
+
+/// A real screen change closes the details panel, the Arrange list and
+/// Settings' own open list together — each belongs to the screen being
+/// left, not the one about to show.
+#[test]
+fn go_to_screen_closes_details_arrange_and_settings_lists_on_a_real_change() {
+    let mut state = state_on_dashboard_with_everything_open();
+
+    go_to_screen(&mut state, crate::state::Screen::History);
+
+    assert_eq!(state.screen, crate::state::Screen::History);
+    assert_eq!(state.detail_panel.open_project_id, None);
+    assert!(matches!(
+        state.detail_panel.commits_phase,
+        crate::state::detail_panel::RecentCommitsPhase::Idle
+    ));
+    assert_eq!(state.arrange_select_open, None);
+    assert_eq!(state.settings_select_open, None);
+}
+
+/// Pressing the shell's still-visible, already-active nav tab again
+/// (`screen == state.screen`) must not silently close an open details
+/// panel or Settings' own open list — the same "no same-screen close"
+/// rule `settings_select_open` already had before this RFC, now also
+/// covering the details panel.
+#[test]
+fn go_to_screen_leaves_details_and_settings_lists_on_a_same_screen_renavigate() {
+    let mut state = state_on_dashboard_with_everything_open();
+    let before_id = state.detail_panel.open_project_id.clone();
+
+    go_to_screen(&mut state, crate::state::Screen::Dashboard);
+
+    assert_eq!(state.screen, crate::state::Screen::Dashboard);
+    assert_eq!(state.detail_panel.open_project_id, before_id);
+    assert_eq!(
+        state.settings_select_open,
+        Some(crate::state::SettingsSelect::Theme)
+    );
+}
+
+/// RFC-075 stage 2 §3, unchanged by this RFC: the Arrange list closes on
+/// leaving the dashboard, by target screen alone — not gated on
+/// `screen != state.screen`, unlike Settings' own list above.
+#[test]
+fn go_to_screen_closes_arrange_select_by_target_screen_alone() {
+    let mut state = AppState::new(AppConfig::default());
+    state.arrange_select_open = Some(crate::state::ArrangeSelect::Group);
+
+    go_to_screen(&mut state, crate::state::Screen::History);
+
+    assert_eq!(state.arrange_select_open, None);
+}
+
+/// RFC-073 D11, unchanged by this RFC: Settings' "Advanced" disclosure
+/// closes only on arriving at Settings, not on every screen change.
+#[test]
+fn go_to_screen_closes_settings_advanced_only_when_arriving_at_settings() {
+    let mut state = AppState::new(AppConfig::default());
+    state.settings_advanced_open = true;
+
+    go_to_screen(&mut state, crate::state::Screen::History);
+    assert!(
+        state.settings_advanced_open,
+        "leaving for History must not touch it"
+    );
+
+    go_to_screen(&mut state, crate::state::Screen::Settings);
+    assert!(
+        !state.settings_advanced_open,
+        "arriving at Settings closes it"
+    );
+}

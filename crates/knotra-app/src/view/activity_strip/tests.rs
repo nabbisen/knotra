@@ -44,16 +44,8 @@ fn rollback_log(rollback_succeeded: Option<bool>) -> OperationLog {
 #[test]
 fn a_run_with_a_rollback_replaces_its_counts_in_both_languages() {
     for locale_and_words in [
-        (
-            knotra_ui::i18n::Locale::En,
-            "Rolled back",
-            "Rollback failed",
-        ),
-        (
-            knotra_ui::i18n::Locale::Ja,
-            "ロールバック済み",
-            "ロールバック失敗",
-        ),
+        (knotra_ui::i18n::Locale::En, "Undone", "Undo failed"),
+        (knotra_ui::i18n::Locale::Ja, "取り消し済み", "取り消し失敗"),
     ] {
         let (locale, rolled_back_word, rollback_failed_word) = locale_and_words;
         let mut state = AppState::new(AppConfig::default());

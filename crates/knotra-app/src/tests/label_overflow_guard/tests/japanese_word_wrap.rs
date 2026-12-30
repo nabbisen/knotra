@@ -36,10 +36,12 @@ use iced_test::core::Size;
 /// Remove project, Workspace delete (both of its own two sentences),
 /// the empty-workspace welcome text, Get latest safely (the preparing
 /// hint, and all five bounded skip-reason notes), Change work area
-/// (the loading hint, "already current", and all five confirm-step
-/// cautions), Save release point (the saving hint, both impact-panel
-/// notes, the share offer), and Resolve conflict (the instruction, no
-/// unresolved files, the working hint, the stop-confirmation body).
+/// ("already current" and all five confirm-step cautions — RFC-089 D4
+/// retired the loading hint itself, so Loading now has no paragraph
+/// left to check), Save release point (the saving hint, both
+/// impact-panel notes, the share offer), and Resolve conflict (the
+/// instruction, no unresolved files, the working hint, the
+/// stop-confirmation body, and RFC-089 D4's own failed-outcome text).
 ///
 /// **Left out, and why:** `history.rs`'s recovery hints and
 /// `changelog.rs`'s per-project result lines splice in raw,
@@ -367,12 +369,6 @@ fn no_japanese_description_strands_a_word_on_its_last_line() {
             },
         },
         ParagraphCase {
-            name: "Change work area: loading hint",
-            setup: |state| state.context_ops.phase = ContextPhase::LoadingList(fixed_project_id()),
-            render: |state| view::overlays::switch_modal(state),
-            content: |state| state.t("plain.switch.loading_hint").to_owned(),
-        },
-        ParagraphCase {
             name: "Change work area: already current",
             setup: |state| {
                 state.context_ops.phase = ContextPhase::BrowsingList {
@@ -464,7 +460,7 @@ fn no_japanese_description_strands_a_word_on_its_last_line() {
             content: |state| state.t("plain.switch.dirty_hint").to_owned(),
         },
         ParagraphCase {
-            name: "Change work area: confirm caution (no next step)",
+            name: "Change work area: confirm caution (will change)",
             setup: |state| {
                 state.context_ops.phase = ContextPhase::ConfirmSwitch {
                     project_id: fixed_project_id(),
@@ -478,7 +474,12 @@ fn no_japanese_description_strands_a_word_on_its_last_line() {
                 };
             },
             render: |state| view::overlays::switch_modal(state),
-            content: |state| state.t("plain.no_next_step").to_owned(),
+            content: |state| {
+                crate::placeholders::fill(
+                    state.t("plain.switch.confirm_will_change"),
+                    &[("target", "feature/x")],
+                )
+            },
         },
         ParagraphCase {
             name: "Save release point: saving hint",
@@ -592,6 +593,22 @@ fn no_japanese_description_strands_a_word_on_its_last_line() {
             },
             render: |state| view::overlays::resolve_panel(state, fixed_project_id_static()),
             content: |state| state.t("plain.resolve.stop_confirm_body").to_owned(),
+        },
+        ParagraphCase {
+            // RFC-089 D4: the (now longer) bilingual sentence shown for
+            // a failed fix attempt.
+            name: "Resolve conflict: failed outcome",
+            setup: |state| {
+                state.conflict_ops.phase = ConflictPhase::Done {
+                    project_id: fixed_project_id(),
+                    outcome: crate::state::conflict_ops::ConflictOutcome::Failed {
+                        message_key: "plain.resolve.failed",
+                        result: None,
+                    },
+                };
+            },
+            render: |state| view::overlays::resolve_panel(state, fixed_project_id_static()),
+            content: |state| state.t("plain.resolve.failed").to_owned(),
         },
         // RFC-074 Stage 1's own plan summary line is deliberately
         // left out of this guard (unlike the rows above): it is not

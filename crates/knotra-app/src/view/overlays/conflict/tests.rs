@@ -369,12 +369,17 @@ fn stopped_outcome_draws_neither_the_instruction_nor_stop() {
     );
 }
 
-/// A failure is not the same as a successful Stop — the mutation
-/// itself failed, and the operation it was trying to finish may still
-/// be in progress, so both stay exactly as they were before this
-/// commit.
+/// A failure is not the same as a successful Stop — the operation it
+/// was trying to finish may still be in progress, so Stop stays exactly
+/// as it was before this commit.
+///
+/// RFC-089 D4: unlike Stop, the file-list instruction now does not
+/// draw here either — a `Done` phase has no file list on screen (that
+/// belongs to `Browsing`) for "Open each file…" to describe. Before
+/// this commit, this same test asserted the opposite; the RFC changes
+/// that, not an oversight here.
 #[test]
-fn failed_outcome_still_draws_both_the_instruction_and_stop() {
+fn failed_outcome_draws_stop_but_not_the_instruction() {
     let (state, project_id) = done_state(crate::state::conflict_ops::ConflictOutcome::Failed {
         message_key: "plain.resolve.failed",
         result: None,
@@ -385,11 +390,181 @@ fn failed_outcome_still_draws_both_the_instruction_and_stop() {
         iced_test::core::Size::new(1200.0, 800.0),
     );
     assert!(
-        ui.find(state.t("plain.resolve.instruction")).is_ok(),
-        "a Failed outcome must still draw the file-list instruction"
+        ui.find(state.t("plain.resolve.instruction")).is_err(),
+        "a Failed outcome has no file list on screen, so the instruction must not draw"
     );
     assert!(
         ui.find(state.t("plain.resolve.stop_attempt")).is_ok(),
         "a Failed outcome must still draw \"Stop this fix attempt\""
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.failed")).is_ok(),
+        "the failure's own (now longer) sentence must be shown"
+    );
+}
+
+// ---------------------------------------------------------------------
+// RFC-089 D4: "Open each file…" is named positively, for the one state
+// it actually fits — a file list on screen, with at least one file left
+// to choose — not for every state it had merely been checked to not
+// fit. Driven for Loading, Operating, Browsing (with files, with no
+// files, and "Ready to finish") and `ConfirmStop`.
+// ---------------------------------------------------------------------
+
+fn conflicted_file(path: &str) -> knotra_vcs::ConflictedFile {
+    knotra_vcs::ConflictedFile {
+        path: path.to_owned(),
+        marker: knotra_vcs::ConflictMarker::BothModified,
+    }
+}
+
+fn browsing_detail(
+    project_id: ProjectId,
+    conflicted_files: Vec<knotra_vcs::ConflictedFile>,
+) -> knotra_vcs::ProjectConflictDetail {
+    knotra_vcs::ProjectConflictDetail {
+        project_id,
+        project_name: "svc".to_owned(),
+        conflicted_files,
+        read_error: None,
+    }
+}
+
+/// While loading, "Loading…" alone — no instruction naming a file list
+/// that is not on screen yet.
+#[test]
+fn loading_draws_neither_the_instruction_nor_the_retired_loading_hint() {
+    let (mut state, project_id) = state_with_status(VcsKind::Git);
+    state.conflict_ops.phase =
+        crate::state::conflict_ops::ConflictPhase::Loading(project_id.clone());
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.loading")).is_ok(),
+        "the loading line itself must still show"
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.instruction")).is_err(),
+        "nothing is listed yet, so the file-list instruction must not show"
+    );
+}
+
+/// Mid-operation: no file list is on screen (the operation's own status
+/// line is), so no instruction either.
+#[test]
+fn operating_draws_no_instruction() {
+    let (mut state, project_id) = state_with_status(VcsKind::Git);
+    state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::Operating {
+        project_id: project_id.clone(),
+        action: "Marking done…".to_owned(),
+    };
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.instruction")).is_err(),
+        "an in-progress operation's own status line is shown, not the file-list instruction"
+    );
+}
+
+/// Browsing, with at least one file still conflicted: this is the one
+/// state the instruction actually describes.
+#[test]
+fn browsing_with_files_draws_the_instruction() {
+    let (mut state, project_id) = state_with_status(VcsKind::Git);
+    state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::Browsing {
+        project_id: project_id.clone(),
+        detail: browsing_detail(project_id.clone(), vec![conflicted_file("src/lib.rs")]),
+    };
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.instruction")).is_ok(),
+        "a real file list is on screen, so the instruction must show"
+    );
+}
+
+/// Browsing, with nothing left conflicted ("Ready to finish"): the
+/// instruction describes a choice that no longer exists.
+#[test]
+fn browsing_ready_to_finish_draws_no_instruction() {
+    let (mut state, project_id) = state_with_status(VcsKind::Git);
+    state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::Browsing {
+        project_id: project_id.clone(),
+        detail: browsing_detail(project_id.clone(), vec![]),
+    };
+    state.conflict_ops.operations.insert(
+        project_id.clone(),
+        vec![at_step(knotra_vcs::GitOperation::Rebase)],
+    );
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.ready_to_finish")).is_ok(),
+        "this must actually reach \"Ready to finish\", not the generic no-files text"
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.instruction")).is_err(),
+        "there is no file left to choose among, so the instruction must not show"
+    );
+}
+
+/// Browsing, with nothing conflicted and no operation in progress (not
+/// Git, or no operation record at all): the generic "no files" text,
+/// not the instruction.
+#[test]
+fn browsing_no_files_draws_no_instruction() {
+    let (mut state, project_id) = state_with_status(VcsKind::Git);
+    state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::Browsing {
+        project_id: project_id.clone(),
+        detail: browsing_detail(project_id.clone(), vec![]),
+    };
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.no_files")).is_ok(),
+        "the generic no-files text must show"
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.instruction")).is_err(),
+        "there is nothing to choose among, so the instruction must not show"
+    );
+}
+
+/// `ConfirmStop` replaces the whole body — the file-list instruction
+/// describes a step this phase is not in either.
+#[test]
+fn confirm_stop_draws_no_instruction() {
+    let (mut state, project_id) = state_with_status(VcsKind::Git);
+    state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::ConfirmStop {
+        project_id: project_id.clone(),
+        detail: browsing_detail(project_id.clone(), vec![conflicted_file("src/lib.rs")]),
+    };
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.instruction")).is_err(),
+        "the stop confirmation replaces the body; the instruction must not show"
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.stop_confirm_title")).is_ok(),
+        "the stop confirmation's own title must show instead"
     );
 }

@@ -8,7 +8,8 @@ Git and Jujutsu repositories in parallel.
 - Shows you the health of all your repositories on one screen.
 - Lets you check for updates, get the latest safely, and change work area across
   repositories in bulk.
-- Saves release points (tags / bookmarks) atomically, with rollback.
+- Saves release points (tags / bookmarks) to every selected repository, or none, undoing
+  them if one fails.
 - Logs every operation so you can audit what happened and why.
 
 ## What knotra does not do

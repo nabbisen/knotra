@@ -21,6 +21,15 @@ pub(super) const RECENT_COMMITS_LIMIT: usize = 5;
 pub(super) fn handle_detail_panel(state: &mut AppState, msg: DetailPanelMessage) -> Task<Message> {
     match msg {
         DetailPanelMessage::Opened(id) => {
+            // RFC-089 D9: the only caller not already on the dashboard is
+            // the command palette's project entry (`state/palette.rs`) —
+            // today this left `state.screen` wherever it was, so the
+            // panel this opened was invisible from History or Settings.
+            // `go_to_screen` runs before `open_project_id` is set below,
+            // so its own "a real screen change closes the details panel"
+            // rule never immediately undoes what this handler is about
+            // to do.
+            shared::go_to_screen(state, crate::state::Screen::Dashboard);
             state.detail_panel.open_project_id = Some(id.clone());
             if let Some(cached) = state.detail_panel.commits_cached.get(&id).cloned() {
                 state.detail_panel.commits_phase = RecentCommitsPhase::Loaded {

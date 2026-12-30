@@ -9,6 +9,25 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed — every screen says what is true now
+
+A stopped search with no result now says why nothing is there, instead of looking the same as an
+unstopped one. Resolve's own instruction is shown only while there is a file list to read it
+against — not while loading, mid-operation, or after a failure; a failed action now says what to
+do about it. Choosing a project from the Command palette now opens it on the Dashboard, even from
+History or Settings, where its details could not be seen before. Leaving the Dashboard now always
+closes a project's own open details, the Arrange list and Settings' own open list.
+
+### Changed — plain words, named sources
+
+"Rollback" is now "Undo" / "Undone" throughout History, the release window and the result strip;
+"This saves atomically" is now "Every project gets the release point, or none does." The
+workspace switcher's own menu now says "This is the current workspace", not "Already current" —
+the same words Change work area already used for a work area, now told apart from it. Change work
+area's confirmation says what will change before you confirm it; its failure screen shows the sign
+beside the sentence that says what happened, without a title that said nothing more. Settings now
+looks current, the same way Dashboard and History already do, while it is open.
+
 ### Fixed — the arrow keys reach every choice in a list
 
 In a list such as Theme, Zoom or Sort, ↓ and ↑ now move through every choice. Before, they never got

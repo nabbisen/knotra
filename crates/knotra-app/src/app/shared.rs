@@ -256,6 +256,52 @@ pub(super) fn write_config_now(state: &mut AppState) {
     }
 }
 
+/// RFC-089 D9: every place `state.screen` is set, now in one function —
+/// `Message::Navigate`'s own handler (`app.rs`), the result strip's Show
+/// details (`activity.rs`, `DetailsRequested`), search focus
+/// (`focus_ops::focus_search`), and the command palette's project entry
+/// (`detail_panel.rs`, `DetailPanelMessage::Opened`, which used to leave
+/// `state.screen` wherever it already was — invisible from History or
+/// Settings, since the details panel only ever draws on the dashboard).
+///
+/// A real screen change (`screen != state.screen`) closes the details
+/// panel, the Arrange list and Settings' own open list — each belongs to
+/// the screen being left, not the one about to show. The Arrange list
+/// and Settings' "Advanced" disclosure keep their own narrower, pre-089
+/// conditions (leaving the dashboard; arriving at Settings) unchanged.
+/// Focus follows automatically: `app::update`'s own before/after wrapper
+/// (`focus_ops::settle_detail_panel_focus`) reacts to
+/// `detail_panel.open_project_id` going from `Some` to `None` here the
+/// same way it already does for `DetailPanelMessage::Closed`.
+pub(super) fn go_to_screen(state: &mut AppState, screen: crate::state::Screen) {
+    use crate::state::{Screen, detail_panel::RecentCommitsPhase};
+
+    // RFC-073 D11: Settings' "Advanced" disclosure is closed on every
+    // visit — not saved, and not left open from a previous visit within
+    // the same run either.
+    if screen == Screen::Settings {
+        state.settings_advanced_open = false;
+    }
+    // RFC-075 stage 2 §3: leaving the dashboard closes an open Arrange
+    // select too — same reason as closing the panel itself
+    // (`DashboardMessage::ArrangeToggled`'s own handler), just reached a
+    // different way.
+    if screen != Screen::Dashboard {
+        state.arrange_select_open = None;
+    }
+    if screen != state.screen {
+        // RFC-075 stage 4 §2: leaving Settings (or the welcome screen,
+        // RFC-087 stage 2 §1) closes whichever of its own selects was
+        // open.
+        state.settings_select_open = None;
+        // RFC-089 D9: a project's details belong to the dashboard; a
+        // real screen change leaves them behind, same reasoning.
+        state.detail_panel.open_project_id = None;
+        state.detail_panel.commits_phase = RecentCommitsPhase::Idle;
+    }
+    state.screen = screen;
+}
+
 // RFC-079 D2: `persist_config`'s write gate, exercised directly (not
 // through any handler) against a real `tempfile::TempDir`, asserting on
 // raw bytes on disk — not just the in-memory `AppConfig` a mock could get

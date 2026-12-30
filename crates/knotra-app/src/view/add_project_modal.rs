@@ -74,6 +74,76 @@ fn secondary_folder(name: &str, relative_path: &std::path::Path) -> Option<Strin
     (folder != name).then_some(folder)
 }
 
+/// RFC-089 D1: a finished search keeps today's generic "nothing found"
+/// text; one that stopped before finishing, with nothing found yet, says
+/// so instead -- a stopped search is not the same as an exhaustive one
+/// that truly found nothing. A plain function, not inlined at its one call
+/// site, so a test can drive every `SearchStopReason` directly against a
+/// hand-built [`crate::state::add_project_search::SearchOutcome`], without
+/// a real scan or a rendered view.
+fn nothing_found_text(
+    state: &AppState,
+    outcome: &crate::state::add_project_search::SearchOutcome,
+) -> String {
+    match outcome.stopped {
+        None => state.t("plain.add_project.search.nothing_found").to_owned(),
+        Some(SearchStopReason::User) => state
+            .t("plain.add_project.search.nothing_found_stopped_user")
+            .to_owned(),
+        Some(SearchStopReason::Limit) => compose_count(
+            state.t("plain.add_project.search.nothing_found_stopped_limit"),
+            knotra_vcs::scan::ScanLimits::default().max_folders,
+        ),
+    }
+}
+
+/// RFC-089 D1: the "folders that could not be read" lines -- shared by the
+/// branch that found something else too and the branch that found nothing
+/// at all, so a stopped-and-empty search lists them exactly the same way a
+/// stopped-and-not-empty one already did. Plain strings, not an
+/// `Element`/`Column`, so a test can check exactly what this would show
+/// without rendering anything; [`unreadable_lines_column`] below is the
+/// one place that turns them into widgets.
+fn unreadable_lines_text(
+    state: &AppState,
+    outcome: &crate::state::add_project_search::SearchOutcome,
+) -> Vec<String> {
+    if outcome.unreadable.is_empty() {
+        return Vec::new();
+    }
+    let n = outcome.unreadable.len() as u64;
+    let template = if n == 1 {
+        state.t("plain.add_project.search.unreadable_singular")
+    } else {
+        state.t("plain.add_project.search.unreadable_plural")
+    };
+    let mut lines = vec![compose_count(template, n)];
+    lines.extend(
+        outcome
+            .unreadable
+            .iter()
+            .map(|path| path.display().to_string()),
+    );
+    lines
+}
+
+/// [`unreadable_lines_text`], drawn.
+fn unreadable_lines_column<'a>(
+    state: &'a AppState,
+    tokens: &'a snora::design::Tokens,
+    outcome: &crate::state::add_project_search::SearchOutcome,
+) -> iced::widget::Column<'a, Message> {
+    let mut lines = column![].spacing(6);
+    for line in unreadable_lines_text(state, outcome) {
+        lines = lines.push(
+            text(line)
+                .size(snora::design::style::text::body_size(tokens))
+                .line_height(snora::design::style::text::body_line_height(tokens)),
+        );
+    }
+    lines
+}
+
 /// Amendment A2: content now goes through `surface()`, so this
 /// renders into `AppLayout::dialog` (`view.rs`) instead of its own centred
 /// `iced::widget::stack` layer — the opaque surface, the full-window dim,
@@ -357,9 +427,10 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                     (
                         column![
                             title_line,
-                            text(state.t("plain.add_project.search.nothing_found"))
+                            text(nothing_found_text(state, outcome))
                                 .size(snora::design::style::text::body_size(tokens))
                                 .line_height(snora::design::style::text::body_line_height(tokens)),
+                            unreadable_lines_column(state, tokens, outcome),
                         ]
                         .spacing(14)
                         .into(),
@@ -483,29 +554,7 @@ pub fn view(state: &AppState) -> Option<Element<'_, Message>> {
                         );
                     }
 
-                    let mut extra_lines = column![].spacing(6);
-                    if !outcome.unreadable.is_empty() {
-                        let n = outcome.unreadable.len() as u64;
-                        let template = if n == 1 {
-                            state.t("plain.add_project.search.unreadable_singular")
-                        } else {
-                            state.t("plain.add_project.search.unreadable_plural")
-                        };
-                        extra_lines = extra_lines.push(
-                            text(compose_count(template, n))
-                                .size(snora::design::style::text::body_size(tokens))
-                                .line_height(snora::design::style::text::body_line_height(tokens)),
-                        );
-                        for unreadable_path in &outcome.unreadable {
-                            extra_lines = extra_lines.push(
-                                text(unreadable_path.display().to_string())
-                                    .size(snora::design::style::text::body_size(tokens))
-                                    .line_height(snora::design::style::text::body_line_height(
-                                        tokens,
-                                    )),
-                            );
-                        }
-                    }
+                    let mut extra_lines = unreadable_lines_column(state, tokens, outcome);
                     if let Some(reason) = outcome.stopped {
                         let line = match reason {
                             SearchStopReason::User => {

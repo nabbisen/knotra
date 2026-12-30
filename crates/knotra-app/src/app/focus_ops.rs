@@ -415,7 +415,7 @@ pub(super) fn switcher_menu_focus_moved(state: &AppState, forward: bool) -> Task
 /// `focus_input`) is enough; nothing reconciles against it because nothing
 /// else on the page holds a value that could disagree with it.
 pub(super) fn focus_search(state: &mut AppState) -> Task<Message> {
-    state.screen = Screen::Dashboard;
+    super::shared::go_to_screen(state, Screen::Dashboard);
     knotra_ui::widget::focus_input(&ids::toolbar::search())
 }
 

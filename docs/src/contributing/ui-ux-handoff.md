@@ -739,7 +739,7 @@ tell you what happened and what to do.
 
 **Status label vocabulary (definitive):**
 
-`Synced` · `Behind` · `Ahead` · `Uncommitted` · `Conflict` · `Unknown` · `Refreshing…` · `Excluded` · `Rolled back` · `Rollback failed`
+`Synced` · `Behind` · `Ahead` · `Uncommitted` · `Conflict` · `Unknown` · `Refreshing…` · `Excluded` · `Undone` · `Undo failed`
 
 Do not use: "Up to date", "Modified", "Clean" (as a displayed label), "OK", "Error" for status.
 
@@ -851,10 +851,10 @@ Do not use: "Up to date", "Modified", "Clean" (as a displayed label), "OK", "Err
       │
       ├── All tagged → Result: ✓ per project, "Push tags now?" button
       │
-      ├── Partial failure → already-applied tags rolled back
-      │     → Result: rolled-back rows visible, recovery commands
+      ├── Partial failure → already-applied tags undone
+      │     → Result: rows marked "Undone" visible, recovery commands
       │
-      └── Rollback also failed → "Rollback failed" row with manual git commands
+      └── Undoing also failed → "Undo failed" row with manual git commands
 ```
 
 ---

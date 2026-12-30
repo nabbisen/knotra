@@ -600,7 +600,11 @@ fn conflict_operation_completion_failure_keeps_panel_error_visible() {
     else {
         panic!("expected a Failed outcome");
     };
-    assert_eq!(state.t(message_key), "We could not finish that action.");
+    assert_eq!(
+        state.t(message_key),
+        "We could not finish that action. The reason is in the details. Close this window and \
+         open Resolve again to see what is left."
+    );
     let result = result.as_ref().expect("operation result details");
     assert_eq!(
         result.commands_executed,

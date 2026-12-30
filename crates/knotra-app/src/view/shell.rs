@@ -272,6 +272,7 @@ fn refresh_button_el<'a>(
             tooltip_text.unwrap_or(check_now_label).to_owned(),
             on_press,
             ids::shell::refresh(),
+            false,
         )
     } else {
         header_icon_control_maybe_tooltip(
@@ -298,6 +299,7 @@ fn palette_button_el<'a>(
             palette_label.to_owned(),
             on_press,
             ids::shell::palette(),
+            false,
         )
     } else {
         header_icon_control(
@@ -306,14 +308,19 @@ fn palette_button_el<'a>(
             palette_label.to_owned(),
             on_press,
             ids::shell::palette(),
+            false,
         )
     }
 }
 
+/// RFC-089 D8: `is_current` — Settings is a destination like Dashboard and
+/// History, and looks current the same way, through [`icon_control_with_tooltip`]
+/// or [`header_icon_control`]'s own new state rather than a style built here.
 fn settings_button_el<'a>(
     tokens: &Tokens,
     compact: bool,
     settings_label: &str,
+    is_current: bool,
 ) -> Element<'a, Message> {
     let on_press = Some(Message::Navigate(Screen::Settings));
     if compact {
@@ -323,6 +330,7 @@ fn settings_button_el<'a>(
             settings_label.to_owned(),
             on_press,
             ids::shell::settings(),
+            is_current,
         )
     } else {
         header_icon_control(
@@ -331,6 +339,7 @@ fn settings_button_el<'a>(
             settings_label.to_owned(),
             on_press,
             ids::shell::settings(),
+            is_current,
         )
     }
 }
@@ -373,6 +382,9 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
 
     let dashboard_active = matches!(state.screen, Screen::Dashboard);
     let history_active = matches!(state.screen, Screen::History);
+    // RFC-089 D8: Settings is a destination too, like Dashboard/History —
+    // it should look current for the same reason they do.
+    let settings_active = matches!(state.screen, Screen::Settings);
     let dashboard_label = state.t("nav.dashboard").to_owned();
     let history_label = state.t("nav.history").to_owned();
     let is_refreshing = state.is_refreshing;
@@ -430,6 +442,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                 cn1.clone(),
                 refresh_on_press.clone(),
                 ids::shell::refresh(),
+                false,
             )
         }),
         Box::new(move || {
@@ -439,6 +452,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                 cn2.clone(),
                 refresh_on_press_2.clone(),
                 ids::shell::refresh(),
+                false,
             )
         }),
         Box::new(move || {
@@ -448,6 +462,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                 p1.clone(),
                 palette_on_press.clone(),
                 ids::shell::palette(),
+                false,
             )
         }),
         Box::new(move || {
@@ -457,6 +472,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                 p2.clone(),
                 palette_on_press_2.clone(),
                 ids::shell::palette(),
+                false,
             )
         }),
         Box::new(move || {
@@ -466,6 +482,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                 s1.clone(),
                 settings_on_press.clone(),
                 ids::shell::settings(),
+                settings_active,
             )
         }),
         Box::new(move || {
@@ -475,6 +492,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                 s2.clone(),
                 settings_on_press_2.clone(),
                 ids::shell::settings(),
+                settings_active,
             )
         }),
         Box::new(move || status_text_el(tokens, true, &c1)),
@@ -626,7 +644,7 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
                     refresh_tooltip_override,
                 ),
                 palette_button_el(tokens, compact, &palette_label),
-                settings_button_el(tokens, compact, &settings_label),
+                settings_button_el(tokens, compact, &settings_label, settings_active),
             ]
             .spacing(BAR_SPACING)
             .align_y(Alignment::Center)
@@ -656,12 +674,16 @@ pub fn view(state: &AppState) -> Element<'_, Message> {
 
 /// The compact band's icon-only header control, with today's tooltip, on
 /// `snora::design::control`.
+///
+/// RFC-089 D8: `current`, styled like `nav_control_el`'s own `active` — every
+/// other caller (Refresh, the command palette) passes `false`, unchanged.
 fn icon_control_with_tooltip<'a>(
     tokens: &Tokens,
     icon: &snora::Icon,
     accessible_label: impl Into<String>,
     on_press: Option<Message>,
     id: iced::widget::Id,
+    current: bool,
 ) -> Element<'a, Message> {
     let t = tokens.clone();
     let btn = snora::design::control(
@@ -672,7 +694,13 @@ fn icon_control_with_tooltip<'a>(
     .width(Length::Fixed(BUTTON_HEIGHT))
     .id(id)
     .on_press_maybe(on_press)
-    .style(move |_theme, status| widget::style::ghost(&t, status));
+    .style(move |_theme, status| {
+        if current {
+            widget::style::secondary(&t, iced::widget::button::Status::Active)
+        } else {
+            widget::style::ghost(&t, status)
+        }
+    });
 
     tooltip(
         btn,
@@ -691,12 +719,16 @@ fn icon_control_with_tooltip<'a>(
 
 /// The standard/wide bands' icon-and-label header control, on
 /// `snora::design::control`.
+///
+/// RFC-089 D8: `current`, styled like `nav_control_el`'s own `active` — every
+/// other caller (Refresh, the command palette) passes `false`, unchanged.
 fn header_icon_control<'a>(
     tokens: &Tokens,
     icon: &snora::Icon,
     label: impl Into<String>,
     on_press: Option<Message>,
     id: iced::widget::Id,
+    current: bool,
 ) -> Element<'a, Message> {
     let t = tokens.clone();
     snora::design::control(
@@ -715,7 +747,13 @@ fn header_icon_control<'a>(
     .id(id)
     .padding([0.0, 12.0])
     .on_press_maybe(on_press)
-    .style(move |_theme, status| widget::style::ghost(&t, status))
+    .style(move |_theme, status| {
+        if current {
+            widget::style::secondary(&t, iced::widget::button::Status::Active)
+        } else {
+            widget::style::ghost(&t, status)
+        }
+    })
     .into()
 }
 
@@ -733,7 +771,7 @@ fn header_icon_control_maybe_tooltip<'a>(
     id: iced::widget::Id,
     tooltip_text: Option<String>,
 ) -> Element<'a, Message> {
-    let control = header_icon_control(tokens, icon, label, on_press, id);
+    let control = header_icon_control(tokens, icon, label, on_press, id, false);
     match tooltip_text {
         Some(text_value) => tooltip(
             control,
@@ -778,11 +816,11 @@ pub fn switcher_menu(state: &AppState) -> Option<Element<'_, Message>> {
     for ws in &state.all_workspaces {
         let is_active = Some(&ws.id) == active_id.as_ref();
         // R1: disabling the active workspace's own row carried no
-        // indication at all of why — `plain.switch.reason_current`
-        // ("Already current.") is the exact text "Change work area"'s own
-        // candidate list already uses for the same cause
-        // (`context_switch.rs`'s `reason_key`), reused here rather than a
-        // second string for one idea.
+        // indication at all of why. RFC-089 D2: this used to reuse
+        // `plain.switch.reason_current`, "Change work area"'s own key
+        // (`context_switch.rs`'s `reason_key`) -- one string standing for
+        // two different things, a workspace here and a work area there.
+        // `workspace.switcher.reason_current` is this row's own key now.
         // RFC-073 D8: `SMALL_BUTTON_HEIGHT` — a menu row.
         items = items.push(widget::reasoned_control_maybe(
             tokens,
@@ -790,7 +828,7 @@ pub fn switcher_menu(state: &AppState) -> Option<Element<'_, Message>> {
             (!is_active).then_some(Message::Workspace(WorkspaceMessage::WorkspaceSwitched(
                 ws.id,
             ))),
-            is_active.then(|| state.t("plain.switch.reason_current")),
+            is_active.then(|| state.t("workspace.switcher.reason_current")),
             widget::style::ghost,
             ids::switcher::row(&ws.id),
         ));

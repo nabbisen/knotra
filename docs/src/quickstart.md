@@ -31,5 +31,5 @@ Press **Ctrl+R** / **⌘R** or click **Refresh** on the Dashboard to load the cu
   project has updates available) or in the **Command palette**, with nothing selected, to cover
   every project. Select a few projects first to limit it to those.
 - **Change work area** — switch branch or change-set across repositories (`Ctrl+K` or the **Change work area** button).
-- **Save release point** — create release tags/bookmarks atomically (`Ctrl+T` or the **Save release point** button).
+- **Save release point** — create release tags/bookmarks in every selected project, or none (`Ctrl+T` or the **Save release point** button).
 - **History** — browse and copy operation logs, with each one shown in your own time zone.

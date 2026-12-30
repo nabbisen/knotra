@@ -85,6 +85,30 @@ fn no_catalog_value_says_unsaved_anywhere() {
     }
 }
 
+/// RFC-089 D5: "Rollback"/"atomically" are VCS/engineering terms;
+/// History, the release window and the result strip now say the same
+/// things in plain words ("Undo"/"Undone", "Every project gets the
+/// release point, or none does."). Scanned across the *whole* catalog,
+/// not only the first-level prefixes above — `history.*` (where three
+/// of the four retired keys live) is not one of them.
+#[test]
+fn no_catalog_value_says_rollback_or_atomically_anywhere() {
+    for (locale_name, strings) in [("en", en_strings()), ("ja", ja_strings())] {
+        for (key, value) in strings.iter() {
+            let lower = value.to_lowercase();
+            assert!(
+                !lower.contains("rollback") && !lower.contains("atomic"),
+                "{locale_name} key `{key}` = {value:?} still says \"rollback\"/\"atomic\" — \
+                 plain words now say the same thing"
+            );
+            assert!(
+                !value.contains("ロールバック"),
+                "{locale_name} key `{key}` = {value:?} still says 「ロールバック」"
+            );
+        }
+    }
+}
+
 /// RFC-073 A8 handoff §1 W9, written for real by Amendment A3 — the
 /// original handoff round claimed this done but never wrote it:
 /// `plain.release.fix_one`'s 「保存前に1件修正してください。」 still had no
@@ -149,13 +173,15 @@ fn japanese_result_words_are_only_the_six_the_handoff_names() {
         "history.status_rollback_failed",
         "history.rollback_note",
     ];
+    // RFC-089 D5 renamed two of these six: "ロールバック済み"/
+    // "ロールバック失敗" -> "取り消し済み"/"取り消し失敗".
     const ALLOWED: &[&str] = &[
         "完了",
         "失敗",
         "スキップ",
         "一部失敗",
-        "ロールバック済み",
-        "ロールバック失敗",
+        "取り消し済み",
+        "取り消し失敗",
     ];
     let ja = ja_strings();
     for key in RESULT_WORD_KEYS {

@@ -12,8 +12,8 @@
 | **Needs a choice** | Merge/rebase/cherry-pick/revert/am conflict, with at least one file still unmerged | `dashboard.cause.conflict` | 選択が必要 |
 | **Ready to finish** | Same conflict, every file now marked done — one command away, in your own Git tool | `dashboard.cause.ready_to_finish` | 完了待ち |
 | **Skipped** | Skipped for the current bulk operation | `history.status_skipped` | スキップ |
-| **Rolled back** | Partial failure; previously applied changes undone | `history.rollback_note` | ロールバック済み |
-| **Rollback failed** | Partial failure; rollback also failed — manual action needed | `history.status_rollback_failed` | ロールバック失敗 |
+| **Undone** | Partial failure; previously applied changes undone | `history.rollback_note` | 取り消し済み |
+| **Undo failed** | Partial failure; undoing also failed — manual action needed | `history.status_rollback_failed` | 取り消し失敗 |
 | **Needs help** | A project that needs you: a choice to make, one last step to run, a status that could not be read, or a missing folder | `tier.needs_attention` | 対応が必要 |
 | **In progress** | Local and remote differ, or there are local or incoming changes still to apply | `tier.active` | 作業中 |
 | **Done** | It worked, for one project or for a whole run | `history.status_success` | 完了 |
