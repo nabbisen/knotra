@@ -42,6 +42,7 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [089](./proposed/089-every-screen-says-what-is-true-now.md) | Every screen says what is true now | 0.39.0 | Medium |
 
 ---
 

@@ -9,4 +9,5 @@ between state folders.
 
 | Handoff | Status |
 |---|---|
-| [`every-screen-drawn-on-demand.md`](every-screen-drawn-on-demand.md) | issued 2026-12-29 |
+| [`every-screen-drawn-on-demand.md`](every-screen-drawn-on-demand.md) | done (`ae4fd05`, `160226b`), with Amendment A1 open |
+| [`every-screen-drawn-on-demand-amendment-a1-a-picture-shows-what-its-name-says.md`](every-screen-drawn-on-demand-amendment-a1-a-picture-shows-what-its-name-says.md) | issued 2026-12-30 |
