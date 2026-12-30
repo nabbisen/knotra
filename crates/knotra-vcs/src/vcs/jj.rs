@@ -90,27 +90,38 @@ async fn run_jj_command(project: &Project, args: &[&str]) -> ProjectOperationRes
 
 /// Detect jj conflict status for the working copy.
 ///
-/// Requires the `jj` binary.  When absent, returns
-/// `detection_unavailable: true` so the UI shows "Unknown"
-/// rather than a false "No conflict."
+/// Requires the `jj` binary. When absent, or when `jj` ran but did not
+/// succeed, returns `detection_unavailable: true` so the UI shows
+/// "Unknown" rather than a false "No conflict" (RFC-090 §3/D5: only a
+/// *successful* run that prints exactly `true` or `false` is an answer —
+/// a `jj` that starts and then fails, printing nothing, used to be read as
+/// `flag == false`, i.e. "no conflict", which could let a release point be
+/// called ready when it should not be).
 fn detect_jj_conflict(path: &str) -> crate::model::status::ConflictStatus {
+    let unavailable = || crate::model::status::ConflictStatus {
+        has_conflict: false,
+        conflict_count: None,
+        detection_unavailable: true,
+    };
     match crate::process::host_command("jj", Some(Path::new(path)))
         .args(["log", "-r", "@", "--no-graph", "-T", "conflict\n"])
         .output()
     {
-        Err(_) => crate::model::status::ConflictStatus {
-            has_conflict: false,
-            conflict_count: None,
-            detection_unavailable: true,
-        },
-        Ok(o) => {
-            let flag = String::from_utf8_lossy(&o.stdout).trim() == "true";
-            crate::model::status::ConflictStatus {
-                has_conflict: flag,
+        Err(_) => unavailable(),
+        Ok(o) if !o.status.success() => unavailable(),
+        Ok(o) => match String::from_utf8_lossy(&o.stdout).trim() {
+            "true" => crate::model::status::ConflictStatus {
+                has_conflict: true,
                 conflict_count: None,
                 detection_unavailable: false,
-            }
-        }
+            },
+            "false" => crate::model::status::ConflictStatus {
+                has_conflict: false,
+                conflict_count: None,
+                detection_unavailable: false,
+            },
+            _ => unavailable(),
+        },
     }
 }
 
@@ -572,6 +583,20 @@ pub async fn bookmark_delete(project: &Project, name: &str) -> ProjectOperationR
     run_jj_command(project, &["bookmark", "delete", name]).await
 }
 
+/// RFC-090 §3/D5: `jj resolve --list` prints a conflicted file's path
+/// **and then a description** on the same line (e.g. "2-sided conflict"),
+/// so the previous `l.trim().to_owned()` over its whole output took that
+/// description as part of the path — Resolve showed a wrong file name, and
+/// the editor opened a file that did not exist. `jj`'s own exit code is
+/// also not distinct between "no conflict" and "a real read problem"
+/// there. `conflicted_files(self)`, jj 0.48's own commit-template-language
+/// function, prints one path per line, relative to the project's folder,
+/// with nothing else on the line — exactly what this needs. A run that
+/// does not succeed becomes `read_error`, never a silently-empty list.
+fn jj_conflicted_files_template() -> &'static str {
+    r#"conflicted_files(self).map(|f| f.path().display() ++ "\n").join("")"#
+}
+
 pub async fn list_conflicted_files(
     project: &Project,
 ) -> crate::model::conflict::ProjectConflictDetail {
@@ -583,7 +608,14 @@ pub async fn list_conflicted_files(
 
     tokio::task::spawn_blocking(move || {
         match crate::process::host_command("jj", Some(Path::new(&path)))
-            .args(["resolve", "--list"])
+            .args([
+                "log",
+                "-r",
+                "@",
+                "--no-graph",
+                "-T",
+                jj_conflicted_files_template(),
+            ])
             .output()
         {
             Err(e) => ProjectConflictDetail {
@@ -591,6 +623,12 @@ pub async fn list_conflicted_files(
                 project_name,
                 conflicted_files: vec![],
                 read_error: Some(e.to_string()),
+            },
+            Ok(o) if !o.status.success() => ProjectConflictDetail {
+                project_id,
+                project_name,
+                conflicted_files: vec![],
+                read_error: Some(String::from_utf8_lossy(&o.stderr).trim().to_owned()),
             },
             Ok(o) => {
                 let text = String::from_utf8_lossy(&o.stdout);

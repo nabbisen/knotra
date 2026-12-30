@@ -9,6 +9,18 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed — a Jujutsu project's conflict state is never guessed as "clean"
+
+For a Jujutsu project, knotra could say a file had no conflict, or that a release point was ready,
+when it actually could not read the conflict state at all. It now says the state is unknown
+instead, so a release point is never called ready on a guess.
+
+### Fixed — Resolve shows a Jujutsu conflicted file's real name
+
+For a Jujutsu project, Resolve could show a file name with Jujutsu's own description of the
+conflict stuck onto the end of it, and then fail to open that file. It now shows the file's real
+name alone.
+
 ### Fixed — every screen says what is true now
 
 A search for projects that stops before it finds any now says that it stopped, and lists the
