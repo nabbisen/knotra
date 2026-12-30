@@ -42,7 +42,6 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
-| [089](./proposed/089-every-screen-says-what-is-true-now.md) | Every screen says what is true now | 0.39.0 | Medium |
 
 ---
 
@@ -54,6 +53,7 @@ path, not the RFC's presence here.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [089](./accepted/089-every-screen-says-what-is-true-now.md) | Every screen says what is true now | 0.39.0 | Medium |
 | [073](./accepted/073-calm-by-default.md) | Calm by default | see its handoffs for what is open | High |
 | [072](./accepted/072-remove-knotra-s-data-safely.md) | Remove knotra's data safely | stage 1 on branch `rfc-072/stage-1`, waiting on the owner's Windows check | High |
 | [068](./accepted/068-in-a-flatpak-knotra-still-uses-the-user-s-own-git.md) | In a Flatpak, knotra still uses the user's own Git and Jujutsu | app side shipped in 0.35.0; Flathub submission after 0.39.0 | Medium |

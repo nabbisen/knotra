@@ -603,7 +603,7 @@ rest on 2026-12-19. Items in order, each with its status.
 | 5 | The selection bar says one thing at a time | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md) Amendment A2 | Done |
 | 6 | snora 0.69 to 0.72 | [RFC-086](rfcs/done/086-upgrade-snora-from-0.69-to-0.72.md) | Done |
 | 7 | knotra follows the system's look | [RFC-087](rfcs/done/087-knotra-follows-the-system-s-look.md) | Done |
-| 8 | Whole-app review, part 2 | [RFC-089](rfcs/proposed/089-every-screen-says-what-is-true-now.md) | Every screen drawn and read; its findings are proposed, and wait for the owner |
+| 8 | Whole-app review, part 2 | [RFC-089](rfcs/accepted/089-every-screen-says-what-is-true-now.md) | Every screen drawn and read; RFC-089 accepted, [handoff](rfcs/handoffs/089-every-screen-says-what-is-true-now/implementation-handoff.md) issued |
 | 9 | Remove knotra's data safely, and "Your data" | [RFC-072](rfcs/accepted/072-remove-knotra-s-data-safely.md), [RFC-073](rfcs/accepted/073-calm-by-default.md) D18 | Only if the owner's Windows check returns in time; stage 1 waits on branch `rfc-072/stage-1` |
 | 10 | Get latest opens with focus, and Enter works in it | [RFC-075](rfcs/done/075-one-keyboard-model.md), a defect against its rules | Done |
 | 11 | Every Tab stop can be seen | [RFC-033](rfcs/done/033-ui-ux-foundation-shell-and-overlay-contracts.md), a test of its size rule | Done |

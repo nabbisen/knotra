@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
-| Decided by | - |
+| Status | Accepted |
+| Decided by | project owner, 2026-12-30 - D1 to D9 and their texts accepted as proposed |
 | Priority | Medium - a few screens say something untrue, unclear, or twice |
 | Effort | Small to medium - texts in two languages, and changes to how some lines are drawn; no Git or Jujutsu behaviour changes |
 | Target | 0.39.0 |
