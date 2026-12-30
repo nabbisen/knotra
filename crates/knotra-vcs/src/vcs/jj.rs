@@ -597,6 +597,15 @@ fn jj_conflicted_files_template() -> &'static str {
     r#"conflicted_files(self).map(|f| f.path().display() ++ "\n").join("")"#
 }
 
+/// RFC-090 §4/D4: the command Resolve's own "Finish with:" shows for one
+/// conflicted file, built the same way every other recovery/finishing
+/// command is (`super::command_line`), never by hand. Re-exported at the
+/// crate root for `knotra-app`'s `view/overlays/conflict.rs` — this is the
+/// one place outside `knotra-vcs` that needs it.
+pub fn jj_resolve_file_command(folder: &str, relative_path: &str) -> String {
+    super::command_line::jj_resolve_file_command(folder, relative_path)
+}
+
 pub async fn list_conflicted_files(
     project: &Project,
 ) -> crate::model::conflict::ProjectConflictDetail {

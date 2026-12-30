@@ -424,7 +424,7 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     detail_col = detail_col.push(command_copy_row(
                         state,
                         tokens,
-                        cmd,
+                        cmd.clone(),
                         crate::view::ids::context_switch::copy_command(
                             &result.project_id,
                             cmd_index,

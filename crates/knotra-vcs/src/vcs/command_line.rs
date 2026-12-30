@@ -143,5 +143,51 @@ pub(crate) fn jj_command_line(folder: &str, args: &[&str]) -> String {
     command_line(Shell::current(), "jj", &full)
 }
 
+/// A name with nothing beyond an ASCII letter, digit, or `-_./` — the one
+/// shape [`jj_resolve_file_command`]'s own `root-file:"<path>"` form
+/// survives PowerShell 5.1's own loss of the wrapping `"` when it starts a
+/// program (RFC-090 §4/D4): with those quotes gone, `root-file:name.txt`
+/// is still exactly what it was meant to say, since nothing inside it
+/// needed them to be told apart from the rest of jj's own fileset-
+/// expression grammar. A name with a space, parentheses, `[`, `'`, or
+/// anything else outside this set does need them — losing the quotes
+/// there changes what jj parses, so [`jj_resolve_file_command`] uses the
+/// plain fallback instead, on PowerShell only.
+fn is_simple_enough_to_survive_powershells_dropped_quotes(relative_path: &str) -> bool {
+    !relative_path.is_empty()
+        && relative_path
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'/'))
+}
+
+/// RFC-090 §4/D4 (completes RFC-089 D7): the command that resolves one
+/// named conflicted file. `relative_path` is relative to the project's own
+/// folder — a bare path alone is not enough, since `jj` reads an
+/// unqualified argument as a fileset *expression*, evaluated from the
+/// shell's current folder, not as a literal path (`RFC-090`'s own P3) —
+/// `root-file:"<path>"` names it as a literal path rooted at the
+/// repository instead.
+///
+/// On PowerShell, a path needing anything the quotes themselves protect
+/// (see [`is_simple_enough_to_survive_powershells_dropped_quotes`]) falls
+/// back to the plain `jj -R <folder> resolve`, with no path at all — `jj`
+/// then opens each file still needing a choice, one by one. Every row in
+/// Resolve still shows *a* command this way, even when every row's own
+/// command happens to be identical — each still names what to do for its
+/// own file, the handoff's own requirement, even where the text shown
+/// cannot distinguish one row from another.
+pub(crate) fn jj_resolve_file_command(folder: &str, relative_path: &str) -> String {
+    let needs_fallback = Shell::current() == Shell::PowerShell
+        && !is_simple_enough_to_survive_powershells_dropped_quotes(relative_path);
+    if needs_fallback {
+        jj_command_line(folder, &["resolve"])
+    } else {
+        jj_command_line(
+            folder,
+            &["resolve", &format!("root-file:\"{relative_path}\"")],
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests;

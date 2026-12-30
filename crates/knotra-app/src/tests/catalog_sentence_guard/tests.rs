@@ -148,12 +148,6 @@ const ALLOWED_SEPARATORS: &[&str] = &[": ", " — ", " · "];
 /// strings — the actual defect class this guard exists to catch.
 const ALLOWED_TEMPLATES: &[(&str, &str, &str)] = &[
     (
-        "view/overlays/conflict.rs",
-        "{} `jj resolve {file_path}`",
-        "a literal `jj resolve <path>` command the user must be able to copy-paste \
-         verbatim",
-    ),
-    (
         "view/overlays/freezer.rs",
         "{} {n}",
         "`plain.release.note_untracked` already ends in ':'; joined with its own \

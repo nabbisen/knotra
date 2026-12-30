@@ -488,7 +488,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                                     command_copy_row(
                                         state,
                                         tokens,
-                                        cmd,
+                                        cmd.clone(),
                                         crate::view::ids::freezer::copy_command(
                                             &pr.project_id,
                                             cmd_index,

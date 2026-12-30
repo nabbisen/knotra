@@ -350,6 +350,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
                             let editor_id = crate::view::ids::resolve::open_in_editor(i);
                             let tool_id = crate::view::ids::resolve::open_in_compare(i);
                             let mark_id = crate::view::ids::resolve::mark_done(i);
+                            let jj_copy_id = crate::view::ids::resolve::jj_copy_command(i);
                             let editor_reason = (!editor_configured)
                                 .then_some(state.t("plain.resolve.editor_not_configured"));
                             let open_editor_msg =
@@ -487,12 +488,6 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
                                     // `Fill` width already wraps, so no
                                     // extra configuration is needed to get
                                     // that.
-                                    // RFC-071 Amendment A3 D14: this
-                                    // sentence is the completing action for
-                                    // a Jujutsu project — the prose
-                                    // equivalent of the "Mark done" button
-                                    // Git rows show beside it, so it is
-                                    // `body`, read to act, not metadata.
                                     file_col = file_col.push(row![
                                         Space::new().width(Length::Fixed(28.0)),
                                         text(sentence)
@@ -503,6 +498,42 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
                                                 )
                                             )
                                             .width(Length::Fill),
+                                    ]);
+                                }
+                                // RFC-090 §4/D4: replaces the plain sentence
+                                // this used to be (`jj resolve <path>`,
+                                // baked into one `format!`ed string) with
+                                // the label and a pasteable, Copy-able
+                                // command — the same "Finish with:" text
+                                // (`plain.resolve.jj_finish_hint`) as a
+                                // label above `command_copy_row`, not
+                                // folded into it, since the command itself
+                                // is no longer prose. RFC-071 Amendment A3
+                                // D14's own point still holds: this is the
+                                // completing action for a Jujutsu project,
+                                // the equivalent of the "Mark done" button
+                                // Git rows show beside it.
+                                ThirdSlot::JujutsuCommand(command) => {
+                                    file_col = file_col.push(row![
+                                        Space::new().width(Length::Fixed(28.0)),
+                                        line2_controls.wrap(),
+                                    ]);
+                                    file_col = file_col.push(row![
+                                        Space::new().width(Length::Fixed(28.0)),
+                                        column![
+                                            text(state.t("plain.resolve.jj_finish_hint"))
+                                                .size(snora::design::style::text::body_size(tokens))
+                                                .line_height(
+                                                    snora::design::style::text::body_line_height(
+                                                        tokens
+                                                    )
+                                                ),
+                                            crate::view::command_copy_row::command_copy_row(
+                                                state, tokens, command, jj_copy_id,
+                                            ),
+                                        ]
+                                        .spacing(2)
+                                        .width(Length::Fill),
                                     ]);
                                 }
                             }
@@ -700,13 +731,19 @@ enum ThirdSlot<'a> {
     /// and `plain.resolve.open_merge_tool` beside it — stays inline on the
     /// row (D1/R1).
     Button(Element<'a, Message>),
-    /// Jujutsu's hint or the no-evidence `None` case — a sentence, not a
-    /// control. Owned rather than borrowed: `jj_finish_hint` builds it with
-    /// `format!`, so there is no existing `&str` of the right lifetime to
-    /// borrow (D4's "shape is yours" — this is the shape that avoids
-    /// threading a lifetime through a value that is not always a borrow to
-    /// begin with).
+    /// The no-evidence `None` case — a sentence, not a control. Owned
+    /// rather than borrowed, same reason as [`JujutsuCommand`](Self::
+    /// JujutsuCommand) below.
     Prose(String),
+    /// RFC-090 §4/D4: Jujutsu's own completing action — a real, pasteable
+    /// `jj resolve 'root-file:"<path>"'` (or its PowerShell fallback),
+    /// not a sentence with the command folded into it. The caller renders
+    /// this with `command_copy_row`, under the same "Finish with:" label
+    /// (`plain.resolve.jj_finish_hint`) the old one-line sentence used as
+    /// its own lead-in. Owned: `jj_resolve_file_command` builds it with
+    /// `format!`, so there is no existing `&str` of the right lifetime to
+    /// borrow.
+    JujutsuCommand(String),
 }
 
 /// RFC-054 D4/R6/R7: the same exhaustive `Option<VcsKind>` match RFC-045
@@ -748,8 +785,14 @@ fn third_slot_for<'a>(
         // English sentence for this same slot — the completing action is
         // computed here instead, from `VcsKind` plus this row's own file
         // path, so it is never English-only prose baked into a record
-        // (RFC-046 D1's contract).
-        Some(VcsKind::Jujutsu) => ThirdSlot::Prose(jj_finish_hint(state, file_path)),
+        // (RFC-046 D1's contract). RFC-090 §4/D4: now a real command
+        // (`knotra_vcs::jj_resolve_file_command`), not a sentence naming
+        // one — `project_path_for` is the same lookup `finish_command`
+        // (RFC-080 D1) already uses for `git -C <folder>`.
+        Some(VcsKind::Jujutsu) => ThirdSlot::JujutsuCommand(knotra_vcs::jj_resolve_file_command(
+            &project_path_for(state, project_id),
+            file_path,
+        )),
         // RFC-045: no evidence either way — the pre-RFC-045 message,
         // generic and therefore not asserting anything that could be false,
         // rather than guessing a specific command that might be wrong.
@@ -800,19 +843,6 @@ fn conflict_vcs_kind_for_project(state: &AppState, project_id: &ProjectId) -> Op
                     }
                 })
         })
-}
-
-/// RFC-045 D2/D4: names the completing action with this row's own file
-/// path — `jj resolve <path>`, not a generic sentence — in place of the
-/// discarded `ProjectConflictDetail.note` (D1). `resolve` and `jj` are not
-/// in `FORBIDDEN_EN`; extracted from the match arm that calls it so its
-/// wording is a plain string comparison in tests rather than something only
-/// checkable by rendering an `Element`.
-fn jj_finish_hint(state: &AppState, file_path: &str) -> String {
-    format!(
-        "{} `jj resolve {file_path}`",
-        state.t("plain.resolve.jj_finish_hint")
-    )
 }
 
 /// RFC-067 R3: the disabled reason for "Stop this fix

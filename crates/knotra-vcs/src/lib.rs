@@ -32,6 +32,7 @@ pub use model::{
     workspace::{Workspace, WorkspaceId},
 };
 pub use vcs::adapter::VcsAdapter;
+pub use vcs::jj::jj_resolve_file_command;
 pub use watcher::{FsChangeEvent, FsPoller};
 
 #[cfg(test)]

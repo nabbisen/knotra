@@ -102,26 +102,51 @@ fn conflict_vcs_kind_for_project_reports_none_when_absent_from_both_sources() {
     assert_eq!(conflict_vcs_kind_for_project(&state, &project_id), None);
 }
 
-/// The content half: the jj hint names the completing action and this
-/// row's own file path, not a generic sentence — the thing `note`
-/// (RFC-046 D1, deleted here) used to say and nothing since replaced.
+/// RFC-090 §4/D4: the content half for Jujutsu — a real, pasteable
+/// command naming this row's own file path, not a sentence with the
+/// command folded into it (the thing `note`, RFC-046 D1, used to say,
+/// and `jj_finish_hint`, deleted by this handoff, said next). An empty
+/// `project_path_for` lookup (no workspace in this bare `AppState`) is
+/// exactly the folder [`knotra_vcs::jj_resolve_file_command`] is handed —
+/// its own quoting tests cover the path-vs-fallback rule; this one only
+/// confirms the right file name reaches the command built here.
 #[test]
-fn jj_finish_hint_names_the_command_with_the_files_path() {
+fn jujutsu_third_slot_names_the_command_with_the_files_path() {
     let state = AppState::new(AppConfig::default());
-    let hint = jj_finish_hint(&state, "src/lib.rs");
-    assert_eq!(hint, "Finish with: `jj resolve src/lib.rs`");
+    let tokens = &state.theme.tokens;
+    let project_id = ProjectId::new();
+
+    let slot = third_slot_for(
+        &state,
+        tokens,
+        Some(VcsKind::Jujutsu),
+        &project_id,
+        "src/lib.rs",
+        iced::widget::Id::new("test"),
+    );
+    let ThirdSlot::JujutsuCommand(command) = slot else {
+        panic!("expected ThirdSlot::JujutsuCommand, got a different variant");
+    };
+    assert!(
+        command.contains("src/lib.rs"),
+        "expected the file's own path in the command, got {command:?}"
+    );
+    assert!(
+        command.contains("resolve"),
+        "expected a jj resolve command, got {command:?}"
+    );
 }
 
 /// RFC-054 D4/R7: the classification the whole RFC exists to make
 /// assertable. Without `ThirdSlot` as a value, "Git gets a button, jj
-/// and `None` get prose" is only checkable by rendering the panel,
-/// which nobody working on this project can do. `matches!` only checks
-/// the variant, not the inner content — the content itself
-/// (`plain.resolve.mark_done`'s label, the jj hint's exact text) is
-/// already covered by other tests; this one is purely about which kind
-/// each `Option<VcsKind>` produces.
+/// gets a command, and no evidence gets prose" is only checkable by
+/// rendering the panel, which nobody working on this project can do.
+/// `matches!` only checks the variant, not the inner content — the
+/// content itself (`plain.resolve.mark_done`'s label, the jj command's
+/// exact text) is already covered by other tests; this one is purely
+/// about which kind each `Option<VcsKind>` produces.
 #[test]
-fn third_slot_is_a_button_for_git_and_prose_for_jujutsu_and_none() {
+fn third_slot_is_a_button_for_git_a_command_for_jujutsu_and_prose_for_none() {
     let state = AppState::new(AppConfig::default());
     let tokens = &state.theme.tokens;
     let project_id = ProjectId::new();
@@ -146,7 +171,7 @@ fn third_slot_is_a_button_for_git_and_prose_for_jujutsu_and_none() {
             "src/lib.rs",
             iced::widget::Id::new("test")
         ),
-        ThirdSlot::Prose(_)
+        ThirdSlot::JujutsuCommand(_)
     ));
     assert!(matches!(
         third_slot_for(

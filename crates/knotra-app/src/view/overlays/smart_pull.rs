@@ -704,7 +704,7 @@ fn pull_result_view<'a>(
                             command_copy_row(
                                 state,
                                 tokens,
-                                cmd,
+                                cmd.clone(),
                                 crate::view::ids::smart_pull::copy_command(
                                     &hint.project_id,
                                     cmd_index,

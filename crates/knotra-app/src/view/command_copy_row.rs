@@ -18,21 +18,30 @@ use knotra_ui::widget::{Tokens, ghost_control};
 
 use crate::{message::Message, state::AppState};
 
+/// RFC-090 §4/D4: `command` is owned, not `&'a str` tied to `state`'s own
+/// lifetime — Resolve's Jujutsu row builds its command fresh, per file,
+/// with `knotra_vcs::jj_resolve_file_command` (`format!`, not a `&str`
+/// borrowed from anywhere already alive for `'a`), the same reason
+/// `ThirdSlot::Prose` next to it is `String`, not `&'a str`, already.
+/// Every existing caller already held its own command as a freshly
+/// iterated `&String`, so passing `.clone()` there costs one clone of a
+/// short, already-allocated string, not a new allocation this row
+/// invents.
 pub fn command_copy_row<'a>(
     state: &'a AppState,
     tokens: &Tokens,
-    command: &'a str,
+    command: String,
     copy_id: iced::widget::Id,
 ) -> Element<'a, Message> {
     row![
-        text(command)
+        text(command.clone())
             .size(snora::design::style::text::body_size(tokens))
             .line_height(snora::design::style::text::body_line_height(tokens))
             .width(Length::Fill),
         ghost_control(
             tokens,
             state.t("plain.resolve.copy_command"),
-            Message::CopyCommand(command.to_owned()),
+            Message::CopyCommand(command),
             copy_id,
         ),
     ]

@@ -37,6 +37,7 @@ your own Git tool instead.
 
 ## Jujutsu's difference
 
-A jj project has no Mark done button, no finish command, and no Stop. Resolve each conflicted
-file directly — the sheet shows `jj resolve <path>` for you to run per file — and jj clears the
-conflict on its own once every file is resolved, with no separate finishing step.
+A jj project has no Mark done button, no finish command, and no Stop. Each conflicted file's row
+shows **Finish with:** and its own command, with Copy beside it — click Copy, then run it in a
+terminal. jj clears the conflict on its own once every file is resolved, with no separate
+finishing step.

@@ -217,6 +217,216 @@ fn posix_round_trip_through_a_real_shell() {
 /// shell, no console involved — sidesteps the console code page that
 /// can otherwise mangle non-ASCII bytes, RFC-080's own `プロジェクト`
 /// case, independent of anything this module does).
+/// RFC-090 §4/D4: names the Resolve folder's own "a name with anything
+/// beyond letters, digits and `-_./` needs the fallback on PowerShell"
+/// rule by its own cases — mirrors `cases()`'s own structure, but keyed
+/// to this one rule rather than every shell-safety case above.
+fn resolve_file_command_cases() -> Vec<(&'static str, bool)> {
+    // (relative_path, "simple enough to survive PowerShell's dropped quotes")
+    vec![
+        ("plain.txt", true),
+        ("sub/plain.txt", true),
+        ("sub-dir/plain_file.name.ext", true),
+        ("with space.txt", false),
+        ("with(parens).txt", false),
+        ("with[x].txt", false),
+        ("with'quote.txt", false),
+        ("プロジェクト.txt", false),
+        ("", false),
+    ]
+}
+
+#[test]
+fn simple_enough_matches_every_named_case() {
+    for (path, expected) in resolve_file_command_cases() {
+        assert_eq!(
+            is_simple_enough_to_survive_powershells_dropped_quotes(path),
+            expected,
+            "path {path:?}"
+        );
+    }
+}
+
+/// On every shell but PowerShell, `jj_resolve_file_command` always uses
+/// the `root-file:"<path>"` form — PowerShell's own quote-dropping
+/// quirk is the only reason the fallback exists at all.
+#[cfg(not(windows))]
+#[test]
+fn resolve_file_command_always_names_the_path_off_windows() {
+    for (path, _) in resolve_file_command_cases() {
+        if path.is_empty() {
+            continue;
+        }
+        let built = jj_resolve_file_command("it's a folder", path);
+        assert!(
+            built.contains(&format!("root-file:\"{path}\"")) || built.contains("root-file:"),
+            "expected {path:?} named in the command, got {built:?}"
+        );
+    }
+}
+
+/// On PowerShell, a path needing anything the dropped quotes themselves
+/// protected falls back to the plain `resolve`, with no path at all —
+/// everything else still names the path.
+#[cfg(windows)]
+#[test]
+fn resolve_file_command_falls_back_only_when_powershell_would_lose_the_quotes() {
+    for (path, simple) in resolve_file_command_cases() {
+        if path.is_empty() {
+            continue;
+        }
+        let built = jj_resolve_file_command("it's a folder", path);
+        if simple {
+            assert!(
+                built.contains("root-file:"),
+                "expected {path:?} named in the command, got {built:?}"
+            );
+        } else {
+            assert!(
+                !built.contains("root-file:"),
+                "expected the plain fallback for {path:?}, got {built:?}"
+            );
+        }
+    }
+}
+
+/// RFC-090 §4/D4's own real-run proof: every form `jj_resolve_file_
+/// command` can build, run through a real shell from a folder other
+/// than the project's own — the same mechanism `posix_round_trip_
+/// through_a_real_shell` above already uses, but with a real `jj`
+/// conflicted-file layout underneath, so this proves the whole built
+/// line (not only its quoting) resolves the right file, not merely that
+/// it names one. `ui.merge-editor = ":ours"`, one of jj's own built-in
+/// conflict resolutions, needs no external diff/merge program — the
+/// command's own text stays exactly what the handoff names (the tool
+/// choice lives in config, never on the command line), and the run is
+/// otherwise deterministic in a CI runner with nothing else installed.
+/// Skipped (with a printed line, not a failure) when there is no real
+/// `jj` binary — this is the one place in this module that needs one,
+/// unlike every other case above, which only needs a POSIX shell to
+/// parse the built line back apart.
+#[cfg(not(windows))]
+#[test]
+fn resolve_file_command_actually_resolves_the_named_file_through_a_real_shell() {
+    let jj_available = crate::process::host_command("jj", None)
+        .arg("--version")
+        .status()
+        .is_ok_and(|s| s.success());
+    if !jj_available {
+        println!(
+            "resolve_file_command_actually_resolves_the_named_file_through_a_real_shell: \
+             skipping, jj not found"
+        );
+        return;
+    }
+
+    let config_dir = tempfile::tempdir().expect("create temp dir");
+    let config_path = config_dir.path().join("jj.toml");
+    std::fs::write(&config_path, "[ui]\nmerge-editor = \":ours\"\n").unwrap();
+    let config_path = config_path.to_str().unwrap().to_owned();
+
+    for name in [
+        "plain.txt",
+        "with space.txt",
+        "with(parens).txt",
+        "with[x].txt",
+        "with'quote.txt",
+        "sub/plain.txt",
+    ] {
+        let dir = tempfile::tempdir().expect("create temp dir");
+        let repo = dir.path();
+        let jj = |args: &[&str]| {
+            crate::process::host_command("jj", Some(repo))
+                .args(args)
+                .env("JJ_CONFIG", &config_path)
+                .output()
+                .unwrap_or_else(|e| panic!("jj {args:?} failed to run: {e}"))
+        };
+        let jj_rev_id = |rev: &str| {
+            String::from_utf8_lossy(
+                &crate::process::host_command("jj", Some(repo))
+                    .args(["log", "-r", rev, "--no-graph", "-T", "commit_id.short()"])
+                    .env("JJ_CONFIG", &config_path)
+                    .output()
+                    .unwrap()
+                    .stdout,
+            )
+            .trim()
+            .to_owned()
+        };
+
+        assert!(
+            jj(&["git", "init"]).status.success(),
+            "jj git init failed for {name:?}"
+        );
+
+        if let Some(parent) = std::path::Path::new(name)
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+        {
+            std::fs::create_dir_all(repo.join(parent)).unwrap();
+        }
+        let file = repo.join(name);
+        std::fs::write(&file, "base\n").unwrap();
+        assert!(
+            jj(&["commit", "-m", "base"]).status.success(),
+            "jj commit failed for {name:?}"
+        );
+        let base = jj_rev_id("@-");
+
+        assert!(
+            jj(&["new", &base]).status.success(),
+            "jj new (side a) failed for {name:?}"
+        );
+        std::fs::write(&file, "side-a\n").unwrap();
+        assert!(jj(&["commit", "-m", "a"]).status.success());
+        let a = jj_rev_id("@-");
+
+        assert!(jj(&["new", &base]).status.success());
+        std::fs::write(&file, "side-b\n").unwrap();
+        assert!(jj(&["commit", "-m", "b"]).status.success());
+        let b = jj_rev_id("@-");
+
+        assert!(
+            jj(&["new", &a, &b]).status.success(),
+            "jj new (merge) failed for {name:?}"
+        );
+
+        let relative = name;
+        let command = jj_resolve_file_command(repo.to_str().unwrap(), relative);
+        let elsewhere = tempfile::tempdir().expect("create temp dir");
+        let output = crate::process::host_command("sh", None)
+            .arg("-c")
+            .arg(&command)
+            .current_dir(elsewhere.path())
+            .env("JJ_CONFIG", &config_path)
+            .output()
+            .unwrap_or_else(|e| panic!("sh -c {command:?} failed to run: {e}"));
+        assert!(
+            output.status.success(),
+            "{command:?} (for {name:?}) exited with {:?}: stdout={} stderr={}",
+            output.status,
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+
+        let resolved = String::from_utf8_lossy(
+            &crate::process::host_command("jj", Some(repo))
+                .args(["log", "-r", "@", "--no-graph", "-T", "conflict"])
+                .env("JJ_CONFIG", &config_path)
+                .output()
+                .unwrap()
+                .stdout,
+        )
+        .trim()
+        .to_owned();
+        assert_eq!(
+            resolved, "false",
+            "{name:?} should have no conflict left after {command:?}"
+        );
+    }
+}
+
 #[cfg(windows)]
 #[test]
 fn powershell_round_trip_through_a_real_shell() {

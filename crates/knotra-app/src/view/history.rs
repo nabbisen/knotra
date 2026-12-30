@@ -616,7 +616,7 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
                         command_copy_row(
                             state,
                             tokens,
-                            cmd,
+                            cmd.clone(),
                             ids::history::copy_command(&result.operation_id, command_index),
                         ),
                     ]
