@@ -168,3 +168,20 @@ chooses this on purpose: black over a nearly black page cannot be seen.
 ## Rollback
 
 Each part can be reverted alone. Nothing saved on disk changes: History files keep their form.
+
+## Amendment A1 (proposed 2026-12-30): one Japanese word for undoing, and a skip that says what happens
+
+**Status:** proposed. It needs the owner's acceptance.
+
+- **P1.** D5 chose 「取り消し」 for "undo", but the release window's own heading still says
+  「元に戻しました」. The same window shows two words for one thing.
+- **P2.** Get latest skips a project that needs a choice. The Japanese text says that the skip "can be
+  released after resolving", as if the user had to release it. There is nothing to release.
+
+| Where | English (unchanged) | 日本語 today | 日本語 |
+|---|---|---|---|
+| Release window, everything undone | We stopped and undid all changes. | 処理を停止し、すべての変更を元に戻しました。 | 処理を停止し、すべての変更を取り消しました。 |
+| Get latest, a project that needs a choice | Needs a choice — skipped until resolved. | 選択が必要 — 解決後にスキップ解除できます | 選択が必要なため、解決するまでスキップします。 |
+
+「元に戻す」 stays on the button that brings back a project just removed from the list: there it is a
+command, not a result.

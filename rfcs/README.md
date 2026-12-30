@@ -42,6 +42,7 @@ until the RFC moves to `accepted/`.
 
 | ID   | Title                                           | Target | Priority |
 |------|-------------------------------------------------|--------|----------|
+| [090](./proposed/090-jujutsu-is-tested-with-a-real-jujutsu.md) | Jujutsu is tested with a real Jujutsu | 0.39.0 | High |
 
 ---
 

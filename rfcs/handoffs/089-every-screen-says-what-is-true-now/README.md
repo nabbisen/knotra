@@ -9,4 +9,5 @@ between state folders.
 
 | Handoff | Status |
 |---|---|
-| [`implementation-handoff.md`](implementation-handoff.md) | issued 2026-12-30 |
+| [`implementation-handoff.md`](implementation-handoff.md) | words, signs and layout done (`5737eeb`, `38dbdc9`, `fc75499`); the Jujutsu command waits for RFC-090 |
+| [`amendment-a1-what-the-pictures-still-show.md`](amendment-a1-what-the-pictures-still-show.md) | issued 2026-12-30 |
