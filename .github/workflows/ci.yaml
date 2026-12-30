@@ -295,7 +295,7 @@ jobs:
       # skipping — a missing `jj` must never again be silently counted as
       # "ok".
       JJ_VERSION: "0.48.0"
-      JJ_SHA256: "8b9f6a597d9c06a6e12cc4462438ce0b19c8bf493344423f8d66a099601ffd2e"
+      JJ_SHA256: "0000000000000000000000000000000000000000000000000000000000000000"
       # `matrix`, not `runner`: a job's own `env:` block cannot see the
       # `runner` context (only a step's own `env:`/`if` can) — confirmed by
       # a workflow_dispatch this handoff ran, which GitHub itself refused
