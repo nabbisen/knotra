@@ -569,3 +569,120 @@ fn no_two_catalogue_entries_share_a_name() {
         "two catalogue entries share a name: {duplicates:?}"
     );
 }
+
+/// RFC-084 Amendment A1 §1's own proof: a few entries write a sentence
+/// into their own state by hand (`state.t(key)`, or a plain literal, at
+/// build time) instead of leaving the key for the view to translate
+/// later. Built under the Japanese locale, each must show the Japanese
+/// catalog text for its own key, not whatever its build happened to use.
+/// Before this amendment's fix (locale set only after `(entry.build)()`
+/// already ran), every one of these showed the English text instead --
+/// this test failed with, e.g., `resolve-operating shows "Marking
+/// resolved" -- the English text for "plain.resolve.marking"
+/// ("ファイルを完了としてマーク中…"), not the Japanese`.
+#[test]
+fn a_hand_baked_text_takes_its_own_locale_from_when_the_state_was_built() {
+    use knotra_ui::i18n::{Catalog, Locale};
+
+    let catalog_en = Catalog::for_locale(Locale::En);
+    let catalog_ja = Catalog::for_locale(Locale::Ja);
+
+    type Reader = fn(&crate::state::AppState) -> String;
+    let checks: Vec<(&str, &str, Reader)> = vec![
+        (
+            "resolve-operating",
+            "plain.resolve.marking",
+            |state| match &state.conflict_ops.phase {
+                crate::state::conflict_ops::ConflictPhase::Operating { action, .. } => {
+                    action.clone()
+                }
+                other => panic!("resolve-operating built {other:?}, not Operating"),
+            },
+        ),
+        (
+            "workspace-create-error-empty",
+            "workspace.error.empty_name",
+            |state| {
+                state
+                    .workspace_mgr
+                    .create_dialog
+                    .as_ref()
+                    .and_then(|d| d.error.clone())
+                    .expect("workspace-create-error-empty has an error message")
+            },
+        ),
+        (
+            "workspace-create-error-duplicate",
+            "workspace.error.duplicate_name",
+            |state| {
+                state
+                    .workspace_mgr
+                    .create_dialog
+                    .as_ref()
+                    .and_then(|d| d.error.clone())
+                    .expect("workspace-create-error-duplicate has an error message")
+            },
+        ),
+        (
+            "workspace-rename-error-empty",
+            "workspace.error.empty_name",
+            |state| {
+                state
+                    .workspace_mgr
+                    .rename_dialog
+                    .as_ref()
+                    .and_then(|d| d.error.clone())
+                    .expect("workspace-rename-error-empty has an error message")
+            },
+        ),
+        (
+            "workspace-rename-error-duplicate",
+            "workspace.error.duplicate_name",
+            |state| {
+                state
+                    .workspace_mgr
+                    .rename_dialog
+                    .as_ref()
+                    .and_then(|d| d.error.clone())
+                    .expect("workspace-rename-error-duplicate has an error message")
+            },
+        ),
+        (
+            "palette-highlighted",
+            "palette.action.open_settings",
+            |state| {
+                state
+                    .palette
+                    .results
+                    .get(
+                        state
+                            .palette
+                            .highlighted
+                            .expect("palette-highlighted has a highlighted row"),
+                    )
+                    .map(|e| e.label.clone())
+                    .expect("palette-highlighted has a highlighted row")
+            },
+        ),
+    ];
+
+    for (entry_name, key, read) in checks {
+        let entry = entries()
+            .into_iter()
+            .find(|e| e.name == entry_name)
+            .unwrap_or_else(|| panic!("no catalogue entry named {entry_name:?}"));
+        let state = crate::tests::with_test_locale(Locale::Ja, || (entry.build)());
+        let got = read(&state);
+        let english = catalog_en.t(key);
+        let japanese = catalog_ja.t(key);
+        assert_ne!(
+            english, japanese,
+            "{key:?} has the same text in both locales -- this check cannot tell them apart"
+        );
+        assert_eq!(
+            got, japanese,
+            "{entry_name} shows {got:?} -- the English text for {key:?} ({english:?}), not the \
+             Japanese ({japanese:?})"
+        );
+    }
+}

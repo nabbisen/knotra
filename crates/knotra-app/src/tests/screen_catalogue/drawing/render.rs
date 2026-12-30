@@ -127,7 +127,15 @@ pub(super) fn render_entry(
     dir: &Path,
     number: usize,
 ) -> Result<PathBuf, String> {
-    let mut state = (entry.build)();
+    // RFC-084 Amendment A1: the state is built under the right locale
+    // from the start (`crate::tests::with_test_locale` reaches
+    // `make_state`, and through it every fixture that calls it,
+    // including the reused `squeeze_guard`/`dialog_footer_guard` ones) --
+    // a fixture that bakes a sentence by hand (`state.t(key)` into a
+    // field) now takes it from the setting's own catalog, not always
+    // English. Setting `state.catalog` again below is a cheap, harmless
+    // safety net, not the fix itself.
+    let mut state = crate::tests::with_test_locale(setting.locale, || (entry.build)());
     state.catalog = knotra_ui::i18n::Catalog::for_locale(setting.locale);
     // `app_view` reads `state.theme` directly (`view.rs`'s own
     // `state.theme.tokens...` calls) to style every widget — passing the

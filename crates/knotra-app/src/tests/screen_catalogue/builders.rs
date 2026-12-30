@@ -2,6 +2,7 @@
 //! `dialog_footer_guard`'s own fixtures, one module per theme.
 
 mod change_work_area;
+mod changelog;
 mod dashboard_and_first_screen;
 mod detail_panel_and_resolve;
 mod get_latest_and_release_point;
@@ -24,5 +25,6 @@ pub(super) fn all() -> Vec<Entry> {
     v.extend(workspaces::entries());
     v.extend(projects::entries());
     v.extend(strips_and_banners::entries());
+    v.extend(changelog::entries());
     v
 }

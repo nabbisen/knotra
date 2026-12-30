@@ -1,4 +1,3 @@
-use crate::config::AppConfig;
 use crate::state::{
     ActiveModal, AddProjectDialog, AddProjectStep, AppState, ConfirmRemoveDialog, workspace_mgr,
 };
@@ -39,7 +38,7 @@ pub(super) struct Case {
 }
 
 fn case_remove_project() -> AppState {
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.confirm_remove_dialog = Some(ConfirmRemoveDialog {
         project_id: ProjectId::new(),
         project_name: "A long example project name for measurement".to_owned(),
@@ -48,7 +47,7 @@ fn case_remove_project() -> AppState {
 }
 
 fn case_workspace_create() -> AppState {
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.workspace_mgr.create_dialog = Some(workspace_mgr::CreateWorkspaceDialog {
         name: "release-2026".to_owned(),
         error: None,
@@ -57,7 +56,7 @@ fn case_workspace_create() -> AppState {
 }
 
 fn case_workspace_delete() -> AppState {
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.all_workspaces = vec![Workspace::new("Main"), Workspace::new("Side")];
     state.workspace_mgr.confirm_delete = Some(workspace_mgr::DeleteWorkspaceDialog {
         workspace_id: state.all_workspaces[1].id,
@@ -71,7 +70,7 @@ fn case_workspace_delete() -> AppState {
 fn case_change_work_area() -> AppState {
     use crate::state::context::ContextPhase;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Switch;
     state.context_ops.phase = ContextPhase::ConfirmSwitch {
         project_id: ProjectId::new(),
@@ -91,7 +90,7 @@ fn case_resolve_many_files() -> AppState {
     use knotra_vcs::ConflictMarker;
     use knotra_vcs::ConflictedFile;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let project = Project::new("svc", "/tmp");
     let project_id = project.id.clone();
     state.workspace = Some(Workspace {
@@ -120,7 +119,7 @@ fn case_resolve_many_files() -> AppState {
 fn case_save_release_point() -> AppState {
     use crate::state::freezer::FreezerPhase;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Tag;
     // All-ready (no `FreezeBlocker`s): `can_save` must stay true so "Save
     // a release point" renders enabled. A disabled control is never a
@@ -151,7 +150,7 @@ fn case_save_release_point() -> AppState {
 pub(super) fn case_get_latest_safely_plan() -> AppState {
     use crate::state::sync::SyncPhase;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Pull;
     // 40 entries — a long body, well past what any reasonable fixed cap
     // would have let through unclipped.
@@ -193,7 +192,7 @@ fn case_add_project_search() -> AppState {
     use crate::state::add_project_search::{FoundRow, SearchOutcome, SearchPhase, SearchState};
     use knotra_vcs::model::status::VcsKind;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let mut search = SearchState::new(std::path::PathBuf::from("/tmp/knotra-demo"), 0);
     let found: Vec<FoundRow> = (0..15)
         .map(|i| FoundRow {
@@ -219,45 +218,103 @@ fn case_add_project_search() -> AppState {
 // cover, enumerated in the request. Each is built from the dialog's own
 // real fields, not a synthetic stand-in.
 
+/// RFC-084 Amendment A1 §2: a fixed, neutral timestamp, the same literal
+/// `screen_catalogue::entry::fixed_time` uses -- `case_changelog_ready`'s
+/// own `jiff::Timestamp::now()` drew the real wall-clock time the test
+/// happened to run at, not a time a user could ever see twice.
+fn fixed_time() -> jiff::Timestamp {
+    "2025-06-02T09:15:00Z"
+        .parse()
+        .expect("a literal timestamp always parses")
+}
+
+/// RFC-084 Amendment A1 §2: a real workspace with a few projects, some
+/// selected and some not -- the `Changelog` dialog's own footer-guard
+/// purpose does not depend on an empty workspace, so this is fixed here
+/// rather than carved out into a catalogue-only entry.
+fn changelog_workspace_with_selection() -> (Workspace, ProjectId, ProjectId) {
+    let chosen = Project::new("knotra-app", "/tmp/knotra-demo/knotra-app");
+    let not_chosen = Project::new("knotra-ui", "/tmp/knotra-demo/knotra-ui");
+    let chosen_id = chosen.id.clone();
+    let not_chosen_id = not_chosen.id.clone();
+    let workspace = Workspace {
+        projects: vec![chosen, not_chosen],
+        ..Workspace::new("Main")
+    };
+    (workspace, chosen_id, not_chosen_id)
+}
+
 fn case_changelog_idle() -> AppState {
     use crate::state::changelog::ChangelogPhase;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
+    let (workspace, chosen_id, not_chosen_id) = changelog_workspace_with_selection();
+    state.workspace = Some(workspace);
     state.active_modal = ActiveModal::Changelog;
     state.changelog.phase = ChangelogPhase::Idle;
     state.changelog.since_ref = "abc123".to_owned();
+    state.changelog.project_selection.insert(chosen_id, true);
     state
         .changelog
         .project_selection
-        .insert(ProjectId::new(), true);
+        .insert(not_chosen_id, false);
     state
 }
 
 fn case_changelog_collecting() -> AppState {
     use crate::state::changelog::ChangelogPhase;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
+    let (workspace, chosen_id, not_chosen_id) = changelog_workspace_with_selection();
+    state.workspace = Some(workspace);
     state.active_modal = ActiveModal::Changelog;
     state.changelog.phase = ChangelogPhase::Collecting;
+    state.changelog.project_selection.insert(chosen_id, true);
+    state
+        .changelog
+        .project_selection
+        .insert(not_chosen_id, false);
     state
 }
 
 fn case_changelog_ready() -> AppState {
     use crate::state::changelog::ChangelogPhase;
     use knotra_vcs::ChangelogDraft;
+    use knotra_vcs::model::changelog::{CommitEntry, ProjectCommits};
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
+    let (workspace, chosen_id, not_chosen_id) = changelog_workspace_with_selection();
+    state.workspace = Some(workspace);
     state.active_modal = ActiveModal::Changelog;
+    state
+        .changelog
+        .project_selection
+        .insert(chosen_id.clone(), true);
+    state
+        .changelog
+        .project_selection
+        .insert(not_chosen_id, false);
     state.changelog.phase = ChangelogPhase::Ready(ChangelogDraft {
         release_name: "v1.0.0".to_owned(),
-        generated_at: jiff::Timestamp::now(),
-        projects: Vec::new(),
+        generated_at: fixed_time(),
+        projects: vec![ProjectCommits {
+            project_id: chosen_id,
+            project_name: "knotra-app".to_owned(),
+            since_ref: "abc123".to_owned(),
+            entries: vec![CommitEntry {
+                hash: "a1b2c3d4".to_owned(),
+                subject: "RFC-084, every screen drawn on demand".to_owned(),
+                author: "nabbisen".to_owned(),
+                date: fixed_time(),
+            }],
+            error: None,
+        }],
     });
     state
 }
 
 fn case_add_project_choose_folder() -> AppState {
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.add_project_dialog = Some(AddProjectDialog {
         step: AddProjectStep::ChooseFolder,
         path: "/tmp/knotra-demo/service".to_owned(),
@@ -267,7 +324,7 @@ fn case_add_project_choose_folder() -> AppState {
 }
 
 fn case_add_project_name_already_in_workspace() -> AppState {
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.add_project_dialog = Some(AddProjectDialog {
         step: AddProjectStep::NameProject,
         path: "/tmp/knotra-demo/service".to_owned(),
@@ -278,7 +335,7 @@ fn case_add_project_name_already_in_workspace() -> AppState {
 }
 
 fn case_add_project_name_project() -> AppState {
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.add_project_dialog = Some(AddProjectDialog {
         step: AddProjectStep::NameProject,
         path: "/tmp/knotra-demo/service".to_owned(),
@@ -292,7 +349,7 @@ fn case_add_project_name_project() -> AppState {
 fn case_add_project_search_running() -> AppState {
     use crate::state::add_project_search::{SearchPhase, SearchState};
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let mut search = SearchState::new(std::path::PathBuf::from("/tmp/knotra-demo"), 0);
     search.phase = SearchPhase::Running { found_so_far: 3 };
     state.add_project_dialog = Some(AddProjectDialog {
@@ -305,7 +362,7 @@ fn case_add_project_search_running() -> AppState {
 fn case_add_project_search_done_empty() -> AppState {
     use crate::state::add_project_search::{SearchOutcome, SearchPhase, SearchState};
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let mut search = SearchState::new(std::path::PathBuf::from("/tmp/knotra-demo"), 0);
     search.phase = SearchPhase::Done(SearchOutcome::default());
     state.add_project_dialog = Some(AddProjectDialog {
@@ -318,7 +375,7 @@ fn case_add_project_search_done_empty() -> AppState {
 fn case_freezer_idle() -> AppState {
     use crate::state::freezer::FreezerPhase;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Tag;
     state.freezer.phase = FreezerPhase::Idle;
     state.freezer.freeze_name = "v1.0.0".to_owned();
@@ -332,7 +389,7 @@ fn case_freezer_validation_ready_unreadable() -> AppState {
     use crate::state::freezer::FreezerPhase;
     use knotra_vcs::model::operation::FreezeBlocker;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Tag;
     state.freezer.phase = FreezerPhase::ValidationReady(FreezeValidation {
         freeze_name: "v1.0.0".to_owned(),
@@ -353,7 +410,7 @@ fn case_freezer_done() -> AppState {
     use knotra_vcs::FreezeOutcome;
     use knotra_vcs::model::operation::FreezeResult;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Tag;
     state.freezer.phase = FreezerPhase::Done(FreezeResult {
         freeze_name: "v1.0.0".to_owned(),
@@ -377,7 +434,7 @@ fn case_smart_pull_retry_preparation_failed() -> AppState {
         ProjectOperationResult,
     };
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Pull;
     state.sync.phase = SyncPhase::RetryPreparationFailed;
 
@@ -420,7 +477,7 @@ fn case_smart_pull_done() -> AppState {
     use crate::state::sync::{ProjectOutcome, SyncPhase, SyncResult};
     use knotra_vcs::model::operation::ProjectOperationOutcome;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Pull;
     state.sync.phase = SyncPhase::Done(SyncResult {
         per_project: vec![ProjectOutcome {
@@ -439,7 +496,7 @@ fn case_smart_pull_done() -> AppState {
 fn case_conflict_confirm_stop() -> AppState {
     use crate::state::conflict_ops::ConflictPhase;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let project_id = ProjectId::new();
     state.active_modal = ActiveModal::Resolve(project_id.clone());
     state.conflict_ops.phase = ConflictPhase::ConfirmStop {
@@ -458,7 +515,7 @@ fn case_context_switch_browsing_list() -> AppState {
     use crate::state::context::ContextPhase;
     use knotra_vcs::model::status::ContextList;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let project_id = ProjectId::new();
     state.active_modal = ActiveModal::Switch;
     state.context_ops.phase = ContextPhase::BrowsingList {
@@ -480,7 +537,7 @@ fn case_context_switch_done() -> AppState {
         ContextSwitchResult, ProjectOperationOutcome, ProjectOperationResult,
     };
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let project_id = ProjectId::new();
     state.active_modal = ActiveModal::Switch;
     state.context_ops.phase = ContextPhase::Done(ContextSwitchResult {

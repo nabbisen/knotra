@@ -6,8 +6,9 @@ use crate::state::{ActiveModal, AppState, OperationOwner};
 use crate::tests::screen_catalogue::entry::{Entry, fixed_time};
 use knotra_vcs::model::operation::{
     FreezeBlocker, FreezeOutcome, FreezeResult, FreezeValidation, FreezeValidationEntry,
-    ProjectOperationOutcome, RecoveryHint, RecoverySituation, SmartPullDisposition, SmartPullPlan,
-    SmartPullPlanEntry, SmartPullSkipReason,
+    ProjectOperationOutcome, ProjectOperationResult, RecoveryHint, RecoverySituation,
+    SmartPullDisposition, SmartPullPlan, SmartPullPlanEntry, SmartPullProgress,
+    SmartPullSkipReason,
 };
 use knotra_vcs::{OperationId, ProjectId};
 
@@ -78,6 +79,11 @@ fn sync_fetch_running() -> AppState {
     state
 }
 
+/// RFC-084 Amendment A1 §2: "0 of 0 done" (an empty plan) replaced with
+/// a believable one -- one project already done, two still waiting --
+/// so the picture shows what `PullRunning`'s own view actually draws for
+/// a plan under way: a progress count that is not "0 of 0", a done row
+/// and waiting rows.
 fn sync_pull_running() -> AppState {
     let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Pull;
@@ -85,18 +91,69 @@ fn sync_pull_running() -> AppState {
         .operation_interlock
         .try_acquire(OperationOwner::SmartPullExecution)
         .expect("a fresh interlock has no active lease yet");
+    let done_project_id = ProjectId::new();
+    let entries = vec![
+        SmartPullPlanEntry {
+            project_id: done_project_id.clone(),
+            project_name: "project-0".to_owned(),
+            is_dirty: false,
+            has_conflict: false,
+            skip_reason: None,
+            disposition: SmartPullDisposition::Pull,
+        },
+        SmartPullPlanEntry {
+            project_id: ProjectId::new(),
+            project_name: "project-1".to_owned(),
+            is_dirty: false,
+            has_conflict: false,
+            skip_reason: None,
+            disposition: SmartPullDisposition::Pull,
+        },
+        SmartPullPlanEntry {
+            project_id: ProjectId::new(),
+            project_name: "project-2".to_owned(),
+            is_dirty: false,
+            has_conflict: false,
+            skip_reason: None,
+            disposition: SmartPullDisposition::Pull,
+        },
+    ];
+    let completed = vec![SmartPullProgress {
+        project_id: done_project_id.clone(),
+        project_name: "project-0".to_owned(),
+        result: ProjectOperationResult {
+            project_id: done_project_id,
+            project_name: Some("project-0".to_owned()),
+            outcome: ProjectOperationOutcome::Succeeded,
+            success: true,
+            skip_reason: None,
+            commands_executed: vec!["git pull --ff-only".to_owned()],
+            stdout: String::new(),
+            stderr: String::new(),
+            exit_code: Some(0),
+            error_message: None,
+        },
+        recovery_hint: None,
+    }];
     state.sync.phase = SyncPhase::PullRunning {
         plan: SmartPullPlan {
             id: OperationId::new(),
-            entries: Vec::new(),
+            entries,
         },
         lease_id,
         started_at: fixed_time(),
-        completed: Vec::new(),
+        completed,
     };
     state
 }
 
+/// RFC-084 Amendment A1 §2: a `Failed`/`Skipped` project here carries the
+/// same fields `app/background/smart_pull.rs`'s own completion handling
+/// gives a real one -- a step (`recovery_hint`, shown always), a reason
+/// (`error_message`, under Show details) and the commands that ran
+/// (`commands_executed`, under Show details) for `Failed`; a real code
+/// (`skip_reason`) for `Skipped`. `Succeeded` carries none of these,
+/// same as production.
 fn sync_done(outcomes: &[ProjectOperationOutcome], details_open: bool) -> AppState {
     let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Pull;
@@ -104,14 +161,40 @@ fn sync_done(outcomes: &[ProjectOperationOutcome], details_open: bool) -> AppSta
     let per_project = outcomes
         .iter()
         .enumerate()
-        .map(|(i, outcome)| ProjectOutcome {
-            project_name: format!("project-{i}"),
-            outcome: outcome.clone(),
-            skip_reason: None,
-            commands_executed: Vec::new(),
-            stderr: String::new(),
-            error_message: None,
-            recovery_hint: None,
+        .map(|(i, outcome)| match outcome {
+            ProjectOperationOutcome::Failed => ProjectOutcome {
+                project_name: format!("project-{i}"),
+                outcome: outcome.clone(),
+                skip_reason: None,
+                commands_executed: vec!["git fetch origin".to_owned()],
+                stderr: String::new(),
+                error_message: Some("checking the shared source for updates failed".to_owned()),
+                recovery_hint: Some(RecoveryHint {
+                    project_id: ProjectId::new(),
+                    situation: "SENTINEL-situation-never-drawn".to_owned(),
+                    situation_kind: Some(RecoverySituation::GetLatestFailed),
+                    suggested_commands: vec!["git fetch origin".to_owned()],
+                    see_also: None,
+                }),
+            },
+            ProjectOperationOutcome::Skipped => ProjectOutcome {
+                project_name: format!("project-{i}"),
+                outcome: outcome.clone(),
+                skip_reason: Some(SmartPullSkipReason::Conflict.code().to_owned()),
+                commands_executed: Vec::new(),
+                stderr: String::new(),
+                error_message: None,
+                recovery_hint: None,
+            },
+            ProjectOperationOutcome::Succeeded => ProjectOutcome {
+                project_name: format!("project-{i}"),
+                outcome: outcome.clone(),
+                skip_reason: None,
+                commands_executed: Vec::new(),
+                stderr: String::new(),
+                error_message: None,
+                recovery_hint: None,
+            },
         })
         .collect();
     state.sync.phase = SyncPhase::Done(SyncResult { per_project });
@@ -262,28 +345,82 @@ fn release_point_done_with_hint(
     let mut state = crate::tests::make_state();
     state.active_modal = ActiveModal::Tag;
     let project_id = ProjectId::new();
+    let mut project_results = vec![FreezeProjectResult {
+        project_id: project_id.clone(),
+        project_name: "billing-service".to_owned(),
+        success: false,
+        commands_executed: Vec::new(),
+        stdout: String::new(),
+        stderr: "fatal: could not create tag\n".to_owned(),
+        rollback_attempted: outcome == FreezeOutcome::RollbackFailed,
+        rollback_succeeded: (outcome == FreezeOutcome::RollbackFailed).then_some(false),
+        recovery_hint: Some(RecoveryHint {
+            project_id,
+            situation: "SENTINEL-situation-never-drawn".to_owned(),
+            situation_kind: Some(situation_kind),
+            suggested_commands,
+            see_also: None,
+        }),
+        error_message: None,
+    }];
+    // RFC-084 Amendment A1 §2: an atomic freeze's own rollback is never
+    // only the failed project -- every project this freeze had already
+    // saved gets undone with it. `RolledBack` means that undo succeeded,
+    // so this second project shows exactly that: saved, then undone.
+    if outcome == FreezeOutcome::RolledBack {
+        project_results.push(FreezeProjectResult {
+            project_id: ProjectId::new(),
+            project_name: "web-frontend".to_owned(),
+            success: true,
+            commands_executed: vec!["git tag v1.0.0".to_owned()],
+            stdout: String::new(),
+            stderr: String::new(),
+            rollback_attempted: true,
+            rollback_succeeded: Some(true),
+            recovery_hint: None,
+            error_message: None,
+        });
+    }
     state.freezer.phase = crate::state::freezer::FreezerPhase::Done(FreezeResult {
         freeze_name: "v1.0.0".to_owned(),
-        project_results: vec![FreezeProjectResult {
-            project_id: project_id.clone(),
-            project_name: "billing-service".to_owned(),
-            success: false,
-            commands_executed: Vec::new(),
-            stdout: String::new(),
-            stderr: "fatal: could not create tag\n".to_owned(),
-            rollback_attempted: outcome == FreezeOutcome::RollbackFailed,
-            rollback_succeeded: (outcome == FreezeOutcome::RollbackFailed).then_some(false),
-            recovery_hint: Some(RecoveryHint {
-                project_id,
-                situation: "SENTINEL-situation-never-drawn".to_owned(),
-                situation_kind: Some(situation_kind),
-                suggested_commands,
-                see_also: None,
-            }),
-            error_message: None,
-        }],
+        project_results,
         outcome,
     });
+    state
+}
+
+/// RFC-084 Amendment A1 §3: the field states "enter a name" before
+/// anything has been typed -- `case_freezer_idle`'s own name is already
+/// valid, so this state is otherwise missing from the catalogue.
+fn release_point_idle_empty_name() -> AppState {
+    let mut state = crate::tests::make_state();
+    state.active_modal = ActiveModal::Tag;
+    state.freezer.phase = crate::state::freezer::FreezerPhase::Idle;
+    state.freezer.freeze_name = String::new();
+    state
+}
+
+/// RFC-084 Amendment A1 §3: a name that was typed but breaks a rule
+/// (`release_point_name_problem`'s `InvalidCharacter`) gets its own
+/// "fix the name" reason, distinct from an empty field's.
+fn release_point_idle_disallowed_name() -> AppState {
+    let mut state = crate::tests::make_state();
+    state.active_modal = ActiveModal::Tag;
+    state.freezer.phase = crate::state::freezer::FreezerPhase::Idle;
+    state.freezer.freeze_name = "v1.0.0!".to_owned();
+    state
+}
+
+/// RFC-084 Amendment A1 §3: the release point's own result with
+/// "Show details" open, so the failed project's commands and stderr are
+/// visible, not only its always-shown step and reason.
+fn release_point_done_details_open() -> AppState {
+    let mut state = release_point_done_with_hint(
+        FreezeOutcome::RollbackFailed,
+        RecoverySituation::ReleasePointNotRemoved,
+        vec!["git tag -d v1.0.0".to_owned()],
+    );
+    state.show_op_details = true;
     state
 }
 
@@ -335,6 +472,14 @@ pub(in crate::tests::screen_catalogue) fn entries() -> Vec<Entry> {
                 vec!["jj status".to_owned(), "jj resolve".to_owned()],
             )
         }),
+        Entry::new(
+            "release-point-idle-empty-name",
+            release_point_idle_empty_name,
+        ),
+        Entry::new(
+            "release-point-idle-disallowed-name",
+            release_point_idle_disallowed_name,
+        ),
         Entry::new("release-point-validating", release_point_validating),
         Entry::new("release-point-executing", release_point_executing),
         Entry::new("release-point-every-blocker", release_point_every_blocker),
@@ -359,5 +504,9 @@ pub(in crate::tests::screen_catalogue) fn entries() -> Vec<Entry> {
         Entry::new("release-point-done-nothing-done", || {
             release_point_done_with_outcome(FreezeOutcome::NothingDone)
         }),
+        Entry::new(
+            "release-point-done-details-open",
+            release_point_done_details_open,
+        ),
     ]
 }

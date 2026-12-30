@@ -79,7 +79,11 @@ fn detail_panel_open_over_settings() -> AppState {
     state
 }
 
-fn resolve_browsing_with_kind(vcs_kind: VcsKind, name: &'static str) -> AppState {
+fn resolve_browsing_with_kind(
+    vcs_kind: VcsKind,
+    name: &'static str,
+    file_count: usize,
+) -> AppState {
     use knotra_vcs::{
         ConflictMarker, ConflictedFile, Project, ProjectConflictDetail, Workspace, WorkspaceStatus,
     };
@@ -97,15 +101,25 @@ fn resolve_browsing_with_kind(vcs_kind: VcsKind, name: &'static str) -> AppState
         last_refresh: Some(fixed_time()),
     });
     state.active_modal = ActiveModal::Resolve(project_id.clone());
+    let conflicted_files: Vec<ConflictedFile> = if file_count == 1 {
+        vec![ConflictedFile {
+            path: "src/lib.rs".to_owned(),
+            marker: ConflictMarker::BothModified,
+        }]
+    } else {
+        (0..file_count)
+            .map(|i| ConflictedFile {
+                path: format!("src/module_{i}/file_{i}.rs"),
+                marker: ConflictMarker::BothModified,
+            })
+            .collect()
+    };
     state.conflict_ops.phase = ConflictPhase::Browsing {
         project_id: project_id.clone(),
         detail: ProjectConflictDetail {
             project_id,
             project_name: name.to_owned(),
-            conflicted_files: vec![ConflictedFile {
-                path: "src/lib.rs".to_owned(),
-                marker: ConflictMarker::BothModified,
-            }],
+            conflicted_files,
             read_error: None,
         },
     };
@@ -113,28 +127,76 @@ fn resolve_browsing_with_kind(vcs_kind: VcsKind, name: &'static str) -> AppState
 }
 
 fn resolve_browsing_git() -> AppState {
-    resolve_browsing_with_kind(VcsKind::Git, "svc")
+    resolve_browsing_with_kind(VcsKind::Git, "svc", 1)
 }
 
 fn resolve_browsing_jujutsu() -> AppState {
-    resolve_browsing_with_kind(VcsKind::Jujutsu, "svc")
+    resolve_browsing_with_kind(VcsKind::Jujutsu, "svc", 1)
+}
+
+/// RFC-084 Amendment A1 §3: nothing left to choose (no conflicted files)
+/// with one Git operation still in progress -- `resolve_panel`'s own
+/// "Ready to finish" condition (`view/overlays/conflict.rs`), distinct
+/// from `resolve-browsing-git`'s unresolved file list.
+fn resolve_ready_to_finish() -> AppState {
+    let mut state = resolve_browsing_with_kind(VcsKind::Git, "svc", 0);
+    let project_id = match &state.active_modal {
+        ActiveModal::Resolve(id) => id.clone(),
+        other => panic!("resolve_browsing_with_kind set {other:?}, not Resolve"),
+    };
+    state.conflict_ops.operations.insert(
+        project_id,
+        vec![knotra_vcs::OperationInProgress::new(
+            knotra_vcs::GitOperation::Rebase,
+            knotra_vcs::OperationStage::AtStep,
+        )],
+    );
+    state
+}
+
+/// RFC-084 Amendment A1 §2: replaces the catalogue's own use of
+/// `dialog_footer_guard`'s "conflict resolve, many files (Close)" case,
+/// whose project deliberately has neither a `.git` nor a `.jj` marker
+/// (that guard's own purpose: the footer with no project kind detected)
+/// -- kept there unchanged, filtered out of this catalogue instead
+/// ([`crate::tests::screen_catalogue::entry::from_dialog_footer_guard`]),
+/// and replaced with this real Git project so the picture shows what a
+/// user actually sees: "available for Git projects only" under none of
+/// the files.
+fn resolve_browsing_many_files_git() -> AppState {
+    resolve_browsing_with_kind(VcsKind::Git, "svc", 15)
+}
+
+/// RFC-084 Amendment A1 §2: a real, named project in a real workspace --
+/// without one, `view/overlays/conflict.rs`'s own `project_name_for`
+/// falls back to the bare `ProjectId`'s own `Display` (a raw
+/// identifier), which is what every Resolve picture below showed before
+/// this fix.
+fn resolve_project(name: &str) -> (AppState, knotra_vcs::ProjectId) {
+    use knotra_vcs::Workspace;
+
+    let mut state = crate::tests::make_state();
+    let project = crate::tests::make_project(name);
+    let project_id = project.id.clone();
+    let mut workspace = Workspace::new("Main");
+    workspace.projects = vec![project];
+    crate::tests::install_workspaces(&mut state, vec![workspace], 0);
+    (state, project_id)
 }
 
 fn resolve_loading() -> AppState {
-    let mut state = crate::tests::make_state();
-    let project_id = knotra_vcs::ProjectId::new();
+    let (mut state, project_id) = resolve_project("svc");
     state.active_modal = ActiveModal::Resolve(project_id.clone());
     state.conflict_ops.phase = ConflictPhase::Loading(project_id);
     state
 }
 
 fn resolve_operating() -> AppState {
-    let mut state = crate::tests::make_state();
-    let project_id = knotra_vcs::ProjectId::new();
+    let (mut state, project_id) = resolve_project("svc");
     state.active_modal = ActiveModal::Resolve(project_id.clone());
     state.conflict_ops.phase = ConflictPhase::Operating {
         project_id,
-        action: "Marking resolved".to_owned(),
+        action: state.t("plain.resolve.marking").to_owned(),
     };
     state
 }
@@ -142,8 +204,7 @@ fn resolve_operating() -> AppState {
 fn resolve_done_stopped(op: knotra_vcs::GitOperation) -> AppState {
     use crate::state::conflict_ops::ConflictOutcome;
 
-    let mut state = crate::tests::make_state();
-    let project_id = knotra_vcs::ProjectId::new();
+    let (mut state, project_id) = resolve_project("svc");
     state.active_modal = ActiveModal::Resolve(project_id.clone());
     state.conflict_ops.phase = ConflictPhase::Done {
         project_id,
@@ -155,8 +216,7 @@ fn resolve_done_stopped(op: knotra_vcs::GitOperation) -> AppState {
 fn resolve_done_failed() -> AppState {
     use crate::state::conflict_ops::ConflictOutcome;
 
-    let mut state = crate::tests::make_state();
-    let project_id = knotra_vcs::ProjectId::new();
+    let (mut state, project_id) = resolve_project("svc");
     state.active_modal = ActiveModal::Resolve(project_id.clone());
     state.conflict_ops.phase = ConflictPhase::Done {
         project_id,
@@ -183,6 +243,11 @@ pub(in crate::tests::screen_catalogue) fn entries() -> Vec<Entry> {
         ),
         Entry::new("resolve-browsing-git", resolve_browsing_git),
         Entry::new("resolve-browsing-jujutsu", resolve_browsing_jujutsu),
+        Entry::new(
+            "resolve-browsing-many-files-git",
+            resolve_browsing_many_files_git,
+        ),
+        Entry::new("resolve-ready-to-finish", resolve_ready_to_finish),
         Entry::new("resolve-loading", resolve_loading),
         Entry::new("resolve-operating", resolve_operating),
         Entry::new("resolve-done-stopped-merge", || {

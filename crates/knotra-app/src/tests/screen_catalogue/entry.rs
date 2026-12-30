@@ -57,9 +57,16 @@ fn from_squeeze_guard() -> Vec<Entry> {
         .collect()
 }
 
+/// RFC-084 Amendment A1 §2: "conflict resolve, many files (Close)" is
+/// skipped -- its own project deliberately has neither a `.git` nor a
+/// `.jj` marker, for that guard's own purpose (the footer with no
+/// project kind detected), which is not a state this catalogue's own
+/// `resolve-browsing-many-files-git` entry should show a user meeting
+/// instead.
 fn from_dialog_footer_guard() -> Vec<Entry> {
     crate::tests::dialog_footer_guard::cases_for_squeeze_check()
         .into_iter()
+        .filter(|(name, _build, _ids)| *name != "conflict resolve, many files (Close)")
         .map(|(name, build, _ids)| Entry::new(format!("dialog: {name}"), build))
         .collect()
 }

@@ -32,14 +32,18 @@ fn undo_strip_added() -> AppState {
     state
 }
 
-fn result_strip(outcome: ProjectOperationOutcome, retry: RetryAvailability) -> AppState {
+fn result_strip(
+    kind: OperationKind,
+    outcome: ProjectOperationOutcome,
+    retry: RetryAvailability,
+) -> AppState {
     let mut state = crate::tests::make_state();
     let now = fixed_time();
     state.activity.latest = LatestOpState::Completed {
         log: OperationLog {
             result: OperationResult {
                 operation_id: OperationId::new(),
-                kind: OperationKind::SmartPull,
+                kind,
                 started_at: now,
                 finished_at: now,
                 per_project: vec![ProjectOperationResult {
@@ -66,6 +70,7 @@ fn result_strip(outcome: ProjectOperationOutcome, retry: RetryAvailability) -> A
 
 fn result_strip_succeeded() -> AppState {
     result_strip(
+        OperationKind::SmartPull,
         ProjectOperationOutcome::Succeeded,
         RetryAvailability::NotApplicable,
     )
@@ -73,6 +78,7 @@ fn result_strip_succeeded() -> AppState {
 
 fn result_strip_failed_retry_available() -> AppState {
     result_strip(
+        OperationKind::Fetch,
         ProjectOperationOutcome::Failed,
         RetryAvailability::Available(ActivityRetryAction::FetchFailed {
             source_operation_id: OperationId::new(),
@@ -81,8 +87,22 @@ fn result_strip_failed_retry_available() -> AppState {
     )
 }
 
+/// RFC-084 Amendment A1 §2: every `RetryUnavailableReason` names a
+/// specific operation (its own `i18n_key`'s own wording: "the context
+/// switch", "the freeze") -- the strip's own `kind` now matches it,
+/// rather than always showing "Smart Pull" regardless of which
+/// operation the reason actually belongs to.
 fn result_strip_retry_unavailable(reason: crate::state::RetryUnavailableReason) -> AppState {
+    use crate::state::RetryUnavailableReason;
+    let kind = match reason {
+        RetryUnavailableReason::NoEligibleTargets => OperationKind::SmartPull,
+        RetryUnavailableReason::ContextSwitch => OperationKind::ContextSwitch,
+        RetryUnavailableReason::Freeze => OperationKind::Freeze,
+        RetryUnavailableReason::FreezeRollback => OperationKind::FreezeRollback,
+        RetryUnavailableReason::StatusRefresh => OperationKind::StatusRefresh,
+    };
     result_strip(
+        kind,
         ProjectOperationOutcome::Failed,
         RetryAvailability::Unavailable(reason),
     )
@@ -92,6 +112,22 @@ fn startup_banner_case_a_partly_fell_back() -> AppState {
     let mut state = crate::tests::make_state();
     state.config_read = ConfigRead::PartlyFellBack(vec!["theme", "locale"]);
     state.startup_banner_details_open = true;
+    state
+}
+
+/// RFC-084 Amendment A1 §3: `squeeze_guard`'s own "startup banner, case
+/// b, details open" stays as it is, for its own purpose (every banner
+/// action at once) -- this catalogue-only entry adds the one missing
+/// state, the same case with `startup_banner_details_open` at the
+/// banner's own default (closed). `PartlyFellBack`'s "Show details"
+/// toggle has no effect either way: `view/startup_banner.rs`'s own
+/// `has_details` is true only when `config_read` is `Unreadable` or a
+/// workspace is unreadable, never for `PartlyFellBack` alone -- found
+/// when this entry, built first against `PartlyFellBack`, drew
+/// byte-for-byte the same picture as the existing open one.
+fn startup_banner_case_b_details_closed() -> AppState {
+    let mut state = crate::tests::make_state();
+    state.config_read = ConfigRead::Unreadable("parse error at line 3".to_owned());
     state
 }
 
@@ -119,6 +155,10 @@ pub(in crate::tests::screen_catalogue) fn entries() -> Vec<Entry> {
         Entry::new(
             "startup-banner-case-a-partly-fell-back",
             startup_banner_case_a_partly_fell_back,
+        ),
+        Entry::new(
+            "startup-banner-case-b-details-closed",
+            startup_banner_case_b_details_closed,
         ),
     ]
 }

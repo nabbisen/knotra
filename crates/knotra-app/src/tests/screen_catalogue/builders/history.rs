@@ -145,9 +145,10 @@ fn history_retry_exclusions() -> AppState {
             error_message: None,
         })
         .collect();
+    let operation_id = OperationId::new();
     state.operation_logs = vec![OperationLog {
         result: OperationResult {
-            operation_id: OperationId::new(),
+            operation_id,
             kind: OperationKind::Fetch,
             started_at: now,
             finished_at: now,
@@ -157,6 +158,10 @@ fn history_retry_exclusions() -> AppState {
         },
         recovery_hints: Vec::new(),
     }];
+    // RFC-084 Amendment A1 §2: closed by default -- the four reasons
+    // this entry exists to show are invisible unless expanded, the same
+    // way `history-entry-open-with-failure` expands its own entry.
+    state.history_expanded.insert(operation_id);
     state
 }
 

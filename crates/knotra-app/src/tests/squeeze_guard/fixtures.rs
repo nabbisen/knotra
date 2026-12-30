@@ -3,7 +3,6 @@ use std::collections::HashMap;
 use iced::widget::Id;
 use iced_test::core::{Rectangle, Size};
 
-use crate::config::AppConfig;
 use crate::state::{AppState, SettingsSelect};
 
 pub(crate) struct Scene {
@@ -26,7 +25,7 @@ pub(super) fn dashboard_selection_scene() -> AppState {
     use knotra_vcs::model::status::{RemoteStatus, RepositoryIdentity, VcsKind};
     use knotra_vcs::{Project, ProjectStatus, Workspace, WorkspaceStatus};
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
 
     let keep1 = Project::new("Keep Alpha", "/tmp");
     let keep2 = Project::new("Keep Beta", "/tmp");
@@ -117,7 +116,7 @@ pub(super) fn dashboard_selection_scene() -> AppState {
 pub(super) fn dashboard_no_matches_scene() -> AppState {
     use knotra_vcs::{Project, Workspace};
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let mut workspace = Workspace::new("Main");
     workspace.projects = vec![Project::new("Anything", "/tmp")];
     state.all_workspaces = vec![workspace.clone()];
@@ -150,7 +149,7 @@ pub(super) fn dashboard_no_matches_selection_scene() -> AppState {
 fn dashboard_empty_workspace_scene() -> AppState {
     use knotra_vcs::Workspace;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let workspace = Workspace::new("Main");
     state.all_workspaces = vec![workspace.clone()];
     state.active_workspace_idx = 0;
@@ -173,7 +172,7 @@ fn dashboard_empty_workspace_scene() -> AppState {
 fn shell_long_workspace_name_single_scene() -> AppState {
     use knotra_vcs::Workspace;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let workspace = Workspace::new("a".repeat(60));
     state.all_workspaces = vec![workspace.clone()];
     state.active_workspace_idx = 0;
@@ -190,7 +189,7 @@ fn shell_long_workspace_name_single_scene() -> AppState {
 fn shell_long_workspace_name_multiple_scene() -> AppState {
     use knotra_vcs::Workspace;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let workspace = Workspace::new("a".repeat(60));
     let other = Workspace::new("Other");
     state.all_workspaces = vec![workspace.clone(), other];
@@ -213,7 +212,7 @@ fn shell_long_workspace_name_multiple_scene() -> AppState {
 fn shell_long_japanese_workspace_name_scene() -> AppState {
     use knotra_vcs::Workspace;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let workspace = Workspace::new("あ".repeat(60));
     state.all_workspaces = vec![workspace.clone()];
     state.active_workspace_idx = 0;
@@ -231,7 +230,7 @@ fn shell_long_japanese_workspace_name_scene() -> AppState {
 fn shell_60_w_workspace_name_multiple_scene() -> AppState {
     use knotra_vcs::Workspace;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let workspace = Workspace::new("W".repeat(60));
     let other = Workspace::new("Other");
     state.all_workspaces = vec![workspace.clone(), other];
@@ -250,7 +249,7 @@ fn shell_60_w_workspace_name_multiple_scene() -> AppState {
 fn shell_japanese_long_name_multiple_scene() -> AppState {
     use knotra_vcs::Workspace;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let workspace = Workspace::new("請求書発行システム一覧");
     let other = Workspace::new("Other");
     state.all_workspaces = vec![workspace.clone(), other];
@@ -270,7 +269,7 @@ fn shell_japanese_long_name_multiple_scene() -> AppState {
 fn shell_customer_projects_scene() -> AppState {
     use knotra_vcs::Workspace;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let workspace = Workspace::new("customer-projects");
     state.all_workspaces = vec![workspace.clone()];
     state.active_workspace_idx = 0;
@@ -293,7 +292,7 @@ fn shell_customer_projects_scene() -> AppState {
 pub(super) fn shell_checking_short_workspace_name_scene() -> AppState {
     use knotra_vcs::Workspace;
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let workspace = Workspace::new("Main");
     let other = Workspace::new("Other");
     state.all_workspaces = vec![workspace.clone(), other];
@@ -347,7 +346,7 @@ pub(super) fn dashboard_selection_no_reasons_scene_with_id() -> (AppState, knotr
     use knotra_vcs::model::status::{RemoteStatus, RepositoryIdentity, VcsKind};
     use knotra_vcs::{Project, ProjectStatus, Workspace, WorkspaceStatus};
 
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     let project = Project::new("Solo", "/tmp");
     let project_id = project.id.clone();
 
@@ -402,7 +401,7 @@ fn dashboard_selection_no_reasons_scene() -> AppState {
 /// details toggled to "Hide details", Read again, Use default settings,
 /// Dismiss).
 fn startup_banner_case_b_scene() -> AppState {
-    let mut state = AppState::new(AppConfig::default());
+    let mut state = crate::tests::make_state();
     state.config_read = crate::config::ConfigRead::Unreadable("parse error at line 3".to_owned());
     state.startup_banner_details_open = true;
     state

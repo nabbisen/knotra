@@ -71,8 +71,45 @@ use knotra_vcs::{
     },
 };
 
+thread_local! {
+    /// RFC-084 Amendment A1: the locale a state is built under, read by
+    /// [`make_state`] (and, through it, every fixture that calls it,
+    /// including the reused `squeeze_guard`/`dialog_footer_guard` ones).
+    /// Defaults to English, unchanged for every caller that never sets
+    /// it. [`with_test_locale`] is the only way to change it, and always
+    /// restores the previous value afterward.
+    static TEST_LOCALE: std::cell::Cell<knotra_ui::i18n::Locale> =
+        const { std::cell::Cell::new(knotra_ui::i18n::Locale::En) };
+}
+
+fn current_test_locale() -> knotra_ui::i18n::Locale {
+    TEST_LOCALE.with(std::cell::Cell::get)
+}
+
+/// Runs `f` with this thread's test locale set to `locale` for its
+/// duration, so a state built inside `f` -- directly or through any
+/// fixture that calls [`make_state`] -- takes that locale from the
+/// moment it is constructed, not only from whatever is set on it
+/// afterward. A fixture that writes a sentence by hand (`state.t(key)`
+/// into a field, rather than keeping the key for the view to translate
+/// later) takes that sentence from the catalog this sets, instead of
+/// always from English. Restores the previous locale even if `f` panics.
+pub(crate) fn with_test_locale<R>(locale: knotra_ui::i18n::Locale, f: impl FnOnce() -> R) -> R {
+    struct Restore(knotra_ui::i18n::Locale);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            TEST_LOCALE.with(|c| c.set(self.0));
+        }
+    }
+    let _restore = Restore(TEST_LOCALE.with(|c| c.replace(locale)));
+    f()
+}
+
 fn make_state() -> AppState {
-    AppState::new(AppConfig::default())
+    AppState::new(AppConfig {
+        locale: current_test_locale(),
+        ..AppConfig::default()
+    })
 }
 
 fn make_state_with_paths(paths: AppPaths) -> AppState {

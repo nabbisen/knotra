@@ -53,7 +53,7 @@ pub(in crate::tests::screen_catalogue) fn entries() -> Vec<Entry> {
     vec![
         Entry::new("settings-top", settings_top),
         Entry::scrolled("settings-scrolled-to-end", settings_scrolled_to_end),
-        Entry::new("settings-advanced-open", settings_advanced_open),
+        Entry::scrolled("settings-advanced-open", settings_advanced_open),
         Entry::new("settings-theme-list-open", settings_theme_list_open),
         Entry::new("palette-highlighted", palette_highlighted),
         Entry::new("palette-no-result", palette_no_result),

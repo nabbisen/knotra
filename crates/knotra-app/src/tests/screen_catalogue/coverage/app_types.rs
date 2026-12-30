@@ -43,7 +43,7 @@ pub(in crate::tests::screen_catalogue) fn layer_coverage(v: &Layer) -> Coverage 
         ]),
         Layer::GenerateNotes => Coverage::ShownBy(&["dialog: changelog Idle (Generate)"]),
         Layer::ChangeWorkArea => Coverage::ShownBy(&["dialog: context_switch (Change work area)"]),
-        Layer::Resolve(_) => Coverage::ShownBy(&["dialog: conflict resolve, many files (Close)"]),
+        Layer::Resolve(_) => Coverage::ShownBy(&["resolve-browsing-many-files-git"]),
     }
 }
 
@@ -166,7 +166,10 @@ pub(in crate::tests::screen_catalogue) fn changelog_phase_coverage(v: &Changelog
         ChangelogPhase::Collecting => {
             Coverage::ShownBy(&["dialog: changelog Collecting (Cancel alone)"])
         }
-        ChangelogPhase::Ready(_) => Coverage::ShownBy(&["dialog: changelog Ready (Close alone)"]),
+        ChangelogPhase::Ready(_) => Coverage::ShownBy(&[
+            "dialog: changelog Ready (Close alone)",
+            "changelog-ready-nothing-to-say",
+        ]),
     }
 }
 
@@ -188,9 +191,9 @@ pub(in crate::tests::screen_catalogue) fn conflict_phase_coverage(v: &ConflictPh
         ),
         ConflictPhase::Loading(_) => Coverage::ShownBy(&["resolve-loading"]),
         ConflictPhase::Browsing { .. } => Coverage::ShownBy(&[
-            "dialog: conflict resolve, many files (Close)",
             "resolve-browsing-git",
             "resolve-browsing-jujutsu",
+            "resolve-browsing-many-files-git",
         ]),
         ConflictPhase::ConfirmStop { .. } => {
             Coverage::ShownBy(&["dialog: conflict resolve, ConfirmStop (Stop and discard edits)"])
