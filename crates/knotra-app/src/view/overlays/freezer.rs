@@ -15,8 +15,8 @@ use iced::{
 };
 
 use knotra_ui::widget::{
-    Tokens, Tone, body_badge_diameter, ghost_control, ghost_control_maybe, guided_field_focused,
-    list,
+    SIGN_COLUMN_SPACING as ICON_COLUMN_SPACING, SIGN_COLUMN_WIDTH as ICON_COLUMN_WIDTH, Tokens,
+    Tone, body_badge_diameter, ghost_control, ghost_control_maybe, guided_field_focused, list,
     overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     primary_control_maybe, reasoned_control_maybe, status_badge, status_symbol, style,
 };
@@ -30,14 +30,6 @@ use crate::{
         history::{ProjectRunOutcome, badge_for_project_run_outcome},
     },
 };
-
-/// The leading icon column every row built on it shares — the validation
-/// rows, the result rows, the impact-warning rows, and `continuation_line`'s
-/// own alignment beneath them. Named so the four sites stay in step with
-/// each other; every other `.spacing(8)` in
-/// this file is an unrelated layout that happens to use the same number.
-const ICON_COLUMN_WIDTH: Length = Length::Fixed(22.0);
-const ICON_COLUMN_SPACING: f32 = 8.0;
 
 /// RFC-075 stage 3 §3: Save release point's own entry per phase.
 /// `ExecuteConfirmed` starts a change, so "Save" is never the entry.
@@ -471,20 +463,22 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     // sentence and its commands take the row's full width
                     // below the name, as Get latest's own result row does
                     // (`view/overlays/smart_pull.rs`). RFC-089 D7:
-                    // `continuation_line` now draws at this same width too,
-                    // but these two rows need their own icon-column-only
-                    // indent beside a non-plain-text child (a sentence
-                    // `text()` here, `command_copy_row` below) that
-                    // `continuation_line`'s `impl Into<String>` cannot take.
+                    // `continuation_line` now draws at this same width too.
+                    // The sentence is plain text, so `continuation_line`
+                    // draws it directly (Amendment A1 §2: the hand-rolled
+                    // row it used to use left out `.spacing(ICON_COLUMN_
+                    // SPACING)`, so the sentence started flush against the
+                    // icon column instead of level with the name above
+                    // it). `command_copy_row` below still needs its own
+                    // row — `continuation_line`'s `impl Into<String>`
+                    // cannot take it.
                     if let Some(hint) = &pr.recovery_hint
                         && let Some(kind) = hint.situation_kind
                     {
-                        row_col = row_col.push(row![
-                            Space::new().width(ICON_COLUMN_WIDTH),
-                            text(crate::view::situation_sentence(state, kind, None))
-                                .size(snora::design::style::text::body_size(tokens))
-                                .line_height(snora::design::style::text::body_line_height(tokens)),
-                        ]);
+                        row_col = row_col.push(continuation_line(
+                            tokens,
+                            crate::view::situation_sentence(state, kind, None),
+                        ));
                     }
                     if let Some(hint) = &pr.recovery_hint {
                         for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
@@ -514,8 +508,16 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     // `hint:` stderr line, else `error_message`"
                     // derivation, shared with Get latest's and Change
                     // work area's own result rows.
-                    if project_state == ProjectRunOutcome::Failed
-                        && state.show_op_details
+                    // RFC-089 Amendment A1 §4: `RollbackFailed`, not only
+                    // `Failed` — a project whose own rollback failed has
+                    // just as real a tool message to show as one that
+                    // never got that far (`release-point-done-details-
+                    // open` showed "Hide details" with nothing under it,
+                    // for exactly this reason).
+                    if matches!(
+                        project_state,
+                        ProjectRunOutcome::Failed | ProjectRunOutcome::RollbackFailed
+                    ) && state.show_op_details
                         && let Some(reason) =
                             crate::view::reason_line(&pr.stderr, pr.error_message.as_deref())
                     {

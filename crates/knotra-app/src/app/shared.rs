@@ -261,8 +261,9 @@ pub(super) fn write_config_now(state: &mut AppState) {
 /// details (`activity.rs`, `DetailsRequested`), search focus
 /// (`focus_ops::focus_search`), and the command palette's project entry
 /// (`detail_panel.rs`, `DetailPanelMessage::Opened`, which used to leave
-/// `state.screen` wherever it already was — invisible from History or
-/// Settings, since the details panel only ever draws on the dashboard).
+/// `state.screen` wherever it already was — RFC-089 Amendment A1 §3: the
+/// panel still drew, over History or Settings, the wrong screen, not no
+/// screen).
 ///
 /// A real screen change (`screen != state.screen`) closes the details
 /// panel, the Arrange list and Settings' own open list — each belongs to

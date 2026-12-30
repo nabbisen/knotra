@@ -19,8 +19,8 @@ use iced::{
 };
 
 use knotra_ui::widget::{
-    SMALL_BUTTON_HEIGHT, Tokens, body_badge_diameter, centered_button_label, current_or_control,
-    ghost_control, list,
+    SIGN_COLUMN_SPACING, SIGN_COLUMN_WIDTH, SMALL_BUTTON_HEIGHT, Tokens, body_badge_diameter,
+    centered_button_label, current_or_control, ghost_control, list,
     overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     primary_control_maybe, status_badge,
 };
@@ -430,7 +430,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                             &glyph,
                             body_badge_diameter(tokens)
                         ))
-                        .width(Length::Fixed(20.0)),
+                        .width(SIGN_COLUMN_WIDTH),
                         text(&p.project_name)
                             .size(snora::design::style::text::body_size(tokens))
                             .line_height(snora::design::style::text::body_line_height(tokens))
@@ -440,7 +440,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                             .line_height(snora::design::style::text::body_line_height(tokens))
                             .width(Length::FillPortion(2)),
                     ]
-                    .spacing(8)
+                    .spacing(SIGN_COLUMN_SPACING)
                     .into()
                 })
                 .collect();
@@ -457,7 +457,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                             &waiting_glyph,
                             body_badge_diameter(tokens)
                         ))
-                        .width(Length::Fixed(20.0)),
+                        .width(SIGN_COLUMN_WIDTH),
                         text(&entry.project_name)
                             .size(snora::design::style::text::body_size(tokens))
                             .line_height(snora::design::style::text::body_line_height(tokens))
@@ -469,7 +469,7 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                             .line_height(snora::design::style::text::body_line_height(tokens))
                             .width(Length::FillPortion(2)),
                     ]
-                    .spacing(8)
+                    .spacing(SIGN_COLUMN_SPACING)
                     .into(),
                 );
             }
@@ -659,7 +659,7 @@ fn pull_result_view<'a>(
                         &glyph,
                         body_badge_diameter(tokens)
                     ))
-                    .width(Length::Fixed(20.0)),
+                    .width(SIGN_COLUMN_WIDTH),
                     text(&pp.project_name)
                         .size(snora::design::style::text::body_size(tokens))
                         .line_height(snora::design::style::text::body_line_height(tokens))
@@ -669,7 +669,7 @@ fn pull_result_view<'a>(
                         .line_height(snora::design::style::text::body_line_height(tokens))
                         .width(Length::FillPortion(2)),
                 ]
-                .spacing(8),
+                .spacing(SIGN_COLUMN_SPACING),
             ]
             .spacing(4);
 
@@ -678,21 +678,29 @@ fn pull_result_view<'a>(
             // Shown always, never gated behind "Show details" — the
             // step itself must not need a second click. `situation_kind`
             // is `None` only for a pre-0.38.0 History entry (S6).
+            // Amendment A1 §2: every continuation row below shares
+            // `SIGN_COLUMN_SPACING`, not only `SIGN_COLUMN_WIDTH` — one
+            // of these rows used to have none at all, so its own text
+            // started flush against the icon column instead of level
+            // with the name above it.
             if let Some(hint) = &pp.recovery_hint
                 && let Some(kind) = hint.situation_kind
             {
-                row_col = row_col.push(row![
-                    Space::new().width(Length::Fixed(20.0)),
-                    text(crate::view::situation_sentence(state, kind, None))
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens)),
-                ]);
+                row_col = row_col.push(
+                    row![
+                        Space::new().width(SIGN_COLUMN_WIDTH),
+                        text(crate::view::situation_sentence(state, kind, None))
+                            .size(snora::design::style::text::body_size(tokens))
+                            .line_height(snora::design::style::text::body_line_height(tokens)),
+                    ]
+                    .spacing(SIGN_COLUMN_SPACING),
+                );
             }
             if let Some(hint) = &pp.recovery_hint {
                 for (cmd_index, cmd) in hint.suggested_commands.iter().enumerate() {
-                    row_col =
-                        row_col.push(row![
-                            Space::new().width(Length::Fixed(20.0)),
+                    row_col = row_col.push(
+                        row![
+                            Space::new().width(SIGN_COLUMN_WIDTH),
                             command_copy_row(
                                 state,
                                 tokens,
@@ -702,7 +710,9 @@ fn pull_result_view<'a>(
                                     cmd_index,
                                 ),
                             ),
-                        ]);
+                        ]
+                        .spacing(SIGN_COLUMN_SPACING),
+                    );
                 }
             }
 
@@ -721,12 +731,15 @@ fn pull_result_view<'a>(
                 && let Some(reason) =
                     crate::view::reason_line(&pp.stderr, pp.error_message.as_deref())
             {
-                row_col = row_col.push(row![
-                    Space::new().width(Length::Fixed(20.0)),
-                    text(reason)
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens)),
-                ]);
+                row_col = row_col.push(
+                    row![
+                        Space::new().width(SIGN_COLUMN_WIDTH),
+                        text(reason)
+                            .size(snora::design::style::text::body_size(tokens))
+                            .line_height(snora::design::style::text::body_line_height(tokens)),
+                    ]
+                    .spacing(SIGN_COLUMN_SPACING),
+                );
             }
 
             // Show the raw executed commands under "Show details" if
@@ -740,12 +753,15 @@ fn pull_result_view<'a>(
                 && state.show_op_details
             {
                 for cmd in &pp.commands_executed {
-                    row_col = row_col.push(row![
-                        Space::new().width(Length::Fixed(20.0)),
-                        text(cmd.clone())
-                            .size(snora::design::style::text::body_size(tokens))
-                            .line_height(snora::design::style::text::body_line_height(tokens)),
-                    ]);
+                    row_col = row_col.push(
+                        row![
+                            Space::new().width(SIGN_COLUMN_WIDTH),
+                            text(cmd.clone())
+                                .size(snora::design::style::text::body_size(tokens))
+                                .line_height(snora::design::style::text::body_line_height(tokens)),
+                        ]
+                        .spacing(SIGN_COLUMN_SPACING),
+                    );
                 }
             }
 

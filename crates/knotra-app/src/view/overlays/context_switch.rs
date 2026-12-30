@@ -13,12 +13,13 @@
 //! `Switching`) pass an empty `Space` instead.
 
 use iced::{
-    Alignment, Element, Length,
-    widget::{Space, column, row, text},
+    Alignment, Element, Length, Padding,
+    widget::{Space, column, container, row, text},
 };
 
 use knotra_ui::widget::{
-    Tone, body_badge_diameter, ghost_control, guided_field_entry, list,
+    CONTROL_HORIZONTAL_PADDING, SIGN_COLUMN_SPACING, SIGN_COLUMN_WIDTH, Tone, body_badge_diameter,
+    ghost_control, guided_field_entry, list,
     overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     primary_control_maybe, status_badge, status_symbol, style,
 };
@@ -160,8 +161,13 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     // field keeps real focus throughout (§4's one Tab-stop
                     // exception).
                     let is_highlighted = ctx.highlighted == Some(i);
+                    // RFC-089 Amendment A1 §1: the same horizontal inset
+                    // every control's own label gets, so the reason below
+                    // (also inset by `CONTROL_HORIZONTAL_PADDING`) starts
+                    // exactly where this button's own label starts.
                     let candidate_btn = iced::widget::button(label)
                         .width(Length::Fill)
+                        .padding([0.0, CONTROL_HORIZONTAL_PADDING])
                         .on_press_maybe(press)
                         .style(move |_theme, status| {
                             style::with_focus_ring(&t, is_highlighted, style::ghost(&t, status))
@@ -169,10 +175,20 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
                     let mut row_col = column![candidate_btn];
                     if let Some(reason_key) = reason_key {
                         // RFC-071 Amendment A3 D14: a reason — `body`.
+                        // RFC-089 Amendment A1 §1: inset to start under
+                        // the button's own label, not the list row's edge.
                         row_col = row_col.push(
-                            text(state.t(reason_key))
-                                .size(snora::design::style::text::body_size(tokens))
-                                .line_height(snora::design::style::text::body_line_height(tokens)),
+                            container(
+                                text(state.t(reason_key))
+                                    .size(snora::design::style::text::body_size(tokens))
+                                    .line_height(snora::design::style::text::body_line_height(
+                                        tokens,
+                                    )),
+                            )
+                            .padding(Padding {
+                                left: CONTROL_HORIZONTAL_PADDING,
+                                ..Padding::ZERO
+                            }),
                         );
                     }
                     candidate_rows.push(row_col.spacing(2).into());
@@ -435,12 +451,15 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             }
             if !result.operation_result.success && state.show_op_details {
                 for cmd in &result.operation_result.commands_executed {
-                    detail_col = detail_col.push(row![
-                        Space::new().width(Length::Fixed(20.0)),
-                        text(cmd.clone())
-                            .size(snora::design::style::text::body_size(tokens))
-                            .line_height(snora::design::style::text::body_line_height(tokens)),
-                    ]);
+                    detail_col = detail_col.push(
+                        row![
+                            Space::new().width(SIGN_COLUMN_WIDTH),
+                            text(cmd.clone())
+                                .size(snora::design::style::text::body_size(tokens))
+                                .line_height(snora::design::style::text::body_line_height(tokens)),
+                        ]
+                        .spacing(SIGN_COLUMN_SPACING),
+                    );
                 }
             }
 

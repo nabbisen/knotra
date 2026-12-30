@@ -75,3 +75,25 @@ pub const BUTTON_HEIGHT: f32 = 44.0;
 
 /// Reduced height permitted only for inline controls in dense, read-only rows.
 pub const SMALL_BUTTON_HEIGHT: f32 = 36.0;
+
+/// RFC-089 Amendment A1 §2: the leading sign column a multi-project row
+/// shares with the continuation lines beneath it — the release window's
+/// validation/result rows, Get latest's result/waiting rows and their own
+/// continuation lines, and Change work area's commands-executed lines.
+/// Wide enough that a round `status_badge` at `body_badge_diameter` is
+/// never squeezed into an oval (the original D6's `smart_pull.rs`/
+/// `context_switch.rs` literal `20.0` was).
+pub const SIGN_COLUMN_WIDTH: Length = Length::Fixed(22.0);
+
+/// The gap after [`SIGN_COLUMN_WIDTH`], shared by the same rows — so a
+/// continuation line's own content starts exactly where the name and the
+/// first line's own content start, never flush against the column.
+pub const SIGN_COLUMN_SPACING: f32 = 8.0;
+
+/// RFC-089 Amendment A1 §1: `make_control`'s own horizontal padding,
+/// named so a borderless row that still wants its reason under the
+/// control's *label* (not its invisible edge), and a hand-rolled control
+/// like Change work area's candidate buttons, can share the exact inset
+/// `reasoned_control_maybe`'s bordered buttons already use, rather than
+/// each guessing at the same `18.0` independently.
+pub const CONTROL_HORIZONTAL_PADDING: f32 = 18.0;

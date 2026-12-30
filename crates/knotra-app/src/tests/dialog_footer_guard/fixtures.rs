@@ -304,7 +304,9 @@ fn case_changelog_ready() -> AppState {
             entries: vec![CommitEntry {
                 hash: "a1b2c3d4".to_owned(),
                 subject: "RFC-084, every screen drawn on demand".to_owned(),
-                author: "nabbisen".to_owned(),
+                // RFC-089 Amendment A1 §4: an invented name, not the
+                // owner's real one.
+                author: "Alex".to_owned(),
                 date: fixed_time(),
             }],
             error: None,
@@ -497,8 +499,16 @@ fn case_conflict_confirm_stop() -> AppState {
     use crate::state::conflict_ops::ConflictPhase;
 
     let mut state = crate::tests::make_state();
-    let project_id = ProjectId::new();
+    let project = Project::new("svc", "/tmp/knotra-demo/svc");
+    let project_id = project.id.clone();
+    let mut workspace = Workspace::new("Main");
+    workspace.projects = vec![project];
+    state.workspace = Some(workspace);
     state.active_modal = ActiveModal::Resolve(project_id.clone());
+    // RFC-089 Amendment A1 §4: `state.workspace` registered above, so
+    // `project_name_for` (`view/overlays/conflict.rs`) finds "svc" by id
+    // instead of falling back to the raw `ProjectId` it shows for a
+    // genuinely unregistered project.
     state.conflict_ops.phase = ConflictPhase::ConfirmStop {
         project_id: project_id.clone(),
         detail: ProjectConflictDetail {

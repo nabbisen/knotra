@@ -9,8 +9,9 @@ fn repo_root() -> PathBuf {
 
 /// RFC-089 D6's own table of typed signs in view code — see the module
 /// doc comment on why this is a fixed list, not a Unicode-category
-/// classifier.
-const SIGN_GLYPHS: [char; 8] = ['⚡', '⎇', '⊞', '✓', '○', '⚠', '☑', '☐'];
+/// classifier. RFC-089 Amendment A1 §2: `✗`, `✔`, `↩` and `●` added — a
+/// typed `✗` passed unnoticed until this list named it.
+const SIGN_GLYPHS: [char; 12] = ['⚡', '⎇', '⊞', '✓', '○', '⚠', '☑', '☐', '✗', '✔', '↩', '●'];
 
 /// RFC-089 D6/D7: text, not signs — never flagged by [`SIGN_GLYPHS`], and
 /// asserted below to never overlap it.

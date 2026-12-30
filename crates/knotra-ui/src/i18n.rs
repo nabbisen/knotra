@@ -1544,7 +1544,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.get_latest.note_needs_choice",
-        "選択が必要 — 解決後にスキップ解除できます",
+        "選択が必要なため、解決するまでスキップします。",
     );
     m.insert(
         "plain.get_latest.note_no_upstream",
@@ -1653,7 +1653,7 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     );
     m.insert(
         "plain.release.outcome_undone",
-        "処理を停止し、すべての変更を元に戻しました。",
+        "処理を停止し、すべての変更を取り消しました。",
     );
     m.insert(
         "plain.release.outcome_undone_hint",

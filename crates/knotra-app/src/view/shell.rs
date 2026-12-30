@@ -822,7 +822,11 @@ pub fn switcher_menu(state: &AppState) -> Option<Element<'_, Message>> {
         // two different things, a workspace here and a work area there.
         // `workspace.switcher.reason_current` is this row's own key now.
         // RFC-073 D8: `SMALL_BUTTON_HEIGHT` — a menu row.
-        items = items.push(widget::reasoned_control_maybe(
+        // RFC-089 Amendment A1 §1: `reasoned_ghost_row_maybe`, not
+        // `reasoned_control_maybe` — this row is borderless, so its
+        // reason must sit under the label, not the row's own invisible
+        // edge.
+        items = items.push(widget::reasoned_ghost_row_maybe(
             tokens,
             ws.name.clone(),
             (!is_active).then_some(Message::Workspace(WorkspaceMessage::WorkspaceSwitched(

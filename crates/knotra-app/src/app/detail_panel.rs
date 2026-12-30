@@ -24,7 +24,8 @@ pub(super) fn handle_detail_panel(state: &mut AppState, msg: DetailPanelMessage)
             // RFC-089 D9: the only caller not already on the dashboard is
             // the command palette's project entry (`state/palette.rs`) —
             // today this left `state.screen` wherever it was, so the
-            // panel this opened was invisible from History or Settings.
+            // panel this opened drew over History or Settings — the
+            // wrong screen, not no screen (RFC-089 Amendment A1 §3).
             // `go_to_screen` runs before `open_project_id` is set below,
             // so its own "a real screen change closes the details panel"
             // rule never immediately undoes what this handler is about

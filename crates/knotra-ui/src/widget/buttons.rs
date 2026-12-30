@@ -15,7 +15,7 @@
 
 use snora::design::Tokens;
 
-use super::layout::{BUTTON_HEIGHT, Element, Length};
+use super::layout::{BUTTON_HEIGHT, CONTROL_HORIZONTAL_PADDING, Element, Length, Padding};
 
 /// Centres a button's label text vertically, filling the button's fixed
 /// height.
@@ -101,6 +101,46 @@ pub fn reasoned_control_maybe<'a, Message: Clone + 'a>(
             text(r)
                 .size(snora::design::style::text::body_size(tokens))
                 .line_height(snora::design::style::text::body_line_height(tokens))
+        ]
+        .spacing(REASON_SPACING)
+        .into(),
+        _ => btn,
+    }
+}
+
+/// [`reasoned_control_maybe`]'s own composition, for a borderless menu row
+/// (RFC-089 Amendment A1 §1). `reasoned_control_maybe`'s reason sits under
+/// the control's own left edge — right for a bordered button, where the
+/// edge is a visible line. A borderless row has no visible edge, only a
+/// label, so its reason must sit under that label instead: inset by
+/// [`CONTROL_HORIZONTAL_PADDING`], the same horizontal padding
+/// `make_control` already gives the label.
+#[must_use]
+pub fn reasoned_ghost_row_maybe<'a, Message: Clone + 'a>(
+    tokens: &Tokens,
+    label: impl Into<String>,
+    on_press: Option<Message>,
+    reason: Option<&'a str>,
+    style_fn: fn(&Tokens, iced::widget::button::Status) -> iced::widget::button::Style,
+    id: iced::widget::Id,
+) -> Element<'a, Message> {
+    use iced::widget::{column, container, text};
+
+    let show_reason = reason_row_needed(on_press.is_none(), reason.is_some());
+    let btn = make_control(tokens, label, on_press, style_fn, id);
+
+    match reason {
+        Some(r) if show_reason => column![
+            btn,
+            container(
+                text(r)
+                    .size(snora::design::style::text::body_size(tokens))
+                    .line_height(snora::design::style::text::body_line_height(tokens))
+            )
+            .padding(Padding {
+                left: CONTROL_HORIZONTAL_PADDING,
+                ..Padding::ZERO
+            })
         ]
         .spacing(REASON_SPACING)
         .into(),
@@ -327,7 +367,7 @@ fn make_control<'a, Message: Clone + 'a>(
     )
     .height(BUTTON_HEIGHT)
     .id(id)
-    .padding([0.0, 18.0])
+    .padding([0.0, CONTROL_HORIZONTAL_PADDING])
     .on_press_maybe(on_press)
     .style(move |_theme, status| style_fn(&t, status))
     .into()

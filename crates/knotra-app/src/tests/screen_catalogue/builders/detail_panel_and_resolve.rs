@@ -1,8 +1,14 @@
 //! RFC-084 §3's detail-panel and Resolve rows.
+//!
+//! RFC-089 Amendment A1 §4: `detail-panel-open-over-history` and
+//! `detail-panel-open-over-settings` are gone — D9's own
+//! `go_to_screen` now closes the details panel on every real screen
+//! change, so a details panel open over History or Settings is a state
+//! no user can reach any more, not one this catalogue draws.
 
 use crate::state::conflict_ops::ConflictPhase;
 use crate::state::detail_panel::RecentCommitsPhase;
-use crate::state::{ActiveModal, AppState, LoadPhase, Screen};
+use crate::state::{ActiveModal, AppState, LoadPhase};
 use crate::tests::screen_catalogue::entry::{Entry, fixed_time};
 use knotra_vcs::model::status::VcsKind;
 
@@ -64,18 +70,6 @@ fn detail_panel_in_trouble() -> AppState {
 fn detail_panel_loading_commits() -> AppState {
     let (mut state, project_id) = detail_panel_project("Loading");
     state.detail_panel.commits_phase = RecentCommitsPhase::Loading(project_id);
-    state
-}
-
-fn detail_panel_open_over_history() -> AppState {
-    let mut state = detail_panel_healthy();
-    state.screen = Screen::History;
-    state
-}
-
-fn detail_panel_open_over_settings() -> AppState {
-    let mut state = detail_panel_healthy();
-    state.screen = Screen::Settings;
     state
 }
 
@@ -233,14 +227,6 @@ pub(in crate::tests::screen_catalogue) fn entries() -> Vec<Entry> {
         Entry::new("detail-panel-healthy", detail_panel_healthy),
         Entry::new("detail-panel-in-trouble", detail_panel_in_trouble),
         Entry::new("detail-panel-loading-commits", detail_panel_loading_commits),
-        Entry::new(
-            "detail-panel-open-over-history",
-            detail_panel_open_over_history,
-        ),
-        Entry::new(
-            "detail-panel-open-over-settings",
-            detail_panel_open_over_settings,
-        ),
         Entry::new("resolve-browsing-git", resolve_browsing_git),
         Entry::new("resolve-browsing-jujutsu", resolve_browsing_jujutsu),
         Entry::new(

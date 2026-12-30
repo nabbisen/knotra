@@ -144,9 +144,10 @@ fn result_item<'a>(
     index: usize,
     entry: &'a crate::state::PaletteEntry,
 ) -> Element<'a, Message> {
-    // RFC-089 D6: a project or a work area draws its own icon; an action
+    // RFC-089 D6: a project or a workspace draws its own icon; an action
     // draws none, into the same reserved column — so every label starts
-    // at the same x position regardless of kind.
+    // at the same x position regardless of kind. (RFC-089 Amendment A1
+    // §2: "workspace", not "work area" — a different thing in knotra.)
     let kind_icon = match entry.kind {
         PaletteEntryKind::Action => None,
         PaletteEntryKind::Project => Some(icon::project()),

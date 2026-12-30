@@ -118,8 +118,10 @@ pub fn project() -> snora::Icon {
     snora::lucide::FolderGit.into()
 }
 
-/// A work area (command palette result kind). RFC-089 D6: replaces a typed
-/// "⊞" with a named icon.
+/// A workspace (command palette result kind). RFC-089 D6: replaces a
+/// typed "⊞" with a named icon. RFC-089 Amendment A1 §2: "workspace", not
+/// "work area" — the comment named the wrong one of knotra's two
+/// different things (P2).
 pub fn workspace() -> snora::Icon {
     snora::lucide::Layers.into()
 }

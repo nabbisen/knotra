@@ -16,6 +16,10 @@ const NAMES: &[&str] = &[
     // `ghost_control_maybe` to this, a disabled-capable call in its own
     // right (`on_toggle: Option<...>`).
     "checkbox_control_maybe(",
+    // RFC-089 Amendment A1 §1: `reasoned_control_maybe`'s own borderless-
+    // row twin (`shell.rs`'s workspace switcher) — same `Option<Message>`/
+    // `id` shape.
+    "reasoned_ghost_row_maybe(",
 ];
 
 /// RFC-033 Amendment A3, H3: the same normalization
@@ -240,17 +244,14 @@ fn check_reasoned_control_maybe_reason(
     lines: &[&str],
     line_idx: usize,
     file_name: &str,
+    call_name: &str,
 ) -> Result<(), String> {
     let line_start = byte_offset_of_line(lines, line_idx);
-    let open = call_open_paren(live, "reasoned_control_maybe(", line_start).ok_or_else(|| {
-        format!(
-            "{file_name}:{}: could not locate reasoned_control_maybe(",
-            line_idx + 1
-        )
-    })?;
+    let open = call_open_paren(live, call_name, line_start)
+        .ok_or_else(|| format!("{file_name}:{}: could not locate {call_name}", line_idx + 1))?;
     let close = find_matching_close_paren(live, open).ok_or_else(|| {
         format!(
-            "{file_name}:{}: reasoned_control_maybe(...)'s argument list could not be \
+            "{file_name}:{}: {call_name}...)'s argument list could not be \
              parsed (unbalanced brackets)",
             line_idx + 1
         )
@@ -258,7 +259,7 @@ fn check_reasoned_control_maybe_reason(
     let args = split_top_level_args(&live[open + 1..close]);
     let reason = args.get(3).ok_or_else(|| {
         format!(
-            "{file_name}:{}: reasoned_control_maybe(...) has {} argument(s), expected at \
+            "{file_name}:{}: {call_name}...) has {} argument(s), expected at \
              least 4 (reason is the 4th)",
             line_idx + 1,
             args.len()
@@ -266,7 +267,7 @@ fn check_reasoned_control_maybe_reason(
     })?;
     if *reason == "None" {
         return Err(format!(
-            "{file_name}:{}: reasoned_control_maybe(...)'s own reason argument is the \
+            "{file_name}:{}: {call_name}...)'s own reason argument is the \
              literal None",
             line_idx + 1
         ));
@@ -558,10 +559,18 @@ fn every_disableable_call_site_is_reasoned_or_allow_listed() {
         let lines: Vec<&str> = live.lines().collect();
 
         for (line, call_name, identity) in disableable_call_sites_in(&source) {
-            if call_name == "reasoned_control_maybe(" {
-                if let Err(e) =
-                    check_reasoned_control_maybe_reason(&live, &lines, line - 1, &file_name)
-                {
+            // RFC-089 Amendment A1 §1: `reasoned_ghost_row_maybe` carries
+            // the exact same `reason` argument `reasoned_control_maybe`
+            // does (only its layout differs) — checked the same way,
+            // never allow-listed.
+            if call_name == "reasoned_control_maybe(" || call_name == "reasoned_ghost_row_maybe(" {
+                if let Err(e) = check_reasoned_control_maybe_reason(
+                    &live,
+                    &lines,
+                    line - 1,
+                    &file_name,
+                    call_name,
+                ) {
                     reason_failures.push(e);
                 }
                 continue;
@@ -638,10 +647,13 @@ fn every_disableable_call_site_is_reasoned_or_allow_listed() {
 }
 
 /// Restated here as a bare count — kept alongside the per-site check
-/// above as a cheap, independent cross-check: 38 real sites, 9 on
-/// `reasoned_control_maybe` directly (RFC-033 Amendment A2 D3 moved
-/// `selection_bar.rs`'s fetch/pull/switch onto it, from 6) and 29 in
-/// [`ALLOW_LIST`].
+/// above as a cheap, independent cross-check: 9 real sites reasoned
+/// directly (RFC-033 Amendment A2 D3 moved `selection_bar.rs`'s
+/// fetch/pull/switch onto `reasoned_control_maybe`, from 6; RFC-089
+/// Amendment A1 §1 renamed one of the 9, `shell.rs`'s workspace
+/// switcher, to `reasoned_ghost_row_maybe` — the same reason argument,
+/// so still counted here, not in [`ALLOW_LIST`]) plus however many are
+/// in `ALLOW_LIST` today.
 #[test]
 fn disableable_call_site_count_matches_reasoned_plus_allow_listed() {
     let mut total = 0;
@@ -655,7 +667,8 @@ fn disableable_call_site_count_matches_reasoned_plus_allow_listed() {
         total,
         9 + ALLOW_LIST.len(),
         "found {total} real disabled-capable call sites under view/, expected 9 (on \
-         reasoned_control_maybe directly) + {} (ALLOW_LIST) — a site was added or removed",
+         reasoned_control_maybe/reasoned_ghost_row_maybe directly) + {} (ALLOW_LIST) — a site \
+         was added or removed",
         ALLOW_LIST.len()
     );
 }

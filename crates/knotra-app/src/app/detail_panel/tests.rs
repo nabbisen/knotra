@@ -79,7 +79,8 @@ fn closed_resets_open_project_and_phase() {
 // ---------------------------------------------------------------------
 // RFC-089 D9: the command palette's project entry is the only caller not
 // already on the dashboard — before, this left `state.screen` wherever
-// it was, so the panel it opened was invisible from History or Settings.
+// it was, so the panel it opened drew over History or Settings — the
+// wrong screen, not no screen (RFC-089 Amendment A1 §3).
 // ---------------------------------------------------------------------
 
 #[test]
