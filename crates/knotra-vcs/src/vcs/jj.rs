@@ -589,12 +589,15 @@ pub async fn bookmark_delete(project: &Project, name: &str) -> ProjectOperationR
 /// description as part of the path — Resolve showed a wrong file name, and
 /// the editor opened a file that did not exist. `jj`'s own exit code is
 /// also not distinct between "no conflict" and "a real read problem"
-/// there. `conflicted_files(self)`, jj 0.48's own commit-template-language
-/// function, prints one path per line, relative to the project's folder,
-/// with nothing else on the line — exactly what this needs. A run that
-/// does not succeed becomes `read_error`, never a silently-empty list.
+/// there. `self.conflicted_files()`, jj 0.48's own commit-template-language
+/// method (not a bare `conflicted_files(self)` call — a real `jj`, run on
+/// this handoff's own branch, rejected that form outright: "Function
+/// `conflicted_files` doesn't exist"), prints one path per line, relative
+/// to the project's folder, with nothing else on the line — exactly what
+/// this needs. A run that does not succeed becomes `read_error`, never a
+/// silently-empty list.
 fn jj_conflicted_files_template() -> &'static str {
-    r#"conflicted_files(self).map(|f| f.path().display() ++ "\n").join("")"#
+    r#"self.conflicted_files().map(|f| f.path().display() ++ "\n").join("")"#
 }
 
 /// RFC-090 §4/D4: the command Resolve's own "Finish with:" shows for one

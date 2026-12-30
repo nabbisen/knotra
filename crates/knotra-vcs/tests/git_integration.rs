@@ -173,7 +173,12 @@ fn require_or_skip(ok: bool, reason: &str) -> bool {
     if ok {
         return true;
     }
-    if std::env::var_os("KNOTRA_REQUIRE_JJ").is_some() {
+    // CI sets this through `matrix.os == 'ubuntu-latest' && '1' || ''` (a
+    // job's own `env:` cannot see `runner`) — on every other platform that
+    // still *sets* the variable, to an empty string, not absent. `is_some()`
+    // alone was confirmed failing every Jujutsu test on Windows and macOS
+    // for exactly this reason on this handoff's own first CI run.
+    if std::env::var_os("KNOTRA_REQUIRE_JJ").is_some_and(|v| !v.is_empty()) {
         panic!("{reason} — KNOTRA_REQUIRE_JJ is set, so this is a failure, not a skip");
     }
     eprintln!("{reason} — skipping jj integration test");

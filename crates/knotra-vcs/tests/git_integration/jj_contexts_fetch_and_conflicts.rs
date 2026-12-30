@@ -12,12 +12,18 @@ use std::collections::HashSet;
 
 use knotra_vcs::model::operation::{FreezeValidation, FreezeValidationEntry};
 
-/// A jj commit's own short id for `@`, used to build a [`ContextTarget::
-/// JjChange`] target and to confirm `switch_context` actually landed
-/// somewhere specific — read via `jj log`, never assumed.
+/// `@`'s own change id — stable across a later rewrite of the same
+/// revision, unlike a commit id (a content hash: `jj commit`'s own
+/// auto-snapshot gives the same revision a *new* commit id every time its
+/// content changes, confirmed against a real `jj` on this handoff's own
+/// branch when this read `commit_id.short()` instead — the captured id
+/// still resolved, but to the *abandoned* predecessor commit holding only
+/// the content as of the moment it was read, not to the revision's later,
+/// current content). Used to build a [`ContextTarget::JjChange`] target
+/// and to confirm `switch_context` actually landed somewhere specific.
 fn current_change_id(dir: &std::path::Path) -> String {
     let out = jj_command(
-        &["log", "-r", "@", "--no-graph", "-T", "commit_id.short()"],
+        &["log", "-r", "@", "--no-graph", "-T", "change_id.short()"],
         dir,
     )
     .output()
