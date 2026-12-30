@@ -31,6 +31,26 @@ pub fn checkbox_control<'a, Message: Clone + 'a>(
         .into()
 }
 
+/// [`checkbox_control`], disabled (no toggle, no focus target) when
+/// `on_toggle` is `None` — `snora_widgets::form::Checkbox::on_toggle_maybe`'s
+/// own documented behaviour. RFC-089 D6: `changelog.rs`'s per-project
+/// picker needs this while generation is running, the same disabled state
+/// its old `ghost_control_maybe` gave it.
+#[must_use]
+pub fn checkbox_control_maybe<'a, Message: Clone + 'a>(
+    tokens: &Tokens,
+    label: impl Into<String>,
+    is_checked: bool,
+    on_toggle: Option<impl Fn(bool) -> Message + 'a>,
+    id: iced::widget::Id,
+) -> Element<'a, Message> {
+    snora::design::checkbox(tokens, is_checked, super::layout::APP_DIRECTION)
+        .label(label)
+        .on_toggle_maybe(on_toggle)
+        .id(id)
+        .into()
+}
+
 /// [`checkbox_control`] without `.label(...)` at all — RFC-075 stage 2 §3:
 /// a dashboard row's checkbox draws no label of its own
 /// (the project name beside it already says which row it is; a drawn

@@ -182,11 +182,12 @@ const ALLOWED_TEMPLATES: &[(&str, &str, &str)] = &[
     ),
     (
         "view/selection_bar.rs",
-        "✓ {n} {}",
-        "`selected_count_line`: a checkmark-prefixed count label, one space each \
-         side of the number (RFC-073 A8 handoff §1 W9, Amendment A3 §1) — the \
-         same shape `hidden_count_line` above already has; already covered by \
-         its own render test",
+        "{n} {}",
+        "`selected_count_line`: one space each side of the number (RFC-073 A8 \
+         handoff §1 W9, Amendment A3 §1) — the same shape `hidden_count_line` \
+         above already has; already covered by its own render test. RFC-089 D6 \
+         dropped this template's own typed \"✓ \" prefix — the sign is now a \
+         `status_badge` the view draws beside this text, not a character in it",
     ),
     (
         "view/history.rs",

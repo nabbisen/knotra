@@ -435,11 +435,12 @@ pub fn switch_modal(state: &AppState) -> Element<'_, Message> {
             }
             if !result.operation_result.success && state.show_op_details {
                 for cmd in &result.operation_result.commands_executed {
-                    detail_col = detail_col.push(
-                        text(format!("  {}", cmd))
+                    detail_col = detail_col.push(row![
+                        Space::new().width(Length::Fixed(20.0)),
+                        text(cmd.clone())
                             .size(snora::design::style::text::body_size(tokens))
                             .line_height(snora::design::style::text::body_line_height(tokens)),
-                    );
+                    ]);
                 }
             }
 

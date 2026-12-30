@@ -258,23 +258,22 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     .spacing(4);
 
                     // D3: every blocker, not only the first, once each, in
-                    // declaration order. Each sits under the first reason's
-                    // own column, not at the row's left edge.
+                    // declaration order. RFC-089 D7: `continuation_line` now
+                    // takes the full width under the project's name, not
+                    // confined to the reason column alone.
                     for blocker in entry.blockers.iter().skip(1) {
                         row_col = row_col.push(continuation_line(
                             tokens,
                             blocker_message(state, blocker, &entry.project_id),
-                            3,
                         ));
                     }
 
                     // R9: `Unreadable`'s own diagnostic, only under "Show
-                    // details" — same column as the reasons above it.
+                    // details".
                     if state.show_op_details {
                         for blocker in &entry.blockers {
                             if let FreezeBlocker::Unreadable { reason } = blocker {
-                                row_col =
-                                    row_col.push(continuation_line(tokens, reason.as_str(), 3));
+                                row_col = row_col.push(continuation_line(tokens, reason.as_str()));
                             }
                         }
                     }
@@ -283,7 +282,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     // ready one, so they are not gated on `is_blocked()`.
                     for note in &entry.notes {
                         row_col =
-                            row_col.push(continuation_line(tokens, note_message(state, note), 3));
+                            row_col.push(continuation_line(tokens, note_message(state, note)));
                     }
 
                     row_col.into()
@@ -471,10 +470,12 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                     // RFC-081 Amendment A3 §2: the step's
                     // sentence and its commands take the row's full width
                     // below the name, as Get latest's own result row does
-                    // (`view/overlays/smart_pull.rs`) — not confined to
-                    // the result column, as a plain `continuation_line`
-                    // (indented under the name *and* the result column)
-                    // would draw them.
+                    // (`view/overlays/smart_pull.rs`). RFC-089 D7:
+                    // `continuation_line` now draws at this same width too,
+                    // but these two rows need their own icon-column-only
+                    // indent beside a non-plain-text child (a sentence
+                    // `text()` here, `command_copy_row` below) that
+                    // `continuation_line`'s `impl Into<String>` cannot take.
                     if let Some(hint) = &pr.recovery_hint
                         && let Some(kind) = hint.situation_kind
                     {
@@ -518,7 +519,7 @@ pub fn tag_modal(state: &AppState) -> Element<'_, Message> {
                         && let Some(reason) =
                             crate::view::reason_line(&pr.stderr, pr.error_message.as_deref())
                     {
-                        row_col = row_col.push(continuation_line(tokens, reason, 2));
+                        row_col = row_col.push(continuation_line(tokens, reason));
                     }
 
                     row_col.into()
@@ -680,10 +681,13 @@ fn impact_warnings_section<'a>(tokens: &Tokens, state: &'a AppState) -> Element<
         .iter()
         .map(|w| {
             row![
-                text("⚠")
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens))
-                    .width(ICON_COLUMN_WIDTH),
+                container(status_badge(
+                    tokens,
+                    Tone::Warning,
+                    &status_symbol::alert(),
+                    body_badge_diameter(tokens)
+                ))
+                .width(ICON_COLUMN_WIDTH),
                 text(&w.frozen_project_name)
                     .size(snora::design::style::text::body_size(tokens))
                     .line_height(snora::design::style::text::body_line_height(tokens))
@@ -762,12 +766,13 @@ fn freeze_project_state(
 }
 
 /// A continuation line for a validation/result row — a further reason, a
-/// note, an `Unreadable` diagnostic, or a recovery-hint command. Uses the
-/// same icon/name/content column weights as the row's own first line
-/// (`row_col`'s `row![...]` above), so it lines up under that line's content
-/// column instead of starting at the row's left edge — no
-/// padding number guessed to match. `content_portion` is the first line's
-/// own content column weight: 3 for validation rows, 2 for result rows.
+/// note, an `Unreadable` diagnostic, or a recovery-hint command. RFC-089
+/// D7: takes the row's full width under the project's name — only
+/// `ICON_COLUMN_WIDTH` held back, the same icon column the row's own
+/// first line reserves (`row_col`'s `row![...]` above) — rather than
+/// confined to that first line's own narrower content column, which left
+/// a reader wondering why one continuation wrapped sooner than the name
+/// above it.
 ///
 /// **RFC-071 Amendment A3 D14:** every kind of continuation this helper
 /// renders is read in order to understand why a project is blocked or how
@@ -777,23 +782,14 @@ fn freeze_project_state(
 /// VCS kind, branch, counts, keyboard hints) — being gated behind a toggle
 /// is not that; the text underneath is still the reason a user opened the
 /// toggle to read.
-fn continuation_line<'a>(
-    tokens: &Tokens,
-    content: impl Into<String>,
-    content_portion: u16,
-) -> Element<'a, Message> {
+fn continuation_line<'a>(tokens: &Tokens, content: impl Into<String>) -> Element<'a, Message> {
     let content_text: Element<'a, Message> = text(content.into())
         .size(snora::design::style::text::body_size(tokens))
         .line_height(snora::design::style::text::body_line_height(tokens))
-        .width(Length::FillPortion(content_portion))
         .into();
-    row![
-        Space::new().width(ICON_COLUMN_WIDTH),
-        Space::new().width(Length::FillPortion(2)),
-        content_text,
-    ]
-    .spacing(ICON_COLUMN_SPACING)
-    .into()
+    row![Space::new().width(ICON_COLUMN_WIDTH), content_text,]
+        .spacing(ICON_COLUMN_SPACING)
+        .into()
 }
 
 /// Maps a `FreezeBlocker` to its catalog message. Exhaustive — no `_`

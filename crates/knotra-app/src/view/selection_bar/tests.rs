@@ -93,15 +93,18 @@ fn hidden_count_line_is_exact_in_both_languages() {
 /// **Seen failing first**, against the old `"✓  {}  {}"` (two spaces
 /// each side): every case below read `"✓  2  selected"` /
 /// 「✓  2  件選択中」 instead.
+///
+/// RFC-089 D6: no leading "✓" — the sign moved out into a `status_badge`
+/// the view draws beside this text, so this returns the words alone.
 #[test]
 fn selected_count_line_is_exact_in_both_languages() {
     let cases: &[(knotra_ui::i18n::Locale, usize, &str)] = &[
-        (knotra_ui::i18n::Locale::En, 1, "✓ 1 selected"),
-        (knotra_ui::i18n::Locale::En, 2, "✓ 2 selected"),
-        (knotra_ui::i18n::Locale::En, 12, "✓ 12 selected"),
-        (knotra_ui::i18n::Locale::Ja, 1, "✓ 1 件選択中"),
-        (knotra_ui::i18n::Locale::Ja, 2, "✓ 2 件選択中"),
-        (knotra_ui::i18n::Locale::Ja, 12, "✓ 12 件選択中"),
+        (knotra_ui::i18n::Locale::En, 1, "1 selected"),
+        (knotra_ui::i18n::Locale::En, 2, "2 selected"),
+        (knotra_ui::i18n::Locale::En, 12, "12 selected"),
+        (knotra_ui::i18n::Locale::Ja, 1, "1 件選択中"),
+        (knotra_ui::i18n::Locale::Ja, 2, "2 件選択中"),
+        (knotra_ui::i18n::Locale::Ja, 12, "12 件選択中"),
     ];
 
     for &(locale, n, expected) in cases {

@@ -31,7 +31,10 @@ use knotra_vcs::{
 
 use crate::{
     message::{Message, SyncMessage},
-    state::{AppState, dashboard::badge_for_operation_outcome},
+    state::{
+        AppState,
+        dashboard::{badge_for_operation_outcome, badge_for_waiting},
+    },
     view::command_copy_row::command_copy_row,
 };
 
@@ -442,14 +445,19 @@ pub fn pull_modal(state: &AppState) -> Element<'_, Message> {
                 })
                 .collect();
 
-            // Waiting rows for not-yet-started projects
+            // Waiting rows for not-yet-started projects. RFC-089 D6:
+            // `status_badge`, not a typed "○", matching the done rows above.
             for entry in plan.entries.iter().skip(done) {
+                let (waiting_tone, waiting_glyph) = badge_for_waiting();
                 result_rows.push(
                     row![
-                        text("○")
-                            .size(snora::design::style::text::body_size(tokens))
-                            .line_height(snora::design::style::text::body_line_height(tokens))
-                            .width(Length::Fixed(20.0)),
+                        container(status_badge(
+                            tokens,
+                            waiting_tone,
+                            &waiting_glyph,
+                            body_badge_diameter(tokens)
+                        ))
+                        .width(Length::Fixed(20.0)),
                         text(&entry.project_name)
                             .size(snora::design::style::text::body_size(tokens))
                             .line_height(snora::design::style::text::body_line_height(tokens))
@@ -732,11 +740,12 @@ fn pull_result_view<'a>(
                 && state.show_op_details
             {
                 for cmd in &pp.commands_executed {
-                    row_col = row_col.push(
-                        text(format!("  {}", cmd))
+                    row_col = row_col.push(row![
+                        Space::new().width(Length::Fixed(20.0)),
+                        text(cmd.clone())
                             .size(snora::design::style::text::body_size(tokens))
                             .line_height(snora::design::style::text::body_line_height(tokens)),
-                    );
+                    ]);
                 }
             }
 

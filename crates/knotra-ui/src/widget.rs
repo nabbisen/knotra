@@ -32,7 +32,7 @@ pub use buttons::{
     primary_control_maybe, reasoned_control_maybe, secondary_control, secondary_control_maybe,
     style,
 };
-pub use checkbox::{checkbox_control, checkbox_control_unlabeled};
+pub use checkbox::{checkbox_control, checkbox_control_maybe, checkbox_control_unlabeled};
 pub use escape_first::escape_first;
 pub use field::{
     FieldAnnotations, guided_field_entry, guided_field_focused, styled_text_input, validated_field,

@@ -172,8 +172,9 @@ fn switch_failed_shows_the_step_always_the_real_reason_only_with_details_open_in
             "({locale:?}) the real reason must appear once details are open"
         );
         assert!(
-            ui.find("  git switch --force feature/foo").is_ok(),
-            "({locale:?}) the raw executed command must show with details open"
+            ui.find("git switch --force feature/foo").is_ok(),
+            "({locale:?}) the raw executed command must show with details open, \
+             indented by layout rather than by characters in the string"
         );
     }
 }

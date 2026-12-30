@@ -558,8 +558,9 @@ fn a_failed_project_s_step_is_always_shown_the_reason_only_with_details_open_in_
             "({locale:?}) the reason must appear once details are open"
         );
         assert!(
-            ui.find("  git merge --ff-only @{u}").is_ok(),
-            "({locale:?}) the raw executed command must show with details open"
+            ui.find("git merge --ff-only @{u}").is_ok(),
+            "({locale:?}) the raw executed command must show with details open, \
+             indented by layout rather than by characters in the string"
         );
     }
 }

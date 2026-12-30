@@ -129,7 +129,7 @@ fn a_project_s_step_sits_under_its_own_row_only_in_both_languages() {
             knotra_ui::i18n::Locale::En => "Recovery steps",
             knotra_ui::i18n::Locale::Ja => "回復手順",
         };
-        let step_sentence = format!("  {}", state.t("plain.recovery.history_split"));
+        let step_sentence = state.t("plain.recovery.history_split").to_owned();
 
         let mut ui = crate::tests::headless::simulator(view_log_detail(&state, &log), size);
         assert!(
@@ -212,7 +212,7 @@ fn a_project_s_step_comes_right_after_its_name_and_before_its_own_commands_run_i
             .unwrap_or_else(|e| panic!("({locale:?}) first project name must be found: {e}"))
             .bounds()
             .y;
-        let first_step_sentence = format!("  {}", state.t("plain.recovery.history_split"));
+        let first_step_sentence = state.t("plain.recovery.history_split").to_owned();
         let first_step_y = ui
             .find(first_step_sentence.as_str())
             .unwrap_or_else(|e| panic!("({locale:?}) first project's step must be found: {e}"))

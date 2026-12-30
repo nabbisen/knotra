@@ -42,22 +42,24 @@ fn view_log_entry_timestamp_is_local_with_no_seconds_or_label() {
     assert_eq!(formatted, "2024-03-04 14:06");
 }
 
-/// RFC-073 handoff Amendment A3 §3: a two-line stderr — every line
-/// gets the same four-space indent, not only the first.
+/// RFC-073 handoff Amendment A3 §3, reaffirmed by RFC-089 D7: a two-line
+/// stderr returns every line, unindented — the view draws each in its own
+/// padded container (layout, not characters), so this returns exactly the
+/// `take` lines as given, not a pre-indented joined string.
 #[test]
-fn indented_stderr_preview_indents_every_line() {
-    let preview = indented_stderr_preview("error: failed to push\nhint: try fetch first", 3);
+fn indented_stderr_preview_lines_returns_every_line() {
+    let preview = indented_stderr_preview_lines("error: failed to push\nhint: try fetch first", 3);
     assert_eq!(
         preview,
-        "    error: failed to push\n    hint: try fetch first"
+        vec!["error: failed to push", "hint: try fetch first"]
     );
 }
 
-/// `take` still caps how many lines are shown, each one indented.
+/// `take` still caps how many lines are shown.
 #[test]
-fn indented_stderr_preview_respects_take() {
-    let preview = indented_stderr_preview("one\ntwo\nthree\nfour", 2);
-    assert_eq!(preview, "    one\n    two");
+fn indented_stderr_preview_lines_respects_take() {
+    let preview = indented_stderr_preview_lines("one\ntwo\nthree\nfour", 2);
+    assert_eq!(preview, vec!["one", "two"]);
 }
 
 /// A fixed instant for the format-stability tests —

@@ -127,6 +127,13 @@ pub fn badge_for_all_set() -> (Tone, snora::Icon) {
     (Tone::Success, symbol::all_set())
 }
 
+/// RFC-089 D6: a queued-but-not-yet-run row's badge — `info`, the same
+/// hollow-circle glyph the typed "○" it replaces drew.
+#[must_use]
+pub fn badge_for_waiting() -> (Tone, snora::Icon) {
+    (Tone::Info, symbol::waiting())
+}
+
 /// RFC-073 D9: the one outcome-to-badge mapping used everywhere a
 /// completed per-project operation shows its result outside the dashboard
 /// itself — the ready check (`freezer.rs`), Smart Pull's plan and results,

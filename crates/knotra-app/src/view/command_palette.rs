@@ -10,12 +10,12 @@
 //! Rendered as a floating centered modal when `state.palette.open == true`.
 
 use iced::{
-    Element, Length,
-    widget::{Space, button, column, text},
+    Alignment, Element, Length,
+    widget::{Space, button, column, container, row, text},
 };
 
 use knotra_ui::widget::{
-    SMALL_BUTTON_HEIGHT, centered_button_label, list,
+    SMALL_BUTTON_HEIGHT, centered_button_row, icon, list,
     overlay::{OverlayWidth, SurfaceSize, surface},
     style, styled_text_input,
 };
@@ -36,6 +36,19 @@ const RESULT_BUTTON_PADDING: iced::Padding = iced::Padding {
     right: 10.0,
     left: 10.0,
 };
+
+/// RFC-089 D6: the kind-icon column every result row reserves, whether or
+/// not its own kind draws one into it — this is what lets every label
+/// start at the same x position regardless of `PaletteEntryKind`, replacing
+/// the old typed prefixes ("⚡ "/"⎇  "/"⊞  "), which could not (their
+/// glyphs are not the same rendered width).
+const ICON_COLUMN_WIDTH: f32 = 18.0;
+
+/// The gap between the icon column and the label/reason beside it —
+/// named so the disabled-reason indent below (`RESULT_BUTTON_PADDING.left
+/// + ICON_COLUMN_WIDTH + ICON_LABEL_SPACING`) is derived from the same
+/// number the row's own `.spacing(...)` uses, not a second copy of it.
+const ICON_LABEL_SPACING: f32 = 6.0;
 
 /// RFC-075 stage 3 §3: the palette's own entry — the search field, always
 /// (§4's table has one row for this window, no phase-dependent entries).
@@ -131,58 +144,64 @@ fn result_item<'a>(
     index: usize,
     entry: &'a crate::state::PaletteEntry,
 ) -> Element<'a, Message> {
-    let prefix = match entry.kind {
-        PaletteEntryKind::Action => "⚡ ",
-        PaletteEntryKind::Project => "⎇  ",
-        PaletteEntryKind::Workspace => "⊞  ",
+    // RFC-089 D6: a project or a work area draws its own icon; an action
+    // draws none, into the same reserved column — so every label starts
+    // at the same x position regardless of kind.
+    let kind_icon = match entry.kind {
+        PaletteEntryKind::Action => None,
+        PaletteEntryKind::Project => Some(icon::project()),
+        PaletteEntryKind::Workspace => Some(icon::workspace()),
     };
-    let label = format!("{}{}", prefix, entry.label);
+    let icon_size: f32 = snora::design::style::text::body_size(tokens).into();
+    let icon_slot: Element<'_, Message> = match &kind_icon {
+        Some(kind_icon) => icon::icon_element_sized(kind_icon, icon_size),
+        None => Space::new().into(),
+    };
     let t = tokens.clone();
     let is_highlighted = state.palette.highlighted == Some(index);
     // RFC-071 Amendment A3 D14: a command's own label — `body`.
     // RFC-073 D8: `SMALL_BUTTON_HEIGHT` — `RESULT_BUTTON_PADDING`'s
     // `left`/`right` still govern the reason indent below; its
     // `top`/`bottom` no longer decide the row's height.
-    let btn = button(centered_button_label(
-        text(label)
+    let label_row = row![
+        container(icon_slot)
+            .width(Length::Fixed(ICON_COLUMN_WIDTH))
+            .align_x(Alignment::Center),
+        text(&entry.label)
             .size(snora::design::style::text::body_size(tokens))
             .line_height(snora::design::style::text::body_line_height(tokens)),
-    ))
-    .height(SMALL_BUTTON_HEIGHT)
-    .on_press_maybe(
-        entry
-            .disabled_reason_key
-            .is_none()
-            .then_some(Message::Palette(PaletteMessage::EntryClicked(index))),
-    )
-    .width(Length::Fill)
-    .padding(RESULT_BUTTON_PADDING)
-    .style(move |_theme, status| {
-        style::with_focus_ring(&t, is_highlighted, style::ghost(&t, status))
-    });
+    ]
+    .spacing(ICON_LABEL_SPACING)
+    .align_y(Alignment::Center);
+    let btn = button(centered_button_row(label_row))
+        .height(SMALL_BUTTON_HEIGHT)
+        .on_press_maybe(
+            entry
+                .disabled_reason_key
+                .is_none()
+                .then_some(Message::Palette(PaletteMessage::EntryClicked(index))),
+        )
+        .width(Length::Fill)
+        .padding(RESULT_BUTTON_PADDING)
+        .style(move |_theme, status| {
+            style::with_focus_ring(&t, is_highlighted, style::ghost(&t, status))
+        });
     let mut row = column![btn].spacing(2);
     if let Some(reason_key) = entry.disabled_reason_key {
         // `text_secondary` (a token,
         // never a literal — the theme's own WCAG AA contrast test
         // already covers it) replaces the main text colour, so the
         // reason no longer reads as an item of its own at the
-        // window's edge. Indented by `RESULT_BUTTON_PADDING.left`,
-        // the same named value the button above it is now set to
-        // explicitly — not a second copy of the number — so the
-        // reason starts where the command's own kind symbol starts,
-        // inside the button's padding. It does not reach the
-        // label's own start past the kind prefix ("⊞  " and the
-        // like): that offset is baked into one `text()` run with the
-        // label, and the three prefixes are neither the same glyph
-        // nor the same length, so the extra distance cannot be
-        // derived without measuring rendered text width — stopping
-        // here rather than choosing a number for it (the symbol's own
-        // start is accepted as the target, not the label's).
-        // RFC-071 Amendment A3 D14: a reason — `body`. The indent
-        // math above is unaffected (it is derived from the button's
-        // own padding, not the text's size).
+        // window's edge. Indented by `RESULT_BUTTON_PADDING.left +
+        // ICON_COLUMN_WIDTH + ICON_LABEL_SPACING` — the same three named
+        // values the row above it is built from, not a second copy of
+        // them — so the reason starts exactly where the label's own text
+        // starts, past the icon column, for every kind (RFC-089 D6: this
+        // offset is real layout now, not a guess at rendered glyph
+        // width).
+        // RFC-071 Amendment A3 D14: a reason — `body`.
         row = row.push(
-            iced::widget::container(
+            container(
                 text(state.t(reason_key))
                     .size(snora::design::style::text::body_size(tokens))
                     .line_height(snora::design::style::text::body_line_height(tokens))
@@ -190,7 +209,9 @@ fn result_item<'a>(
                         tokens.palette.text_secondary,
                     )),
             )
-            .padding(iced::padding::left(RESULT_BUTTON_PADDING.left)),
+            .padding(iced::padding::left(
+                RESULT_BUTTON_PADDING.left + ICON_COLUMN_WIDTH + ICON_LABEL_SPACING,
+            )),
         );
     }
     row.into()

@@ -447,16 +447,14 @@ fn detail_project_name(
 // ---------------------------------------------------------------------------
 
 /// RFC-073 handoff Amendment A3 §3: `stderr`'s first `take` lines, each
-/// with its own four-space indent — not the indent prepended once to the
-/// whole joined string, which left every line after the first at the
-/// panel's bare left edge (Git's "hint: " continuation lines, for one).
-fn indented_stderr_preview(stderr: &str, take: usize) -> String {
-    stderr
-        .lines()
-        .take(take)
-        .map(|line| format!("    {line}"))
-        .collect::<Vec<_>>()
-        .join("\n")
+/// drawn in its own container with the same indent (RFC-089 D7: layout, not
+/// characters prepended to the string) — not one joined string, which left
+/// every line after the first at the panel's bare left edge (Git's
+/// "hint: " continuation lines, for one), and not one `Padding` around the
+/// whole block either, which would only reach the first wrapped line of a
+/// long one.
+fn indented_stderr_preview_lines(stderr: &str, take: usize) -> Vec<&str> {
+    stderr.lines().take(take).collect()
 }
 
 /// `view_log_detail`'s own rollback body line, split out as
@@ -531,10 +529,16 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
         );
         if let Some(reason) = &pr.skip_reason {
             rows.push(
-                text(format!("    {}", super::skip_reason_display(state, reason)))
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens))
-                    .into(),
+                container(
+                    text(super::skip_reason_display(state, reason))
+                        .size(snora::design::style::text::body_size(tokens))
+                        .line_height(snora::design::style::text::body_line_height(tokens)),
+                )
+                .padding(Padding {
+                    left: 14.0,
+                    ..Padding::ZERO
+                })
+                .into(),
             );
         }
         // RFC-073 A8 handoff Amendment A4 §2: on its own
@@ -589,12 +593,15 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
             // its commands (if it has any).
             if let Some(kind) = hint.situation_kind {
                 rows.push(
-                    text(format!(
-                        "  {}",
-                        super::situation_sentence(state, kind, None)
-                    ))
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens))
+                    container(
+                        text(super::situation_sentence(state, kind, None))
+                            .size(snora::design::style::text::body_size(tokens))
+                            .line_height(snora::design::style::text::body_line_height(tokens)),
+                    )
+                    .padding(Padding {
+                        left: 16.0,
+                        ..Padding::ZERO
+                    })
                     .into(),
                 );
             }
@@ -629,22 +636,36 @@ fn view_log_detail<'a>(state: &'a AppState, log: &'a OperationLog) -> Element<'a
             );
             for cmd in &pr.commands_executed {
                 rows.push(
-                    text(format!("    $ {cmd}"))
-                        .size(snora::design::style::text::body_size(tokens))
-                        .line_height(snora::design::style::text::body_line_height(tokens))
-                        .into(),
+                    container(
+                        text(cmd.clone())
+                            .size(snora::design::style::text::body_size(tokens))
+                            .line_height(snora::design::style::text::body_line_height(tokens)),
+                    )
+                    .padding(Padding {
+                        left: 14.0,
+                        ..Padding::ZERO
+                    })
+                    .into(),
                 );
             }
         }
 
         // Stderr excerpt on failure.
         if pr.is_failed() && !pr.stderr.is_empty() {
-            rows.push(
-                text(indented_stderr_preview(&pr.stderr, 3))
-                    .size(snora::design::style::text::body_size(tokens))
-                    .line_height(snora::design::style::text::body_line_height(tokens))
+            for line in indented_stderr_preview_lines(&pr.stderr, 3) {
+                rows.push(
+                    container(
+                        text(line.to_owned())
+                            .size(snora::design::style::text::body_size(tokens))
+                            .line_height(snora::design::style::text::body_line_height(tokens)),
+                    )
+                    .padding(Padding {
+                        left: 14.0,
+                        ..Padding::ZERO
+                    })
                     .into(),
-            );
+                );
+            }
         }
     }
 

@@ -12,6 +12,10 @@ const NAMES: &[&str] = &[
     "danger_control_maybe(",
     "ghost_control_maybe(",
     "reasoned_control_maybe(",
+    // RFC-089 D6: `changelog.rs`'s project picker moved from
+    // `ghost_control_maybe` to this, a disabled-capable call in its own
+    // right (`on_toggle: Option<...>`).
+    "checkbox_control_maybe(",
 ];
 
 /// RFC-033 Amendment A3, H3: the same normalization

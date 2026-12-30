@@ -25,7 +25,10 @@ use iced::{
     widget::{Space, column, container, row, text},
 };
 
-use knotra_ui::widget::{ghost_control, reasoned_control_maybe, secondary_control_maybe, style};
+use knotra_ui::widget::{
+    Tone, body_badge_diameter, ghost_control, reasoned_control_maybe, secondary_control_maybe,
+    status_badge, status_symbol, style,
+};
 
 use crate::{
     message::{ContextMessage, FreezerMessage, Message, SelectionMessage, SyncMessage},
@@ -51,8 +54,12 @@ pub fn hidden_count_line(state: &AppState, n: usize) -> String {
 /// join with two spaces on each side (`"✓  {}  {}"`), giving
 /// 「✓  2  件選択中」. One space each side, same as `hidden_count_line`
 /// above already does.
+///
+/// RFC-089 D6: the words only — no typed "✓" baked in. `view` below draws
+/// the sign beside this text, as a `status_badge`, not a character inside
+/// the string `label_overflow_guard.rs` measures.
 pub fn selected_count_line(state: &AppState, n: usize) -> String {
-    format!("✓ {n} {}", state.t("plain.selection.selected_suffix"))
+    format!("{n} {}", state.t("plain.selection.selected_suffix"))
 }
 
 pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
@@ -190,8 +197,28 @@ pub fn view(state: &AppState, mode: WidthMode) -> Option<Element<'_, Message>> {
     } else {
         label_text
     };
+    // RFC-089 D6: the "n selected" sign is a `status_badge`, drawn beside
+    // `selected_count_line`'s words rather than a typed "✓" inside them —
+    // only while that line is the one shown (count > 0; the hidden-count
+    // and none lines carry no sign of their own).
+    let label_el: Element<'_, Message> = if count > 0 {
+        row![
+            status_badge(
+                tokens,
+                Tone::Success,
+                &status_symbol::all_set(),
+                body_badge_diameter(tokens),
+            ),
+            label_text,
+        ]
+        .spacing(6)
+        .align_y(Alignment::Center)
+        .into()
+    } else {
+        label_text.into()
+    };
     let command_row =
-        row![label_text, Space::new().width(Length::Fill), clear_btn,].align_y(Alignment::Center);
+        row![label_el, Space::new().width(Length::Fill), clear_btn,].align_y(Alignment::Center);
 
     // RFC-035 R8: a 2x2 grid at compact width, chosen over an
     // action menu — these four actions are already always-visible in

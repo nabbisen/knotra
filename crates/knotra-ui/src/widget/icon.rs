@@ -111,3 +111,15 @@ pub fn rename() -> snora::Icon {
 pub fn delete() -> snora::Icon {
     snora::lucide::Trash2.into()
 }
+
+/// A project (command palette result kind). RFC-089 D6: replaces a typed
+/// "⎇" with a named icon.
+pub fn project() -> snora::Icon {
+    snora::lucide::FolderGit.into()
+}
+
+/// A work area (command palette result kind). RFC-089 D6: replaces a typed
+/// "⊞" with a named icon.
+pub fn workspace() -> snora::Icon {
+    snora::lucide::Layers.into()
+}

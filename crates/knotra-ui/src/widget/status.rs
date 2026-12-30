@@ -146,4 +146,11 @@ pub mod symbol {
     pub fn loading() -> snora::Icon {
         snora::lucide::Loader2.into()
     }
+
+    /// RFC-089 D6: "Waiting" — a project queued for an operation that has
+    /// not reached it yet. Replaces the typed "○".
+    #[must_use]
+    pub fn waiting() -> snora::Icon {
+        snora::lucide::Circle.into()
+    }
 }

@@ -44,7 +44,7 @@ use iced::{
 };
 
 use knotra_ui::widget::{
-    Tokens, ghost_control, ghost_control_maybe, guided_field_focused,
+    Tokens, checkbox_control_maybe, ghost_control, guided_field_focused,
     overlay::{OverlayWidth, SurfaceSize, dialog_footer, surface},
     primary_control_maybe,
 };
@@ -266,18 +266,22 @@ fn changelog_project_picker<'a>(
             .get(&project.id)
             .copied()
             .unwrap_or(false);
-        let marker = if included { "☑" } else { "☐" };
-        let label = format!("{marker} {}", project.name);
-        let msg = (!disabled).then_some(Message::Changelog(ChangelogMessage::ProjectToggled(
-            project.id.clone(),
-            !included,
-        )));
-        // RFC-071 Amendment A3 D14: a project-selection row label — list
-        // content read to decide which projects to include.
-        rows = rows.push(ghost_control_maybe(
+        let project_id = project.id.clone();
+        let on_toggle = (!disabled).then_some(move |_checked| {
+            Message::Changelog(ChangelogMessage::ProjectToggled(
+                project_id.clone(),
+                !included,
+            ))
+        });
+        // RFC-089 D6: `checkbox_control_maybe`, not a typed "☑"/"☐"
+        // prefix on a ghost button — same id, same Tab stop, and the
+        // same Space/Enter toggle the real `Checkbox` widget already
+        // gives every other checkbox in the app.
+        rows = rows.push(checkbox_control_maybe(
             tokens,
-            label,
-            msg,
+            &project.name,
+            included,
+            on_toggle,
             crate::view::ids::changelog::project_toggle(&project.id),
         ));
     }

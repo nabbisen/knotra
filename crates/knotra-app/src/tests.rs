@@ -36,6 +36,7 @@ mod text_outside_catalog_guard;
 mod text_size_guard;
 mod text_weight_guard;
 mod time_format_guard;
+mod typed_sign_and_indent_guard;
 
 use crate::config::{AppConfig, AppPaths, DashboardGrouping, DashboardSort, load_config};
 use crate::message::{
