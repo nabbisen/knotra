@@ -421,3 +421,65 @@ fn switch_failed_without_a_recovery_sentence_keeps_the_title_and_target_line() {
         );
     }
 }
+
+/// RFC-090 Amendment A1 §6 (left from RFC-089's own handoff Amendment A1
+/// §1, which asked for this test and shipped none): a disabled
+/// candidate's reason must start exactly where that candidate's own name
+/// starts, in a real drawn window, at both 100% and 150% zoom. Pictures
+/// (`change-work-area-list-with-candidates`) already show this; this is
+/// the test that keeps them honest.
+#[test]
+fn change_work_area_reason_and_name_share_the_same_left_edge() {
+    use knotra_vcs::{ContextCandidate, ContextList, VcsKind};
+
+    for zoom_percent in [100.0_f32, 150.0_f32] {
+        let mut state = AppState::new(AppConfig::default());
+        let project_id = ProjectId::new();
+        state.context_ops.phase = ContextPhase::BrowsingList {
+            project_id: project_id.clone(),
+            list: ContextList {
+                project_id: project_id.clone(),
+                vcs_kind: VcsKind::Git,
+                candidates: vec![
+                    ContextCandidate {
+                        label: "main".to_owned(),
+                        target: ContextTarget::GitLocalBranch {
+                            name: "main".to_owned(),
+                        },
+                        is_current: true,
+                    },
+                    ContextCandidate {
+                        label: "release/v2".to_owned(),
+                        target: ContextTarget::GitLocalBranch {
+                            name: "release/v2".to_owned(),
+                        },
+                        is_current: false,
+                    },
+                ],
+                warning: None,
+            },
+            search: String::new(),
+        };
+
+        let logical =
+            crate::tests::headless::logical_size_at_zoom(Size::new(900.0, 700.0), zoom_percent);
+        let mut ui = crate::tests::headless::simulator(switch_modal(&state), logical);
+
+        let name_x = ui
+            .find("main")
+            .unwrap_or_else(|e| panic!("zoom={zoom_percent}%: candidate name not found: {e}"))
+            .bounds()
+            .x;
+        let reason_x = ui
+            .find(state.t("plain.switch.reason_current"))
+            .unwrap_or_else(|e| panic!("zoom={zoom_percent}%: reason text not found: {e}"))
+            .bounds()
+            .x;
+
+        assert!(
+            (name_x - reason_x).abs() < 0.5,
+            "zoom={zoom_percent}%: the reason's left edge ({reason_x:.2}) should match the \
+             candidate's own name ({name_x:.2})"
+        );
+    }
+}

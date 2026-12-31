@@ -878,3 +878,6 @@ pub fn switcher_menu(state: &AppState) -> Option<Element<'_, Message>> {
         &[],
     ))
 }
+
+#[cfg(test)]
+mod tests;
