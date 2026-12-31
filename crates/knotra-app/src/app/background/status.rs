@@ -5,9 +5,13 @@
 use iced::Task;
 use knotra_vcs::WorkspaceStatus;
 
+use super::{conflict_ops, shared};
 use crate::{
     message::Message,
-    state::{AppState, LoadPhase, changelog::ChangelogPhase, topology::TopologyPhase},
+    state::{
+        AppState, LoadPhase, changelog::ChangelogPhase, conflict_ops::ConflictPhase,
+        topology::TopologyPhase,
+    },
 };
 
 pub(super) fn workspace_status_refreshed(
@@ -26,11 +30,31 @@ pub(super) fn workspace_status_refreshed(
             state.missing_projects = missing.into_iter().collect();
         }
     }
+    // RFC-089 Amendment A3 D10: Resolve shows what is true now — if the
+    // project it is Browsing just had its own status re-read, read its
+    // conflicted files and in-progress operations again too. The old list
+    // stays on screen meanwhile (this never changes `phase`); every other
+    // phase is left alone.
+    let browsing_project_id = match &state.conflict_ops.phase {
+        ConflictPhase::Browsing { project_id, .. }
+            if new_status
+                .projects
+                .iter()
+                .any(|p| p.project_id == *project_id) =>
+        {
+            Some(project_id.clone())
+        }
+        _ => None,
+    };
+    let reread_task = match browsing_project_id.and_then(|id| shared::find_project(state, &id)) {
+        Some(project) => conflict_ops::dispatch_conflict_read(state, project),
+        None => Task::none(),
+    };
     super::merge_workspace_status(state, new_status);
     state.load_phase = LoadPhase::Ready;
     state.is_refreshing = false;
     state.status_bar = None;
-    Task::none()
+    reread_task
 }
 
 pub(super) fn topology_scanned(
@@ -55,3 +79,6 @@ pub(super) fn changelog_draft_ready(
     }
     Task::none()
 }
+
+#[cfg(test)]
+mod tests;

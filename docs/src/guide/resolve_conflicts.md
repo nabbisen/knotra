@@ -6,6 +6,10 @@ left at least one file unmerged. Once every file is marked done, the same projec
 in the **Needs help** group, and the project's row offers the same action either way: click it to
 open the Resolve sheet.
 
+Resolve reads the conflicted files again each time it opens, and again whenever the project's
+status changes while it is open — no refresh button, and no need to close and reopen it to see
+what is actually left.
+
 ## While a choice is still needed
 
 Each unmerged file is listed. Open it in your editor, or compare it in your merge tool, directly
@@ -38,6 +42,10 @@ your own Git tool instead.
 ## Jujutsu's difference
 
 A jj project has no Mark done button, no finish command, and no Stop. Each conflicted file's row
-shows **Finish with:** and its own command, with Copy beside it — click Copy, then run it in a
-terminal. jj clears the conflict on its own once every file is resolved, with no separate
-finishing step.
+shows **Open each file, choose the final version, and save it.** — saving the file is enough; jj
+clears the conflict on its own once every file is resolved, with no separate finishing step. The
+row also shows **Or run this in a terminal:** and its own command, with Copy beside it — that
+command is another way to do the same thing, not the last step.
+
+Resolve needs Jujutsu 0.36 or later to list a jj project's conflicted files at all. With an older
+jj, the read fails and the sheet says why.

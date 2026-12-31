@@ -140,6 +140,49 @@ fn resolve_browsing_jujutsu() -> AppState {
     state
 }
 
+/// RFC-089 Amendment A3 D11: the read itself failed — the one state
+/// `resolve_browsing_with_kind` never draws, since it always hands back
+/// a real `conflicted_files` list.
+fn resolve_browsing_read_error_with_kind(vcs_kind: VcsKind, read_error: &str) -> AppState {
+    let mut state = resolve_browsing_with_kind(vcs_kind, "svc", 1);
+    if let ConflictPhase::Browsing { detail, .. } = &mut state.conflict_ops.phase {
+        detail.conflicted_files.clear();
+        detail.read_error = Some(read_error.to_owned());
+    }
+    state
+}
+
+fn resolve_browsing_read_error_git() -> AppState {
+    resolve_browsing_read_error_with_kind(
+        VcsKind::Git,
+        "error: unable to read index file\nfatal: index file corrupt",
+    )
+}
+
+/// RFC-089 Amendment A3 D13: Jujutsu's own extra line ("Resolve needs
+/// Jujutsu 0.36 or later.") sits last, after jj's own message here.
+fn resolve_browsing_read_error_jujutsu() -> AppState {
+    resolve_browsing_read_error_with_kind(
+        VcsKind::Jujutsu,
+        "Error: Failed to parse template: Keyword \"conflicted_files\" doesn't exist",
+    )
+}
+
+/// RFC-089 Amendment A3 §1: a Git project's own list, not only Jujutsu's
+/// (`resolve-browsing-jujutsu` already drew a non-ASCII path), showing a
+/// real Japanese file name exactly as `-z`/NUL-parsing now gives it --
+/// never git's own escaped-octal quoting.
+fn resolve_browsing_git_japanese_name() -> AppState {
+    let mut state = resolve_browsing_with_kind(VcsKind::Git, "svc", 1);
+    if let ConflictPhase::Browsing { detail, .. } = &mut state.conflict_ops.phase {
+        detail.conflicted_files.push(knotra_vcs::ConflictedFile {
+            path: "資料/設計.md".to_owned(),
+            marker: knotra_vcs::ConflictMarker::BothModified,
+        });
+    }
+    state
+}
+
 /// RFC-084 Amendment A1 §3: nothing left to choose (no conflicted files)
 /// with one Git operation still in progress -- `resolve_panel`'s own
 /// "Ready to finish" condition (`view/overlays/conflict.rs`), distinct
@@ -244,6 +287,18 @@ pub(in crate::tests::screen_catalogue) fn entries() -> Vec<Entry> {
         Entry::new(
             "resolve-browsing-many-files-git",
             resolve_browsing_many_files_git,
+        ),
+        Entry::new(
+            "resolve-browsing-read-error-git",
+            resolve_browsing_read_error_git,
+        ),
+        Entry::new(
+            "resolve-browsing-read-error-jujutsu",
+            resolve_browsing_read_error_jujutsu,
+        ),
+        Entry::new(
+            "resolve-browsing-git-japanese-name",
+            resolve_browsing_git_japanese_name,
         ),
         Entry::new("resolve-ready-to-finish", resolve_ready_to_finish),
         Entry::new("resolve-loading", resolve_loading),

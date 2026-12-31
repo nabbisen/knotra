@@ -136,3 +136,82 @@ fn failed_completion_fires_no_status_refresh() {
         other => panic!("expected Done{{Failed{{..}}}}, got {other:?}"),
     }
 }
+
+// ---------------------------------------------------------------------------
+// RFC-089 Amendment A3 D10: "an answer may arrive late".
+// ---------------------------------------------------------------------------
+
+#[test]
+fn a_current_read_while_loading_moves_to_browsing() {
+    let (mut state, project) = state_with_project();
+    state.conflict_ops.phase = ConflictPhase::Loading(project.id.clone());
+    let read_id = state.conflict_ops.start_read(project.id.clone());
+
+    let _ = conflict_files_loaded(&mut state, detail_for(&project), Vec::new(), read_id);
+
+    assert!(matches!(
+        state.conflict_ops.phase,
+        ConflictPhase::Browsing { .. }
+    ));
+    assert!(state.conflict_ops.cached.contains_key(&project.id));
+}
+
+/// A read dispatched before a newer one for the same project must never
+/// win if it answers after — the stale `read_id` is rejected, and the
+/// phase/cache the newer read already left behind is untouched.
+#[test]
+fn a_stale_read_id_is_rejected_even_for_the_project_on_screen() {
+    let (mut state, project) = state_with_project();
+    state.conflict_ops.phase = ConflictPhase::Loading(project.id.clone());
+    let old_read_id = state.conflict_ops.start_read(project.id.clone());
+    // A second read starts for the same project — the first is now old.
+    let new_read_id = state.conflict_ops.start_read(project.id.clone());
+    assert_ne!(old_read_id, new_read_id);
+
+    let _ = conflict_files_loaded(&mut state, detail_for(&project), Vec::new(), old_read_id);
+
+    assert!(
+        matches!(&state.conflict_ops.phase, ConflictPhase::Loading(id) if *id == project.id),
+        "the stale answer must not move the phase at all, got: {:?}",
+        state.conflict_ops.phase
+    );
+    assert!(
+        !state.conflict_ops.cached.contains_key(&project.id),
+        "the stale answer must not even be cached"
+    );
+}
+
+/// The project on screen changed (Resolve navigated elsewhere, or closed)
+/// since this read was dispatched — rejected even though its own
+/// `read_id` is still the latest one ever issued for that project.
+#[test]
+fn a_current_read_id_is_rejected_when_the_project_is_no_longer_on_screen() {
+    let (mut state, project) = state_with_project();
+    let read_id = state.conflict_ops.start_read(project.id.clone());
+    // Resolve moved on — nothing to do with this project is showing now.
+    state.conflict_ops.phase = ConflictPhase::Idle;
+
+    let _ = conflict_files_loaded(&mut state, detail_for(&project), Vec::new(), read_id);
+
+    assert!(matches!(state.conflict_ops.phase, ConflictPhase::Idle));
+    assert!(!state.conflict_ops.cached.contains_key(&project.id));
+}
+
+/// An action that is not itself a read (here: a mutation starting)
+/// invalidates every read dispatched for the project before it — even
+/// one whose `read_id` would otherwise still look current.
+#[test]
+fn invalidate_reads_makes_an_in_flight_read_id_stale() {
+    let (mut state, project) = state_with_project();
+    state.conflict_ops.phase = ConflictPhase::Loading(project.id.clone());
+    let read_id = state.conflict_ops.start_read(project.id.clone());
+
+    state.conflict_ops.invalidate_reads(&project.id);
+    let _ = conflict_files_loaded(&mut state, detail_for(&project), Vec::new(), read_id);
+
+    assert!(
+        matches!(&state.conflict_ops.phase, ConflictPhase::Loading(id) if *id == project.id),
+        "an invalidated read's answer must not move the phase, got: {:?}",
+        state.conflict_ops.phase
+    );
+}

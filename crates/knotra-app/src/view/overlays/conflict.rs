@@ -83,8 +83,12 @@ pub fn entry_id(state: &AppState, project_id: &ProjectId) -> Option<iced::widget
                 // the entry is Close, mirroring `resolve_panel`'s own
                 // `ready_to_finish` condition exactly.
                 let operations = operations_for_project(state, project_id);
-                let ready_to_finish_with_command =
-                    detail.is_some() && vcs_kind == Some(VcsKind::Git) && operations.len() == 1;
+                // RFC-089 Amendment A3 D11: a failed read is never "ready
+                // to finish" either, even with the file list empty and an
+                // operation in progress.
+                let ready_to_finish_with_command = detail.is_some_and(|d| d.read_error.is_none())
+                    && vcs_kind == Some(VcsKind::Git)
+                    && operations.len() == 1;
                 Some(if ready_to_finish_with_command {
                     crate::view::ids::resolve::copy_command()
                 } else {
@@ -148,9 +152,13 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
     // the same file list the sheet shows below is empty. Computed from
     // this phase's own `detail`, so it can never disagree with what the
     // file list (or its absence) actually shows.
+    //
+    // RFC-089 Amendment A3 D11: never true when the read itself failed —
+    // an empty `conflicted_files` there means "unknown", not "none left".
     let ready_to_finish = git_actions_supported
         && !operations.is_empty()
-        && detail_for_project(ops, project_id).is_some_and(|d| d.conflicted_files.is_empty());
+        && detail_for_project(ops, project_id)
+            .is_some_and(|d| d.read_error.is_none() && d.conflicted_files.is_empty());
 
     // RFC-077: a successful Stop already undid the
     // operation — "Open each file…" describes a step that is over, and
@@ -334,7 +342,36 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
             let detail = detail_for_project(ops, project_id);
 
             if let Some(detail) = detail {
-                if ready_to_finish {
+                // RFC-089 Amendment A3 D11: asked first, before the
+                // empty-list and "Ready to finish" checks below, since
+                // neither is true when the read itself failed — an empty
+                // `conflicted_files` here means "unknown", not "none
+                // left".
+                if let Some(read_error) = &detail.read_error {
+                    let mut sentences = vec![state.t("plain.resolve.read_failed").to_owned()];
+                    if let Some(reason) =
+                        crate::view::reason_line(read_error, Some(read_error.as_str()))
+                    {
+                        sentences.push(reason.to_owned());
+                    }
+                    // RFC-089 Amendment A3 D13: Jujutsu's own extra line, last.
+                    if vcs_kind == Some(VcsKind::Jujutsu) {
+                        sentences.push(
+                            state
+                                .t("plain.resolve.jj_read_failed_needs_jujutsu")
+                                .to_owned(),
+                        );
+                    }
+                    notice(
+                        tokens,
+                        NoticeTone::Danger,
+                        None,
+                        sentences,
+                        Vec::new(),
+                        None,
+                        None,
+                    )
+                } else if ready_to_finish {
                     ready_to_finish_content(state, tokens, project_id, operations)
                 } else if detail.conflicted_files.is_empty() {
                     text(state.t("plain.resolve.no_files"))
@@ -504,15 +541,21 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
                                 // this used to be (`jj resolve <path>`,
                                 // baked into one `format!`ed string) with
                                 // the label and a pasteable, Copy-able
-                                // command — the same "Finish with:" text
-                                // (`plain.resolve.jj_finish_hint`) as a
-                                // label above `command_copy_row`, not
-                                // folded into it, since the command itself
-                                // is no longer prose. RFC-071 Amendment A3
-                                // D14's own point still holds: this is the
+                                // command — the same label text above
+                                // `command_copy_row`, not folded into it,
+                                // since the command itself is no longer
+                                // prose. RFC-071 Amendment A3 D14's own
+                                // point still holds: this is the
                                 // completing action for a Jujutsu project,
                                 // the equivalent of the "Mark done" button
                                 // Git rows show beside it.
+                                //
+                                // RFC-089 Amendment A3 D13: the label was
+                                // "Finish with:" (`plain.resolve.
+                                // jj_finish_hint`) — not true, since saving
+                                // the file already finishes it; this
+                                // renamed key says what the command now is,
+                                // another way, not the last step.
                                 ThirdSlot::JujutsuCommand(command) => {
                                     file_col = file_col.push(row![
                                         Space::new().width(Length::Fixed(28.0)),
@@ -521,7 +564,7 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
                                     file_col = file_col.push(row![
                                         Space::new().width(Length::Fixed(28.0)),
                                         column![
-                                            text(state.t("plain.resolve.jj_finish_hint"))
+                                            text(state.t("plain.resolve.jj_run_in_terminal"))
                                                 .size(snora::design::style::text::body_size(tokens))
                                                 .line_height(
                                                     snora::design::style::text::body_line_height(
@@ -646,8 +689,15 @@ pub fn resolve_panel<'a>(state: &'a AppState, project_id: &'a ProjectId) -> Elem
         .is_some_and(|d| !d.conflicted_files.is_empty());
     let mut body = column![].spacing(14);
     if has_open_files_to_show {
+        // RFC-089 Amendment A3 D13: "...then mark it done" is not true
+        // for Jujutsu — saving the file is what finishes it there.
+        let instruction_key = if vcs_kind == Some(VcsKind::Jujutsu) {
+            "plain.resolve.jj_instruction"
+        } else {
+            "plain.resolve.instruction"
+        };
         body = body.push(
-            text(state.t("plain.resolve.instruction"))
+            text(state.t(instruction_key))
                 .size(snora::design::style::text::body_size(tokens))
                 .line_height(snora::design::style::text::body_line_height(tokens)),
         );
@@ -738,11 +788,11 @@ enum ThirdSlot<'a> {
     /// RFC-090 §4/D4: Jujutsu's own completing action — a real, pasteable
     /// `jj resolve 'root-file:"<path>"'` (or its PowerShell fallback),
     /// not a sentence with the command folded into it. The caller renders
-    /// this with `command_copy_row`, under the same "Finish with:" label
-    /// (`plain.resolve.jj_finish_hint`) the old one-line sentence used as
-    /// its own lead-in. Owned: `jj_resolve_file_command` builds it with
-    /// `format!`, so there is no existing `&str` of the right lifetime to
-    /// borrow.
+    /// this with `command_copy_row`, under its own label
+    /// (`plain.resolve.jj_run_in_terminal`, RFC-089 Amendment A3 D13: "another
+    /// way", not the last step — saving the file is what finishes it).
+    /// Owned: `jj_resolve_file_command` builds it with `format!`, so there
+    /// is no existing `&str` of the right lifetime to borrow.
     JujutsuCommand(String),
 }
 

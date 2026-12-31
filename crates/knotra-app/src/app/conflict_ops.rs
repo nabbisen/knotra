@@ -102,6 +102,31 @@ fn operation_being_stopped(
         })
 }
 
+/// RFC-089 Amendment A3 D10: dispatches a real read of `project`'s
+/// conflicted files and in-progress operations, recording it as the
+/// latest one for the project so a late answer from an earlier read is
+/// never mistaken for this one. Shared by `ProjectSelected` (the first
+/// read) and `workspace_status_refreshed`'s re-read while `Browsing` —
+/// neither changes `state.conflict_ops.phase` here; the caller decides
+/// that.
+pub(super) fn dispatch_conflict_read(state: &mut AppState, project: Project) -> Task<Message> {
+    let read_id = state.conflict_ops.start_read(project.id.clone());
+    Task::perform(
+        async move {
+            let detail = VcsAdapter::list_conflicted_files(&project).await;
+            let operations = VcsAdapter::operations_in_progress_detailed(&project).await;
+            (detail, operations)
+        },
+        move |(detail, operations)| {
+            Message::Background(BackgroundMessage::ConflictFilesLoaded {
+                detail,
+                operations,
+                read_id,
+            })
+        },
+    )
+}
+
 pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage) -> Task<Message> {
     match msg {
         ConflictOpsMessage::OpenRequested(preselect) => {
@@ -116,31 +141,12 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
         }
 
         ConflictOpsMessage::ProjectSelected(id) => {
-            if let Some(cached) = state.conflict_ops.cached.get(&id).cloned() {
-                state.conflict_ops.phase = ConflictPhase::Browsing {
-                    project_id: id,
-                    detail: cached,
-                };
-                return Task::none();
-            }
             let project = match shared::find_project(state, &id) {
                 Some(p) => p,
                 None => return Task::none(),
             };
             state.conflict_ops.phase = ConflictPhase::Loading(id);
-            Task::perform(
-                async move {
-                    let detail = VcsAdapter::list_conflicted_files(&project).await;
-                    let operations = VcsAdapter::operations_in_progress_detailed(&project).await;
-                    (detail, operations)
-                },
-                |(detail, operations)| {
-                    Message::Background(BackgroundMessage::ConflictFilesLoaded {
-                        detail,
-                        operations,
-                    })
-                },
-            )
+            dispatch_conflict_read(state, project)
         }
 
         ConflictOpsMessage::MarkResolvedRequested {
@@ -171,6 +177,7 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             };
             state.conflict_ops.cached.remove(&project_id);
             state.conflict_ops.operations.remove(&project_id);
+            state.conflict_ops.invalidate_reads(&project_id);
             Task::perform(
                 async move {
                     let result = VcsAdapter::mark_resolved(&project, &file_path).await;
@@ -245,6 +252,7 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
             };
             state.conflict_ops.cached.remove(&id);
             state.conflict_ops.operations.remove(&id);
+            state.conflict_ops.invalidate_reads(&id);
             // `stop_in_progress` is the source of truth for
             // "exactly one operation" — it re-checks the filesystem itself
             // at the moment it runs (fresher than any cached count the

@@ -22,7 +22,7 @@ use knotra_vcs::model::operation::{
     OperationKind, OperationLog, ProjectOperationOutcome, ProjectOperationResult,
 };
 
-use super::shared;
+use super::{conflict_ops, shared};
 use crate::{
     message::{BackgroundMessage, Message},
     persistence::{LoadedLogs, save_operation_log},
@@ -168,9 +168,11 @@ pub(super) fn handle_background(state: &mut AppState, msg: BackgroundMessage) ->
             fail_count,
         } => freeze::tag_push_completed(state, lease_id, success_count, fail_count),
 
-        BackgroundMessage::ConflictFilesLoaded { detail, operations } => {
-            conflict::conflict_files_loaded(state, detail, operations)
-        }
+        BackgroundMessage::ConflictFilesLoaded {
+            detail,
+            operations,
+            read_id,
+        } => conflict::conflict_files_loaded(state, detail, operations, read_id),
 
         BackgroundMessage::ConflictOperationCompleted {
             lease_id,

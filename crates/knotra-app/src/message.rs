@@ -309,6 +309,9 @@ pub enum BackgroundMessage {
     ConflictFilesLoaded {
         detail: knotra_vcs::ProjectConflictDetail,
         operations: Vec<knotra_vcs::OperationInProgress>,
+        /// RFC-089 Amendment A3 D10: the id [`ConflictOpsState::start_read`]
+        /// gave the read this is an answer to — stale otherwise.
+        read_id: u64,
     },
     /// Conflict mutation completed, with refreshed conflict state and which
     /// Git operations are in progress afterward.

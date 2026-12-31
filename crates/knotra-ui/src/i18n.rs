@@ -684,10 +684,22 @@ fn en_strings() -> HashMap<Key, &'static str> {
         "plain.resolve.instruction",
         "Open each file, choose the final version, then mark it done.",
     );
+    // RFC-089 Amendment A3 D13: "Then mark it done" is not true for
+    // Jujutsu — saving the file is what finishes it there.
+    m.insert(
+        "plain.resolve.jj_instruction",
+        "Open each file, choose the final version, and save it.",
+    );
     m.insert("plain.resolve.open_editor", "Open in editor");
     m.insert("plain.resolve.open_merge_tool", "Open in comparison tool");
     m.insert("plain.resolve.mark_done", "Mark done");
-    m.insert("plain.resolve.jj_finish_hint", "Finish with:");
+    // RFC-089 Amendment A3 D13: replaces `jj_finish_hint` — "Finish
+    // with:" is not true either, since saving the file already finishes
+    // it; the command below is another way, not the last step.
+    m.insert(
+        "plain.resolve.jj_run_in_terminal",
+        "Or run this in a terminal:",
+    );
     m.insert("plain.resolve.stop_attempt", "Stop resolving");
     m.insert(
         "plain.resolve.stop_multiple_in_progress",
@@ -753,6 +765,19 @@ fn en_strings() -> HashMap<Key, &'static str> {
          Close this window and open Resolve again to see what is left.",
     );
     m.insert("plain.resolve.no_files", "No files need your choice now.");
+    // RFC-089 Amendment A3 D11/D13: a failed read says so, in its own
+    // words, then the tool's own message (through `reason_line`) — never
+    // "No files" and never "Ready to finish".
+    m.insert(
+        "plain.resolve.read_failed",
+        "knotra could not read which files need your choice. The reason is below. \
+         Fix it, then open Resolve again.",
+    );
+    // For Jujutsu only, appended after the tool's own message.
+    m.insert(
+        "plain.resolve.jj_read_failed_needs_jujutsu",
+        "Resolve needs Jujutsu 0.36 or later.",
+    );
     m.insert(
         "plain.resolve.unsupported",
         "This action is available for Git projects only.",
@@ -1822,10 +1847,17 @@ fn ja_strings() -> HashMap<Key, &'static str> {
         "plain.resolve.instruction",
         "各ファイルを開いて最終バージョンを選び、完了としてマークしてください。",
     );
+    m.insert(
+        "plain.resolve.jj_instruction",
+        "各ファイルを開き、最終バージョンを選んで保存してください。",
+    );
     m.insert("plain.resolve.open_editor", "エディタで開く");
     m.insert("plain.resolve.open_merge_tool", "比較ツールで開く");
     m.insert("plain.resolve.mark_done", "完了としてマーク");
-    m.insert("plain.resolve.jj_finish_hint", "次のコマンドで完了:");
+    m.insert(
+        "plain.resolve.jj_run_in_terminal",
+        "または、ターミナルで次を実行:",
+    );
     m.insert("plain.resolve.stop_attempt", "解決を中断");
     m.insert(
         "plain.resolve.stop_multiple_in_progress",
@@ -1887,6 +1919,14 @@ fn ja_strings() -> HashMap<Key, &'static str> {
     m.insert(
         "plain.resolve.no_files",
         "対応が必要なファイルはありません。",
+    );
+    m.insert(
+        "plain.resolve.read_failed",
+        "選択が必要なファイルを読み取れませんでした。理由は下のとおりです。対処してから、もう一度「解決」を開いてください。",
+    );
+    m.insert(
+        "plain.resolve.jj_read_failed_needs_jujutsu",
+        "「解決」には Jujutsu 0.36 以降が必要です。",
     );
     m.insert(
         "plain.resolve.unsupported",

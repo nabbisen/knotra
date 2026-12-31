@@ -593,3 +593,127 @@ fn confirm_stop_draws_no_instruction() {
         "the stop confirmation's own title must show instead"
     );
 }
+
+// ---------------------------------------------------------------------------
+// RFC-089 Amendment A3 D11/D13.
+// ---------------------------------------------------------------------------
+
+fn failed_detail(project_id: ProjectId, read_error: &str) -> knotra_vcs::ProjectConflictDetail {
+    knotra_vcs::ProjectConflictDetail {
+        project_id,
+        project_name: "svc".to_owned(),
+        conflicted_files: vec![],
+        read_error: Some(read_error.to_owned()),
+    }
+}
+
+/// RFC-089 Amendment A3 D11: asked first — a failed Git read shows the
+/// failure, never "No files" and never "Ready to finish", even with an
+/// operation in progress (the one condition that would otherwise read
+/// as "Ready to finish": no files, an operation present).
+#[test]
+fn browsing_read_error_shows_the_failure_not_no_files_or_ready_to_finish() {
+    let (mut state, project_id) = state_with_status(VcsKind::Git);
+    state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::Browsing {
+        project_id: project_id.clone(),
+        detail: failed_detail(project_id.clone(), "fatal: index file corrupt"),
+    };
+    state.conflict_ops.operations.insert(
+        project_id.clone(),
+        vec![at_step(knotra_vcs::GitOperation::Rebase)],
+    );
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.read_failed")).is_ok(),
+        "the failed-read sentence must show"
+    );
+    assert!(
+        ui.find("fatal: index file corrupt").is_ok(),
+        "the tool's own message must show too"
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.no_files")).is_err(),
+        "a failed read is a failure, not an empty list"
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.ready_to_finish")).is_err(),
+        "a failed read must never read as \"Ready to finish\""
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.instruction")).is_err(),
+        "there is no real file list on screen, so the instruction must not show"
+    );
+}
+
+/// RFC-089 Amendment A3 D13: Jujutsu's own extra line comes last, after
+/// the tool's own message.
+#[test]
+fn browsing_read_error_for_jujutsu_adds_its_own_line_last() {
+    let (mut state, project_id) = state_with_status(VcsKind::Jujutsu);
+    state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::Browsing {
+        project_id: project_id.clone(),
+        detail: failed_detail(project_id.clone(), "Error: --template not supported"),
+    };
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(ui.find(state.t("plain.resolve.read_failed")).is_ok());
+    assert!(ui.find("Error: --template not supported").is_ok());
+    assert!(
+        ui.find(state.t("plain.resolve.jj_read_failed_needs_jujutsu"))
+            .is_ok(),
+        "Jujutsu's own extra line must show"
+    );
+}
+
+/// For Git, the `jj_read_failed_needs_jujutsu` line is specific to
+/// Jujutsu and must never show.
+#[test]
+fn browsing_read_error_for_git_never_adds_the_jujutsu_line() {
+    let (mut state, project_id) = state_with_status(VcsKind::Git);
+    state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::Browsing {
+        project_id: project_id.clone(),
+        detail: failed_detail(project_id.clone(), "fatal: index file corrupt"),
+    };
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.jj_read_failed_needs_jujutsu"))
+            .is_err()
+    );
+}
+
+/// RFC-089 Amendment A3 D13: a Jujutsu project with files still needing
+/// a choice shows the Jujutsu-specific instruction and label, never
+/// Git's "...then mark it done" or the renamed "Finish with:".
+#[test]
+fn browsing_with_files_for_jujutsu_shows_its_own_instruction_and_label() {
+    let (mut state, project_id) = state_with_status(VcsKind::Jujutsu);
+    state.conflict_ops.phase = crate::state::conflict_ops::ConflictPhase::Browsing {
+        project_id: project_id.clone(),
+        detail: browsing_detail(project_id.clone(), vec![conflicted_file("src/lib.rs")]),
+    };
+
+    let mut ui = crate::tests::headless::simulator(
+        resolve_panel(&state, &project_id),
+        iced_test::core::Size::new(1200.0, 800.0),
+    );
+    assert!(
+        ui.find(state.t("plain.resolve.jj_instruction")).is_ok(),
+        "Jujutsu's own instruction must show"
+    );
+    assert!(ui.find(state.t("plain.resolve.instruction")).is_err());
+    assert!(
+        ui.find(state.t("plain.resolve.jj_run_in_terminal")).is_ok(),
+        "the renamed label must show"
+    );
+}

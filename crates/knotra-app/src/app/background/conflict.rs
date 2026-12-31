@@ -13,12 +13,31 @@ use crate::{
     },
 };
 
+/// RFC-089 Amendment A3 D10: "an answer may arrive late" — accepted only
+/// if it is still the latest read dispatched for this project, the
+/// project is the one on screen, and Resolve is in a phase a read answers
+/// (`Loading` that project, or already `Browsing` it — a re-read while
+/// `ConfirmStop`, `Operating` or `Done` is showing is never dispatched in
+/// the first place, but a stale answer landing during one of those must
+/// still be rejected, not just ignored by omission).
 pub(super) fn conflict_files_loaded(
     state: &mut AppState,
     detail: knotra_vcs::ProjectConflictDetail,
     operations: Vec<knotra_vcs::OperationInProgress>,
+    read_id: u64,
 ) -> Task<Message> {
     let id = detail.project_id.clone();
+    if !state.conflict_ops.is_current_read(&id, read_id) {
+        return Task::none();
+    }
+    let on_screen = match &state.conflict_ops.phase {
+        ConflictPhase::Loading(pid) => *pid == id,
+        ConflictPhase::Browsing { project_id, .. } => *project_id == id,
+        _ => false,
+    };
+    if !on_screen {
+        return Task::none();
+    }
     state.conflict_ops.cached.insert(id.clone(), detail.clone());
     state.conflict_ops.operations.insert(id.clone(), operations);
     state.conflict_ops.phase = ConflictPhase::Browsing {

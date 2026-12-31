@@ -37,6 +37,19 @@ action in Resolve fails, it says what to do next.
 Settings is marked as the current screen while it is open. A project's details close when you
 leave the dashboard. Choosing a project in the Command palette always opens it on the dashboard.
 
+### Fixed — Resolve says what is true now
+
+A file with a Japanese name, or a name with a quote, can now be resolved in a Git project.
+Before, Resolve showed it as numbers, and "Mark done" failed.
+
+Resolve reads the files each time you open it, and again when the project changes. Before, it
+could show the files of an earlier step of a rebase.
+
+If the files cannot be read, Resolve says so and why. Before, it said that no file needed your
+choice.
+
+For Jujutsu, Resolve no longer names a button that is not there. It needs Jujutsu 0.36 or later.
+
 ### Changed — plainer words for undoing
 
 "Rolled back" is now "Undone", and "Rollback failed" is now "Undo failed". Copy log keeps the old

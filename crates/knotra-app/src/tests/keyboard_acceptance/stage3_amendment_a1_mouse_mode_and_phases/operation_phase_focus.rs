@@ -586,6 +586,9 @@ fn resolve_loading_to_browsing_with_files_focuses_the_new_entry() {
     let (mut state, id) = one_clean_project_selected();
     state.active_modal = crate::state::ActiveModal::Resolve(id.clone());
     state.conflict_ops.phase = ConflictPhase::Loading(id.clone());
+    // RFC-089 Amendment A3 D10: the answer is only accepted if it names
+    // the read currently considered current for this project.
+    let read_id = state.conflict_ops.start_read(id.clone());
     let mut rig = Rig::new(SIZE);
 
     drive(
@@ -613,6 +616,7 @@ fn resolve_loading_to_browsing_with_files_focuses_the_new_entry() {
                 read_error: None,
             },
             operations: Vec::new(),
+            read_id,
         }),
     );
 

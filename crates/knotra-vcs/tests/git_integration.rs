@@ -241,6 +241,49 @@ fn jj_commit(dir: &Path, filename: &str, contents: &str, message: &str) {
     jj(&["commit", "-m", message], dir);
 }
 
+/// `rev`'s own change id — stable across a later rewrite of the same
+/// revision, unlike a commit id (a content hash: `jj commit`'s own
+/// auto-snapshot gives the same revision a *new* commit id every time its
+/// content changes, confirmed against a real `jj` on this handoff's own
+/// branch when this read `commit_id.short()` instead — the captured id
+/// still resolved, but to the *abandoned* predecessor commit holding only
+/// the content as of the moment it was read, not to the revision's later,
+/// current content).
+fn change_id_of(dir: &Path, rev: &str) -> String {
+    let out = jj_command(
+        &["log", "-r", rev, "--no-graph", "-T", "change_id.short()"],
+        dir,
+    )
+    .output()
+    .expect("jj log failed to spawn");
+    assert!(out.status.success(), "jj log -r {rev} failed");
+    String::from_utf8_lossy(&out.stdout).trim().to_owned()
+}
+
+/// Two children of the same commit, each changing `f.txt` differently,
+/// merged into one commit — jj creates the conflict on the merge
+/// automatically, the same way a real user's rebase/merge would.
+///
+/// Every id is read via `"@-"`, right after `jj_commit` describes it —
+/// never via `"@"`, the fresh, still-empty, undescribed commit `jj_commit`
+/// leaves behind as the new working copy. `jj new <elsewhere>` abandons
+/// exactly that kind of commit when leaving it (confirmed against a real
+/// `jj` on this handoff's own branch: a `base_id`/`a_id` read via `"@"` and
+/// then navigated away from this way "doesn't exist" by the time this
+/// function's own final `jj new` names it).
+fn jj_repo_with_a_real_conflict(dir: &Path) {
+    init_jj_repo(dir);
+    jj_commit(dir, "f.txt", "base\n", "base");
+    let base_id = change_id_of(dir, "@-");
+    jj(&["new", &base_id], dir);
+    jj_commit(dir, "f.txt", "side-a\n", "side-a");
+    let a_id = change_id_of(dir, "@-");
+    jj(&["new", &base_id], dir);
+    jj_commit(dir, "f.txt", "side-b\n", "side-b");
+    let b_id = change_id_of(dir, "@-");
+    jj(&["new", &a_id, &b_id], dir);
+}
+
 fn head_sha(dir: &Path) -> String {
     let out = git_command(&["rev-parse", "HEAD"], dir).output().unwrap();
     assert!(out.status.success(), "git rev-parse HEAD failed");
@@ -293,6 +336,8 @@ fn process_from_elsewhere_with_env(
         .unwrap_or_else(|e| panic!("sh -c {command:?} (from {cwd:?}) failed to spawn: {e}"))
 }
 
+#[path = "git_integration/conflict_read_comes_to_rest.rs"]
+mod conflict_read_comes_to_rest;
 #[path = "git_integration/contexts_and_changelog.rs"]
 mod contexts_and_changelog;
 #[path = "git_integration/freeze_and_release_points.rs"]
