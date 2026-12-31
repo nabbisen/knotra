@@ -130,11 +130,16 @@ async fn jj_fetch_makes_a_new_remote_commit_visible_to_jj_itself() {
         result.error_message
     );
 
+    // `main@origin` — the remote-tracking bookmark — is what `jj git
+    // fetch` unconditionally updates to match the remote; whether the
+    // *local* "main" also fast-forwards is the separate tracking
+    // question `jj_fetch_makes_a_new_remote_commit_visible_to_jj_itself`'s
+    // own comment already covers, and is not what this row is about.
     let after = jj_command(
         &[
             "log",
             "-r",
-            "all()",
+            "main@origin",
             "--no-graph",
             "-T",
             "description.first_line() ++ \"\\n\"",
@@ -201,7 +206,7 @@ async fn jj_smart_pull_makes_a_new_remote_commit_visible_to_jj_itself() {
         &[
             "log",
             "-r",
-            "all()",
+            "main@origin",
             "--no-graph",
             "-T",
             "description.first_line() ++ \"\\n\"",

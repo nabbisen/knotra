@@ -111,11 +111,13 @@ async fn jj_fetch_failed_suggested_command_actually_fetches_once_a_remote_exists
         String::from_utf8_lossy(&output.stderr)
     );
 
+    // `main@origin` — the remote-tracking bookmark — is what `jj git
+    // fetch` unconditionally updates to match the remote.
     let after = jj_command(
         &[
             "log",
             "-r",
-            "all()",
+            "main@origin",
             "--no-graph",
             "-T",
             "description.first_line() ++ \"\\n\"",
