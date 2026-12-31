@@ -9,4 +9,5 @@ between state folders.
 
 | Handoff | Status |
 |---|---|
-| [`implementation-handoff.md`](implementation-handoff.md) | issued 2026-12-30 |
+| [`implementation-handoff.md`](implementation-handoff.md) | done (`252e8c3` to `5b9f65a`), except what Amendment A1 names |
+| [`amendment-a1-tests-that-can-fail.md`](amendment-a1-tests-that-can-fail.md) | issued 2026-12-31 |

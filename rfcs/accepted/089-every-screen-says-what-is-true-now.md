@@ -185,3 +185,70 @@ Each part can be reverted alone. Nothing saved on disk changes: History files ke
 
 「元に戻す」 stays on the button that brings back a project just removed from the list: there it is a
 command, not a result.
+
+## Amendment A2 (proposed 2026-12-31): Resolve says what is true now
+
+**Status:** proposed. Target 0.39.0.
+
+### Problem
+
+- **P1. A failed read looks like success.** If knotra cannot read which files need a choice, Resolve says
+  "No files need your choice now." In a Git project in the middle of a rebase it even says "Every file is
+  marked done.", with the command to finish. The adapter reports the failure; no screen reads it. For
+  Git, the exit code is not looked at either. With Jujutsu older than 0.36, the read always fails.
+- **P2. A file with a Japanese name cannot be resolved in a Git project.** Git writes such a name as
+  `"\350\263\207…"`. Resolve shows that, the editor cannot open it, and Mark done fails.
+- **P3. The list is read once.** knotra keeps it until it closes. After the next step of a rebase in a
+  terminal, opening Resolve again shows the files of the step before. RFC-089's own text tells the user to
+  "open Resolve again to see what is left".
+- **P4. Two texts are not true for Jujutsu.** "Then mark it done": a Jujutsu project has no such button.
+  "Finish with:": in Jujutsu, saving the edited file already finishes it, and the command then fails with
+  "No conflicts found". It is another way, not the last step.
+
+### D10. The list is read when it is shown
+
+- Opening Resolve always reads the files and the operation in progress.
+- While the list is shown, knotra reads it again whenever it has read that project's status. The old list
+  stays until the new one is there. The question before stopping, a running action and its result are not
+  replaced.
+- If nothing changed, nothing is read again and again.
+
+### D11. A failed read says so
+
+- Resolve shows the failure in its own words, then the tool's own message. It shows neither "No files" nor
+  "Ready to finish". Stop keeps its own rule: always shown for Git, and a reason when it cannot work.
+- A Git run that fails is a failure, not an empty list.
+
+### D12. A file has its real name
+
+- Git is asked for names in the form that needs no quoting. Every name that Git can hold is shown as it is,
+  opens in the editor, and can be marked done.
+- Mark done means exactly that file. A name with `*`, `[`, a leading `-` or `:` is not a pattern or an
+  option.
+
+### D13. Jujutsu has its own words
+
+| Where | English | 日本語 |
+|---|---|---|
+| Above the files, Jujutsu | Open each file, choose the final version, and save it. | 各ファイルを開き、最終バージョンを選んで保存してください。 |
+| Above the command, instead of "Finish with:" | Or run this in a terminal: | または、ターミナルで次を実行: |
+| The read failed | knotra could not read which files need your choice. The reason is below. Fix it, then open Resolve again. | 選択が必要なファイルを読み取れませんでした。理由は下のとおりです。対処してから、もう一度「解決」を開いてください。 |
+| The read failed, Jujutsu, one more line | Resolve needs Jujutsu 0.36 or later. | 「解決」には Jujutsu 0.36 以降が必要です。 |
+
+Git's texts do not change. The guide's page on Resolve says the same about Jujutsu.
+
+### Alternatives
+
+- **A Refresh button in Resolve.** Rejected: the user would have to know that the list can be old.
+- **Read Jujutsu older than 0.36 in the old way.** Rejected: its output mixes the name with a remark, and
+  the two cannot be told apart for every name.
+- **After 0.39.0.** Rejected: with Jujutsu older than 0.36, P1 would be new in 0.39.0.
+
+### Tests
+
+- Real Git: names in Japanese, with a space, a quote, `[x]`, `*`, and a leading `-` and `:`: listed as
+  they are, marked done, and only that file. An unreadable index gives the failure.
+- Real Jujutsu, in CI: a file is edited and saved, and it leaves the list without the command.
+- The application: opening twice reads twice; a changed list replaces the shown one; the question before
+  stopping stays; no repeated reading when nothing changed.
+- Each new state drawn in both languages, and at 150 % at the smallest window.
