@@ -297,6 +297,8 @@ fn process_from_elsewhere_with_env(
 mod contexts_and_changelog;
 #[path = "git_integration/freeze_and_release_points.rs"]
 mod freeze_and_release_points;
+#[path = "git_integration/git_conflicted_files_special_names.rs"]
+mod git_conflicted_files_special_names;
 #[path = "git_integration/jj_contexts_fetch_and_conflicts.rs"]
 mod jj_contexts_fetch_and_conflicts;
 #[path = "git_integration/jj_history_and_freeze.rs"]

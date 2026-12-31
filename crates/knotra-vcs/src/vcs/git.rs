@@ -1550,6 +1550,17 @@ async fn local_branch_exists(project: &Project, branch: &str) -> bool {
     .unwrap_or(false)
 }
 
+/// RFC-089 Amendment A3 §1: without `-z`, Git quotes a name with a
+/// non-ASCII letter, a quote or a control character (`"\350\263\207…"`)
+/// instead of printing it — Resolve showed the quoted escape sequence as
+/// the file name, and `mark_resolved`'s own path (taken from that same
+/// listing) then named a file that did not exist. With `-z`,
+/// `--name-status` prints raw bytes, NUL-separated: a status field, then
+/// a name field, repeating — read exactly those fields, never a name
+/// trimmed (a name legitimately holding leading/trailing whitespace is
+/// still exactly that name). A run that does not succeed becomes
+/// `read_error`, as `jj.rs` does since RFC-090, never a silently-empty
+/// list.
 pub async fn list_conflicted_files(
     project: &Project,
 ) -> crate::model::conflict::ProjectConflictDetail {
@@ -1563,7 +1574,7 @@ pub async fn list_conflicted_files(
 
     tokio::task::spawn_blocking(move || {
         let out = crate::process::host_command("git", Some(Path::new(&path)))
-            .args(["diff", "--name-status", "--diff-filter=U"])
+            .args(["diff", "--name-status", "--diff-filter=U", "-z"])
             .output();
         match out {
             Err(e) => ProjectConflictDetail {
@@ -1572,22 +1583,38 @@ pub async fn list_conflicted_files(
                 conflicted_files: vec![],
                 read_error: Some(e.to_string()),
             },
+            Ok(o) if !o.status.success() => ProjectConflictDetail {
+                project_id,
+                project_name,
+                conflicted_files: vec![],
+                read_error: Some(String::from_utf8_lossy(&o.stderr).trim().to_owned()),
+            },
             Ok(o) => {
-                let text = String::from_utf8_lossy(&o.stdout);
-                let files = text
-                    .lines()
-                    .filter(|l| !l.trim().is_empty())
-                    .map(|l| {
-                        let mut parts = l.splitn(2, '\t');
-                        let status = parts.next().unwrap_or("").trim();
-                        let path = parts.next().unwrap_or("").trim().to_owned();
-                        let marker = match status {
-                            "UU" => ConflictMarker::BothModified,
-                            "AA" => ConflictMarker::BothAdded,
-                            "UD" | "DU" => ConflictMarker::DeleteModify,
+                let fields: Vec<&[u8]> = o
+                    .stdout
+                    .split(|&b| b == 0)
+                    .filter(|f| !f.is_empty())
+                    .collect();
+                let files = fields
+                    .chunks(2)
+                    .filter_map(|pair| {
+                        let [status, name] = pair else {
+                            return None;
+                        };
+                        let marker = match *status {
+                            b"UU" => ConflictMarker::BothModified,
+                            b"AA" => ConflictMarker::BothAdded,
+                            b"UD" | b"DU" => ConflictMarker::DeleteModify,
                             _ => ConflictMarker::Other,
                         };
-                        ConflictedFile { path, marker }
+                        // A name that is not valid UTF-8 cannot be held in
+                        // knotra's text — shown with replacement
+                        // characters rather than lost entirely; `mark_resolved`
+                        // on such a name then fails for the ordinary reason
+                        // (no file by that literal, substituted name exists),
+                        // never silently acting on a different file.
+                        let path = String::from_utf8_lossy(name).into_owned();
+                        Some(ConflictedFile { path, marker })
                     })
                     .collect();
                 ProjectConflictDetail {
@@ -1608,8 +1635,12 @@ pub async fn list_conflicted_files(
     })
 }
 
+/// RFC-089 Amendment A3 §1: `--literal-pathspecs` so a name holding git's
+/// own pathspec-magic characters (`*`, `[x]`, a leading `:`) is added as
+/// exactly that file — never matched as a glob or pathspec element against
+/// some other, unrelated file in the project.
 pub async fn mark_resolved(project: &Project, file_path: &str) -> ProjectOperationResult {
-    run_git(project, &["add", file_path]).await
+    run_git(project, &["--literal-pathspecs", "add", "--", file_path]).await
 }
 
 /// Replaced by [`stop_in_progress`], which runs the abort command for
