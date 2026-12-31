@@ -1,32 +1,40 @@
 //! File-system change detection for registered repositories.
 //!
-//! This module provides a **polling-based** watcher that checks a set of
-//! Git/jj sentinel files for modification time changes. It is deliberately
-//! simple and does not rely on OS-level inotify/kqueue/ReadDirectoryChanges
-//! to keep cross-platform behaviour predictable and the dependency footprint
-//! small.
+//! This module provides a **polling-based** watcher that checks a small set
+//! of Git/jj sentinels for a change. It is deliberately simple and does not
+//! rely on OS-level inotify/kqueue/ReadDirectoryChanges to keep
+//! cross-platform behaviour predictable and the dependency footprint small.
 //!
 //! The watcher is optional and disabled by default. It can be enabled in
 //! application settings and runs as part of the iced `Subscription`.
 //!
 //! # Design
 //!
-//! For each repository we watch a small set of sentinel files whose mtime
-//! change whenever the user performs a relevant VCS action:
+//! For Git, we watch a small set of sentinel files whose mtime changes
+//! whenever the user performs a relevant VCS action:
 //!
 //! | File | Indicates |
 //! |---|---|
 //! | `.git/HEAD` | Branch switch, commit, reset |
 //! | `.git/index` | Stage/unstage |
 //! | `.git/refs/` (dir mtime) | Branch creation/deletion, tag |
-//! | `.jj/working_copy/` (dir mtime) | jj working-copy change |
-//! | `.jj/op_heads/` (dir mtime) | jj operation-log change |
+//!
+//! For Jujutsu, mtime does not work (RFC-089 Amendment A4 §1): every jj
+//! command that reads the working copy, including knotra's own status read,
+//! creates and removes `working_copy.lock` inside `.jj/working_copy`, so
+//! that folder's mtime moves on every read, not only on a real change. We
+//! instead watch **what jj itself records a change as** — the set of
+//! operation-head names (hexadecimal file names, excluding jj's own `lock`
+//! file) in `<repo>/op_heads/heads`, where `<repo>` is ordinarily
+//! `.jj/repo`, or — in a further jj work area — the real `.jj/repo` folder
+//! named by the **file** `.jj/repo` holds. A read that finds nothing new
+//! adds no operation; only a real write adds one.
 //!
 //! The poller runs at a configurable interval (default 2 s) and emits a
-//! `FsChangeEvent` for each repository where any sentinel changed.
+//! `FsChangeEvent` for each repository where its sentinel changed.
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     path::{Path, PathBuf},
     time::SystemTime,
 };
@@ -40,63 +48,97 @@ pub struct FsChangeEvent {
     pub project_path: String,
 }
 
-/// Snapshot of sentinel file mtimes for one repository.
-#[derive(Debug, Clone)]
-struct RepoSnapshot {
-    /// Per-sentinel path → last-seen mtime.
-    sentinels: HashMap<PathBuf, Option<SystemTime>>,
+/// Snapshot of whatever this module currently watches for one repository —
+/// equality alone decides "did this change" (`FsPoller::poll`), so adding a
+/// sentinel here never needs a second, hand-written comparison to match.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum RepoSnapshot {
+    /// Git: per-sentinel path → last-seen mtime.
+    Git(HashMap<PathBuf, Option<SystemTime>>),
+    /// Jujutsu: the set of operation-head names in `<repo>/op_heads/heads`
+    /// — `None` when that folder could not be read at all. A read error is
+    /// a value like any other here, not a panic: two consecutive `None`s
+    /// are "no change", the same as two equal sets.
+    Jujutsu(Option<BTreeSet<String>>),
+    /// Neither a Git nor a jj repository was found at this path.
+    None,
 }
 
 impl RepoSnapshot {
     fn for_repo(repo_path: &Path) -> Self {
-        let candidates = sentinel_paths(repo_path);
-        let sentinels = candidates
+        let jj_dir = repo_path.join(".jj");
+        if jj_dir.is_dir() {
+            return RepoSnapshot::Jujutsu(op_head_names(&jj_dir));
+        }
+        let git_dir = repo_path.join(".git");
+        if git_dir.is_dir() || git_dir.is_file() {
+            let real_git = if git_dir.is_file() {
+                // Worktree: read the gitdir file to find the real .git location.
+                std::fs::read_to_string(&git_dir)
+                    .ok()
+                    .map(|s| PathBuf::from(s.trim().trim_start_matches("gitdir: ")))
+                    .unwrap_or_else(|| git_dir.clone())
+            } else {
+                git_dir
+            };
+            let sentinels = [
+                real_git.join("HEAD"),
+                real_git.join("index"),
+                real_git.join("refs"),
+            ]
             .into_iter()
             .map(|p| {
                 let mtime = std::fs::metadata(&p).ok().and_then(|m| m.modified().ok());
                 (p, mtime)
             })
             .collect();
-        RepoSnapshot { sentinels }
-    }
-
-    /// Returns true if any sentinel mtime differs from `other`.
-    fn changed_vs(&self, other: &RepoSnapshot) -> bool {
-        for (path, mtime) in &self.sentinels {
-            if other.sentinels.get(path) != Some(mtime) {
-                return true;
-            }
+            return RepoSnapshot::Git(sentinels);
         }
-        false
+        RepoSnapshot::None
     }
 }
 
-fn sentinel_paths(repo_path: &Path) -> Vec<PathBuf> {
-    let git_dir = repo_path.join(".git");
-    let jj_dir = repo_path.join(".jj");
-
-    if jj_dir.is_dir() {
-        // jj repository.
-        vec![jj_dir.join("working_copy"), jj_dir.join("op_heads")]
-    } else if git_dir.is_dir() || git_dir.is_file() {
-        // Git repository (git_dir can be a file for worktrees).
-        let real_git = if git_dir.is_file() {
-            // Worktree: read the gitdir file to find the real .git location.
-            std::fs::read_to_string(&git_dir)
-                .ok()
-                .map(|s| PathBuf::from(s.trim().trim_start_matches("gitdir: ")))
-                .unwrap_or_else(|| git_dir.clone())
-        } else {
-            git_dir
-        };
-        vec![
-            real_git.join("HEAD"),
-            real_git.join("index"),
-            real_git.join("refs"),
-        ]
+/// The real `<repo>/op_heads/heads` folder for a `.jj` directory. `.jj/repo`
+/// is ordinarily that folder directly; in a further jj work area
+/// (`jj workspace add`) it is instead a **file** holding the path to the
+/// real `.jj/repo`, written relative to `.jj` itself or absolute — joined
+/// to `jj_dir` either way, since a relative path there is read relative to
+/// `.jj`, not to the work area's own project folder.
+fn op_heads_dir(jj_dir: &Path) -> PathBuf {
+    let repo = jj_dir.join("repo");
+    let repo = if repo.is_file() {
+        match std::fs::read_to_string(&repo) {
+            Ok(target) => {
+                let target = PathBuf::from(target.trim());
+                if target.is_absolute() {
+                    target
+                } else {
+                    jj_dir.join(target)
+                }
+            }
+            Err(_) => repo,
+        }
     } else {
-        vec![]
+        repo
+    };
+    repo.join("op_heads").join("heads")
+}
+
+/// The set of operation-head names in `<repo>/op_heads/heads` for `jj_dir`
+/// — only names made entirely of hexadecimal digits; jj also writes a file
+/// named `lock` there, which must never count as a head. `None` when the
+/// folder cannot be read at all (not a panic): the watcher reports no event
+/// while it stays so.
+fn op_head_names(jj_dir: &Path) -> Option<BTreeSet<String>> {
+    let entries = std::fs::read_dir(op_heads_dir(jj_dir)).ok()?;
+    let mut names = BTreeSet::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.is_empty() && name.bytes().all(|b| b.is_ascii_hexdigit()) {
+            names.insert(name);
+        }
     }
+    Some(names)
 }
 
 /// Stateful poller: holds the last-seen snapshots per project.
@@ -118,7 +160,7 @@ impl FsPoller {
         for (id, path) in projects {
             let current = RepoSnapshot::for_repo(Path::new(path));
             if let Some(prev) = self.snapshots.get(id)
-                && current.changed_vs(prev)
+                && &current != prev
             {
                 changed.push(FsChangeEvent {
                     project_id: id.clone(),
