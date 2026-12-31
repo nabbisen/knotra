@@ -350,6 +350,8 @@ mod jj_contexts_fetch_and_conflicts;
 mod jj_history_and_freeze;
 #[path = "git_integration/operations_in_progress.rs"]
 mod operations_in_progress;
+#[path = "git_integration/release_point_removal_command_real_execution.rs"]
+mod release_point_removal_command_real_execution;
 #[path = "git_integration/repo_status_states.rs"]
 mod repo_status_states;
 #[path = "git_integration/status_reads_and_stash.rs"]

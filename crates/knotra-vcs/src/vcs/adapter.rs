@@ -20,6 +20,22 @@ pub async fn detect_vcs_kind(path: &Path) -> Option<VcsKind> {
     crate::scan::project_kind_at(path)
 }
 
+/// RFC-090 Amendment A3: the one place the command that removes a release
+/// point (a Git tag or jj bookmark named `name`, in the repository at
+/// `folder`) is built — for a rollback that failed, so the user can run it
+/// themselves. `execute_freeze_with_message`'s own rollback calls this and
+/// nothing else builds this command; a caller with no VCS kind (`None`)
+/// gets the Git form, the same default `execute_freeze_with_message`'s own
+/// rollback already used before this was its own function.
+pub fn release_point_removal_command(kind: Option<VcsKind>, folder: &str, name: &str) -> String {
+    match kind {
+        Some(VcsKind::Jujutsu) => {
+            super::command_line::jj_command_line(folder, &["bookmark", "delete", name])
+        }
+        _ => super::command_line::git_command_line(folder, &["tag", "-d", name]),
+    }
+}
+
 // ---------------------------------------------------------------------------
 // VcsAdapter
 // ---------------------------------------------------------------------------
@@ -487,16 +503,7 @@ impl VcsAdapter {
 
             if !rb.success {
                 any_rollback_failed = true;
-                let cmd = match kind {
-                    Some(VcsKind::Jujutsu) => super::command_line::jj_command_line(
-                        &project.path,
-                        &["bookmark", "delete", freeze_name],
-                    ),
-                    _ => super::command_line::git_command_line(
-                        &project.path,
-                        &["tag", "-d", freeze_name],
-                    ),
-                };
+                let cmd = release_point_removal_command(kind, &project.path, freeze_name);
                 res.recovery_hint = Some(RecoveryHint {
                     project_id: project.id.clone(),
                     situation: format!(

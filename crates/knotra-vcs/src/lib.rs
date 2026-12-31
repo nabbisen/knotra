@@ -31,7 +31,7 @@ pub use model::{
     topology::{DependencyEdge, DependencyGraph, ImpactWarning},
     workspace::{Workspace, WorkspaceId},
 };
-pub use vcs::adapter::VcsAdapter;
+pub use vcs::adapter::{VcsAdapter, release_point_removal_command};
 pub use vcs::jj::jj_resolve_file_command;
 pub use watcher::{FsChangeEvent, FsPoller};
 
