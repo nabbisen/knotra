@@ -270,26 +270,41 @@ async fn jj_release_point_not_removed_suggested_command_actually_removes_it() {
         create_result.error_message
     );
 
-    // `.jj` made read-only (not unreadable: a plain delete needs to start
-    // and then fail to write, not fail to even open the repository).
-    struct RestorePermissions {
-        path: std::path::PathBuf,
-        mode: u32,
-    }
+    // Every directory and file under `.jj` made read-only, not just `.jj`
+    // itself: a bookmark delete writes a new operation as a file nested
+    // several directories down (`.jj/repo/op_store/...`), whose own
+    // parent directory keeps write permission — and so stays writable —
+    // unless the walk reaches it too; `.jj` alone read-only let the first
+    // attempt at this test's own delete succeed outright.
+    struct RestorePermissions(Vec<(std::path::PathBuf, u32)>);
     impl Drop for RestorePermissions {
         fn drop(&mut self) {
-            let _ =
-                std::fs::set_permissions(&self.path, std::fs::Permissions::from_mode(self.mode));
+            for (path, mode) in self.0.iter().rev() {
+                let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(*mode));
+            }
         }
     }
+    fn make_tree_read_only(root: &std::path::Path) -> Vec<(std::path::PathBuf, u32)> {
+        let mut visited = Vec::new();
+        let mut stack = vec![root.to_path_buf()];
+        while let Some(path) = stack.pop() {
+            let meta = std::fs::symlink_metadata(&path).unwrap();
+            let mode = meta.permissions().mode();
+            if meta.is_dir() {
+                for entry in std::fs::read_dir(&path).unwrap() {
+                    stack.push(entry.unwrap().path());
+                }
+            }
+            if meta.is_dir() || meta.is_file() {
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode & !0o222))
+                    .unwrap();
+                visited.push((path, mode));
+            }
+        }
+        visited
+    }
     let jj_dir = dir.path().join(".jj");
-    let original_mode = std::fs::metadata(&jj_dir).unwrap().permissions().mode();
-    let _restore = RestorePermissions {
-        path: jj_dir.clone(),
-        mode: original_mode,
-    };
-    std::fs::set_permissions(&jj_dir, std::fs::Permissions::from_mode(0o555))
-        .expect("could not make .jj read-only");
+    let restore_guard = RestorePermissions(make_tree_read_only(&jj_dir));
 
     let delete_result = VcsAdapter::delete_tag(&project, "v4.0.0").await;
     assert!(
@@ -307,7 +322,7 @@ async fn jj_release_point_not_removed_suggested_command_actually_removes_it() {
     // Restore write access before running the shown command for real —
     // the point of this test is that the command itself works, not that
     // it works despite a permission error this fixture manufactured.
-    std::fs::set_permissions(&jj_dir, std::fs::Permissions::from_mode(original_mode)).unwrap();
+    drop(restore_guard);
 
     let bookmark_list_before = jj_command(&["bookmark", "list"], dir.path())
         .output()
