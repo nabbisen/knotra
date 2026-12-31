@@ -12,4 +12,5 @@ between state folders.
 | [`implementation-handoff.md`](implementation-handoff.md) | done (`5737eeb`, `38dbdc9`, `fc75499`; the Jujutsu command with RFC-090, `554cde2`) |
 | [`amendment-a1-what-the-pictures-still-show.md`](amendment-a1-what-the-pictures-still-show.md) | done (`75e678c`; the test of §1 in `5038efb`) |
 | [`amendment-a2-two-japanese-texts.md`](amendment-a2-two-japanese-texts.md) | done (`75e678c`) |
-| [`amendment-a3-resolve-says-what-is-true-now.md`](amendment-a3-resolve-says-what-is-true-now.md) | issued 2026-12-31 |
+| [`amendment-a3-resolve-says-what-is-true-now.md`](amendment-a3-resolve-says-what-is-true-now.md) | done (`bf93113` to `7c38b88`), except what Amendment A4 names |
+| [`amendment-a4-the-watcher-does-not-see-its-own-reads.md`](amendment-a4-the-watcher-does-not-see-its-own-reads.md) | issued 2027-01-01 |

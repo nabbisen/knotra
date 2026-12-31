@@ -11,4 +11,5 @@ between state folders.
 |---|---|
 | [`implementation-handoff.md`](implementation-handoff.md) | done (`252e8c3` to `5b9f65a`), except what Amendment A1 names |
 | [`amendment-a1-tests-that-can-fail.md`](amendment-a1-tests-that-can-fail.md) | done (`461fa5d` to `1ffce03`), except what Amendment A2 names |
-| [`amendment-a2-the-command-from-the-hint.md`](amendment-a2-the-command-from-the-hint.md) | issued 2026-12-31 |
+| [`amendment-a2-the-command-from-the-hint.md`](amendment-a2-the-command-from-the-hint.md) | done (`4ba45c0`), except item 3, which Amendment A3 replaces |
+| [`amendment-a3-the-command-to-remove-a-release-point.md`](amendment-a3-the-command-to-remove-a-release-point.md) | issued 2027-01-01 |
