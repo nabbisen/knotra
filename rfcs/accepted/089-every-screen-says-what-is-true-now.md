@@ -186,9 +186,9 @@ Each part can be reverted alone. Nothing saved on disk changes: History files ke
 「元に戻す」 stays on the button that brings back a project just removed from the list: there it is a
 command, not a result.
 
-## Amendment A2 (proposed 2026-12-31): Resolve says what is true now
+## Amendment A2 (accepted 2026-12-31): Resolve says what is true now
 
-**Status:** proposed. Target 0.39.0.
+**Status:** accepted by the project owner, 2026-12-31. Target 0.39.0.
 
 ### Problem
 

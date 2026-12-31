@@ -12,3 +12,4 @@ between state folders.
 | [`implementation-handoff.md`](implementation-handoff.md) | done (`5737eeb`, `38dbdc9`, `fc75499`; the Jujutsu command with RFC-090, `554cde2`) |
 | [`amendment-a1-what-the-pictures-still-show.md`](amendment-a1-what-the-pictures-still-show.md) | done (`75e678c`), except the test of §1, which is in RFC-090's Amendment A1 §6 |
 | [`amendment-a2-two-japanese-texts.md`](amendment-a2-two-japanese-texts.md) | done (`75e678c`) |
+| [`amendment-a3-resolve-says-what-is-true-now.md`](amendment-a3-resolve-says-what-is-true-now.md) | issued 2026-12-31 |
