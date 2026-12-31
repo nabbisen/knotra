@@ -178,12 +178,12 @@ async fn git_list_conflicted_files_on_a_damaged_index_gives_read_error() {
 /// on another file instead. Arbitrary, non-UTF-8 bytes in a file name are a
 /// Linux-filesystem thing — macOS and Windows do not hold them the same way
 /// — so this is Linux-only.
+// `std::os::unix` does not exist to compile against on a non-Unix
+// target, so this is gated at compile time, not with a runtime
+// `cfg!()` check that would still need the module to exist.
+#[cfg(target_os = "linux")]
 #[tokio::test]
 async fn git_mark_resolved_on_a_non_utf8_name_fails_without_touching_another_file() {
-    if !cfg!(target_os = "linux") {
-        eprintln!("non-UTF-8 file names are Linux-filesystem-specific — skipped here");
-        return;
-    }
     use std::os::unix::ffi::OsStrExt;
 
     let dir = tempfile::tempdir().unwrap();
