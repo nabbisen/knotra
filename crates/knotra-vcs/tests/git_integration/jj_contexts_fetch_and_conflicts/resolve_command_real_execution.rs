@@ -135,8 +135,8 @@ fn resolve_file_command_fallback_resolves_every_file_through_a_real_shell() {
     fs::write(&config_path, "[ui]\nmerge-editor = \":ours\"\n").unwrap();
     let config_path = config_path.to_str().unwrap().to_owned();
 
-    // A literal `"` forces the plain fallback on every shell (Amendment A1
-    // §2) — on this test's own real Posix shell, `jj_resolve_file_command`
+    // A literal `"` forces the plain fallback on every shell (RFC-090
+    // Amendment A1 §2) — on this test's own real Posix shell, `jj_resolve_file_command`
     // must build `jj -R <folder> resolve`, with no path, so `jj` resolves
     // every file still needing a choice, not only one.
     let name = "with\"quote.txt";

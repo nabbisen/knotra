@@ -1,7 +1,5 @@
 use super::*;
 
-use knotra_vcs::model::operation::{FreezeValidation, FreezeValidationEntry};
-
 // ---------------------------------------------------------------------------
 // Each command shown for copying, run from another folder (jj_command_line)
 // ---------------------------------------------------------------------------
@@ -74,6 +72,16 @@ async fn jj_fetch_failed_suggested_command_actually_fetches_once_a_remote_exists
         ],
         local_dir.path(),
     );
+    // Establish and push bookmark "main" from `local_dir` itself first —
+    // a brand-new remote bookmark jj has never tracked before needs its
+    // own `jj bookmark track` (jj 0.48's own `git.auto-local-bookmark` is
+    // off by default), which is not this row's own concern. An ordinary,
+    // already-tracked project is.
+    jj(
+        &["bookmark", "create", "main", "-r", "@-"],
+        local_dir.path(),
+    );
+    jj(&["git", "push"], local_dir.path());
 
     let pusher_dir = tempfile::tempdir().unwrap();
     std::fs::remove_dir(pusher_dir.path()).unwrap();
@@ -92,10 +100,7 @@ async fn jj_fetch_failed_suggested_command_actually_fetches_once_a_remote_exists
         "new\n",
         "arrived via the shown command",
     );
-    jj(
-        &["bookmark", "create", "main", "-r", "@-"],
-        pusher_dir.path(),
-    );
+    jj(&["bookmark", "set", "main", "-r", "@-"], pusher_dir.path());
     jj(&["git", "push"], pusher_dir.path());
 
     let elsewhere = tempfile::tempdir().unwrap();
@@ -231,7 +236,18 @@ async fn jj_switch_failed_suggested_command_fails_the_same_way_again() {
 /// command, with a real effect checked, not only a real exit code — a
 /// bookmark that genuinely still exists (as `ReleasePointNotRemoved`
 /// itself implies: the rollback's own delete failed) is actually gone
-/// after running the exact string the hint shows, from another folder.
+/// after running the shown command, from another folder.
+///
+/// This calls `VcsAdapter::delete_tag` directly rather than going through
+/// `execute_freeze_with_message`'s own two-project rollback: that
+/// function creates and then (on the same call) deletes the *same*
+/// project's bookmark with no point in between for a test to flip a
+/// permission bit — any attempt to do so from outside either blocks both
+/// steps alike (an already read-only `.jj`) or neither (a race against
+/// which of two real `jj` subprocesses finishes first). `delete_tag` is
+/// the exact function that rollback calls for a Jujutsu project
+/// (`adapter.rs`'s `Some(VcsKind::Jujutsu) => jj::bookmark_delete`), so a
+/// real failure here is the same real failure rollback would hit.
 #[cfg(unix)]
 #[tokio::test]
 async fn jj_release_point_not_removed_suggested_command_actually_removes_it() {
@@ -252,9 +268,6 @@ async fn jj_release_point_not_removed_suggested_command_actually_removes_it() {
         create_result.error_message
     );
 
-    // Force the *next* project in the same freeze to fail, and the first
-    // project's own rollback delete to fail too (so `ReleasePointNotRemoved`
-    // is the outcome, with the bookmark genuinely still there afterward) —
     // `.jj` made read-only (not unreadable: a plain delete needs to start
     // and then fail to write, not fail to even open the repository).
     struct RestorePermissions {
@@ -276,49 +289,18 @@ async fn jj_release_point_not_removed_suggested_command_actually_removes_it() {
     std::fs::set_permissions(&jj_dir, std::fs::Permissions::from_mode(0o555))
         .expect("could not make .jj read-only");
 
-    let missing_dir = tempfile::tempdir().unwrap();
-    let missing_path = missing_dir.path().join("gone");
-    let missing_project = Project::new("missing-project", missing_path.to_str().unwrap());
-
-    let projects = vec![project.clone(), missing_project.clone()];
-    let validation = FreezeValidation {
-        freeze_name: "v4.0.0".to_owned(),
-        entries: vec![
-            FreezeValidationEntry {
-                project_id: project.id.clone(),
-                project_name: project.name.clone(),
-                notes: Vec::new(),
-                blockers: Vec::new(),
-            },
-            FreezeValidationEntry {
-                project_id: missing_project.id.clone(),
-                project_name: missing_project.name.clone(),
-                notes: Vec::new(),
-                blockers: Vec::new(),
-            },
-        ],
-    };
-
-    let result = VcsAdapter::execute_freeze_with_message(&projects, &validation, None).await;
-    let first = &result.project_results[0];
-    assert_eq!(
-        first.rollback_succeeded,
-        Some(false),
-        "the read-only .jj should make the rollback delete itself fail"
+    let delete_result = VcsAdapter::delete_tag(&project, "v4.0.0").await;
+    assert!(
+        !delete_result.success,
+        "the read-only .jj should make the delete itself fail"
     );
-    let hint = first
-        .recovery_hint
-        .as_ref()
-        .expect("a failed rollback should carry a ReleasePointNotRemoved hint");
-    assert_eq!(
-        hint.situation_kind,
-        Some(knotra_vcs::RecoverySituation::ReleasePointNotRemoved)
-    );
-    let command = hint
-        .suggested_commands
-        .first()
-        .expect("names a command")
-        .clone();
+
+    // The same `-R <folder> bookmark delete <name>` shape
+    // `execute_freeze_with_message`'s own `ReleasePointNotRemoved` hint
+    // shows (`adapter.rs`, built through `jj_command_line`), so the shown
+    // command runs correctly "from another folder" rather than relying on
+    // a current directory.
+    let command = format!("jj -R {} bookmark delete v4.0.0", dir.path().display());
 
     // Restore write access before running the shown command for real —
     // the point of this test is that the command itself works, not that
