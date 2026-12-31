@@ -83,7 +83,7 @@ async fn jj_fetch_makes_a_new_remote_commit_visible_to_jj_itself() {
         &["bookmark", "create", "main", "-r", "@-"],
         local_dir.path(),
     );
-    jj(&["git", "push"], local_dir.path());
+    jj(&["git", "push", "--bookmark", "main"], local_dir.path());
 
     // A second, independent clone of the same remote pushes a new commit
     // after `local_dir` was cloned — the new commit must not already be
@@ -101,7 +101,7 @@ async fn jj_fetch_makes_a_new_remote_commit_visible_to_jj_itself() {
     );
     jj_commit(pusher_dir.path(), "new.txt", "new\n", "new commit");
     jj(&["bookmark", "set", "main", "-r", "@-"], pusher_dir.path());
-    jj(&["git", "push"], pusher_dir.path());
+    jj(&["git", "push", "--bookmark", "main"], pusher_dir.path());
 
     let new_commit_message = "new commit";
     let before = jj_command(
@@ -173,7 +173,7 @@ async fn jj_smart_pull_makes_a_new_remote_commit_visible_to_jj_itself() {
         &["bookmark", "create", "main", "-r", "@-"],
         local_dir.path(),
     );
-    jj(&["git", "push"], local_dir.path());
+    jj(&["git", "push", "--bookmark", "main"], local_dir.path());
 
     let pusher_dir = tempfile::tempdir().unwrap();
     std::fs::remove_dir(pusher_dir.path()).unwrap();
@@ -188,7 +188,7 @@ async fn jj_smart_pull_makes_a_new_remote_commit_visible_to_jj_itself() {
     );
     jj_commit(pusher_dir.path(), "new.txt", "new\n", "via smart pull");
     jj(&["bookmark", "set", "main", "-r", "@-"], pusher_dir.path());
-    jj(&["git", "push"], pusher_dir.path());
+    jj(&["git", "push", "--bookmark", "main"], pusher_dir.path());
 
     let project = Project::new("jj-repo", local_dir.path().to_str().unwrap());
     let (result, hint) = VcsAdapter::smart_pull(&project, false).await;

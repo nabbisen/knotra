@@ -81,7 +81,7 @@ async fn jj_fetch_failed_suggested_command_actually_fetches_once_a_remote_exists
         &["bookmark", "create", "main", "-r", "@-"],
         local_dir.path(),
     );
-    jj(&["git", "push"], local_dir.path());
+    jj(&["git", "push", "--bookmark", "main"], local_dir.path());
 
     let pusher_dir = tempfile::tempdir().unwrap();
     std::fs::remove_dir(pusher_dir.path()).unwrap();
@@ -101,7 +101,7 @@ async fn jj_fetch_failed_suggested_command_actually_fetches_once_a_remote_exists
         "arrived via the shown command",
     );
     jj(&["bookmark", "set", "main", "-r", "@-"], pusher_dir.path());
-    jj(&["git", "push"], pusher_dir.path());
+    jj(&["git", "push", "--bookmark", "main"], pusher_dir.path());
 
     let elsewhere = tempfile::tempdir().unwrap();
     let output = process_from_elsewhere(&command, elsewhere.path());
