@@ -187,6 +187,14 @@ fn require_or_skip(ok: bool, reason: &str) -> bool {
 
 /// [`require_or_skip`] for the common case: is a real `jj` binary usable at
 /// all. Every test in this suite that needs `jj` calls this first.
+///
+/// RFC-090 Amendment A1 §3: on a developer's own computer, running this
+/// suite locally never sets `JJ_CONFIG` at the job level the way CI's own
+/// Linux job does (`ui.color = "always"`, proving `knotra_vcs::vcs::jj`'s
+/// own `run_jj` carries `--color never` regardless) — the adapter under
+/// test there sees that developer's own, real jj settings, colour included.
+/// This is expected, not a gap: `KNOTRA_REQUIRE_JJ` is likewise never set
+/// locally, so a missing `jj` still only skips, the same as it always has.
 fn require_jj_or_skip() -> bool {
     require_or_skip(jj_available(), "jj not found")
 }

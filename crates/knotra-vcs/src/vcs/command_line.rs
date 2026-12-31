@@ -138,9 +138,19 @@ pub(crate) fn git_command_line(folder: &str, args: &[&str]) -> String {
 
 /// [`git_command_line`]'s Jujutsu counterpart: `jj -R <folder> <args>`.
 pub(crate) fn jj_command_line(folder: &str, args: &[&str]) -> String {
+    jj_command_line_for(Shell::current(), folder, args)
+}
+
+/// [`jj_command_line`], parameterized by an explicit `shell` rather than
+/// reading [`Shell::current`] itself — RFC-090 Amendment A1 §2: the one
+/// place [`jj_resolve_file_command`] threads its own `shell` all the way
+/// through to the final quoting step, so a test can assert both shells'
+/// exact built strings on one platform, not only whichever shell happens
+/// to be running the test.
+fn jj_command_line_for(shell: Shell, folder: &str, args: &[&str]) -> String {
     let mut full = vec!["-R", folder];
     full.extend_from_slice(args);
-    command_line(Shell::current(), "jj", &full)
+    command_line(shell, "jj", &full)
 }
 
 /// A name with nothing beyond an ASCII letter, digit, or `-_./` — the one
@@ -152,7 +162,9 @@ pub(crate) fn jj_command_line(folder: &str, args: &[&str]) -> String {
 /// expression grammar. A name with a space, parentheses, `[`, `'`, or
 /// anything else outside this set does need them — losing the quotes
 /// there changes what jj parses, so [`jj_resolve_file_command`] uses the
-/// plain fallback instead, on PowerShell only.
+/// plain fallback instead, on PowerShell only. This is PowerShell's own,
+/// narrower gate — [`needs_jj_syntax_jj_resolve_cannot_express`] is the
+/// separate, every-shell one.
 fn is_simple_enough_to_survive_powershells_dropped_quotes(relative_path: &str) -> bool {
     !relative_path.is_empty()
         && relative_path
@@ -160,29 +172,58 @@ fn is_simple_enough_to_survive_powershells_dropped_quotes(relative_path: &str) -
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'/'))
 }
 
-/// RFC-090 §4/D4 (completes RFC-089 D7): the command that resolves one
-/// named conflicted file. `relative_path` is relative to the project's own
-/// folder — a bare path alone is not enough, since `jj` reads an
-/// unqualified argument as a fileset *expression*, evaluated from the
-/// shell's current folder, not as a literal path (`RFC-090`'s own P3) —
-/// `root-file:"<path>"` names it as a literal path rooted at the
-/// repository instead.
+/// True when `relative_path` holds a literal `"` or `\` — RFC-090
+/// Amendment A1 §2: either one breaks what `root-file:"<path>"` says,
+/// regardless of shell, not only on PowerShell. A `"` closes jj's own
+/// fileset-literal early; `\` is jj's own escape character inside that
+/// literal, changing what the character after it means — [`jj_resolve_
+/// file_command`] uses the plain fallback instead of trying to escape
+/// either one, the same choice this module's own doc comment already
+/// makes for a shell-quoting `'` (prefer the fallback to a clever escape).
+fn needs_jj_syntax_jj_resolve_cannot_express(relative_path: &str) -> bool {
+    relative_path.contains('"') || relative_path.contains('\\')
+}
+
+/// RFC-090 §4/D4 (completes RFC-089 D7); corrected by Amendment A1 §2. The
+/// command that resolves one named conflicted file. `relative_path` is
+/// relative to the project's own folder — a bare path alone is not enough,
+/// since `jj` reads an unqualified argument as a fileset *expression*,
+/// evaluated from the shell's current folder, not as a literal path
+/// (`RFC-090`'s own P3) — `root-file:"<path>"` names it as a literal path
+/// rooted at the repository instead.
 ///
-/// On PowerShell, a path needing anything the quotes themselves protect
-/// (see [`is_simple_enough_to_survive_powershells_dropped_quotes`]) falls
-/// back to the plain `jj -R <folder> resolve`, with no path at all — `jj`
-/// then opens each file still needing a choice, one by one. Every row in
-/// Resolve still shows *a* command this way, even when every row's own
-/// command happens to be identical — each still names what to do for its
-/// own file, the handoff's own requirement, even where the text shown
-/// cannot distinguish one row from another.
-pub(crate) fn jj_resolve_file_command(folder: &str, relative_path: &str) -> String {
-    let needs_fallback = Shell::current() == Shell::PowerShell
-        && !is_simple_enough_to_survive_powershells_dropped_quotes(relative_path);
-    if needs_fallback {
-        jj_command_line(folder, &["resolve"])
+/// On Windows, `jj` itself prints a conflicted file's path using `\` as
+/// its own separator — turned into `/` first, always safely, since a
+/// Windows file name cannot itself contain a literal `\` (Amendment A1
+/// §2), so nothing this loses was ever really part of the name.
+///
+/// Falls back to the plain `jj -R <folder> resolve`, with no path at all
+/// (`jj` then opens each file still needing a choice, one by one), when
+/// either: the path holds a `"` or `\` no shell's quoting can protect
+/// inside jj's own fileset literal ([`needs_jj_syntax_jj_resolve_cannot_
+/// express`], every shell); or, on PowerShell only, the path needs
+/// anything [`is_simple_enough_to_survive_powershells_dropped_quotes`]'s
+/// own quotes protect. Every row in Resolve still shows *a* command this
+/// way, even when every row's own command happens to be identical — each
+/// still names what to do for its own file, the handoff's own
+/// requirement, even where the text shown cannot distinguish one row from
+/// another.
+pub(crate) fn jj_resolve_file_command(shell: Shell, folder: &str, relative_path: &str) -> String {
+    let normalized;
+    let relative_path = if shell == Shell::PowerShell {
+        normalized = relative_path.replace('\\', "/");
+        normalized.as_str()
     } else {
-        jj_command_line(
+        relative_path
+    };
+    let needs_fallback = needs_jj_syntax_jj_resolve_cannot_express(relative_path)
+        || (shell == Shell::PowerShell
+            && !is_simple_enough_to_survive_powershells_dropped_quotes(relative_path));
+    if needs_fallback {
+        jj_command_line_for(shell, folder, &["resolve"])
+    } else {
+        jj_command_line_for(
+            shell,
             folder,
             &["resolve", &format!("root-file:\"{relative_path}\"")],
         )

@@ -350,6 +350,22 @@ jobs:
         if: runner.os == 'Linux'
         run: "$HOME/.local/bin/jj --version"
 
+      # RFC-090 Amendment A1 §3: the only job whose Jujutsu tests actually
+      # run against a real `jj` (see `KNOTRA_REQUIRE_JJ` above) also runs
+      # the adapter against an awkward setting — `ui.color = "always"` —
+      # so a parsing call that forgot `--color never` fails here, not only
+      # on some developer's own, differently-configured machine. A test
+      # fixture's own `jj` calls (`knotra-vcs/tests/git_integration.rs`'s
+      # `jj_command`) already set their own `JJ_CONFIG` per call, which
+      # overrides this job-level one for exactly those calls — proven
+      # empirically on this handoff's own CI run, not merely assumed.
+      - name: Write a colour-always jj config (Linux only)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "$RUNNER_TEMP/jj-color-always"
+          printf '[ui]\ncolor = "always"\n' > "$RUNNER_TEMP/jj-color-always/config.toml"
+          echo "JJ_CONFIG=$RUNNER_TEMP/jj-color-always/config.toml" >> "$GITHUB_ENV"
+
       - name: Install Rust toolchain
         run: rustup toolchain install "$TOOLCHAIN" --profile minimal
 

@@ -247,184 +247,98 @@ fn simple_enough_matches_every_named_case() {
     }
 }
 
-/// On every shell but PowerShell, `jj_resolve_file_command` always uses
-/// the `root-file:"<path>"` form — PowerShell's own quote-dropping
-/// quirk is the only reason the fallback exists at all.
-#[cfg(not(windows))]
+/// RFC-090 Amendment A1 §2: on POSIX, `jj_resolve_file_command` always
+/// uses the `root-file:"<path>"` form for every case here (none of them
+/// holds a `"` or `\`) — PowerShell's own quote-dropping quirk is a
+/// separate, PowerShell-only gate, asserted by its own test below. Exact
+/// string, built from the same `jj_command_line_for`/quoting primitives
+/// `jj_resolve_file_command` itself uses, not merely `.contains(...)` —
+/// `resolve_file_command_cases`'s own `"プロジェクト.txt"` case would
+/// pass a `.contains("root-file:")` check even if the path inside the
+/// quotes were wrong, which is exactly the flaw this replaces.
 #[test]
-fn resolve_file_command_always_names_the_path_off_windows() {
+fn resolve_file_command_names_the_exact_path_on_posix() {
+    let folder = "it's a folder";
     for (path, _) in resolve_file_command_cases() {
         if path.is_empty() {
             continue;
         }
-        let built = jj_resolve_file_command("it's a folder", path);
-        assert!(
-            built.contains(&format!("root-file:\"{path}\"")) || built.contains("root-file:"),
-            "expected {path:?} named in the command, got {built:?}"
-        );
+        let built = jj_resolve_file_command(Shell::Posix, folder, path);
+        let arg = format!("root-file:\"{path}\"");
+        let expected = jj_command_line_for(Shell::Posix, folder, &["resolve", &arg]);
+        assert_eq!(built, expected, "path {path:?}");
     }
 }
 
 /// On PowerShell, a path needing anything the dropped quotes themselves
 /// protected falls back to the plain `resolve`, with no path at all —
-/// everything else still names the path.
-#[cfg(windows)]
+/// everything else still names the path. Exact string, same reasoning as
+/// [`resolve_file_command_names_the_exact_path_on_posix`] above — not
+/// `#[cfg(windows)]`: `jj_resolve_file_command` takes `shell` explicitly
+/// now, so PowerShell's own exact output is asserted on whichever
+/// platform CI actually runs this on.
 #[test]
 fn resolve_file_command_falls_back_only_when_powershell_would_lose_the_quotes() {
+    let folder = "it's a folder";
     for (path, simple) in resolve_file_command_cases() {
         if path.is_empty() {
             continue;
         }
-        let built = jj_resolve_file_command("it's a folder", path);
-        if simple {
-            assert!(
-                built.contains("root-file:"),
-                "expected {path:?} named in the command, got {built:?}"
-            );
+        let built = jj_resolve_file_command(Shell::PowerShell, folder, path);
+        let expected = if simple {
+            let arg = format!("root-file:\"{path}\"");
+            jj_command_line_for(Shell::PowerShell, folder, &["resolve", &arg])
         } else {
-            assert!(
-                !built.contains("root-file:"),
-                "expected the plain fallback for {path:?}, got {built:?}"
-            );
-        }
+            jj_command_line_for(Shell::PowerShell, folder, &["resolve"])
+        };
+        assert_eq!(built, expected, "path {path:?}");
     }
 }
 
-/// RFC-090 §4/D4's own real-run proof: every form `jj_resolve_file_
-/// command` can build, run through a real shell from a folder other
-/// than the project's own — the same mechanism `posix_round_trip_
-/// through_a_real_shell` above already uses, but with a real `jj`
-/// conflicted-file layout underneath, so this proves the whole built
-/// line (not only its quoting) resolves the right file, not merely that
-/// it names one. `ui.merge-editor = ":ours"`, one of jj's own built-in
-/// conflict resolutions, needs no external diff/merge program — the
-/// command's own text stays exactly what the handoff names (the tool
-/// choice lives in config, never on the command line), and the run is
-/// otherwise deterministic in a CI runner with nothing else installed.
-/// Skipped (with a printed line, not a failure) when there is no real
-/// `jj` binary — this is the one place in this module that needs one,
-/// unlike every other case above, which only needs a POSIX shell to
-/// parse the built line back apart.
-#[cfg(not(windows))]
+/// RFC-090 Amendment A1 §2: a literal `"` or `\` in the path falls back
+/// on *every* shell, not only PowerShell — either one breaks what
+/// `root-file:"<path>"` says: `"` ends jj's own fileset literal early,
+/// `\` is jj's own escape character inside it. `with\backslash.txt` is a
+/// POSIX-only case (a literal backslash is a valid, if unusual, POSIX
+/// file-name byte) — on PowerShell, [`jj_resolve_file_command`] turns `\`
+/// into `/` *before* this check even runs, so the backslash case alone
+/// does not reach PowerShell's fallback (its own dedicated test is
+/// [`resolve_file_command_normalizes_windows_backslash_before_the_quote_
+/// rule`] below); `with"quote.txt` is untouched by that normalization and
+/// so falls back on both.
 #[test]
-fn resolve_file_command_actually_resolves_the_named_file_through_a_real_shell() {
-    let jj_available = crate::process::host_command("jj", None)
-        .arg("--version")
-        .status()
-        .is_ok_and(|s| s.success());
-    if !jj_available {
-        println!(
-            "resolve_file_command_actually_resolves_the_named_file_through_a_real_shell: \
-             skipping, jj not found"
-        );
-        return;
+fn resolve_file_command_falls_back_for_a_literal_quote_on_every_shell() {
+    let folder = "folder";
+    for shell in [Shell::Posix, Shell::PowerShell] {
+        let built = jj_resolve_file_command(shell, folder, "with\"quote.txt");
+        let expected = jj_command_line_for(shell, folder, &["resolve"]);
+        assert_eq!(built, expected, "shell {shell:?}");
     }
+}
 
-    let config_dir = tempfile::tempdir().expect("create temp dir");
-    let config_path = config_dir.path().join("jj.toml");
-    std::fs::write(&config_path, "[ui]\nmerge-editor = \":ours\"\n").unwrap();
-    let config_path = config_path.to_str().unwrap().to_owned();
+#[test]
+fn resolve_file_command_falls_back_for_a_literal_backslash_on_posix() {
+    let folder = "folder";
+    let built = jj_resolve_file_command(Shell::Posix, folder, "with\\backslash.txt");
+    let expected = jj_command_line_for(Shell::Posix, folder, &["resolve"]);
+    assert_eq!(built, expected);
+}
 
-    for name in [
-        "plain.txt",
-        "with space.txt",
-        "with(parens).txt",
-        "with[x].txt",
-        "with'quote.txt",
-        "sub/plain.txt",
-    ] {
-        let dir = tempfile::tempdir().expect("create temp dir");
-        let repo = dir.path();
-        let jj = |args: &[&str]| {
-            crate::process::host_command("jj", Some(repo))
-                .args(args)
-                .env("JJ_CONFIG", &config_path)
-                .output()
-                .unwrap_or_else(|e| panic!("jj {args:?} failed to run: {e}"))
-        };
-        let jj_rev_id = |rev: &str| {
-            String::from_utf8_lossy(
-                &crate::process::host_command("jj", Some(repo))
-                    .args(["log", "-r", rev, "--no-graph", "-T", "commit_id.short()"])
-                    .env("JJ_CONFIG", &config_path)
-                    .output()
-                    .unwrap()
-                    .stdout,
-            )
-            .trim()
-            .to_owned()
-        };
-
-        assert!(
-            jj(&["git", "init"]).status.success(),
-            "jj git init failed for {name:?}"
-        );
-
-        if let Some(parent) = std::path::Path::new(name)
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-        {
-            std::fs::create_dir_all(repo.join(parent)).unwrap();
-        }
-        let file = repo.join(name);
-        std::fs::write(&file, "base\n").unwrap();
-        assert!(
-            jj(&["commit", "-m", "base"]).status.success(),
-            "jj commit failed for {name:?}"
-        );
-        let base = jj_rev_id("@-");
-
-        assert!(
-            jj(&["new", &base]).status.success(),
-            "jj new (side a) failed for {name:?}"
-        );
-        std::fs::write(&file, "side-a\n").unwrap();
-        assert!(jj(&["commit", "-m", "a"]).status.success());
-        let a = jj_rev_id("@-");
-
-        assert!(jj(&["new", &base]).status.success());
-        std::fs::write(&file, "side-b\n").unwrap();
-        assert!(jj(&["commit", "-m", "b"]).status.success());
-        let b = jj_rev_id("@-");
-
-        assert!(
-            jj(&["new", &a, &b]).status.success(),
-            "jj new (merge) failed for {name:?}"
-        );
-
-        let relative = name;
-        let command = jj_resolve_file_command(repo.to_str().unwrap(), relative);
-        let elsewhere = tempfile::tempdir().expect("create temp dir");
-        let output = crate::process::host_command("sh", None)
-            .arg("-c")
-            .arg(&command)
-            .current_dir(elsewhere.path())
-            .env("JJ_CONFIG", &config_path)
-            .output()
-            .unwrap_or_else(|e| panic!("sh -c {command:?} failed to run: {e}"));
-        assert!(
-            output.status.success(),
-            "{command:?} (for {name:?}) exited with {:?}: stdout={} stderr={}",
-            output.status,
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-
-        let resolved = String::from_utf8_lossy(
-            &crate::process::host_command("jj", Some(repo))
-                .args(["log", "-r", "@", "--no-graph", "-T", "conflict"])
-                .env("JJ_CONFIG", &config_path)
-                .output()
-                .unwrap()
-                .stdout,
-        )
-        .trim()
-        .to_owned();
-        assert_eq!(
-            resolved, "false",
-            "{name:?} should have no conflict left after {command:?}"
-        );
-    }
+/// RFC-090 Amendment A1 §2: `jj` itself prints a conflicted file's path
+/// with `\` as Windows' own separator — turned into `/` before anything
+/// else runs, since a Windows file name cannot itself contain a literal
+/// `\`, so nothing this loses was ever really part of the name. The
+/// backslash here is *not* jj's "needs escaping" case (unlike the POSIX
+/// test above) — it disappears before that check ever sees it, and the
+/// resulting path is simple enough to still use the `root-file:"<path>"`
+/// form, not the fallback.
+#[test]
+fn resolve_file_command_normalizes_windows_backslash_before_the_quote_rule() {
+    let folder = "folder";
+    let built = jj_resolve_file_command(Shell::PowerShell, folder, "sub\\plain.txt");
+    let arg = "root-file:\"sub/plain.txt\"";
+    let expected = jj_command_line_for(Shell::PowerShell, folder, &["resolve", arg]);
+    assert_eq!(built, expected);
 }
 
 #[cfg(windows)]

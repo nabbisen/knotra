@@ -22,9 +22,27 @@ use crate::model::{
 // CLI helper
 // ---------------------------------------------------------------------------
 
+/// The one place every jj call whose output knotra **parses** (as opposed
+/// to a command only ever shown for the user to run themselves, which
+/// knotra never reads back) goes through — RFC-090 Amendment A1 §3:
+/// `--color never` here, always, regardless of the caller's own settings.
+/// Without it, a user's own `ui.color = "always"` colours `jj`'s stdout
+/// with ANSI escapes, so an exact-string read (`detect_jj_conflict`'s
+/// `"true"`/`"false"`, `list_conflicted_files`'s one-path-per-line,
+/// `log_since`/`recent_commits`'s `|`-joined template fields,
+/// `local_bookmark_names`'s own names) silently stops matching — before
+/// this, a real conflict under that setting could read as no conflict at
+/// all, not merely as unavailable. A developer running the test suite on
+/// their own computer still has `jj` see their own, real settings: no
+/// `KNOTRA_REQUIRE_JJ`/`JJ_CONFIG` override happens outside CI, so this
+/// defect is only provable, and only guarded against by CI's own
+/// `ui.color = "always"` `JJ_CONFIG` (`require_jj_or_skip`'s own module
+/// doc, `crates/knotra-vcs/tests/git_integration.rs`).
 fn run_jj(args: &[&str], cwd: &str) -> std::io::Result<std::process::Output> {
+    let mut full = vec!["--color", "never"];
+    full.extend_from_slice(args);
     crate::process::host_command("jj", Some(Path::new(cwd)))
-        .args(args)
+        .args(&full)
         .output()
 }
 
@@ -88,40 +106,54 @@ async fn run_jj_command(project: &Project, args: &[&str]) -> ProjectOperationRes
     })
 }
 
-/// Detect jj conflict status for the working copy.
-///
-/// Requires the `jj` binary. When absent, or when `jj` ran but did not
-/// succeed, returns `detection_unavailable: true` so the UI shows
-/// "Unknown" rather than a false "No conflict" (RFC-090 §3/D5: only a
-/// *successful* run that prints exactly `true` or `false` is an answer —
-/// a `jj` that starts and then fails, printing nothing, used to be read as
-/// `flag == false`, i.e. "no conflict", which could let a release point be
-/// called ready when it should not be).
-fn detect_jj_conflict(path: &str) -> crate::model::status::ConflictStatus {
+/// RFC-090 Amendment A1 §4: `detect_jj_conflict`'s own decision, pulled out
+/// as a function of two plain values — no process, no `jj`, so this is
+/// testable on every machine regardless of whether `jj` is installed.
+/// `succeeded` is the run's own exit status; `stdout` is its output,
+/// already trimmed. Only a *successful* run that prints exactly `true` or
+/// `false` is an answer (RFC-090 §3/D5) — a `jj` that starts and then
+/// fails, printing nothing, used to be read as `flag == false`, i.e. "no
+/// conflict", which could let a release point be called ready for a
+/// project whose conflict state could not actually be read.
+fn classify_jj_conflict_output(
+    succeeded: bool,
+    stdout: &str,
+) -> crate::model::status::ConflictStatus {
     let unavailable = || crate::model::status::ConflictStatus {
         has_conflict: false,
         conflict_count: None,
         detection_unavailable: true,
     };
-    match crate::process::host_command("jj", Some(Path::new(path)))
-        .args(["log", "-r", "@", "--no-graph", "-T", "conflict\n"])
-        .output()
-    {
-        Err(_) => unavailable(),
-        Ok(o) if !o.status.success() => unavailable(),
-        Ok(o) => match String::from_utf8_lossy(&o.stdout).trim() {
-            "true" => crate::model::status::ConflictStatus {
-                has_conflict: true,
-                conflict_count: None,
-                detection_unavailable: false,
-            },
-            "false" => crate::model::status::ConflictStatus {
-                has_conflict: false,
-                conflict_count: None,
-                detection_unavailable: false,
-            },
-            _ => unavailable(),
+    if !succeeded {
+        return unavailable();
+    }
+    match stdout {
+        "true" => crate::model::status::ConflictStatus {
+            has_conflict: true,
+            conflict_count: None,
+            detection_unavailable: false,
         },
+        "false" => crate::model::status::ConflictStatus {
+            has_conflict: false,
+            conflict_count: None,
+            detection_unavailable: false,
+        },
+        _ => unavailable(),
+    }
+}
+
+/// Detect jj conflict status for the working copy — runs `jj` and hands
+/// its two relevant facts to [`classify_jj_conflict_output`]. Requires the
+/// `jj` binary; when absent, or when `jj` ran but did not succeed, reads
+/// as `detection_unavailable: true` so the UI shows "Unknown" rather than
+/// a false "No conflict".
+fn detect_jj_conflict(path: &str) -> crate::model::status::ConflictStatus {
+    match run_jj(&["log", "-r", "@", "--no-graph", "-T", "conflict\n"], path) {
+        Err(_) => classify_jj_conflict_output(false, ""),
+        Ok(o) => classify_jj_conflict_output(
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).trim(),
+        ),
     }
 }
 
@@ -318,9 +350,7 @@ pub async fn log_since(
             r#" ++ "
 ""#,
         );
-        let out = crate::process::host_command("jj", Some(Path::new(&path)))
-            .args(["log", "-r", &rev, "--no-graph", "-T", tmpl])
-            .output();
+        let out = run_jj(&["log", "-r", &rev, "--no-graph", "-T", tmpl], &path);
 
         match out {
             Err(e) => ProjectCommits {
@@ -423,9 +453,10 @@ pub async fn recent_commits(
             r#" ++ "
 ""#,
         );
-        let out = crate::process::host_command("jj", Some(Path::new(&path)))
-            .args(["log", "-r", "..@-", "--no-graph", "-T", tmpl, "-n", &limit])
-            .output();
+        let out = run_jj(
+            &["log", "-r", "..@-", "--no-graph", "-T", tmpl, "-n", &limit],
+            &path,
+        );
 
         match out {
             Err(e) => RecentCommits {
@@ -604,9 +635,15 @@ fn jj_conflicted_files_template() -> &'static str {
 /// conflicted file, built the same way every other recovery/finishing
 /// command is (`super::command_line`), never by hand. Re-exported at the
 /// crate root for `knotra-app`'s `view/overlays/conflict.rs` — this is the
-/// one place outside `knotra-vcs` that needs it.
+/// one place outside `knotra-vcs` that needs it. `Shell` is `pub(crate)`,
+/// so this crate boundary is also where `Shell::current()` is actually
+/// read — `knotra-app` cannot name `Shell` to pass it itself.
 pub fn jj_resolve_file_command(folder: &str, relative_path: &str) -> String {
-    super::command_line::jj_resolve_file_command(folder, relative_path)
+    super::command_line::jj_resolve_file_command(
+        super::command_line::Shell::current(),
+        folder,
+        relative_path,
+    )
 }
 
 pub async fn list_conflicted_files(
@@ -619,17 +656,17 @@ pub async fn list_conflicted_files(
     let project_name = project.name.clone();
 
     tokio::task::spawn_blocking(move || {
-        match crate::process::host_command("jj", Some(Path::new(&path)))
-            .args([
+        match run_jj(
+            &[
                 "log",
                 "-r",
                 "@",
                 "--no-graph",
                 "-T",
                 jj_conflicted_files_template(),
-            ])
-            .output()
-        {
+            ],
+            &path,
+        ) {
             Err(e) => ProjectConflictDetail {
                 project_id,
                 project_name,
@@ -786,3 +823,6 @@ pub async fn validate_for_freeze(
         )
     })
 }
+
+#[cfg(test)]
+mod tests;
