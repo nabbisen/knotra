@@ -94,10 +94,11 @@ fn resolve_file_command_actually_resolves_only_the_named_file_through_a_real_she
         );
 
         let command = knotra_vcs::jj_resolve_file_command(dir.path().to_str().unwrap(), name);
+        let elsewhere = tempfile::tempdir().expect("create temp dir");
         let output = Command::new("sh")
             .arg("-c")
             .arg(&command)
-            .current_dir(dir.path())
+            .current_dir(elsewhere.path())
             .env("JJ_CONFIG", &config_path)
             .output()
             .unwrap_or_else(|e| panic!("{command:?} failed to run: {e}"));
@@ -148,10 +149,11 @@ fn resolve_file_command_fallback_resolves_every_file_through_a_real_shell() {
         !command.contains("root-file:"),
         "a literal quote should always fall back, got {command:?}"
     );
+    let elsewhere = tempfile::tempdir().expect("create temp dir");
     let output = Command::new("sh")
         .arg("-c")
         .arg(&command)
-        .current_dir(dir.path())
+        .current_dir(elsewhere.path())
         .env("JJ_CONFIG", &config_path)
         .output()
         .unwrap_or_else(|e| panic!("{command:?} failed to run: {e}"));

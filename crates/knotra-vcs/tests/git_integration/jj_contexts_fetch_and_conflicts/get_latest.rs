@@ -4,22 +4,6 @@ use super::*;
 // Get latest (fetch / smart_pull), from a local git remote
 // ---------------------------------------------------------------------------
 
-/// A bare git repo as the remote `jj git fetch` reads from, and a
-/// colocated jj clone of it — the same shape a real jj-managed project
-/// tracking a git remote has.
-fn init_jj_clone_of_bare_remote(remote_dir: &std::path::Path, local_dir: &std::path::Path) {
-    git(&["init", "--bare", "-b", "main"], remote_dir);
-    jj(
-        &[
-            "git",
-            "clone",
-            remote_dir.to_str().unwrap(),
-            local_dir.to_str().unwrap(),
-        ],
-        remote_dir.parent().unwrap_or(remote_dir),
-    );
-}
-
 #[tokio::test]
 async fn jj_fetch_from_a_local_remote_succeeds() {
     if !require_jj_or_skip() {
@@ -236,41 +220,7 @@ async fn jj_smart_pull_reports_a_recovery_hint_for_a_conflict_already_present_af
     let remote_dir = tempfile::tempdir().unwrap();
     let local_dir = tempfile::tempdir().unwrap();
     std::fs::remove_dir(local_dir.path()).unwrap();
-    init_jj_clone_of_bare_remote(remote_dir.path(), local_dir.path());
-    jj_commit(local_dir.path(), "f.txt", "local\n", "local change");
-    jj(
-        &["bookmark", "create", "main", "-r", "@-"],
-        local_dir.path(),
-    );
-
-    let pusher_dir = tempfile::tempdir().unwrap();
-    std::fs::remove_dir(pusher_dir.path()).unwrap();
-    jj(
-        &[
-            "git",
-            "clone",
-            remote_dir.path().to_str().unwrap(),
-            pusher_dir.path().to_str().unwrap(),
-        ],
-        remote_dir.path().parent().unwrap_or(remote_dir.path()),
-    );
-    jj_commit(pusher_dir.path(), "f.txt", "remote\n", "remote change");
-    jj(
-        &["bookmark", "create", "main", "-r", "@-"],
-        pusher_dir.path(),
-    );
-    jj(&["git", "push", "--bookmark", "main"], pusher_dir.path());
-
-    // Fetch alone never rewrites the local working copy, so it never
-    // conflicts by itself — rebase the local bookmark onto the newly
-    // fetched remote one, the same way a real "get latest" affecting a
-    // diverged branch does, to actually produce the conflict `smart_pull`
-    // must then detect.
-    jj(&["git", "fetch"], local_dir.path());
-    jj(
-        &["rebase", "-b", "main", "-d", "main@origin"],
-        local_dir.path(),
-    );
+    jj_repo_with_a_conflict_from_a_diverged_remote(remote_dir.path(), local_dir.path());
 
     let project = Project::new("jj-repo", local_dir.path().to_str().unwrap());
     let (result, hint) = VcsAdapter::smart_pull(&project, false).await;

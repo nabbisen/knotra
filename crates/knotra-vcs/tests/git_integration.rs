@@ -271,10 +271,24 @@ fn two_commit_repo_with_a_conflicting_branch(dir: &Path) {
 /// right `Vec<String>`. POSIX only: the Jujutsu tests this is used from
 /// are gated behind `KNOTRA_REQUIRE_JJ`, which CI only sets on Linux.
 fn process_from_elsewhere(command: &str, cwd: &Path) -> std::process::Output {
+    process_from_elsewhere_with_env(command, cwd, &[])
+}
+
+/// [`process_from_elsewhere`], with extra environment variables set on the
+/// child process itself — never folded into `command`'s own text
+/// (RFC-090 Amendment A2 §2/§3: a test's own settings, such as a
+/// `JJ_CONFIG` pointing at `:ours`, must not change the shown command a
+/// user would actually paste).
+fn process_from_elsewhere_with_env(
+    command: &str,
+    cwd: &Path,
+    envs: &[(&str, &str)],
+) -> std::process::Output {
     Command::new("sh")
         .arg("-c")
         .arg(command)
         .current_dir(cwd)
+        .envs(envs.iter().copied())
         .output()
         .unwrap_or_else(|e| panic!("sh -c {command:?} (from {cwd:?}) failed to spawn: {e}"))
 }

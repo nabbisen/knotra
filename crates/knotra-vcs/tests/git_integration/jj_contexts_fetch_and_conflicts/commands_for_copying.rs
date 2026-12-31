@@ -133,57 +133,68 @@ async fn jj_fetch_failed_suggested_command_actually_fetches_once_a_remote_exists
     );
 }
 
+/// RFC-090 Amendment A2 §2: the two commands this
+/// row shows are `smart_pull`'s own `RecoveryHint.suggested_commands`, not
+/// a copy typed by the test — a typed copy would still pass even if
+/// knotra's own hint-building code showed the wrong thing, which is
+/// exactly what `jj_command_line`'s own real text should be proven
+/// against. The settings these commands need to run non-interactively
+/// (`:ours`, a commit identity) go in through the environment, as the
+/// amendment requires, never folded into the command strings themselves.
 #[tokio::test]
 async fn jj_choice_needed_commands_run_from_elsewhere_show_and_then_resolve_the_real_conflict() {
     if !require_jj_or_skip() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
-    jj_repo_with_a_real_conflict(dir.path());
-    let project = Project::new("jj-repo", dir.path().to_str().unwrap());
+    let remote_dir = tempfile::tempdir().unwrap();
+    let local_dir = tempfile::tempdir().unwrap();
+    std::fs::remove_dir(local_dir.path()).unwrap();
+    jj_repo_with_a_conflict_from_a_diverged_remote(remote_dir.path(), local_dir.path());
 
-    // Build the same hint `smart_pull` would show after a fetch that
-    // leaves a conflict behind, directly from the already-conflicted
-    // project — `switch_context`'s own detection reuses the same
-    // `detect_jj_conflict` read `smart_pull` does, so this is the same
-    // real decision, without needing a second real git remote.
-    let has_conflict = VcsAdapter::read_project_status(&project)
-        .await
-        .conflict
-        .has_conflict;
-    assert!(has_conflict, "fixture should start with a real conflict");
+    let project = Project::new("jj-repo", local_dir.path().to_str().unwrap());
+    let (result, hint) = VcsAdapter::smart_pull(&project, false).await;
+    assert!(
+        result.success,
+        "the fetch itself should still succeed: {:?}",
+        result.error_message
+    );
+    let hint = hint.expect("a conflict present right after the fetch should carry a recovery hint");
+    assert_eq!(
+        hint.situation_kind,
+        Some(knotra_vcs::RecoverySituation::ChoiceNeededAfterUpdate)
+    );
+    let status_command = hint
+        .suggested_commands
+        .first()
+        .expect("the hint names a status command");
+    let resolve_command = hint
+        .suggested_commands
+        .get(1)
+        .expect("the hint names a resolve command");
 
     let elsewhere = tempfile::tempdir().unwrap();
 
     // `jj status` — its own real stdout must actually say so, not merely
     // start and exit.
-    let status_command = format!(
-        "jj --config user.name=Test --config user.email=test@test.local -R {:?} status",
-        dir.path()
-    );
-    let status_output = process_from_elsewhere(&status_command, elsewhere.path());
+    let status_output = process_from_elsewhere(status_command, elsewhere.path());
     let status_stdout = String::from_utf8_lossy(&status_output.stdout);
     assert!(
         status_stdout.to_lowercase().contains("conflict"),
         "jj status's own real output should mention the conflict, got: {status_stdout}"
     );
 
-    // `jj resolve` — run with jj's own built-in `:ours` resolution so it
-    // completes non-interactively, the same mechanism this crate's own
-    // `resolve_file_command_*_through_a_real_shell` tests already use.
+    // `jj resolve` — run unchanged, with jj's own built-in `:ours`
+    // resolution supplied only through `JJ_CONFIG`, so it completes
+    // non-interactively without the command string itself needing to
+    // change (the same mechanism this crate's own
+    // `resolve_file_command_*_through_a_real_shell` tests already use).
     let merge_editor_config = elsewhere.path().join("ours.toml");
     fs::write(&merge_editor_config, "[ui]\nmerge-editor = \":ours\"\n").unwrap();
-    let resolve_command = format!(
-        "JJ_CONFIG={:?} jj --config user.name=Test --config user.email=test@test.local -R {:?} resolve",
-        merge_editor_config,
-        dir.path()
+    let resolve_output = process_from_elsewhere_with_env(
+        resolve_command,
+        elsewhere.path(),
+        &[("JJ_CONFIG", merge_editor_config.to_str().unwrap())],
     );
-    let resolve_output = Command::new("sh")
-        .arg("-c")
-        .arg(&resolve_command)
-        .current_dir(elsewhere.path())
-        .output()
-        .unwrap_or_else(|e| panic!("sh -c {resolve_command:?} failed to spawn: {e}"));
     assert!(
         resolve_output.status.success(),
         "jj resolve should succeed: {}",

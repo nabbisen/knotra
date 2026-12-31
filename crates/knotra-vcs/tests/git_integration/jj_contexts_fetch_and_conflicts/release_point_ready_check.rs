@@ -47,9 +47,12 @@ async fn jj_clean_repo_passes_freeze_validation() {
 /// threads is exactly the hazard `knotra-vcs/src/process.rs`'s own doc
 /// comment warns against. Per the handoff's own D3 ("isolate the test
 /// process without changing production code for it; if that cannot be
-/// done, stop and report"): reported here, not forced. The fix itself
-/// (`o.status.success()`, in `detect_jj_conflict`) is verified by reading
-/// the diff, not by an isolated regression test of this one branch.
+/// done, stop and report"): reported here, not forced. This test proves
+/// only the end-to-end behaviour, through `validate_freeze` — the
+/// narrower decision it depends on (a failed run must never read as
+/// "clean") has its own isolated, jj-free test now,
+/// `classify_jj_conflict_output`'s own cases in `jj/tests.rs`
+/// (RFC-090 Amendment A1 §4).
 #[cfg(unix)]
 #[tokio::test]
 async fn jj_unreadable_conflict_state_blocks_freeze_as_unreadable_not_clean() {

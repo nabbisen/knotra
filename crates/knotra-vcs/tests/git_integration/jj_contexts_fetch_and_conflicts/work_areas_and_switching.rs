@@ -64,30 +64,6 @@ async fn jj_switch_context_to_a_bookmark_moves_the_working_copy() {
 }
 
 #[tokio::test]
-async fn jj_switch_context_to_a_change_id_moves_the_working_copy() {
-    if !require_jj_or_skip() {
-        return;
-    }
-    let dir = tempfile::tempdir().unwrap();
-    init_jj_repo(dir.path());
-    jj_commit(dir.path(), "a.txt", "first\n", "first");
-    let first_id = current_change_id(dir.path());
-    jj_commit(dir.path(), "a.txt", "second\n", "second");
-
-    let project = Project::new("jj-repo", dir.path().to_str().unwrap());
-    let target = ContextTarget::JjChange { id: first_id };
-    let (result, hint) = VcsAdapter::switch_context(&project, &target).await;
-    assert!(
-        result.success,
-        "switch to change id failed: {:?}\nstderr: {}\nhint: {:?}",
-        result.error_message, result.stderr, hint
-    );
-
-    let content = std::fs::read_to_string(dir.path().join("a.txt")).unwrap();
-    assert_eq!(content, "second\n", "edit lands on top of the named change");
-}
-
-#[tokio::test]
 async fn jj_switch_context_to_a_target_that_does_not_exist_fails_with_a_hint() {
     if !require_jj_or_skip() {
         return;
@@ -123,7 +99,14 @@ async fn jj_switch_context_to_a_change_id_lands_jjs_own_at_sign_there() {
     let dir = tempfile::tempdir().unwrap();
     init_jj_repo(dir.path());
     jj_commit(dir.path(), "a.txt", "first\n", "first");
-    let first_id = current_change_id(dir.path());
+    // `"@-"`, not `"@"` (the same reasoning `jj_repo_with_a_real_conflict`'s
+    // own `base_id` capture already relies on): right after `jj_commit`
+    // describes a revision, `"@"` is the *next*, still-empty working copy —
+    // capturing the id there would actually name the commit the second
+    // `jj_commit` below is about to describe as "second", making the two
+    // revisions indistinguishable by content, which is exactly the flaw
+    // this replaces (RFC-090 Amendment A2 §4).
+    let first_id = change_id_of(dir.path(), "@-");
     jj_commit(dir.path(), "a.txt", "second\n", "second");
 
     let project = Project::new("jj-repo", dir.path().to_str().unwrap());
@@ -144,5 +127,13 @@ async fn jj_switch_context_to_a_change_id_lands_jjs_own_at_sign_there() {
     assert_eq!(
         at_sign_id, first_id,
         "jj's own @ should now be the named older change"
+    );
+
+    // The named change really is older, with different content — not just
+    // a different id sharing the same tree.
+    let content = std::fs::read_to_string(dir.path().join("a.txt")).unwrap();
+    assert_eq!(
+        content, "first\n",
+        "the working copy should hold the older change's own content, not the latest one"
     );
 }
