@@ -6,9 +6,9 @@ left at least one file unmerged. Once every file is marked done, the same projec
 in the **Needs help** group, and the project's row offers the same action either way: click it to
 open the Resolve sheet.
 
-Resolve reads the conflicted files again each time it opens, and again whenever the project's
-status changes while it is open — no refresh button, and no need to close and reopen it to see
-what is actually left.
+Resolve reads the files again each time it opens, and each time knotra refreshes the project while
+it is open. After you save a file, the list changes at the next refresh. To see it at once, close
+Resolve and open it again.
 
 ## While a choice is still needed
 
@@ -41,11 +41,11 @@ your own Git tool instead.
 
 ## Jujutsu's difference
 
-A jj project has no Mark done button, no finish command, and no Stop. Each conflicted file's row
-shows **Open each file, choose the final version, and save it.** — saving the file is enough; jj
-clears the conflict on its own once every file is resolved, with no separate finishing step. The
-row also shows **Or run this in a terminal:** and its own command, with Copy beside it — that
-command is another way to do the same thing, not the last step.
+A jj project has no Mark done button, no finish command, and no Stop. Above the files, Resolve
+says **Open each file, choose the final version, and save it.** Saving the file is enough; jj
+clears the conflict on its own once every file is resolved. Each file's row also shows **Or run
+this in a terminal:** and a command, with Copy beside it. That command is another way to do the
+same thing, not the last step.
 
 Resolve needs Jujutsu 0.36 or later to list a jj project's conflicted files at all. With an older
 jj, the read fails and the sheet says why.

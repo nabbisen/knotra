@@ -1587,7 +1587,11 @@ pub async fn list_conflicted_files(
                 project_id,
                 project_name,
                 conflicted_files: vec![],
-                read_error: Some(String::from_utf8_lossy(&o.stderr).trim().to_owned()),
+                read_error: Some(super::command_failure_text(
+                    "git diff",
+                    &o.stderr,
+                    o.status.code(),
+                )),
             },
             Ok(o) => {
                 let fields: Vec<&[u8]> = o

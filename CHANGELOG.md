@@ -50,6 +50,12 @@ choice.
 
 For Jujutsu, Resolve no longer names a button that is not there. It needs Jujutsu 0.36 or later.
 
+### Fixed — a Jujutsu project is no longer read without end
+
+With "Refresh when files change" on, knotra took its own reading of a Jujutsu project for a change,
+and read it again every few seconds. Now it reads again only after something happened in the
+project.
+
 ### Changed — plainer words for undoing
 
 "Rolled back" is now "Undone", and "Rollback failed" is now "Undo failed". Copy log keeps the old

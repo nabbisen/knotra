@@ -109,3 +109,63 @@ fn operation_being_stopped_is_none_with_nothing_cached() {
     let state = AppState::new(crate::config::AppConfig::default());
     assert_eq!(operation_being_stopped(&state, &ProjectId::new()), None);
 }
+
+/// RFC-089 Amendment A4 §2: a read dispatched while `Browsing` can be
+/// rejected by `conflict_files_loaded`'s own `on_screen` check if its
+/// answer arrives while `ConfirmStop` is shown instead — correctly so, the
+/// question itself must not accept a stale answer. "Keep resolving"
+/// (`StopCancelled`) must not then leave that stale list on screen until
+/// the next refresh: it dispatches a fresh read of its own, making the one
+/// from before the question old.
+#[test]
+fn stop_cancelled_dispatches_a_fresh_read_after_a_rejected_answer() {
+    let (mut state, project) = state_with_project();
+    let detail = ProjectConflictDetail {
+        project_id: project.id.clone(),
+        project_name: project.name.clone(),
+        conflicted_files: Vec::new(),
+        read_error: None,
+    };
+
+    // The read a late answer, rejected below, belongs to — dispatched
+    // while `Browsing`, same as `ProjectSelected`'s own read would be.
+    let first_read_id = state.conflict_ops.start_read(project.id.clone());
+    state.conflict_ops.phase = ConflictPhase::Browsing {
+        project_id: project.id.clone(),
+        detail: detail.clone(),
+    };
+
+    let _ = handle_conflict_ops(
+        &mut state,
+        ConflictOpsMessage::StopRequested(project.id.clone()),
+    );
+    assert!(
+        matches!(&state.conflict_ops.phase, ConflictPhase::ConfirmStop { project_id, .. } if *project_id == project.id),
+        "StopRequested must show the question, got: {:?}",
+        state.conflict_ops.phase
+    );
+    assert!(
+        state
+            .conflict_ops
+            .is_current_read(&project.id, first_read_id),
+        "showing the question must not itself invalidate the read"
+    );
+
+    let task = handle_conflict_ops(&mut state, ConflictOpsMessage::StopCancelled);
+
+    assert!(
+        matches!(&state.conflict_ops.phase, ConflictPhase::Browsing { project_id, detail: d } if *project_id == project.id && d.conflicted_files.is_empty()),
+        "the old list must stay on screen until the fresh read answers, got: {:?}",
+        state.conflict_ops.phase
+    );
+    assert!(
+        task.units() > 0,
+        "StopCancelled must dispatch a fresh read, not Task::none()"
+    );
+    assert!(
+        !state
+            .conflict_ops
+            .is_current_read(&project.id, first_read_id),
+        "the fresh read must make the one from before the question old"
+    );
+}

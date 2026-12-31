@@ -631,6 +631,24 @@ fn jj_conflicted_files_template() -> &'static str {
     r#"self.conflicted_files().map(|f| f.path().display() ++ "\n").join("")"#
 }
 
+/// RFC-089 Amendment A4 §2: [`jj_conflicted_files_template`]'s own output,
+/// one path per line, turned into [`crate::model::conflict::ConflictedFile`]s
+/// — a name is never trimmed beyond the line terminator `str::lines`
+/// already strips (Git's side does not trim either, since RFC-089
+/// Amendment A3 §1; a name holding a leading or trailing space is rare but
+/// real, and trimming it here would make `mark_resolved` act on a
+/// different, non-existent name).
+fn parse_conflicted_files_output(text: &str) -> Vec<crate::model::conflict::ConflictedFile> {
+    use crate::model::conflict::{ConflictMarker, ConflictedFile};
+    text.lines()
+        .filter(|l| !l.is_empty())
+        .map(|l| ConflictedFile {
+            path: l.to_owned(),
+            marker: ConflictMarker::BothModified,
+        })
+        .collect()
+}
+
 /// RFC-090 §4/D4: the command Resolve's own "Finish with:" shows for one
 /// conflicted file, built the same way every other recovery/finishing
 /// command is (`super::command_line`), never by hand. Re-exported at the
@@ -649,7 +667,7 @@ pub fn jj_resolve_file_command(folder: &str, relative_path: &str) -> String {
 pub async fn list_conflicted_files(
     project: &Project,
 ) -> crate::model::conflict::ProjectConflictDetail {
-    use crate::model::conflict::{ConflictMarker, ConflictedFile, ProjectConflictDetail};
+    use crate::model::conflict::ProjectConflictDetail;
 
     let path = project.path.clone();
     let project_id = project.id.clone();
@@ -677,22 +695,18 @@ pub async fn list_conflicted_files(
                 project_id,
                 project_name,
                 conflicted_files: vec![],
-                read_error: Some(String::from_utf8_lossy(&o.stderr).trim().to_owned()),
+                read_error: Some(super::command_failure_text(
+                    "jj log",
+                    &o.stderr,
+                    o.status.code(),
+                )),
             },
             Ok(o) => {
                 let text = String::from_utf8_lossy(&o.stdout);
-                let files = text
-                    .lines()
-                    .filter(|l| !l.trim().is_empty())
-                    .map(|l| ConflictedFile {
-                        path: l.trim().to_owned(),
-                        marker: ConflictMarker::BothModified,
-                    })
-                    .collect();
                 ProjectConflictDetail {
                     project_id,
                     project_name,
-                    conflicted_files: files,
+                    conflicted_files: parse_conflicted_files_output(&text),
                     read_error: None,
                 }
             }

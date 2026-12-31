@@ -125,10 +125,11 @@ fn resolve_browsing_git() -> AppState {
 }
 
 /// RFC-090 §4/D4: a second file with a space in its name — the shown
-/// "Finish with:" command (`knotra_vcs::jj_resolve_file_command`) quotes
-/// the whole `root-file:"<path>"` argument whenever the path itself needs
-/// it, exactly as a space does; this fixture draws that quoted form
-/// instead of only the single-word path every other Resolve fixture uses.
+/// "Or run this in a terminal:" command (`knotra_vcs::jj_resolve_file_command`,
+/// RFC-089 Amendment A4 §2: renamed from "Finish with:", D13) quotes the
+/// whole `root-file:"<path>"` argument whenever the path itself needs it,
+/// exactly as a space does; this fixture draws that quoted form instead of
+/// only the single-word path every other Resolve fixture uses.
 fn resolve_browsing_jujutsu() -> AppState {
     let mut state = resolve_browsing_with_kind(VcsKind::Jujutsu, "svc", 1);
     if let ConflictPhase::Browsing { detail, .. } = &mut state.conflict_ops.phase {

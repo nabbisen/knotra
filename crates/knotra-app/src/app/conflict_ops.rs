@@ -210,11 +210,21 @@ pub(super) fn handle_conflict_ops(state: &mut AppState, msg: ConflictOpsMessage)
         }
 
         ConflictOpsMessage::StopCancelled => {
+            // RFC-089 Amendment A4 §2: a read dispatched while `Browsing`
+            // may have been rejected (`conflict_files_loaded`'s own
+            // `on_screen` check) because the question was already showing
+            // by the time it arrived — the old list stays on screen here,
+            // but a fresh read is dispatched so "Keep resolving" does not
+            // leave a stale one showing until the next refresh.
             if let ConflictPhase::ConfirmStop { project_id, detail } = &state.conflict_ops.phase {
+                let project_id = project_id.clone();
                 state.conflict_ops.phase = ConflictPhase::Browsing {
                     project_id: project_id.clone(),
                     detail: detail.clone(),
                 };
+                if let Some(project) = shared::find_project(state, &project_id) {
+                    return dispatch_conflict_read(state, project);
+                }
             }
             Task::none()
         }
