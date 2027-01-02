@@ -311,8 +311,14 @@ fn two_commit_repo_with_a_conflicting_branch(dir: &Path) {
 /// `RecoveryHint.suggested_commands` entry) through a real shell, from
 /// `cwd` — which must not be the project's own folder — proving the
 /// string is pasteable as shown, not only that in-memory code built the
-/// right `Vec<String>`. POSIX only: the Jujutsu tests this is used from
-/// are gated behind `KNOTRA_REQUIRE_JJ`, which CI only sets on Linux.
+/// right `Vec<String>`. Uses whichever shell the string was actually built
+/// for — `powershell`/`-Command` on Windows, `sh -c` elsewhere — the same
+/// choice `adapter/tests.rs`'s own `release_point_undo_command_deletes_
+/// the_tag_from_any_cwd` makes, since a string quoted for `Shell::
+/// PowerShell` is not generally valid POSIX shell syntax (confirmed: the
+/// first version of this helper always used `sh`, and failed on Windows
+/// CI for a folder name containing a `'`, which PowerShell's own quoting
+/// doubles rather than backslash-escaping).
 fn process_from_elsewhere(command: &str, cwd: &Path) -> std::process::Output {
     process_from_elsewhere_with_env(command, cwd, &[])
 }
@@ -327,13 +333,20 @@ fn process_from_elsewhere_with_env(
     cwd: &Path,
     envs: &[(&str, &str)],
 ) -> std::process::Output {
-    Command::new("sh")
-        .arg("-c")
-        .arg(command)
+    let (program, args): (&str, Vec<&str>) = if cfg!(windows) {
+        (
+            "powershell",
+            vec!["-NoProfile", "-NonInteractive", "-Command", command],
+        )
+    } else {
+        ("sh", vec!["-c", command])
+    };
+    Command::new(program)
+        .args(&args)
         .current_dir(cwd)
         .envs(envs.iter().copied())
         .output()
-        .unwrap_or_else(|e| panic!("sh -c {command:?} (from {cwd:?}) failed to spawn: {e}"))
+        .unwrap_or_else(|e| panic!("{program} {args:?} (from {cwd:?}) failed to spawn: {e}"))
 }
 
 #[path = "git_integration/conflict_read_comes_to_rest.rs"]
