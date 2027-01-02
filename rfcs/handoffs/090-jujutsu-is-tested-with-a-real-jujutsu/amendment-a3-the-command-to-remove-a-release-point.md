@@ -1,6 +1,6 @@
 # RFC-090 — implementation handoff, Amendment A3: the command to remove a release point
 
-Implements [RFC-090](../../accepted/090-jujutsu-is-tested-with-a-real-jujutsu.md). Replaces item 3 of
+Implements [RFC-090](../../done/090-jujutsu-is-tested-with-a-real-jujutsu.md). Replaces item 3 of
 [Amendment A2](amendment-a2-the-command-from-the-hint.md). Issued 2027-01-01. **Immutable.** For 0.39.0.
 
 Item 3 asked for a Git hook that makes a real removal fail. knotra creates and removes Git tags without the

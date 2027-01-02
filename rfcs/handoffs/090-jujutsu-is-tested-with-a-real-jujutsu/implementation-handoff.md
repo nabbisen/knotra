@@ -1,6 +1,6 @@
 # RFC-090 — implementation handoff
 
-Implements [RFC-090](../../accepted/090-jujutsu-is-tested-with-a-real-jujutsu.md), D1 to D5, and with D4
+Implements [RFC-090](../../done/090-jujutsu-is-tested-with-a-real-jujutsu.md), D1 to D5, and with D4
 the last open part of RFC-089 (D7). Issued 2026-12-30. **Immutable.** For 0.39.0.
 
 **Order:** after RFC-089's handoff Amendments A1 and A2.

@@ -13,4 +13,5 @@ between state folders.
 | [`amendment-a1-what-the-pictures-still-show.md`](amendment-a1-what-the-pictures-still-show.md) | done (`75e678c`; the test of §1 in `5038efb`) |
 | [`amendment-a2-two-japanese-texts.md`](amendment-a2-two-japanese-texts.md) | done (`75e678c`) |
 | [`amendment-a3-resolve-says-what-is-true-now.md`](amendment-a3-resolve-says-what-is-true-now.md) | done (`bf93113` to `7c38b88`), except what Amendment A4 names |
-| [`amendment-a4-the-watcher-does-not-see-its-own-reads.md`](amendment-a4-the-watcher-does-not-see-its-own-reads.md) | issued 2027-01-01 |
+| [`amendment-a4-the-watcher-does-not-see-its-own-reads.md`](amendment-a4-the-watcher-does-not-see-its-own-reads.md) | done (`92903e4`, `041298b`), except the text Amendment A5 corrects |
+| [`amendment-a5-an-exit-code-in-plain-words.md`](amendment-a5-an-exit-code-in-plain-words.md) | issued 2027-01-02 |
