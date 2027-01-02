@@ -360,20 +360,17 @@ pub async fn log_since(
                 entries: vec![],
                 error: Some(format!("jj not available: {e}")),
             },
-            Ok(o) if !o.status.success() => {
-                let stderr = String::from_utf8_lossy(&o.stderr).trim().to_owned();
-                ProjectCommits {
-                    project_id: pid,
-                    project_name: pname,
-                    since_ref: since,
-                    entries: vec![],
-                    error: Some(if stderr.is_empty() {
-                        format!("jj log exited with code {:?}", o.status.code())
-                    } else {
-                        stderr
-                    }),
-                }
-            }
+            Ok(o) if !o.status.success() => ProjectCommits {
+                project_id: pid,
+                project_name: pname,
+                since_ref: since,
+                entries: vec![],
+                error: Some(super::command_failure_text(
+                    "jj log",
+                    &o.stderr,
+                    o.status.code(),
+                )),
+            },
             Ok(o) => {
                 let text = String::from_utf8_lossy(&o.stdout);
                 let entries = text
@@ -464,18 +461,15 @@ pub async fn recent_commits(
                 entries: vec![],
                 error: Some(format!("jj not available: {e}")),
             },
-            Ok(o) if !o.status.success() => {
-                let stderr = String::from_utf8_lossy(&o.stderr).trim().to_owned();
-                RecentCommits {
-                    project_id: pid,
-                    entries: vec![],
-                    error: Some(if stderr.is_empty() {
-                        format!("jj log exited with code {:?}", o.status.code())
-                    } else {
-                        stderr
-                    }),
-                }
-            }
+            Ok(o) if !o.status.success() => RecentCommits {
+                project_id: pid,
+                entries: vec![],
+                error: Some(super::command_failure_text(
+                    "jj log",
+                    &o.stderr,
+                    o.status.code(),
+                )),
+            },
             Ok(o) => {
                 let text = String::from_utf8_lossy(&o.stdout);
                 let entries = text
@@ -649,13 +643,14 @@ fn parse_conflicted_files_output(text: &str) -> Vec<crate::model::conflict::Conf
         .collect()
 }
 
-/// RFC-090 §4/D4: the command Resolve's own "Finish with:" shows for one
-/// conflicted file, built the same way every other recovery/finishing
-/// command is (`super::command_line`), never by hand. Re-exported at the
-/// crate root for `knotra-app`'s `view/overlays/conflict.rs` — this is the
-/// one place outside `knotra-vcs` that needs it. `Shell` is `pub(crate)`,
-/// so this crate boundary is also where `Shell::current()` is actually
-/// read — `knotra-app` cannot name `Shell` to pass it itself.
+/// RFC-090 §4/D4: the command Resolve's own "Or run this in a terminal:"
+/// shows for one conflicted file, built the same way every other
+/// recovery/finishing command is (`super::command_line`), never by hand.
+/// Re-exported at the crate root for `knotra-app`'s
+/// `view/overlays/conflict.rs` — this is the one place outside
+/// `knotra-vcs` that needs it. `Shell` is `pub(crate)`, so this crate
+/// boundary is also where `Shell::current()` is actually read —
+/// `knotra-app` cannot name `Shell` to pass it itself.
 pub fn jj_resolve_file_command(folder: &str, relative_path: &str) -> String {
     super::command_line::jj_resolve_file_command(
         super::command_line::Shell::current(),

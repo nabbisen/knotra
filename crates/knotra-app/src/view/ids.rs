@@ -416,7 +416,7 @@ pub mod resolve {
     pub fn mark_done(index: usize) -> Id {
         Id::from(format!("resolve.file.{index}.mark_done"))
     }
-    /// RFC-090 §4/D4: Jujutsu's own per-file "Finish with:" row's Copy.
+    /// RFC-090 §4/D4: Jujutsu's own per-file "Or run this in a terminal:" row's Copy.
     pub fn jj_copy_command(index: usize) -> Id {
         Id::from(format!("resolve.file.{index}.jj_copy_command"))
     }

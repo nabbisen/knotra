@@ -26,21 +26,21 @@ pub(crate) fn unborn_branch_or_read_error(
     }
 }
 
-/// RFC-089 Amendment A4 §2: the text for a `read_error` built from a
-/// command that failed — never an empty `String`. `stderr` alone, trimmed,
-/// is empty for a real command that still fails with nothing printed (both
-/// Git and jj do this); when it is, this names `program` and the exit code
-/// instead, the same wording `jj.rs`'s own `recent_commits` already uses
-/// for `jj log` ("jj log exited with code …"), so `list_conflicted_files`
-/// in both backends says something there too, never a silently-empty
-/// `Some(String::new())` Resolve's own `read_error` branch would then have
-/// nothing to show.
+/// RFC-089 Amendment A4 §2, corrected by Amendment A5 §1: the text for a
+/// `read_error` built from a command that failed — never an empty
+/// `String`. `stderr` alone, trimmed, is empty for a real command that
+/// still fails with nothing printed (both Git and jj do this); when it is,
+/// this names `program` and the exit code instead, in plain words rather
+/// than `{code:?}`'s own `Some(1)`/`None` — which is how Rust prints a
+/// value, not something a user reading Resolve's screen would understand.
 pub(crate) fn command_failure_text(program: &str, stderr: &[u8], code: Option<i32>) -> String {
     let stderr = String::from_utf8_lossy(stderr).trim().to_owned();
-    if stderr.is_empty() {
-        format!("{program} exited with code {code:?}")
-    } else {
-        stderr
+    if !stderr.is_empty() {
+        return stderr;
+    }
+    match code {
+        Some(code) => format!("{program} failed with exit code {code}"),
+        None => format!("{program} was stopped before it finished"),
     }
 }
 
